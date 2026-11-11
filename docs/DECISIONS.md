@@ -118,3 +118,47 @@ Official statistics (growth, inflation, unemployment, deficit, debt/GDP) are rep
 ## D-023 · Goldens updated intentionally for M2
 
 The economy now runs every Briefing, so state hashes changed: engine probe `424522c2c1f16630`, replays seed 42 `6f6dd5b20d101eaa` and seed 7 `61878039cc27690c`. The math/RNG probe (`4427f4ffded9ce85`) is unchanged. Browser hashes verified to match.
+
+---
+
+## 2026-11-11 · M3 plan
+
+**Plan.** Full constitution schema and three presets; politics content (voter blocs, election, whip, opposition); state v3 (constitution, legislators, politics) with a v2 → v3 migration; pure electoral allocators with golden tests; the voter-bloc model and a founding election at world generation; whip count, votes, and the procedure engine; engine wiring and view; tests; goldens.
+**Risks.** State size (300 legislators), election realism, and keeping elections from ending runs arbitrarily.
+**Outcome.** Gate met; see `docs/STATUS.md`.
+
+## D-024 · Valdoria defaults to a proportional parliamentary republic
+
+Open question 5 asks for a generic parliamentary republic with Rhine-style as the alternative. The default `parliamentary_republic` uses D'Hondt with a 3% threshold, simple no-confidence that triggers an early election, and a ceremonial president. `westminster_style` (first-past-the-post) and `rhine_style` (Sainte-Lague 5%, constructive no-confidence, no early elections at will) are selectable through `NewGameSetup.constitutionId`. All three are unicameral in M3; second chambers arrive with the M10 presets. The constitution lives in state so later amendments can change it.
+
+## D-025 · The founding election is real
+
+World generation runs the same voter-bloc model as later elections. Party appeal is first fitted so a noise-free founding vote reproduces the template's popularity, so the template still controls national strength while blocs and geography decide where it lives. The player leads the party that forms the government. Incumbency effects compare approval and EHI with the start of the run, so neutral play is neutral at the polls.
+
+## D-026 · Government formation and removal (placeholders until M5)
+
+After every election the largest party forms the government with its nearest partners until it has a majority. If that party is not the player's, the run ends with `GameOver('removed')`. Losing a no-confidence vote ends it with `noConfidence` when the constitution forms a new government; under `onFall: election` it triggers an early election instead. Ministers from parties that leave government keep their offices until reshuffles exist (M4/M5).
+
+## D-027 · Legislators are lightweight records
+
+One record per seat (`mp:<n>`) with party, district, ideology, archetype, courage, loyalty, venality, and trust. Party leaders, ministers, the speaker, and backbenchers sit in parliament as linked records (`actorId`). After an election, actor-linked members are kept first, then the most senior incumbents; gains are filled with new members. Cost: state grew from ~52 KB to ~137 KB and a 20-cycle run takes ~0.33 s (about 14 ms per cycle, inside the 50 ms budget). The 500-seed M1 gate now runs as four parallel shards.
+
+## D-028 · Whip model choices
+
+`s = w·(ideoFit, partyWhip, constituency, deal, trust, donors, pressure)` with archetype weight overrides; `deal`, `donors`, and `pressure` are wired at zero until verbs and coalition deals exist. Confidence-related votes multiply whip strength by 1.5. One draw per legislator decides absence and the vote. Buyable means venal, undecided or leaning no, and cheap enough in elite capital. Unknown positions: parties below observation 1; at level 1 some categories show one step off; the player's own party is always seen at level 3.
+
+## D-029 · Opposition motions and constructive no-confidence
+
+At Aftermath the opposition tables no-confidence when approval is below 38, or below 45 against a minority government, if it holds at least 35% of seats, with a 6-cycle cooldown. The vote is held in the next cycle's Resolution (one cycle of warning). Under constructive rules, the motion names a successor coalition; parties outside it vote against, so a divided opposition cannot topple the government without agreeing on a replacement.
+
+## D-030 · Bills move one stage per cycle
+
+Introduced → Committee (a hostile speaker delays once) → Debate and vote → (second chamber) → executive action (veto when the holder is far from the bill) → override vote → Enacted. Bills come from `Debug draftBill` until the Law Workshop (M5); the SPEC `Propose` command introduces, withdraws, or ties them to confidence. A confidence-tied bill that fails brings the government down.
+
+## D-031 · Snap elections via debug until the Declare verb
+
+`callSnapElection` checks the constitution (`whoCalls: headOfGovernment`) and cooldown. It is a debug op until the Declare verb (M4).
+
+## D-032 · CRI retune and a correction
+
+The discontent weight in CRI moved from 0.5 to 0.6 so discontent 80 pushes CRI above 60 on every seed (section 12), while baseline stays below 40. Correction to the M2 status: `pnpm -s typecheck` piped through `tail` hid the output of failing packages, and three test-only type errors in `economy.test.ts` shipped with M2. They are fixed, and typecheck is now verified per package.

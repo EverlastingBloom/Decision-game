@@ -50,3 +50,19 @@ Coefficients live in `packages/content/economy/economy.yaml` (with units in comm
 ## Tuning history
 
 - 2026-11-11 (M2): first calibration with r* = 2% took neutral debt/GDP from 47% to 102% in 80 cycles. r* moved to ~1% and deficits trimmed: neutral now 47% → ~60%, inflation converges to target, approval steady.
+
+## M3 politics
+
+Tables live in `packages/content/politics/politics.yaml` and `constitutions/`.
+
+| Tunable                         | Value                                                                | Note                                                                                 |
+| ------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| election `noise`                | 0.3 utility at volatility 50                                         | swings of a few points per election                                                  |
+| `districtLean` / `regionalLean` | 0.6 / 0.3                                                            | geography; without them FPTP gave one party 297 of 300 seats                         |
+| `calibrationIterations`         | 12                                                                   | founding vote matches template popularity                                            |
+| incumbency                      | 0.03 per approval point, 0.01 per EHI point, vs the start of the run | neutral play is neutral at the polls                                                 |
+| whip weights                    | ideoFit 3, partyWhip 4, constituency 1.5, deal 2, trust 1            | archetype overrides for zealots, fixers, survivors, technocrats, soldiers, reformers |
+| opposition                      | approval < 38 (or < 45 vs a minority), 35% of seats, cooldown 6      |                                                                                      |
+| CRI discontent weight           | 0.6 (was 0.5)                                                        | discontent 80 → CRI > 60 on every seed                                               |
+
+- 2026-11-11 (M3): first version let the most central party take 42-52% of the vote and, under FPTP, 297/300 seats. Fixed with appeal calibration, district lean, and anchored incumbency. Random-bot runs now lose the first election about 20% of the time.

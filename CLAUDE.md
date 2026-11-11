@@ -30,8 +30,9 @@ Game-direction notes (design graph of choices and consequences) live in David's 
 ## Environment notes
 
 - Local Node is 18.16, so tooling is pinned to Node-18-compatible versions (Vite 5, Vitest 2, ESLint 9). CI runs Node 20.
-- Windows + Git Bash: prefer the file tools over heredocs for YAML containing apostrophes.
+- Windows + Git Bash: prefer the file tools over heredocs for YAML containing apostrophes, and never put backticks inside double-quoted `node -e` strings (bash substitutes them).
+- Verify typecheck per package (`npx tsc --noEmit -p packages/<pkg>`); `pnpm -s typecheck | tail` hides failures.
 
 ## Current milestone
 
-M2 - Checks, Telemetry, Economy v1 (gate passed 2026-11-11). Next: M3 - Parliament and Voting.
+M3 - Parliament and Voting (gate passed 2026-11-11). Next: M4 - Verbs and Actors.
