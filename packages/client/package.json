@@ -1,0 +1,25 @@
+{
+  "name": "@mandate/client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Vite + PixiJS + Preact client. Reads FoggedView, sends Commands.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit -p .",
+    "test:browser": "playwright test"
+  },
+  "dependencies": {
+    "@mandate/content": "workspace:*",
+    "@mandate/core": "workspace:*",
+    "pixi.js": "8.5.2",
+    "preact": "10.24.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.48.2",
+    "@preact/preset-vite": "2.9.1",
+    "vite": "5.4.11"
+  }
+}

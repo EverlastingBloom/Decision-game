@@ -1,0 +1,110 @@
+:root {
+  --bg: #15121b;
+  --panel: #221d2b;
+  --ink: #f2e6c8;
+  --dim: #a99f8a;
+  --accent: #c89b3c;
+  color-scheme: dark;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+main {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 12px 16px;
+}
+header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+h1 {
+  font-size: 20px;
+  margin: 0 12px 0 0;
+  letter-spacing: 2px;
+}
+h3 {
+  font-size: 13px;
+  color: var(--accent);
+  margin: 0 0 8px;
+}
+button {
+  font: inherit;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--accent);
+  padding: 6px 12px;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 2px solid var(--ink);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.stage {
+  margin: 12px 0;
+  display: flex;
+  justify-content: center;
+  min-height: 270px;
+}
+.panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+.panel {
+  background: var(--panel);
+  padding: 12px;
+  font-size: 12px;
+}
+.panel table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.panel td {
+  padding: 1px 4px;
+}
+.num {
+  text-align: right;
+}
+.fog {
+  color: var(--dim);
+}
+.small code {
+  word-break: break-all;
+}
+.log {
+  font-size: 11px;
+  color: var(--dim);
+  min-height: 1.5em;
+}
+.guide {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.guide-card {
+  max-width: 460px;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  padding: 20px;
+  line-height: 1.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
