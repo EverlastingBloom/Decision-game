@@ -321,19 +321,22 @@ describe('derived indices (section 5)', () => {
     expect(computeUp(s, content, 30)).toBeGreaterThan(calm + 20);
   });
 
-  it('CRI crosses 60 with discontent 80 and no coup-proofing, and coup-proofing lowers it', () => {
-    const s = buildWorld({ seed: 4 }).state;
-    s.nation.military.officerCorps.discontent = 80;
-    computeDerived(s, content, false);
-    expect(s.derived.cri).toBeGreaterThan(60);
-    s.nation.military.coupProofing = {
-      counterbalance: 90,
-      purgeScars: 0,
-      politicalCommissars: 90,
-      rotation: 90,
-    };
-    computeDerived(s, content, false);
-    expect(s.derived.cri).toBeLessThan(60);
+  it('CRI crosses 60 with discontent 80 and no coup-proofing on every seed, stays under 40 at baseline, and coup-proofing lowers it', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = buildWorld({ seed }).state;
+      expect(s.derived.cri).toBeLessThan(40);
+      s.nation.military.officerCorps.discontent = 80;
+      computeDerived(s, content, false);
+      expect(s.derived.cri).toBeGreaterThan(60);
+      s.nation.military.coupProofing = {
+        counterbalance: 90,
+        purgeScars: 0,
+        politicalCommissars: 90,
+        rotation: 90,
+      };
+      computeDerived(s, content, false);
+      expect(s.derived.cri).toBeLessThan(60);
+    }
   });
 
   it('CRED is a rolling average that only advances once per cycle', () => {

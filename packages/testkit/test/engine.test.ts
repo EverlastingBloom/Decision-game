@@ -112,9 +112,9 @@ describe('command validation', () => {
   it('reports later-milestone commands as NotYetImplemented instead of silently ignoring them', () => {
     const w = buildWorld();
     const r = w.engine.dispatch(w.state, {
-      t: 'Propose',
-      billId: brand('bill:x'),
-      action: 'introduce',
+      t: 'Negotiate',
+      session: brand('negotiation:x'),
+      offer: { issue: 'x', position: 1 },
     });
     expect(r.errors[0]?.code).toBe('NotYetImplemented');
   });

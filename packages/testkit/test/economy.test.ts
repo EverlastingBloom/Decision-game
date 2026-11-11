@@ -11,6 +11,7 @@ import {
   economySubstep,
   foggedTelemetry,
   readMetric,
+  STATE_VERSION,
   statisticsBias,
   validateState,
   type EconEvent,
@@ -25,14 +26,24 @@ function world(seed = 42): WorldState {
   return buildWorld({ seed }).state;
 }
 
+interface Snap {
+  g: number;
+  pi: number;
+  u: number;
+  def: number;
+  d: number;
+  y: number;
+  i: number;
+}
+
 /** Run n cycles with shocks off; returns per-cycle snapshots of a few metrics. */
 function runCycles(
   s: WorldState,
   n: number,
   shocks = false,
-): { events: EconEvent[]; series: Record<string, number>[] } {
+): { events: EconEvent[]; series: Snap[] } {
   const events: EconEvent[] = [];
-  const series: Record<string, number>[] = [];
+  const series: Snap[] = [];
   for (let i = 0; i < n; i++) {
     s.tick += 1;
     events.push(...economyCycle(s, content, { shocks }));
@@ -213,8 +224,8 @@ describe('save migration v1 -> v2', () => {
       strictContent: false,
       content,
     });
-    expect(save.version).toBe(2);
-    expect(save.state.version).toBe(2);
+    expect(save.version).toBe(STATE_VERSION);
+    expect(save.state.version).toBe(STATE_VERSION);
     expect(validateState(save.state)).toEqual([]);
     expect(save.state.nation.econ.anchors.spendingPct0).toBeGreaterThan(0);
     // and the migrated world keeps running
@@ -222,6 +233,25 @@ describe('save migration v1 -> v2', () => {
     let st = save.state;
     for (let i = 0; i < 12; i++) st = engine.dispatch(st, { t: 'AdvancePhase' }).state;
     expect(st.tick).toBeGreaterThan(save.state.tick);
+  });
+
+  it('migrates a stored v2 fixture to v3: constitution, legislators, and politics appear', () => {
+    const text = readFileSync(new URL('../fixtures/save-v2.json', import.meta.url), 'utf8');
+    const { save } = deserializeSave(text, {
+      expectedContentHash: null,
+      strictContent: false,
+      content,
+    });
+    expect(save.version).toBe(STATE_VERSION);
+    const s = save.state;
+    expect(validateState(s)).toEqual([]);
+    expect(s.constitutionId).toBe('parliamentary_republic');
+    expect(Object.keys(s.legislators)).toHaveLength(s.institutions.legislature.chambers[0]!.size);
+    expect(s.politics.blocs.length).toBeGreaterThanOrEqual(12);
+    const engine = createEngine(content);
+    let st = s;
+    for (let i = 0; i < 12; i++) st = engine.dispatch(st, { t: 'AdvancePhase' }).state;
+    expect(st.tick).toBeGreaterThan(s.tick);
   });
 
   it('refuses to migrate without the content bundle', () => {
