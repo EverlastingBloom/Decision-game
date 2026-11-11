@@ -5,6 +5,7 @@
  * command error the original state is returned unchanged.
  */
 import { openSession, playerNegotiate } from '../coalition/negotiation';
+import { expelMember } from '../coalition/fragmentation';
 import type { ContentBundle } from '@mandate/content/schema';
 import { serializeSave } from '../save';
 import { cloneJson } from '../save/canonical';
@@ -258,6 +259,18 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
         const { t: _t, ...args } = cmd;
         const r = openSession(draft, content, emitter, args);
         errors = r.ok ? [] : err(r.error.code, r.error.message);
+        break;
+      }
+      case 'Expel': {
+        if (draft.phase !== 'Agenda' && draft.phase !== 'Negotiation') {
+          errors = err(
+            'WrongPhase',
+            `members are expelled in Agenda or Negotiation (now ${draft.phase})`,
+          );
+          break;
+        }
+        const e = expelMember(draft, content, emitter, null, cmd.actor);
+        errors = e ? err(e.code, e.message) : [];
         break;
       }
       case 'Negotiate': {

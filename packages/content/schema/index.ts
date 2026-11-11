@@ -1685,9 +1685,7 @@ export const coalitionSchema = z
       })
       .strict(),
     /** Utility per unit of sweetener value; money also costs that much capital. */
-    sweetener: z
-      .object({ post: nonNeg, money: nonNeg, favor: nonNeg, pardon: nonNeg })
-      .strict(),
+    sweetener: z.object({ post: nonNeg, money: nonNeg, favor: nonNeg, pardon: nonNeg }).strict(),
     /** Government policy position (what policy clauses are tested against). */
     policy: z
       .object({
@@ -1765,6 +1763,53 @@ export const coalitionSchema = z
         upfrontPremium: nonNeg,
         /** Exit clause: the partner leaves if its trust falls below this. */
         exitTrust: z.number().min(0).max(100),
+      })
+      .strict(),
+    /** Fragmentation (section 9): cohesion, splits, poaching, mergers, expulsions. */
+    fragmentation: z
+      .object({
+        /** Cohesion recovers toward this, by `recovery` a cycle. */
+        baseline: z.number().min(0).max(100),
+        recovery: nonNeg,
+        /** Ideology distance from government policy a governing party tolerates for free. */
+        strainFree: z.number().min(0).max(200),
+        /** Cohesion lost per point of distance beyond strainFree, each cycle. */
+        policyStrain: nonNeg,
+        /** Visible flags naming the party with these key prefixes count as scandals. */
+        scandalKeys: z.array(z.string()),
+        scandalHit: nonNeg,
+        /** Members (not the leader) with ambition at or above this pull the party apart. */
+        ambitiousAt: z.number().min(0).max(100),
+        ambitionDrag: nonNeg,
+        split: z
+          .object({
+            threshold: z.number().min(0).max(100),
+            minSeats: z.number().int().min(2),
+            chance: z.number().min(0).max(1),
+            /** Share of the party's seats that leave, drawn in this range. */
+            share: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
+            /** The breakaway leans this much further out on the parent's strongest axis. */
+            drift: nonNeg,
+            /** No splits once this many parties exist (power indices stay exact). */
+            maxParties: z.number().int().min(2).max(16),
+            newCohesion: z.number().min(0).max(100),
+            parentCohesionGain: nonNeg,
+            /** Breakaway names: {name} is the parent's name, {n} a counter. */
+            names: z.array(z.string()).min(1),
+          })
+          .strict(),
+        poach: z
+          .object({ victimTrust: nonNeg, victimCredibility: nonNeg, victimCohesion: nonNeg })
+          .strict(),
+        merge: z
+          .object({
+            distance: z.number().min(0).max(200),
+            /** Only parties at or below this share of the chamber merge. */
+            smallShare: z.number().min(0).max(1),
+            chance: z.number().min(0).max(1),
+          })
+          .strict(),
+        expel: z.object({ grudge: z.number() }).strict(),
       })
       .strict(),
   })

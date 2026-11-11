@@ -154,3 +154,32 @@ adaptation:
   breaches: 2
   upfrontPremium: 4
   exitTrust: 40
+
+# Fragmentation (section 9): cohesion, splits, poaching, mergers, expulsions.
+fragmentation:
+  # Cohesion recovers toward the baseline by this much a cycle.
+  baseline: 70
+  recovery: 1
+  # A governing party tolerates this much distance from government policy, then strains.
+  strainFree: 20
+  policyStrain: 0.1
+  # Visible flags naming the party with these prefixes are scandals that cost cohesion.
+  scandalKeys: [scandal, broke_promise, ScandalLeak, bribery_exposed]
+  scandalHit: 2
+  # Each ambitious member (not the leader) pulls the party apart a little.
+  ambitiousAt: 75
+  ambitionDrag: 0.3
+  split:
+    threshold: 35
+    minSeats: 6
+    chance: 0.3
+    share: [0.2, 0.4]
+    drift: 15
+    maxParties: 9
+    newCohesion: 75
+    parentCohesionGain: 15
+    names: ['{name} Renewal', 'True {name}', '{name} Reform Wing']
+  poach: { victimTrust: 6, victimCredibility: 8, victimCohesion: 3 }
+  merge: { distance: 15, smallShare: 0.05, chance: 0.02 }
+  # Memory magnitude of an expelled member's grudge against the leader.
+  expel: { grudge: -40 }

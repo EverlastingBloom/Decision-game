@@ -2,7 +2,7 @@
  * Command surface (SPEC, section 3). The client sends commands; it never mutates state.
  * Shapes for later milestones are reserved here so the union stays stable.
  */
-import type { BillId, DecisionId, NegotiationId, PartyId, VerbId } from '../state/ids';
+import type { ActorId, BillId, DecisionId, NegotiationId, PartyId, VerbId } from '../state/ids';
 import type { ActorRef, AgendaItem, IssueKind, TargetRef } from '../state/types';
 
 /** Verb parameters (section 6). Concrete per-verb params land in M4. */
@@ -82,6 +82,8 @@ export type Command =
   | { t: 'Propose'; billId: BillId; action: BillAction }
   | { t: 'Negotiate'; session: NegotiationId; offer: Offer }
   | ({ t: 'OpenNegotiation' } & OpenNegotiationArgs)
+  /** M5: expel a member of your own party (section 9 fragmentation). */
+  | { t: 'Expel'; actor: ActorId }
   | { t: 'AdvancePhase' }
   | { t: 'ResolveDecision'; decisionId: DecisionId; optionId: string }
   | { t: 'Debug'; payload: unknown };

@@ -1,6 +1,6 @@
 # Status
 
-**Date:** 2026-11-12 · **Milestone:** M5 in progress (M0 to M4 done) · **Next:** M5 slice 5 (fragmentation)
+**Date:** 2026-11-12 · **Milestone:** M5 in progress (M0 to M4 done) · **Next:** M5 slice 6 (formation)
 
 ## M5 in progress (plan: D-055)
 
@@ -8,7 +8,8 @@
 - **Slice 2 done:** state v5 (party salience and origin, clause contract fields, formateur and reaction ladder, the `coalitionSys` root with negotiation sessions and credibility) with a v4 → v5 migration tested on a stored v4 fixture; coalition invariants in `validateState` (D-057).
 - **Slice 3 done:** negotiation sessions (D-058): party utility and reservation with labelled terms, party AI (accept, counter, logroll, stall, walk out, hard refusals that reveal hidden red lines), bluffs and threats as checks, sweeteners on the favor ledger, the `OpenNegotiation` and `Negotiate` commands, a fogged negotiation view, and a random bot that negotiates. Section 9 test 5 passes (`negotiation.test.ts`, 14 tests).
 - **Slice 4 done:** clauses from agreements, government policy, the compliance engine, trust, the reaction ladder in motion (with boycotts, resignations, and exits), secret clauses and leaks, the adaptation hook (D-059). Section 9 tests 3 and 4 pass (`compliance.test.ts`, 12 tests). A 30-game random-bot soak: 46 clauses agreed, 29 breached, no invariant failures.
-- **Next:** fragmentation (faction splits, poaching, mergers, new parties, expulsions).
+- **Slice 5 done:** fragmentation (D-060): cohesion dynamics, faction splits, poaching through verbs, the `Expel` command, mergers; `fragmentation.test.ts` (9 tests), including an election right after a split.
+- **Next:** real government formation after elections and collapses (formateur, presented sets, negotiation, deadline and fallbacks), replacing the placeholder.
 
 ## What is done (M4)
 

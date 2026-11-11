@@ -161,6 +161,9 @@ export interface EventDataMap {
   LadderMoved: { party: string; from: string; to: string; grievance: number };
   MinistersResigned: { party: string; offices: string[] };
   CoalitionPartnerLeft: { party: string; reason: string; seatsLeft: number; majority: boolean };
+  PartySplit: { party: string; newParty: string; seats: number; leader: string };
+  MemberCrossed: { actor: string; from: string; to: string; reason: string };
+  PartiesMerged: { from: string; into: string; seats: number };
   // M2: checks (section 5, step 6). Carries the full breakdown for the "why" tooltip and post-mortem.
   CheckResolved: {
     checkId: string;

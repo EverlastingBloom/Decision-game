@@ -5,3 +5,4 @@ export * from './redlines';
 export * from './state';
 export * from './negotiation';
 export * from './compliance';
+export * from './fragmentation';

@@ -9,6 +9,7 @@
  *   7. notify subscribers through `Witnessed` events (actor memory, betrayals, ripple)
  * Contested groups (opposing sides on one target) share one roll.
  */
+import { poach } from '../coalition/fragmentation';
 import type { ContentBundle, OutcomesDef, VerbDef } from '@mandate/content/schema';
 import { addMemoryNote } from '../actors/notes';
 import { rememberedValence } from '../actors/memory';
@@ -695,6 +696,16 @@ export function resolveOne(
     event: applied.id,
   });
   if (item.side === 'npc') s.actorSys.stats.npcActions += 1;
+  // M5: poaching. A successful Reward, Persuade, or Bribe with `poach: true` on a seated
+  // member of another party brings them across the floor.
+  if (
+    item.side === 'player' &&
+    item.params['poach'] === true &&
+    item.target.kind === 'actor' &&
+    (tier === 'success' || tier === 'critical_success') &&
+    p.def.tags.some((t) => POACH_TAGS.includes(t))
+  )
+    poach(s, ctx.content, ctx.emitter, applied, item.target.id);
   // Delegated tasks join the queue (they resolve later in this Resolution).
   const queued: QueuedVerb[] = [];
   for (const q of ec.queued) {
@@ -704,6 +715,9 @@ export function resolveOne(
   }
   return { item, tier, event: applied, queued };
 }
+
+/** Verb tags that can bring a member across the floor (M5 poaching). */
+const POACH_TAGS: readonly string[] = ['reward', 'persuade', 'bribe'];
 
 /** Beliefs above this mean an NPC works against the player when it shifts positions. */
 const HOSTILE_ABOVE = 50;

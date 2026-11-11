@@ -64,12 +64,14 @@ export function randomBot(seed: number): Bot {
           view.verbs.targets.length > 0
         ) {
           const verb = rng.pick(affordable);
+          const target = rng.pick(view.verbs.targets);
           return {
             t: 'ApplyVerb',
             verb: brand<VerbId>(verb.id),
             actor: { kind: 'player' },
-            target: rng.pick(view.verbs.targets),
-            params: {},
+            target,
+            // M5: sometimes the aim is to bring a member across the floor.
+            params: target.kind === 'actor' && rng.chance(0.2) ? { poach: true } : {},
           };
         }
       }

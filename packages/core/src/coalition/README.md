@@ -25,7 +25,11 @@
 - `compliance.ts`: `clausesFromAgreement`, `coalitionUpkeep` (Aftermath: compliance, leaks, the ladder, exit clauses), `leakClause`, `breachClause`, `exitPartner`.
 - `state.ts`: `seatWeightedIdeology`, `shiftPolicy`, `boycottingPartners`.
 
-**Next.** Fragmentation and real formation after elections (D-055).
+**Done (slice 5, D-060).**
+
+- `fragmentation.ts`: `cohesionPressure`, `splitParty`, `poach`, `expelMember`, `mergeParties`, `fragmentationUpkeep`, `recountSeats`.
+
+**Next.** Real formation after elections (D-055).
 
 **Inputs.** parties (seats, ideology, red lines), leader traits, `content/coalition` tunables
 
