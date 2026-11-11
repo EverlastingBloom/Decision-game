@@ -19,6 +19,12 @@ import {
 } from '../politics/procedure';
 import type { GameOverRecord, Phase, WorldState } from '../state/types';
 import type { Emitter } from './bus';
+import { issueAdvice, maybeStartLongCon, reviewAdvice } from '../actors/advisors';
+import { runActorLoop } from '../actors/loop';
+import { actorUpkeep, advancePlots } from '../actors/upkeep';
+import { evaluateContingencies } from '../plans';
+import { pruneHistory } from '../verbs/pipeline';
+import { afterPolitics, runVerbResolution } from './resolution';
 import type { GameEvent } from './events';
 
 export const PHASE_ORDER: readonly Phase[] = [
@@ -35,6 +41,11 @@ export interface PhaseContext {
   emitter: Emitter;
   /** Draw economic shocks at Briefing (engine option; tests disable it for steady-state runs). */
   shocks: boolean;
+  /**
+   * Observer sandbox (test and soak harness only): hard fails and the run limit do not end
+   * the run, so NPC-only simulations can run past an election loss (M4 gate).
+   */
+  sandbox: boolean;
 }
 
 /** 1-based term number for a tick. */
@@ -100,6 +111,9 @@ function enterBriefing(ctx: PhaseContext, cause: GameEvent): void {
       );
     }
   }
+  // M4: synergy history window; advisors read the fresh numbers and give advice.
+  pruneHistory(s, content);
+  issueAdvice(ctx, cause);
   // Hooks: systemic events (M6), intel reports (M8).
   emitter.emitFollowUp(cause, 'BriefingIssued', { reports: 0 });
 }
@@ -124,6 +138,13 @@ function enterAftermath(ctx: PhaseContext, cause: GameEvent): void {
       t.lastAttendedTick = s.tick;
     } else t.neglectCycles += 1;
   }
+  // M4: actors remember, forget, plot, judge their advice, and decide what to do next cycle.
+  actorUpkeep(ctx, cause);
+  advancePlots(ctx, cause);
+  reviewAdvice(ctx, cause);
+  maybeStartLongCon(ctx, cause);
+  runActorLoop(ctx, cause);
+  evaluateContingencies(ctx, cause);
   // Opposition behaviour (M3): table no-confidence when the government looks weak.
   emitPolitics(ctx, cause, maybeTableOpposition(s, content));
   emitter.emitFollowUp(cause, 'AftermathApplied', { flagsDecayed: decaying });
@@ -200,7 +221,7 @@ export function advancePhase(ctx: PhaseContext): void {
   const from = s.phase;
   const to = nextPhase(s, content);
 
-  if (from === 'Aftermath' && s.tick >= runLength(content)) {
+  if (from === 'Aftermath' && s.tick >= runLength(content) && !ctx.sandbox) {
     const ended = emitter.emit(
       'TermEnded',
       { term: s.politics.term },
@@ -223,14 +244,16 @@ export function advancePhase(ctx: PhaseContext): void {
       enterBriefing(ctx, ev);
       break;
     case 'Resolution': {
-      // Hooks: verb queue, plans, checks (M4-M5). Votes and bills (M3):
-      emitter.emitFollowUp(ev, 'ResolutionStarted', { queued: 0 });
+      // M4: queued verbs, plan steps, contested groups; then votes and bills (M3).
+      emitter.emitFollowUp(ev, 'ResolutionStarted', { queued: s.verbs.queue.length });
+      runVerbResolution(ctx, ev);
       const r = processResolution(s, content);
       const last = emitPolitics(ctx, ev, r.events);
-      if (r.removed) {
+      if (r.removed && !ctx.sandbox) {
         enterGameOver(ctx, r.removed, last ?? ev);
         return;
       }
+      afterPolitics(ctx, ev);
       break;
     }
     case 'Aftermath':
@@ -239,7 +262,7 @@ export function advancePhase(ctx: PhaseContext): void {
     case 'Election': {
       const r = holdElection(s, content);
       const last = emitPolitics(ctx, ev, r.events);
-      if (r.removed) {
+      if (r.removed && !ctx.sandbox) {
         enterGameOver(ctx, r.removed, last ?? ev);
         return;
       }
@@ -250,5 +273,5 @@ export function advancePhase(ctx: PhaseContext): void {
   }
 
   const fail = checkHardFail(s);
-  if (fail !== null) enterGameOver(ctx, fail, ev);
+  if (fail !== null && !ctx.sandbox) enterGameOver(ctx, fail, ev);
 }

@@ -18,6 +18,13 @@ import { proposeBill } from '../politics/procedure';
 import { handleDebug } from './debug';
 import { advancePhase, type PhaseContext } from './phases';
 import { buildView, type FoggedView } from './view';
+import { onWitnessed } from '../actors/upkeep';
+import { commitPlan } from '../plans';
+import { queueVerb, resolveOne } from '../verbs/pipeline';
+import type { ActorRef, TargetRef } from '../state/types';
+import type { VerbParams } from './commands';
+import type { VerbId } from '../state/ids';
+import { afterPolitics } from './resolution';
 
 export interface DispatchResult {
   state: WorldState;
@@ -42,16 +49,22 @@ export interface EngineOptions {
   allowDebug?: boolean;
   /** Draw economic shocks at Briefing (default true; steady-state tests turn it off). */
   shocks?: boolean;
+  /**
+   * Observer sandbox (test and soak harness only, never the game): losing office and the run
+   * limit do not end the run, so NPC-only simulations can run 100 cycles (M4 gate).
+   */
+  sandbox?: boolean;
 }
 
-/** Subscribers in the documented order. M1 stubs: behavior arrives with their systems. */
-function makeSubscribers(): Record<SubscriberName, Subscriber> {
+/** Subscribers in the documented order. Later systems fill the remaining stubs. */
+function makeSubscribers(content: ContentBundle): Record<SubscriberName, Subscriber> {
   return {
     flags: () => {
       /* M6: sprout index updates */
     },
-    actorMemory: () => {
-      /* M4: actors remember what they witnessed */
+    actorMemory: (ev, ctx) => {
+      // M4: actors remember what they witnessed (verb exposure, ripple, plots, advice).
+      if (ev.kind === 'Witnessed') onWitnessed(ctx.state, content, ctx.emitter, ev);
     },
     dossier: () => {
       /* M9: observers update their view of the player */
@@ -66,6 +79,59 @@ function makeSubscribers(): Record<SubscriberName, Subscriber> {
 }
 
 const err = (code: CommandError['code'], message: string): CommandError[] => [{ code, message }];
+
+/** Phases in which the player may queue verbs (they resolve in Resolution). */
+const QUEUE_PHASES = new Set(['Briefing', 'Agenda', 'Negotiation']);
+
+/**
+ * ApplyVerb (section 6). Before Resolution the verb is queued (costs paid now); during
+ * Resolution it resolves at once, as a live response (+3 improvisation with spare Attention
+ * while a Decision is pending). The player acts as the leader; others act through Delegate.
+ */
+function handleApplyVerb(
+  ctx: PhaseContext,
+  cmd: { verb: VerbId; actor: ActorRef; target: TargetRef; params: VerbParams },
+): CommandError[] {
+  const { state: s, content } = ctx;
+  if (!QUEUE_PHASES.has(s.phase) && s.phase !== 'Resolution')
+    return err('WrongPhase', `verbs are applied from Briefing to Resolution (now ${s.phase})`);
+  if (cmd.actor.kind !== 'player' && cmd.actor.id !== s.player.actorId)
+    return err('InvalidPayload', 'you act as the leader; hand tasks to others with Delegate');
+  const improvised = s.phase === 'Resolution' && s.pendingDecisions.length > 0;
+  const r = queueVerb(ctx, {
+    verb: cmd.verb,
+    actor: s.player.actorId,
+    target: cmd.target,
+    params: cmd.params ?? {},
+    source: 'player',
+    side: 'player',
+  });
+  if (!r.ok) return err(r.code, r.message);
+  const queued = ctx.emitter.emit(
+    'VerbQueued',
+    {
+      seq: r.item.seq,
+      verb: r.item.verb,
+      actor: r.item.actor,
+      target: `${cmd.target.kind}:${String(cmd.target.id)}`,
+      source: 'player',
+    },
+    { actors: [s.player.actorId] },
+  );
+  if (s.phase === 'Resolution') {
+    if (improvised && s.player.attention >= 1)
+      r.item.checkAdjust.push({
+        source: 'plan:improvisation',
+        label: 'Improvised response',
+        value: content.verbEngine.plans.improvisationBonus,
+      });
+    for (const d of s.pendingDecisions) d.actionsRemaining = Math.max(0, d.actionsRemaining - 1);
+    s.verbs.queue = s.verbs.queue.filter((q) => q !== r.item);
+    resolveOne(ctx, queued, r.item);
+    afterPolitics(ctx, queued);
+  }
+  return [];
+}
 
 function handleSetAgenda(ctx: PhaseContext, items: AgendaItem[]): CommandError[] {
   const { state: s, content } = ctx;
@@ -122,14 +188,20 @@ function handleResolveDecision(
 export function createEngine(content: ContentBundle, options: EngineOptions = {}): Engine {
   const validate = options.validate ?? true;
   const roundTrip = options.validateRoundTrip === true ? 'full' : 'walk';
-  const subscribers = makeSubscribers();
+  const subscribers = makeSubscribers(content);
 
   function dispatch(state: WorldState, cmd: Command): DispatchResult {
     if (state.phase === 'GameOver' && cmd.t !== 'Debug')
       return { state, events: [], errors: err('GameOver', 'the run has ended') };
     const draft = cloneJson(state);
     const emitter = new Emitter(draft, content.tunables.engine.eventBusMaxDepth);
-    const ctx: PhaseContext = { state: draft, content, emitter, shocks: options.shocks ?? true };
+    const ctx: PhaseContext = {
+      state: draft,
+      content,
+      emitter,
+      shocks: options.shocks ?? true,
+      sandbox: options.sandbox === true,
+    };
     let errors: CommandError[];
 
     switch (cmd.t) {
@@ -170,7 +242,13 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
         break;
       }
       case 'ApplyVerb':
+        errors = handleApplyVerb(ctx, cmd);
+        break;
       case 'CommitPlan':
+        errors = QUEUE_PHASES.has(draft.phase)
+          ? commitPlan(ctx, cmd.plan, null)
+          : err('WrongPhase', `plans are committed before Resolution (now ${draft.phase})`);
+        break;
       case 'Negotiate':
         errors = err(
           'NotYetImplemented',

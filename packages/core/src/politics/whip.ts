@@ -105,6 +105,22 @@ export function ideoFit(s: WorldState, content: ContentBundle, m: Motion, l: Leg
   }
 }
 
+/**
+ * Leverage from verbs (M4, shiftPosition) on the legislator's party and linked actor, in units
+ * of the whip `pressure` term. Positive leverage pulls toward the government's side.
+ */
+export function leveragePull(
+  s: WorldState,
+  content: ContentBundle,
+  l: Legislator,
+  dir: number,
+): number {
+  const lev = s.verbs.leverage;
+  const raw =
+    (lev[`party:${l.partyId}`] ?? 0) + (l.actorId !== null ? (lev[`actor:${l.actorId}`] ?? 0) : 0);
+  return (dir * raw) / content.verbEngine.leverage.whipScale;
+}
+
 /** Support score and p_yes for one legislator (pure, no RNG). */
 export function supportFor(
   s: WorldState,
@@ -131,7 +147,7 @@ export function supportFor(
     w.deal * 0 +
     w.trust * trust +
     w.donors * 0 +
-    w.pressure * 0;
+    w.pressure * leveragePull(s, content, l, dir);
   return { score, pYes: logistic(score / W.kVote) };
 }
 

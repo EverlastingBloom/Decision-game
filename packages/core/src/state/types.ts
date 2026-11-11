@@ -86,6 +86,12 @@ export interface WorldState {
   legislators: Record<LegislatorId, Legislator>;
   /** Added (M3): elections, motions, votes. */
   politics: PoliticsState;
+  /** Added (M4): verb queue, recent history, leverage, probes, learning budget (section 6). */
+  verbs: VerbState;
+  /** Added (M4): committed multi-step plans (section 6). */
+  plans: PlanState;
+  /** Added (M4): off-screen plots, advice, complicity (section 7, Y3). */
+  actorSys: ActorSystemState;
 }
 
 export interface GameOverRecord {
@@ -191,7 +197,10 @@ export type TargetRef =
   | { kind: 'bill'; id: BillId }
   | { kind: 'region'; id: RegionId }
   | { kind: 'institution'; id: string }
-  | { kind: 'public'; id: 'public' };
+  | { kind: 'public'; id: 'public' }
+  | { kind: 'secret'; id: SecretId };
+
+export type TargetKind = TargetRef['kind'];
 
 export type ActorRef = { kind: 'player' } | { kind: 'actor'; id: ActorId };
 
@@ -379,6 +388,28 @@ export interface Actor {
   office: OfficeId | null;
   /** Added: beliefs about the player (section 7, step 2). */
   beliefs: { playerStrength: number; playerHonesty: number; playerHostility: number };
+  /** Added (M4): scripted behavior mode, e.g. the advisor long con (section 7). */
+  mode: ActorMode;
+  /** Added (M4, Y2 hook): scars left by how they were beaten. */
+  scars: string[];
+  /** Added (M4, Y2 hook): comeback record once defeated (stage machine lands later). */
+  comeback: ComebackRecord | null;
+  /** Added (M4, Y9 hook): influence independent of office, 0..100. */
+  informalInfluence: number;
+  /** Added (M4, Y9 hook): filters what reaches the player. */
+  gatekeeper: boolean;
+  /** Added (M4): consecutive pieces of this advisor's advice the player ignored. */
+  ignoredAdvice: number;
+}
+
+export type ActorMode = { kind: 'normal' } | { kind: 'longCon'; sinceTick: Tick; strikeTick: Tick };
+
+/** Y2 hook (section 24). Only the shape lands in M4. */
+export interface ComebackRecord {
+  defeatedTick: Tick;
+  method: 'electoral' | 'scandal' | 'jailed' | 'exiled' | 'purged' | 'humiliated' | 'bought';
+  stage: 'defeated' | 'dormant' | 'rebuilding' | 'resurgent' | 'resolved';
+  returnClock: Tick | null;
 }
 
 export interface Traits {
@@ -454,7 +485,8 @@ export type MemoryKind =
   | 'threat'
   | 'rescue'
   | 'exposure'
-  | 'snub';
+  | 'snub'
+  | 'complicity';
 
 export interface MemoryEntry {
   id: string;
@@ -486,7 +518,12 @@ export interface Relation {
   fear: number;
   resentment: number;
   debt: number;
+  /** Added (M4): direct adjustments from effects, fading each cycle; part of the cache input. */
+  offsets: RelationFields;
 }
+
+export type RelationField = 'trust' | 'respect' | 'fear' | 'resentment' | 'debt';
+export type RelationFields = Record<RelationField, number>;
 
 // ---------------------------------------------------------------------------------------------
 // Parties and factions
@@ -606,7 +643,9 @@ export type ConditionAst =
       cmp: '<' | '<=' | '>' | '>=' | '==' | '!=';
       value: number | string | boolean;
     }
-  | { op: 'flag'; key: string; minStrength: number };
+  | { op: 'flag'; key: string; minStrength: number }
+  | { op: 'in'; path: string; values: (number | string | boolean)[] }
+  | { op: 'truthy'; path: string };
 
 export type BillStatus =
   | 'Draft'
@@ -808,6 +847,8 @@ export interface Secret {
   damage: { approval: number; trust: number; legal: number; foreign: number };
   leakPressure: number;
   expiresTick: Tick | null;
+  /** Added (M4): when the secret became public (null while hidden). */
+  revealedTick: Tick | null;
 }
 export interface PressOutlet {
   id: OutletId;
@@ -1086,4 +1127,190 @@ export interface EventLogRef {
   nextSeq: number;
   /** Total events emitted this run. */
   count: number;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Verbs, plans, and the actor system (M4: sections 6 and 7, Y3)
+// ---------------------------------------------------------------------------------------------
+
+export type OutcomeTier =
+  | 'critical_success'
+  | 'success'
+  | 'partial'
+  | 'failure'
+  | 'critical_failure';
+
+export type VerbParamValue = number | string | boolean;
+
+/** A verb waiting for Resolution (section 6: sorted by priority desc, queuedTick, actorId). */
+export interface QueuedVerb {
+  seq: number;
+  verb: string;
+  /** The performer (the player's leader is an actor too). */
+  actor: ActorId;
+  target: TargetRef;
+  params: Record<string, VerbParamValue>;
+  priority: number;
+  queuedTick: Tick;
+  source: 'player' | 'npc' | 'plan' | 'contingency' | 'delegate';
+  /** Whose side the verb is on (contested groups, section 6). */
+  side: 'player' | 'npc';
+  planId: string | null;
+  stepId: string | null;
+  /** Labelled check adjustments decided at queue time (rigidity, improvisation, favors). */
+  checkAdjust: { source: string; label: string; value: number }[];
+  /** Capital paid for this verb (cost plus any extra spend): the C_spent term (section 5). */
+  capitalSpent: number;
+  causedBy: EventId | null;
+}
+
+/** One resolved verb, kept for synergies (section 6) for a few cycles. */
+export interface VerbRecord {
+  seq: number;
+  tick: Tick;
+  verb: string;
+  actor: ActorId;
+  side: 'player' | 'npc';
+  targetKey: string;
+  tags: string[];
+  tier: OutcomeTier;
+  fallback: boolean;
+  event: EventId;
+}
+
+/** A fogged probe result the player saw (section 1A rule 5). */
+export interface ProbeReport {
+  tick: Tick;
+  verb: string;
+  targetKey: string;
+  measure: 'position' | 'reaction' | 'sentiment';
+  lo: number;
+  hi: number;
+}
+
+export interface VerbState {
+  queue: QueuedVerb[];
+  history: VerbRecord[];
+  nextSeq: number;
+  /** Leverage on a target from shiftPosition, keyed by targetKey; fades every Aftermath. */
+  leverage: Record<string, number>;
+  /** Learning budget: first tick the player used each verb class (section 1A rule 4). */
+  classesUsed: Record<string, Tick>;
+  probes: ProbeReport[];
+}
+
+export type PlanStepStatus = 'pending' | 'queued' | 'done' | 'failed' | 'skipped';
+
+export interface PlanStepState {
+  id: string;
+  verb: string;
+  actor: ActorRef;
+  target: TargetRef;
+  params: Record<string, VerbParamValue>;
+  after: string[];
+  delayCycles: number;
+  requires: ConditionAst[];
+  requiresSrc: string[];
+  /** Spend a Plan B token to retry this step once if it fails. */
+  planB: boolean;
+  status: PlanStepStatus;
+  outcome: OutcomeTier | null;
+  resolvedTick: Tick | null;
+  retried: boolean;
+}
+
+export interface ContingencyState {
+  id: string;
+  when: ConditionAst;
+  whenSrc: string;
+  then: PlanStepState[];
+  priority: number;
+  firedTicks: Tick[];
+}
+
+export interface ActivePlan {
+  id: string;
+  name: string;
+  steps: PlanStepState[];
+  contingencies: ContingencyState[];
+  abort: ConditionAst[];
+  abortSrc: string[];
+  budget: { attention: number; capital: number };
+  /** Capital reserved at commit and not yet spent. */
+  capitalLeft: number;
+  attentionSpent: number;
+  committedTick: Tick;
+  status: 'active' | 'done' | 'aborted';
+  /** Tick in which the plan last paid Attention for a step group. */
+  lastPaidTick: Tick | null;
+}
+
+export interface PlanState {
+  active: ActivePlan[];
+  finished: ActivePlan[];
+  nextSeq: number;
+}
+
+export type PlotKind = 'powerBase' | 'alliance' | 'courtParty' | 'foreignDebt' | 'defection';
+
+/** An off-screen plot (section 7): rumors first, facts only when investigated or at a head. */
+export interface Plot {
+  id: string;
+  kind: PlotKind;
+  actor: ActorId;
+  other: string | null;
+  stage: number;
+  startedTick: Tick;
+  revealed: boolean;
+}
+
+export type Spin = 'none' | 'omit' | 'exaggerate' | 'understate' | 'redirectBlame' | 'selfServing';
+
+/** An advice item (section 7): truth stays in state; the view shows only claim and tells. */
+export interface AdviceItem {
+  id: string;
+  tick: Tick;
+  advisor: ActorId;
+  topic: string;
+  trueValue: number;
+  claimValue: number;
+  recommended: { verb: string; target: TargetRef } | null;
+  confidence: number;
+  spin: Spin;
+  blame: ActorId | null;
+  tell: { kind: 'portrait' | 'contradiction' | 'crossCheck'; surfaced: boolean } | null;
+  /** Filtered out by a gatekeeper (Y9): the player never sees it. */
+  omitted: boolean;
+  followed: boolean | null;
+}
+
+/** Y3: who carried out a dirty act, what they know, and what each side holds over the other. */
+export interface Complicity {
+  id: string;
+  executor: ActorId;
+  act: EventId;
+  verb: string;
+  tick: Tick;
+  knowledge: 0 | 1 | 2 | 3;
+  guilt: number;
+  leverageOverPlayer: number;
+  leverageOfPlayer: number;
+  treatment:
+    | 'rewarded'
+    | 'protected'
+    | 'distanced'
+    | 'silenced'
+    | 'promoted'
+    | 'scapegoated'
+    | 'none';
+  secret: SecretId;
+}
+
+export interface ActorSystemState {
+  plots: Plot[];
+  advice: AdviceItem[];
+  complicity: Complicity[];
+  nextSeq: number;
+  /** Counters for the M4 gate and the post-mortem. */
+  stats: { offscreen: number; betrayals: number; npcActions: number };
 }

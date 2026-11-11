@@ -54,6 +54,82 @@ export interface EventDataMap {
   DebtSpiralWarning: { debtToGdp: number; bondYield: number; nominalGrowth: number };
   RolloverShortfall: { bondYield: number; debtToGdp: number };
   PolicySet: { changes: Record<string, number> };
+  // M4: verbs (section 6)
+  VerbQueued: { seq: number; verb: string; actor: string; target: string; source: string };
+  VerbApplied: {
+    seq: number;
+    verb: string;
+    actor: string;
+    executor: string | null;
+    target: string;
+    tier: string;
+    fallback: boolean;
+    legal: boolean;
+    side: string;
+    source: string;
+    planId: string | null;
+    stepId: string | null;
+    checkId: string;
+    flavorKey: string | null;
+    synergies: string[];
+    /** Learning budget applied (section 1A rule 4). */
+    capped: boolean;
+    dossierSignals: Record<string, number>;
+  };
+  VerbCancelled: { seq: number; verb: string; reason: string };
+  EffectApplied: { seq: number; effect: string; detail: string };
+  ContestedGroupResolved: {
+    target: string;
+    members: number[];
+    playerSide: number;
+    otherSide: number;
+    tier: string;
+  };
+  WitnessReport: {
+    seq: number;
+    observerType: string;
+    observer: string | null;
+    outcome: string;
+    attributedTo: string | null;
+    tracedToPlayer: boolean;
+  };
+  Witnessed: {
+    observer: string;
+    other: string;
+    kind: string;
+    magnitude: number;
+    known: boolean;
+    act: number;
+  };
+  Betrayal: { betrayer: string; betrayed: string; seq: number };
+  RumorSpread: { rumorId: string; topic: string; subject: string };
+  SecretRevealed: { secretId: string; to: string; public: boolean };
+  ProbeReported: { verb: string; target: string; measure: string; lo: number; hi: number };
+  ScenarioRequested: { scenario: string; target: string };
+  FavorChanged: { owedBy: string; owedTo: string; weight: number; change: string };
+  OfficeChanged: { actor: string; office: string; change: string };
+  StatusChanged: { actor: string; from: string; to: string; office?: string | null };
+  Deployed: { target: string; unrest: number };
+  ComplicityRecorded: { complicityId: string; executor: string; verb: string; secretId: string };
+  // M4: actors (section 7)
+  GoalAdopted: { actor: string; goal: string; target: string | null; weight: number };
+  ActorIntent: { actor: string; goal: string; verb: string; target: string; utility: number };
+  PlotStarted: { plotId: string; kind: string; actor: string; other: string | null };
+  PlotAdvanced: { plotId: string; kind: string; actor: string; stage: number };
+  PlotRevealed: { plotId: string; kind: string; actor: string; other: string | null };
+  AdviceIssued: { items: number; omitted: number };
+  AdviceReviewed: { advisor: string; followed: boolean };
+  ModeChanged: { actor: string; mode: string };
+  FavorBroken: { owedBy: string; owedTo: string; weight: number };
+  ScheduledDue: { id: string; item: string };
+  // M4: plans (section 6)
+  PlanCommitted: { planId: string; name: string; steps: number; contingencies: number };
+  PlanStepQueued: { planId: string; stepId: string; seq: number; contingency: string | null };
+  PlanStepResolved: { planId: string; stepId: string; tier: string };
+  PlanBUsed: { planId: string; stepId: string; tokensLeft: number };
+  ContingencyFired: { planId: string; contingencyId: string; when: string };
+  PlanAborted: { planId: string; refund: number; reason: string };
+  PlanFinished: { planId: string };
   // M2: checks (section 5, step 6). Carries the full breakdown for the "why" tooltip and post-mortem.
   CheckResolved: {
     checkId: string;

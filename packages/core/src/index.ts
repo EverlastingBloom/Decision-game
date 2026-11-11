@@ -23,6 +23,8 @@ export type {
   CommandError,
   CommandErrorCode,
   Plan,
+  PlanStep,
+  Contingency,
   Offer,
   BillAction,
   VerbParams,
@@ -68,3 +70,63 @@ export * from './checks';
 export { handleDebug } from './engine/debug';
 export { foggedTelemetry, statisticsBias } from './engine/view';
 export * from './politics';
+// M4: verbs, actors, plans (sections 6 and 7)
+export * from './verbs/targets';
+export {
+  queueVerb,
+  resolveOne,
+  resolveGroup,
+  prepareVerb,
+  verbOdds,
+  verbDef,
+  verbClass,
+  outcomeEffects,
+  fallbackEffects,
+  compareQueued,
+  chooseExecutor,
+  type VerbCtx,
+  type QueueArgs,
+  type Prepared,
+  type Resolved,
+} from './verbs/pipeline';
+export {
+  applyEffect,
+  positionOf,
+  isLegal,
+  fillKey,
+  type Effect,
+  type EffectContext,
+} from './verbs/effects';
+export { synergyHolds, preRollSynergies, postRollSynergies } from './verbs/synergy';
+export { witnesses, exposurePoints, type Witness } from './verbs/exposure';
+export {
+  addMemory,
+  decayMemory,
+  recomputeRelation,
+  recomputeAll,
+  adjustRelation,
+  relationOf,
+  rememberedValence,
+  RELATION_FIELDS,
+} from './actors/memory';
+export { neighbors, shortestPath, ripple, hasEdge, type RippleHit } from './actors/graph';
+export { chooseIntent, adoptGoal, updateBeliefs, runActorLoop, type Intent } from './actors/loop';
+export { issueAdvice, reviewAdvice, distortChance, maybeStartLongCon } from './actors/advisors';
+export { actorUpkeep, advancePlots, onWitnessed } from './actors/upkeep';
+export { seedActors } from './actors/seed';
+export {
+  parseCondition,
+  evaluate,
+  explain,
+  resolvePath,
+  conditionToString,
+  ConditionError,
+  commitPlan,
+  schedulePlans,
+  evaluateContingencies,
+  onStepResolved,
+  type CondEnv,
+  type Explanation,
+} from './plans';
+export { drainQueue, runVerbResolution } from './engine/resolution';
+export type { VerbsView, AdviceView, PlanView, VerbCatalogEntry } from './engine/view-verbs';

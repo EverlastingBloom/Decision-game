@@ -15,6 +15,11 @@ import {
   seatLegislators,
 } from '../politics/elections';
 import { createFlagStore } from '../flags';
+import { issueAdvice } from '../actors/advisors';
+import { Emitter } from '../engine/bus';
+import type { GameEvent } from '../engine/events';
+import { emptyActorSys, emptyPlanState, emptyVerbState, seedActors } from '../actors/seed';
+import { zeroFields } from '../actors/memory';
 import { computeDerived, initialDerived } from '../telemetry';
 import { clamp } from '../math';
 import { createRngState, rngStream, type RngStream } from '../rng';
@@ -54,7 +59,7 @@ import type {
 } from './types';
 
 /** Save schema version for WorldState (bump + migration on every shape change, section 19). */
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 4;
 
 export interface NewGameSetup {
   seed: number;
@@ -450,6 +455,12 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
         playerHonesty: 50,
         playerHostility: partyId !== null && opposition.includes(partyId) ? 60 : 30,
       },
+      mode: { kind: 'normal' },
+      scars: [],
+      comeback: null,
+      informalInfluence: 0,
+      gatekeeper: false,
+      ignoredAdvice: 0,
     };
     actors[id] = actor;
     if (office !== null) {
@@ -546,13 +557,10 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
         fear: 10,
         resentment: 0,
         debt: 0,
+        offsets: zeroFields(),
       });
+      // Derived fields (trust, resentment, ...) are recomputed from the edge table (M4).
       if (!rel.edges.some((e2) => e2.kind === kind)) rel.edges.push({ kind, hidden });
-      if (kind === 'rival') {
-        rel.trust = 25;
-        rel.resentment = 30;
-      }
-      if (kind === 'kin' || kind === 'ally') rel.trust = 70;
     };
     add(a, b);
     if (both) add(b, a);
@@ -854,10 +862,23 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       lastMotionTick: null,
       nextSeq: 0,
     },
+    verbs: emptyVerbState(),
+    plans: emptyPlanState(),
+    actorSys: emptyActorSys(),
   };
+  // M4: relations from the edge table, rivalry goals, secrets, informal influence.
+  seedActors(state, content);
   applyGovernment(state, founded, 1);
   seatLegislators(state, content, founding);
   calibrateEconomy(state, content, Math.round(sample(wg, e.bankFragility)));
   computeDerived(state, content, false);
+  // M4: the first Briefing's advice (later Briefings issue it when they begin). Generation
+  // returns no events, so the event counter is reset afterwards.
+  const em = new Emitter(state, content.tunables.engine.eventBusMaxDepth);
+  issueAdvice(
+    { state, content, emitter: em },
+    em.emit('BriefingIssued', { reports: 0 }) as GameEvent,
+  );
+  state.log = { nextSeq: 0, count: 0 };
   return state;
 }

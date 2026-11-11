@@ -23,6 +23,15 @@ import type { WorldState } from '../state/types';
 import { laggedValue, statsLag } from '../economy';
 import { foggedWhipCount, type FoggedWhipCount } from '../politics/whip';
 import { electoralCycle } from './phases';
+import {
+  buildAdviceView,
+  buildPlansView,
+  buildRumorsView,
+  buildVerbsView,
+  type AdviceView,
+  type PlanView,
+  type VerbsView,
+} from './view-verbs';
 
 export interface FoggedMetric {
   /** Displayed value (null when unknown at this observation level). */
@@ -142,6 +151,16 @@ export interface FoggedView {
   /** Targets the player may put on the agenda this cycle. */
   agendaOptions: TargetRef[];
   gameOver: GameOverRecord | null;
+  /** M4: the verb panel (catalog from content), queue, outcomes, probes, honeymoon. */
+  verbs: VerbsView;
+  /** M4: advice as the advisors claim it, with any tells the player noticed. */
+  advice: AdviceView[];
+  /** M4: rumors heard (never marked true or false). */
+  rumors: { id: string; topic: string; subject: string; tick: number }[];
+  /** M4: committed plans. */
+  plans: PlanView[];
+  /** M4: the player's favor ledger. */
+  favors: { owedBy: string; owedTo: string; weight: number; dueTick: number | null }[];
 }
 
 /** Noise scale (in party cohesion points) for the party cohesion readout. */
@@ -180,6 +199,8 @@ export function statisticsBias(s: WorldState, content: ContentBundle, metric: st
       ?.holder;
   const minister = holder ? s.actors[holder] : undefined;
   if (!minister || minister.traits.honesty >= S.honestyThreshold) return 0;
+  // Once an audit has exposed the cooked books (M4), the figures come back straight.
+  if (s.flags.byKey[`cooked_books:${minister.id}`] !== undefined) return 0;
   const k = (S.honestyThreshold - minister.traits.honesty) / S.honestyThreshold;
   if (metric === 'econ.gdpGrowth') return S.biasGrowth * k;
   if (metric === 'econ.unemployment') return -S.biasUnemployment * k;
@@ -384,6 +405,16 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
     })),
     agendaOptions,
     gameOver: s.gameOver ? { ...s.gameOver } : null,
+    verbs: buildVerbsView(s, content),
+    advice: buildAdviceView(s),
+    rumors: buildRumorsView(s),
+    plans: buildPlansView(s),
+    favors: s.player.favors.map((f) => ({
+      owedBy: f.owedBy,
+      owedTo: f.owedTo,
+      weight: f.weight,
+      dueTick: f.dueTick,
+    })),
   };
 }
 

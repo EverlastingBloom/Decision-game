@@ -255,6 +255,55 @@ export function validateState(s: WorldState, opts: ValidateOptions = {}): Violat
   if (pl.attention < 0 || pl.attention > pl.attentionMax)
     bad('resources', 'player.attention', `${pl.attention} outside [0, ${pl.attentionMax}]`);
 
+  // M4: memory, relations, verbs, plans, actor system references.
+  for (const aid of sortedKeys(s.actors)) {
+    const a = s.actors[aid];
+    if (!a) continue;
+    for (const m of a.memory) {
+      if (m.magnitude < -100 || m.magnitude > 100)
+        bad(
+          'memory',
+          `actors.${aid}.memory.${m.id}`,
+          `magnitude ${m.magnitude} outside [-100,100]`,
+        );
+      if (!actorExists(m.other as ActorId) && s.factions[m.other as FactionId] === undefined)
+        bad('memory', `actors.${aid}.memory.${m.id}`, `unknown other ${m.other}`);
+    }
+    if (
+      (a.status === 'jailed' || a.status === 'exiled' || a.status === 'dead') &&
+      a.office !== null
+    )
+      bad('refs', `actors.${aid}.office`, `${a.status} actor holds office ${a.office}`);
+    for (const other of sortedKeys(a.relations)) {
+      const r = a.relations[other];
+      if (!r) continue;
+      for (const f of ['trust', 'respect', 'fear', 'resentment', 'debt'] as const)
+        if (!(r[f] >= 0 && r[f] <= 100))
+          bad('relations', `actors.${aid}.relations.${other}.${f}`, `outside [0,100]: ${r[f]}`);
+    }
+  }
+  for (const q of s.verbs.queue)
+    if (!actorExists(q.actor)) bad('verbs', `verbs.queue.${q.seq}`, `unknown actor ${q.actor}`);
+  for (const f of s.player.favors)
+    if (!actorExists(f.owedBy) || !actorExists(f.owedTo))
+      bad('favors', `player.favors.${f.id}`, 'favor names an unknown actor');
+  for (const p of s.actorSys.plots)
+    if (!actorExists(p.actor)) bad('plots', `actorSys.plots.${p.id}`, `unknown actor ${p.actor}`);
+  for (const c of s.actorSys.complicity) {
+    if (!actorExists(c.executor))
+      bad('complicity', `actorSys.complicity.${c.id}`, `unknown executor ${c.executor}`);
+    if (!s.info.secrets.some((x) => x.id === c.secret))
+      bad('complicity', `actorSys.complicity.${c.id}`, `missing secret ${c.secret}`);
+  }
+  for (const sec of s.info.secrets)
+    for (const h of sec.holders)
+      if (!actorExists(h)) bad('secrets', `info.secrets.${sec.id}`, `unknown holder ${h}`);
+  for (const p of s.plans.active) {
+    if (p.capitalLeft < -1e-9) bad('plans', `plans.active.${p.id}`, 'negative capital left');
+    if (p.attentionSpent > p.budget.attention)
+      bad('plans', `plans.active.${p.id}`, 'spent more Attention than budgeted');
+  }
+
   // Phase consistency.
   if ((s.phase === 'GameOver') !== (s.gameOver !== null))
     bad('phase', 'gameOver', 'gameOver record must exist exactly when phase is GameOver');

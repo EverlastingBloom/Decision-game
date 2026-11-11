@@ -5,6 +5,7 @@
  * storage adapters live at the edges (cli / client), keeping core free of I/O.
  * Replay file: `{ version, contentHash, setup, seed, commands[], checkpoints[], finalHash }`.
  */
+import { emptyActorSys, emptyPlanState, emptyVerbState, seedActors } from '../actors/seed';
 import type { Command } from '../engine/commands';
 import type { GameEvent } from '../engine/events';
 import { STATE_VERSION, type NewGameSetup } from '../state/generate';
@@ -130,6 +131,16 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       turnout: 0,
       districtWinners: [],
     });
+    return s as unknown as Record<string, unknown>;
+  },
+  /** v3 -> v4 (M4): verbs, plans, actor system, actor hook fields, relation offsets, secrets. */
+  3: (raw, content) => {
+    const s = raw as unknown as WorldState;
+    s.verbs = emptyVerbState();
+    s.plans = emptyPlanState();
+    s.actorSys = emptyActorSys();
+    for (const sec of s.info.secrets) sec.revealedTick ??= null;
+    seedActors(s, content);
     return s as unknown as Record<string, unknown>;
   },
 };

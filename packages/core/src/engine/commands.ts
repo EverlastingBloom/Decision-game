@@ -8,20 +8,37 @@ import type { ActorRef, AgendaItem, TargetRef } from '../state/types';
 /** Verb parameters (section 6). Concrete per-verb params land in M4. */
 export type VerbParams = Record<string, number | string | boolean>;
 
-/** Multi-step plan (section 6). Full model lands in M4. */
+/** SPEC: one plan step (section 6). Conditions are strings in the condition language. */
+export interface PlanStep {
+  id: string;
+  verb: VerbId;
+  actor: ActorRef;
+  target: TargetRef;
+  params?: VerbParams;
+  /** Step ids that must have resolved first. */
+  after?: string[];
+  delayCycles?: number;
+  /** e.g. 'step.leak.outcome in [success]' */
+  requires?: string[];
+  /** Added (M4): spend a Plan B token to retry this step once if it fails. */
+  planB?: boolean;
+}
+
+/** SPEC: a pre-authorized response (section 6). */
+export interface Contingency {
+  /** e.g. 'vote.failed', 'actor.general_okoro.status == jailed' */
+  when: string;
+  then: PlanStep[];
+  priority: number;
+}
+
+/** SPEC: a multi-step plan (section 6), committed with `CommitPlan`. */
 export interface Plan {
   id: string;
   name: string;
-  steps: {
-    id: string;
-    verb: VerbId;
-    actor: ActorRef;
-    target: TargetRef;
-    params: VerbParams | null;
-    after: string[];
-    delayCycles: number;
-  }[];
-  contingencies: { when: string; then: string[]; priority: number }[];
+  steps: PlanStep[];
+  contingencies: Contingency[];
+  /** If any holds, cancel remaining steps; refund 50% of unspent capital. */
   abort: string[];
   budget: { attention: number; capital: number };
 }
@@ -50,6 +67,8 @@ export type CommandErrorCode =
   | 'InsufficientAttention'
   | 'InsufficientCapital'
   | 'UnknownTarget'
+  | 'UnknownVerb'
+  | 'PlanInvalid'
   | 'DecisionPending'
   | 'UnknownDecision'
   | 'InvalidPayload'

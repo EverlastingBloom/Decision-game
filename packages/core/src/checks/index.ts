@@ -67,6 +67,11 @@ export interface CheckInputs {
   extraResistance: Omit<CheckModifier, 'term'>[];
   /** Adaptive dossier penalty A_adapt (section 16), already capped by the caller. */
   adapt: number;
+  /**
+   * Further labelled modifiers the caller computed (target traits, grudges, synergies, plan
+   * rigidity, contest counter-pressure). Added as given; zero values are omitted.
+   */
+  extra?: CheckModifier[];
 }
 
 export interface CheckOdds {
@@ -101,11 +106,28 @@ export function skillModifier(skill: number, content: ContentBundle): number {
   return (skill - s.center) / s.divisor;
 }
 
-/** Does a flag key match a pattern where `{x}` matches any single segment? */
+const patternCache = new Map<string, RegExp>();
+
+function escapeRe(x: string): string {
+  return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Does a flag key match a pattern? A `{x}` segment matches one or more key segments, so
+ * `scandal:{a}` matches `scandal:act:ilsa_varenko` (ids carry their own colon).
+ * The cache is a pure memo of the pattern's regular expression.
+ */
 export function flagMatches(pattern: string, key: string): boolean {
-  const p = pattern.split(':');
-  const k = key.split(':');
-  return p.length === k.length && p.every((seg, i) => /^\{.*\}$/.test(seg) || seg === k[i]);
+  let re = patternCache.get(pattern);
+  if (!re) {
+    const body = pattern
+      .split(':')
+      .map((seg) => (/^\{.*\}$/.test(seg) ? '.+' : escapeRe(seg)))
+      .join(':');
+    re = new RegExp(`^${body}$`);
+    patternCache.set(pattern, re);
+  }
+  return re.test(key);
 }
 
 function targetId(t: TargetRef | null): string | null {
@@ -171,6 +193,7 @@ export function collectModifiers(
       const f = s.flags.byId[fid as keyof typeof s.flags.byId];
       if (!f || !flagMatches(fm.flag, f.key)) continue;
       if (fm.requireTargetSubject && (tid === null || !f.subjects.some((x) => x === tid))) continue;
+      if (fm.requireActorSubject && !f.subjects.some((x) => x === spec.actor)) continue;
       push(out, {
         term: 'F',
         source: `flag:${f.key}`,
@@ -198,6 +221,8 @@ export function collectModifiers(
   }
   for (const r of inputs.extraResistance)
     push(out, { ...r, term: 'R', value: -Math.abs(r.value) * tier.hiddenResistanceScale });
+  for (const m of inputs.extra ?? [])
+    push(out, { ...m, value: m.term === 'R' ? m.value * tier.hiddenResistanceScale : m.value });
   // D_class
   push(out, {
     term: 'D',
