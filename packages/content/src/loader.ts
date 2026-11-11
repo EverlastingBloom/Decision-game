@@ -1,0 +1,162 @@
+/**
+ * Content compiler (section 19): YAML -> zod validation -> reference checks -> lint -> data.
+ * Node-only (reads the filesystem). Hashing is done by the caller with core's stable hash,
+ * because `content` must not depend on `core`.
+ */
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parse } from 'yaml';
+import type { ZodError, ZodTypeAny } from 'zod';
+import {
+  CONTENT_SCHEMA_VERSION,
+  archetypeSchema,
+  bundleDataSchema,
+  constitutionSchema,
+  namesSchema,
+  nationTemplateSchema,
+  stringsSchema,
+  tunablesSchema,
+  verbSchema,
+  type ContentData,
+} from '../schema/index';
+import { lintContent, type LintIssue } from './lint';
+
+/** Absolute path of the content package root (where the YAML folders live). */
+export const CONTENT_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+export interface CompileResult {
+  data: ContentData | null;
+  errors: LintIssue[];
+  warnings: LintIssue[];
+}
+
+function listYaml(dir: string): string[] {
+  let entries: string[];
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    return [];
+  }
+  const out: string[] = [];
+  for (const name of entries.sort()) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) out.push(...listYaml(full));
+    else if (name.endsWith('.yaml') || name.endsWith('.yml')) out.push(full);
+  }
+  return out;
+}
+
+function formatZod(file: string, err: ZodError): LintIssue[] {
+  return err.issues.map((i) => ({
+    rule: 'schema',
+    file,
+    path: i.path.join('.'),
+    message: i.message,
+    suggestion:
+      i.code === 'unrecognized_keys'
+        ? 'Remove the unknown key or add it to the schema in packages/content/schema.'
+        : i.code === 'invalid_union_discriminator'
+          ? 'Use an effect from the Effect union (see EFFECT_KINDS).'
+          : null,
+  }));
+}
+
+/**
+ * Compile all content under `root`. Returns `data: null` if any error occurred.
+ * Each folder maps to one bundle field; files that hold a list are flattened.
+ */
+export function compileContent(root: string = CONTENT_ROOT): CompileResult {
+  const errors: LintIssue[] = [];
+  const rel = (f: string): string => relative(root, f).replace(/\\/g, '/');
+
+  function load<S extends ZodTypeAny>(folder: string, schema: S, many: boolean): unknown[] {
+    const items: unknown[] = [];
+    for (const file of listYaml(join(root, folder))) {
+      let raw: unknown;
+      try {
+        raw = parse(readFileSync(file, 'utf8'));
+      } catch (e) {
+        errors.push({
+          rule: 'yaml',
+          file: rel(file),
+          path: '',
+          message: String(e),
+          suggestion: null,
+        });
+        continue;
+      }
+      const list = many && Array.isArray(raw) ? raw : [raw];
+      list.forEach((entry, idx) => {
+        const r = schema.safeParse(entry);
+        if (r.success) items.push(r.data);
+        else errors.push(...formatZod(`${rel(file)}${list.length > 1 ? `#${idx}` : ''}`, r.error));
+      });
+    }
+    return items;
+  }
+
+  const tunables = load('tunables', tunablesSchema, false);
+  const archetypes = load('archetypes', archetypeSchema, true);
+  const constitutions = load('constitutions', constitutionSchema, true);
+  const nations = load('nations', nationTemplateSchema, true);
+  const names = load('names', namesSchema, false);
+  const verbs = load('verbs', verbSchema, true);
+
+  const strings: Record<string, unknown> = {};
+  for (const file of listYaml(join(root, 'strings'))) {
+    const lang =
+      file
+        .replace(/\\/g, '/')
+        .split('/')
+        .pop()
+        ?.replace(/\.ya?ml$/, '') ?? 'en';
+    const r = stringsSchema.safeParse(parse(readFileSync(file, 'utf8')));
+    if (r.success) strings[lang] = r.data;
+    else errors.push(...formatZod(rel(file), r.error));
+  }
+
+  if (tunables.length !== 1) {
+    errors.push({
+      rule: 'structure',
+      file: 'tunables/',
+      path: '',
+      message: `expected exactly one tunables file, found ${tunables.length}`,
+      suggestion: null,
+    });
+  }
+  if (names.length !== 1) {
+    errors.push({
+      rule: 'structure',
+      file: 'names/',
+      path: '',
+      message: `expected exactly one names file, found ${names.length}`,
+      suggestion: null,
+    });
+  }
+  if (errors.length > 0) return { data: null, errors, warnings: [] };
+
+  const candidate = {
+    schemaVersion: CONTENT_SCHEMA_VERSION,
+    tunables: tunables[0],
+    archetypes,
+    constitutions,
+    nations,
+    names: names[0],
+    verbs,
+    strings,
+  };
+  const parsed = bundleDataSchema.safeParse(candidate);
+  if (!parsed.success)
+    return { data: null, errors: formatZod('<bundle>', parsed.error), warnings: [] };
+
+  const lint = lintContent(parsed.data);
+  return {
+    data: lint.errors.length === 0 ? parsed.data : null,
+    errors: lint.errors,
+    warnings: lint.warnings,
+  };
+}
+
+export type { LintIssue } from './lint';
+export { lintContent } from './lint';

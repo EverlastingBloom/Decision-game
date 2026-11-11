@@ -1,0 +1,40 @@
+# Engine and player tunables (section 2: every tunable number lives in content).
+engine:
+  cyclesPerTerm: 16 # section 3: a term = 16 cycles by default
+  economySubsteps: 3 # section 3: monthly sub-steps per quarter
+  eventBusMaxDepth: 8 # section 3: follow-up event depth cap
+  eventLogWindow: 500 # section 22: in-memory window
+  memoryRingSize: 64 # section 7
+  maxOffscreenPlots: 3 # section 7
+  maxPendingDecisions: 6
+player:
+  attentionMax: 3
+  capitalCaps: { public: 60, elite: 60, donor: 40, military: 40, foreign: 0 }
+  startingCapitals: { public: 30, elite: 25, donor: 20, military: 20, foreign: 0 }
+  # Y6 MVP rule: only public and elite move in M1-M7; others stay at fixed values.
+  incomePerCycle: { public: 6, elite: 5, donor: 0, military: 0, foreign: 0 }
+  planBTokensPerTerm: 2
+  startingHealth: 85
+  agendaAttentionCost: 1
+flags:
+  purgeBelowStrength: 0.02
+  replantGain: 0.5 # re-planting adds gain * (1 - strength): diminishing returns
+fog:
+  noiseByLevel: [1.0, 0.6, 0.3, 0.1, 0.0] # fraction of each metric's noise scale
+  playerTelemetryLevel: 2
+  metricNoise: # telemetry terminal noise scale, in metric units
+    econ.gdpGrowth: 0.6
+    econ.inflation: 0.6
+    econ.unemployment: 0.8
+    econ.debtToGdp: 3
+    econ.deficit: 0.8
+    econ.bondYield: 0.4
+    econ.currency: 2
+    society.approval: 4
+    society.stability: 4
+    society.unrest: 4
+    society.corruption: 6
+    society.institutionalTrust: 5
+    society.mediaFreedom: 4
+run:
+  terms: 5 # section 22 open question 6

@@ -1,0 +1,174 @@
+/**
+ * Content linter (section 19). M0 ships the trivial-but-real rules below; section 15 rules
+ * (positive-only effects, unreachable states, sprouts that can never hold) land with M6.
+ *
+ * Rules now: duplicate ids, dangling references (constitution, archetypes, string keys),
+ * Brief Guide limits (section 1A: at most 90 words, no numbers), orphan flags (warning until
+ * sprouts exist in M6; see DECISIONS.md), every verb defines all five outcome tiers (schema).
+ */
+import type { ContentData } from '../schema/index';
+
+export interface LintIssue {
+  rule: string;
+  file: string;
+  path: string;
+  message: string;
+  suggestion: string | null;
+}
+
+/** Maximum Brief Guide length in words (section 1A). */
+export const BRIEF_GUIDE_MAX_WORDS = 90;
+
+function dupes(ids: string[]): string[] {
+  const seen = new Set<string>();
+  const out = new Set<string>();
+  for (const id of ids) {
+    if (seen.has(id)) out.add(id);
+    seen.add(id);
+  }
+  return [...out].sort();
+}
+
+/** Strip `{placeholder}` segments so `coerced:{target}` and `coerced:gen_okoro` share a family. */
+export function flagFamily(key: string): string {
+  return key
+    .split(':')
+    .filter((seg) => !/^\{.*\}$/.test(seg))
+    .join(':');
+}
+
+export function lintContent(data: ContentData): { errors: LintIssue[]; warnings: LintIssue[] } {
+  const errors: LintIssue[] = [];
+  const warnings: LintIssue[] = [];
+  const err = (
+    rule: string,
+    file: string,
+    path: string,
+    message: string,
+    suggestion: string | null = null,
+  ): void => {
+    errors.push({ rule, file, path, message, suggestion });
+  };
+
+  // duplicate ids
+  const collections: [string, string[]][] = [
+    ['archetypes', data.archetypes.map((a) => a.id)],
+    ['constitutions', data.constitutions.map((c) => c.id)],
+    ['nations', data.nations.map((n) => n.id)],
+    ['verbs', data.verbs.map((v) => v.id)],
+  ];
+  for (const [name, ids] of collections) {
+    for (const d of dupes(ids)) err('duplicate-id', name, d, `duplicate id "${d}"`);
+  }
+
+  const en = data.strings['en'];
+  if (en === undefined)
+    err('missing-strings', 'strings/', 'en', 'English strings (en.yaml) are required');
+  const hasString = (key: string): boolean => en !== undefined && key in en;
+  const needString = (file: string, path: string, key: string): void => {
+    if (!hasString(key))
+      err(
+        'missing-string',
+        file,
+        path,
+        `string key "${key}" not found in strings/en.yaml`,
+        `Add "${key}: ..." to strings/en.yaml`,
+      );
+  };
+
+  // references and strings
+  const archetypeIds = new Set(data.archetypes.map((a) => a.id));
+  const constitutionIds = new Set(data.constitutions.map((c) => c.id));
+  for (const a of data.archetypes) needString(`archetypes/${a.id}`, 'labelKey', a.labelKey);
+  for (const c of data.constitutions) {
+    needString(`constitutions/${c.id}`, 'labelKey', c.labelKey);
+    c.chambers.forEach((ch, i) =>
+      needString(`constitutions/${c.id}`, `chambers.${i}.nameKey`, ch.nameKey),
+    );
+  }
+  for (const n of data.nations) {
+    const file = `nations/${n.id}`;
+    if (!constitutionIds.has(n.constitution))
+      err('dangling-ref', file, 'constitution', `unknown constitution "${n.constitution}"`);
+    if (n.parties.pool.length < n.parties.count)
+      err(
+        'range',
+        file,
+        'parties',
+        `pool has ${n.parties.pool.length} parties but count is ${n.parties.count}`,
+      );
+    const officeIds = new Set(n.offices.map((o) => o.id));
+    for (const d of dupes(n.offices.map((o) => o.id)))
+      err('duplicate-id', file, 'offices', `duplicate office "${d}"`);
+    for (const d of dupes(n.factions.map((f) => f.id)))
+      err('duplicate-id', file, 'factions', `duplicate faction "${d}"`);
+    n.offices.forEach((o, i) => needString(file, `offices.${i}.labelKey`, o.labelKey));
+    n.factions.forEach((f, i) => needString(file, `factions.${i}.nameKey`, f.nameKey));
+    for (const key of [
+      'headOfGovernmentOffice',
+      'headOfStateOffice',
+      'militaryChiefOffice',
+    ] as const) {
+      const v = n[key];
+      if (v !== null && !officeIds.has(v)) err('dangling-ref', file, key, `unknown office "${v}"`);
+    }
+    const factionIds = new Set(n.factions.map((f) => f.id));
+    [...n.cast, n.filler].forEach((c, i) => {
+      if (c.office !== null && !officeIds.has(c.office))
+        err('dangling-ref', file, `cast.${i}.office`, `unknown office "${c.office}"`);
+      if (c.faction !== null && !factionIds.has(c.faction))
+        err('dangling-ref', file, `cast.${i}.faction`, `unknown faction "${c.faction}"`);
+      for (const a of Object.keys(c.archetypes).sort()) {
+        if (!archetypeIds.has(a))
+          err('dangling-ref', file, `cast.${i}.archetypes.${a}`, `unknown archetype "${a}"`);
+      }
+    });
+    if (n.cast.filter((c) => c.party === 'player').length !== 1)
+      err('structure', file, 'cast', 'exactly one cast entry must have party: player');
+  }
+
+  // Brief Guide (section 1A): <= 90 words, no numbers or formulas.
+  const guide = en?.['guide.brief'];
+  if (guide === undefined)
+    err('missing-string', 'strings/en', 'guide.brief', 'the Brief Guide string is required');
+  else {
+    const words = guide.trim().split(/\s+/).filter(Boolean).length;
+    if (words > BRIEF_GUIDE_MAX_WORDS)
+      err(
+        'fafo-guide',
+        'strings/en',
+        'guide.brief',
+        `Brief Guide has ${words} words (max ${BRIEF_GUIDE_MAX_WORDS})`,
+      );
+    if (/[0-9%=+*/]/.test(guide))
+      err(
+        'fafo-guide',
+        'strings/en',
+        'guide.brief',
+        'Brief Guide must not contain numbers or formulas',
+      );
+  }
+
+  // Orphan flags: planted but never read. Readers (sprouts, check modifiers) arrive in M6.
+  const readFamilies = new Set<string>();
+  for (const v of data.verbs) {
+    for (const tier of Object.values(v.outcomes)) {
+      for (const e of tier) {
+        if (e.effect === 'plantFlag') {
+          const fam = flagFamily(e.key);
+          if (!readFamilies.has(fam)) {
+            warnings.push({
+              rule: 'orphan-flag',
+              file: `verbs/${v.id}`,
+              path: 'outcomes',
+              message: `flag "${e.key}" is planted but nothing reads it yet`,
+              suggestion: 'Add a sprout or check modifier that reads it (becomes an error in M6).',
+            });
+          }
+        }
+      }
+    }
+  }
+
+  return { errors, warnings };
+}

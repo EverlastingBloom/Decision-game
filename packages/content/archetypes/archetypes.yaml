@@ -1,0 +1,194 @@
+# Personality archetypes (section 7). Trait distributions for the generator, never scripts.
+# MVP ships 8 (target: 12 by M4, 14 by v1).
+- id: technocrat
+  labelKey: archetype.technocrat
+  traits:
+    {
+      corruption: [0, 25],
+      ideologyRigidity: [55, 85],
+      ambition: [20, 50],
+      courage: [35, 65],
+      loyalty: [40, 70],
+      vanity: [10, 40],
+      paranoia: [10, 35],
+      competence: [65, 95],
+      foreignInfluence: [0, 10],
+      honesty: [65, 95],
+    }
+  skills:
+    {
+      negotiation: [30, 60],
+      intrigue: [5, 30],
+      administration: [65, 95],
+      military: [0, 20],
+      oratory: [20, 50],
+    }
+  ideologySpread: 15
+- id: fixer
+  labelKey: archetype.fixer
+  traits:
+    {
+      corruption: [60, 95],
+      ideologyRigidity: [5, 30],
+      ambition: [40, 75],
+      courage: [30, 60],
+      loyalty: [20, 60],
+      vanity: [30, 60],
+      paranoia: [30, 60],
+      competence: [45, 80],
+      foreignInfluence: [0, 35],
+      honesty: [10, 40],
+    }
+  skills:
+    {
+      negotiation: [65, 95],
+      intrigue: [55, 90],
+      administration: [30, 60],
+      military: [0, 20],
+      oratory: [30, 60],
+    }
+  ideologySpread: 35
+- id: zealot
+  labelKey: archetype.zealot
+  traits:
+    {
+      corruption: [0, 15],
+      ideologyRigidity: [80, 100],
+      ambition: [40, 80],
+      courage: [70, 100],
+      loyalty: [30, 80],
+      vanity: [30, 70],
+      paranoia: [40, 75],
+      competence: [30, 70],
+      foreignInfluence: [0, 10],
+      honesty: [40, 80],
+    }
+  skills:
+    {
+      negotiation: [5, 35],
+      intrigue: [20, 50],
+      administration: [20, 50],
+      military: [0, 40],
+      oratory: [60, 95],
+    }
+  ideologySpread: 40
+- id: survivor
+  labelKey: archetype.survivor
+  traits:
+    {
+      corruption: [30, 65],
+      ideologyRigidity: [5, 25],
+      ambition: [45, 80],
+      courage: [10, 40],
+      loyalty: [5, 35],
+      vanity: [30, 60],
+      paranoia: [50, 85],
+      competence: [40, 75],
+      foreignInfluence: [0, 30],
+      honesty: [20, 50],
+    }
+  skills:
+    {
+      negotiation: [45, 80],
+      intrigue: [45, 80],
+      administration: [35, 65],
+      military: [0, 25],
+      oratory: [35, 65],
+    }
+  ideologySpread: 25
+- id: soldier
+  labelKey: archetype.soldier
+  traits:
+    {
+      corruption: [5, 40],
+      ideologyRigidity: [40, 75],
+      ambition: [25, 75],
+      courage: [65, 95],
+      loyalty: [55, 90],
+      vanity: [25, 60],
+      paranoia: [30, 65],
+      competence: [50, 85],
+      foreignInfluence: [0, 20],
+      honesty: [45, 80],
+    }
+  skills:
+    {
+      negotiation: [15, 45],
+      intrigue: [20, 55],
+      administration: [40, 70],
+      military: [65, 95],
+      oratory: [20, 50],
+    }
+  ideologySpread: 20
+- id: reformer
+  labelKey: archetype.reformer
+  traits:
+    {
+      corruption: [0, 20],
+      ideologyRigidity: [45, 75],
+      ambition: [45, 80],
+      courage: [50, 85],
+      loyalty: [40, 75],
+      vanity: [35, 70],
+      paranoia: [10, 35],
+      competence: [45, 80],
+      foreignInfluence: [0, 10],
+      honesty: [60, 95],
+    }
+  skills:
+    {
+      negotiation: [35, 65],
+      intrigue: [5, 35],
+      administration: [40, 70],
+      military: [0, 20],
+      oratory: [55, 90],
+    }
+  ideologySpread: 25
+- id: oligarch
+  labelKey: archetype.oligarch
+  traits:
+    {
+      corruption: [55, 90],
+      ideologyRigidity: [5, 35],
+      ambition: [60, 95],
+      courage: [30, 65],
+      loyalty: [10, 40],
+      vanity: [50, 90],
+      paranoia: [40, 75],
+      competence: [50, 85],
+      foreignInfluence: [10, 55],
+      honesty: [5, 35],
+    }
+  skills:
+    {
+      negotiation: [55, 90],
+      intrigue: [45, 80],
+      administration: [40, 70],
+      military: [0, 15],
+      oratory: [20, 55],
+    }
+  ideologySpread: 30
+- id: prelate
+  labelKey: archetype.prelate
+  traits:
+    {
+      corruption: [10, 45],
+      ideologyRigidity: [60, 90],
+      ambition: [25, 60],
+      courage: [40, 75],
+      loyalty: [35, 70],
+      vanity: [40, 75],
+      paranoia: [20, 50],
+      competence: [40, 70],
+      foreignInfluence: [0, 25],
+      honesty: [35, 75],
+    }
+  skills:
+    {
+      negotiation: [40, 70],
+      intrigue: [30, 60],
+      administration: [30, 60],
+      military: [0, 10],
+      oratory: [60, 90],
+    }
+  ideologySpread: 20

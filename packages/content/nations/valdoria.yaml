@@ -1,0 +1,367 @@
+# Nation template: a fictional mid-income parliamentary republic (section 22, open question 5).
+# Every number is a [min, max] range sampled by the seeded generator.
+id: valdoria
+name: Valdoria
+constitution: parliamentary_placeholder
+population: [8000000, 14000000]
+econ:
+  gdp: [180, 260] # billions, local currency
+  gdpGrowth: [0.8, 2.6]
+  inflation: [2.0, 5.0]
+  unemployment: [5.0, 9.0]
+  debtToGdp: [45, 70]
+  deficit: [1.5, 4.0]
+  tradeBalance: [-3, 2]
+  currency: [95, 105]
+  bondYield: [3.0, 5.5]
+  centralBankRate: [2.0, 4.0]
+  sectorShares: # relative weights, normalized by the generator
+    agriculture: [6, 10]
+    industry: [18, 24]
+    energy: [5, 8]
+    tech: [6, 10]
+    finance: [8, 12]
+    services: [28, 34]
+    public: [14, 18]
+society:
+  stability: [50, 65]
+  approval: [42, 55]
+  unrest: [15, 30]
+  gini: [32, 40]
+  mediaFreedom: [55, 75]
+  institutionalTrust: [40, 60]
+  corruption: [30, 50]
+security:
+  crime: [20, 40]
+  terrorThreat: [5, 20]
+regions:
+  count: [4, 5]
+  ruralShare: 0.5
+  unrest: [10, 35]
+  separatism: [0, 20]
+parties:
+  count: 5
+  pool:
+    - name: Civic Concord
+      short: CC
+      ideology: { economic: 25, social: 10, national: 10, authority: 5 }
+      popularity: [20, 30]
+      cohesion: [60, 80]
+    - name: "People's Labour Front"
+      short: PLF
+      ideology: { economic: -45, social: -10, national: 0, authority: -5 }
+      popularity: [18, 28]
+      cohesion: [55, 75]
+    - name: Homeland Union
+      short: HU
+      ideology: { economic: 5, social: 45, national: 60, authority: 40 }
+      popularity: [8, 16]
+      cohesion: [65, 85]
+    - name: Liberal Forum
+      short: LF
+      ideology: { economic: 40, social: -40, national: -20, authority: -30 }
+      popularity: [6, 12]
+      cohesion: [50, 70]
+    - name: Green Commons
+      short: GC
+      ideology: { economic: -25, social: -45, national: -25, authority: -20 }
+      popularity: [5, 11]
+      cohesion: [55, 75]
+    - name: Rural Alliance
+      short: RA
+      ideology: { economic: -5, social: 25, national: 20, authority: 10 }
+      popularity: [5, 10]
+      cohesion: [60, 80]
+    - name: Movement for Renewal
+      short: MR
+      ideology: { economic: -20, social: 15, national: 35, authority: 25 }
+      popularity: [4, 12]
+      cohesion: [35, 60]
+factions:
+  - {
+      id: military,
+      kind: military,
+      nameKey: faction.military,
+      strength: [55, 75],
+      loyaltyToPlayer: [40, 60],
+      tension: [10, 25],
+    }
+  - {
+      id: unions,
+      kind: unions,
+      nameKey: faction.unions,
+      strength: [35, 55],
+      loyaltyToPlayer: [30, 55],
+      tension: [15, 35],
+    }
+  - {
+      id: oligarchs,
+      kind: oligarchs,
+      nameKey: faction.oligarchs,
+      strength: [45, 70],
+      loyaltyToPlayer: [30, 55],
+      tension: [10, 30],
+    }
+  - {
+      id: church,
+      kind: church,
+      nameKey: faction.church,
+      strength: [25, 45],
+      loyaltyToPlayer: [35, 60],
+      tension: [5, 20],
+    }
+  - {
+      id: press,
+      kind: press,
+      nameKey: faction.press,
+      strength: [35, 55],
+      loyaltyToPlayer: [25, 50],
+      tension: [10, 30],
+    }
+  - {
+      id: students,
+      kind: students,
+      nameKey: faction.students,
+      strength: [15, 30],
+      loyaltyToPlayer: [20, 45],
+      tension: [15, 35],
+    }
+offices:
+  - { id: prime_minister, labelKey: office.prime_minister, institution: executive }
+  - { id: president, labelKey: office.president, institution: executive }
+  - { id: minister_finance, labelKey: office.minister_finance, institution: executive }
+  - { id: minister_interior, labelKey: office.minister_interior, institution: executive }
+  - { id: minister_defense, labelKey: office.minister_defense, institution: executive }
+  - { id: minister_foreign, labelKey: office.minister_foreign, institution: executive }
+  - { id: minister_justice, labelKey: office.minister_justice, institution: executive }
+  - { id: minister_labor, labelKey: office.minister_labor, institution: executive }
+  - { id: minister_energy, labelKey: office.minister_energy, institution: executive }
+  - { id: speaker, labelKey: office.speaker, institution: legislature }
+  - { id: central_bank_governor, labelKey: office.central_bank_governor, institution: centralBank }
+  - { id: chief_justice, labelKey: office.chief_justice, institution: courts }
+  - { id: army_chief, labelKey: office.army_chief, institution: military }
+  - { id: intelligence_chief, labelKey: office.intelligence_chief, institution: bureaucracy }
+  - { id: 'governor_{region}', labelKey: office.governor, institution: regional, perRegion: true }
+headOfGovernmentOffice: prime_minister
+headOfStateOffice: president
+militaryChiefOffice: army_chief
+cast:
+  - {
+      role: leader,
+      office: prime_minister,
+      count: 1,
+      archetypes: { reformer: 1, technocrat: 1, survivor: 1, fixer: 1 },
+      party: player,
+      faction: null,
+    }
+  - {
+      role: head_of_state,
+      office: president,
+      count: 1,
+      archetypes: { technocrat: 2, prelate: 1, survivor: 1 },
+      party: none,
+      faction: null,
+    }
+  - {
+      role: party_leader,
+      office: null,
+      count: 1,
+      archetypes: { survivor: 2, zealot: 1, reformer: 1, fixer: 1 },
+      party: eachOtherLeader,
+      faction: null,
+    }
+  - {
+      role: minister,
+      office: minister_finance,
+      count: 1,
+      archetypes: { technocrat: 3, fixer: 1, survivor: 1 },
+      party: government,
+      faction: null,
+    }
+  - {
+      role: minister,
+      office: minister_interior,
+      count: 1,
+      archetypes: { survivor: 2, fixer: 1, zealot: 1, soldier: 1 },
+      party: government,
+      faction: null,
+    }
+  - {
+      role: minister,
+      office: minister_defense,
+      count: 1,
+      archetypes: { soldier: 2, survivor: 1, fixer: 1 },
+      party: government,
+      faction: null,
+    }
+  - {
+      role: minister,
+      office: minister_foreign,
+      count: 1,
+      archetypes: { technocrat: 2, survivor: 1, reformer: 1 },
+      party: government,
+      faction: null,
+    }
+  - {
+      role: minister,
+      office: minister_justice,
+      count: 1,
+      archetypes: { reformer: 1, technocrat: 1, fixer: 1, zealot: 1 },
+      party: government,
+      faction: null,
+    }
+  - {
+      role: minister,
+      office: minister_labor,
+      count: 1,
+      archetypes: { reformer: 1, zealot: 1, survivor: 1 },
+      party: government,
+      faction: null,
+    }
+  - {
+      role: minister,
+      office: minister_energy,
+      count: 1,
+      archetypes: { technocrat: 1, fixer: 2, oligarch: 1 },
+      party: government,
+      faction: null,
+    }
+  - {
+      role: speaker,
+      office: speaker,
+      count: 1,
+      archetypes: { survivor: 2, technocrat: 1 },
+      party: government,
+      faction: null,
+    }
+  - {
+      role: central_banker,
+      office: central_bank_governor,
+      count: 1,
+      archetypes: { technocrat: 4, survivor: 1 },
+      party: none,
+      faction: null,
+    }
+  - {
+      role: judge,
+      office: chief_justice,
+      count: 1,
+      archetypes: { technocrat: 2, prelate: 1, reformer: 1 },
+      party: none,
+      faction: null,
+    }
+  - {
+      role: general,
+      office: army_chief,
+      count: 1,
+      archetypes: { soldier: 4, survivor: 1, zealot: 1 },
+      party: none,
+      faction: military,
+    }
+  - {
+      role: general,
+      office: null,
+      count: 2,
+      archetypes: { soldier: 3, survivor: 1, zealot: 1, fixer: 1 },
+      party: none,
+      faction: military,
+    }
+  - {
+      role: spymaster,
+      office: intelligence_chief,
+      count: 1,
+      archetypes: { soldier: 1, fixer: 1, survivor: 1 },
+      party: none,
+      faction: null,
+    }
+  - {
+      role: governor,
+      office: 'governor_{region}',
+      count: 1,
+      perRegion: true,
+      archetypes: { survivor: 2, fixer: 1, reformer: 1, zealot: 1 },
+      party: any,
+      faction: null,
+    }
+  - {
+      role: union_leader,
+      office: null,
+      count: 1,
+      archetypes: { zealot: 2, reformer: 1, fixer: 1 },
+      party: none,
+      faction: unions,
+    }
+  - {
+      role: oligarch,
+      office: null,
+      count: 1,
+      archetypes: { oligarch: 3, fixer: 1 },
+      party: none,
+      faction: oligarchs,
+    }
+  - {
+      role: prelate,
+      office: null,
+      count: 1,
+      archetypes: { prelate: 4, zealot: 1 },
+      party: none,
+      faction: church,
+    }
+  - {
+      role: press_owner,
+      office: null,
+      count: 1,
+      archetypes: { oligarch: 2, fixer: 1, reformer: 1 },
+      party: none,
+      faction: press,
+    }
+castSize: 30
+filler:
+  {
+    role: backbencher,
+    office: null,
+    count: 1,
+    archetypes: { survivor: 2, zealot: 1, reformer: 1, fixer: 1, technocrat: 1 },
+    party: any,
+    faction: null,
+  }
+military:
+  branches:
+    - {
+        id: army,
+        size: [40000, 70000],
+        quality: [45, 65],
+        readiness: [55, 75],
+        equipment: [45, 70],
+        morale: [50, 70],
+      }
+    - {
+        id: navy,
+        size: [6000, 12000],
+        quality: [50, 70],
+        readiness: [55, 75],
+        equipment: [50, 75],
+        morale: [55, 75],
+      }
+    - {
+        id: air_force,
+        size: [5000, 9000],
+        quality: [55, 75],
+        readiness: [55, 80],
+        equipment: [50, 80],
+        morale: [55, 75],
+      }
+    - {
+        id: gendarmerie,
+        size: [10000, 20000],
+        quality: [40, 60],
+        readiness: [60, 80],
+        equipment: [40, 60],
+        morale: [45, 65],
+      }
+  budgetShare: [1.2, 2.2]
+  discontent: [15, 35]
+  cohesion: [55, 75]
+bureaucracy:
+  compliance: [55, 75]
+  capacity: [50, 70]

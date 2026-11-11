@@ -1,0 +1,43 @@
+# content/verbs/pressure.yaml  (reference verb from section 6; the remaining verbs land in M4)
+id: pressure
+category: coercion
+label: Pressure
+tags: [coercive, hostile, traceable]
+targets: [actor, party, faction, nation]
+cost: { attention: 1, capital: 8 }
+check:
+  kind: contested # 'simple' | 'contested' | 'none'
+  base: 35
+  skill: intrigue
+  modifiers:
+    - { curve: stability_vs_coercion, weight: 1.0 }
+    - { actorTrait: courage, sign: -1, weight: 0.3 } # brave targets resist
+    - { actorTrait: paranoia, sign: +1, weight: 0.15 } # paranoid targets fold or lash out
+outcomes:
+  critical_success:
+    [
+      { effect: shiftPosition, amount: 2 },
+      { effect: plantFlag, key: 'coerced:{target}', visible: false },
+    ]
+  success:
+    [
+      { effect: shiftPosition, amount: 1 },
+      { effect: adjustRelation, who: target, field: fear, delta: +10 },
+    ]
+  partial:
+    [
+      { effect: shiftPosition, amount: 1 },
+      { effect: adjustRelation, who: target, field: resentment, delta: +15 },
+    ]
+  failure:
+    [
+      { effect: adjustRelation, who: target, field: resentment, delta: +20 },
+      { effect: addTension, who: targetFaction, delta: +8 },
+    ]
+  critical_failure:
+    [
+      { effect: plantFlag, key: 'blackmail_exposed:{actor}', visible: true },
+      { effect: spawnRumor, template: 'bully_leader' },
+    ]
+exposure: { base: 30, tracedBy: [press, rival_intel] }
+dossierSignals: { dirty: +2, forceReflex: +1 }

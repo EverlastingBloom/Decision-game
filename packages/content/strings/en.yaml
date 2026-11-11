@@ -1,0 +1,59 @@
+# English strings. No user-visible text lives in code (section 18).
+game.title: Mandate
+# Brief Guide (section 1A): at most 90 words, no numbers, no mechanics. David may edit wording.
+guide.brief: >-
+  You lead a government you do not control. Everyone around you wants
+  something. Spend Attention and Capital on verbs, and try anything.
+  The world remembers what you do. Numbers can be wrong; people lie more.
+  When it goes bad, the Post-Mortem will tell you why. Fail, learn,
+  try again.
+controls.advance: Advance phase
+controls.verbPanel: Select a target to open the Verb Panel
+
+phase.Briefing: Briefing
+phase.Agenda: Agenda
+phase.Negotiation: Negotiation
+phase.Resolution: Resolution
+phase.Aftermath: Aftermath
+phase.Election: Election
+phase.GameOver: Game Over
+
+constitution.parliamentary_placeholder: Parliamentary republic (placeholder)
+chamber.assembly: National Assembly
+
+office.prime_minister: Prime Minister
+office.president: President
+office.minister_finance: Minister of Finance
+office.minister_interior: Minister of the Interior
+office.minister_defense: Minister of Defence
+office.minister_foreign: Foreign Minister
+office.minister_justice: Minister of Justice
+office.minister_labor: Minister of Labour
+office.minister_energy: Minister of Energy
+office.speaker: Speaker of the Assembly
+office.central_bank_governor: Central Bank Governor
+office.chief_justice: Chief Justice
+office.army_chief: Chief of the Army
+office.intelligence_chief: Director of Intelligence
+office.governor: Regional Governor
+
+faction.military: The Officer Corps
+faction.unions: Federation of Unions
+faction.oligarchs: The Industrial Circle
+faction.church: The Synod
+faction.press: The Press Barons
+faction.students: Student Assemblies
+
+archetype.technocrat: Technocrat
+archetype.fixer: Fixer
+archetype.zealot: Zealot
+archetype.survivor: Survivor
+archetype.soldier: Soldier
+archetype.reformer: Reformer
+archetype.oligarch: Oligarch
+archetype.prelate: Prelate
+
+odds.word.likely: Likely
+odds.word.risky: Risky
+odds.word.longShot: Long shot
+odds.word.gamble: Gamble

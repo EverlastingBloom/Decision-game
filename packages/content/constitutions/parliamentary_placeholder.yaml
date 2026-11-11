@@ -1,0 +1,10 @@
+# M1 placeholder constitution (full Constitution SPEC lands in M3 with Westminster and Rhine presets).
+id: parliamentary_placeholder
+labelKey: constitution.parliamentary_placeholder
+regime: parliamentary
+chambers:
+  - { id: assembly, nameKey: chamber.assembly, size: 300 }
+majority: simple
+confidence: { required: true, mode: simple }
+courts: { judicialReview: strong, independence: [55, 80] }
+centralBankIndependence: [0.6, 0.85]
