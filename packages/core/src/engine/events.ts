@@ -141,6 +141,26 @@ export interface EventDataMap {
   };
   NegotiationConcluded: { session: string; status: string; accepted: string[]; rounds: number };
   RedLineRevealed: { party: string; redLine: string; kind: string; session: string };
+  ClauseAgreed: {
+    clause: string;
+    kind: string;
+    owner: string;
+    visible: boolean;
+    deadline: number | null;
+  };
+  ClauseKept: { clause: string; owner: string; trust: number };
+  ClauseBreached: {
+    clause: string;
+    owner: string;
+    responsible: string;
+    severity: number;
+    trustBefore: number;
+    trustAfter: number;
+  };
+  SecretClauseLeaked: { clause: string; excluded: string[] };
+  LadderMoved: { party: string; from: string; to: string; grievance: number };
+  MinistersResigned: { party: string; offices: string[] };
+  CoalitionPartnerLeft: { party: string; reason: string; seatsLeft: number; majority: boolean };
   // M2: checks (section 5, step 6). Carries the full breakdown for the "why" tooltip and post-mortem.
   CheckResolved: {
     checkId: string;

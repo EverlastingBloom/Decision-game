@@ -1685,7 +1685,88 @@ export const coalitionSchema = z
       })
       .strict(),
     /** Utility per unit of sweetener value; money also costs that much capital. */
-    sweetener: z.object({ post: nonNeg, money: nonNeg, favor: nonNeg, pardon: nonNeg }).strict(),
+    sweetener: z
+      .object({ post: nonNeg, money: nonNeg, favor: nonNeg, pardon: nonNeg })
+      .strict(),
+    /** Government policy position (what policy clauses are tested against). */
+    policy: z
+      .object({
+        /** Share of the way policy moves toward an enacted bill's position. */
+        enactShift: z.number().min(0).max(1),
+      })
+      .strict(),
+    clauses: z
+      .object({
+        /** A policy clause holds while policy is within this of the promised position. */
+        tolerance: z.number().min(0).max(200),
+        /** Cycles the government has to deliver a promise before the test applies. */
+        deadlineCycles: z.number().int().min(0),
+        /** Policy clause severity = round(min + salience * (max - min)), 1..10. */
+        severityMin: z.number().int().min(1).max(10),
+        severityMax: z.number().int().min(1).max(10),
+        portfolioSeverity: z.number().int().min(1).max(10),
+        /** Clauses older than this many cycles that were kept retire (status expired). */
+        lifetimeCycles: z.number().int().min(1),
+      })
+      .strict(),
+    trust: z
+      .object({
+        /** Trust lost per point of severity of a breach (section 9: -severity * 3). */
+        breachPerSeverity: nonNeg,
+        /** Trust gained when a clause is delivered by its deadline. */
+        kept: nonNeg,
+        /** Trust every excluded partner loses when a secret clause leaks. */
+        leakExcluded: nonNeg,
+      })
+      .strict(),
+    ladder: z
+      .object({
+        /** Grievance (0..100) at which each rung is reached. */
+        thresholds: z
+          .object({
+            privateComplaint: z.number().min(0).max(100),
+            publicWarning: z.number().min(0).max(100),
+            ultimatum: z.number().min(0).max(100),
+            boycott: z.number().min(0).max(100),
+            resignation: z.number().min(0).max(100),
+            exit: z.number().min(0).max(100),
+          })
+          .strict(),
+        grievancePerSeverity: nonNeg,
+        /** Grievance from a leaked secret clause, for each excluded partner. */
+        leakGrievance: nonNeg,
+        decayPerCycle: nonNeg,
+        /** Grievance removed by each successful calming verb on the party or its leader. */
+        calmPerVerb: nonNeg,
+        calmTags: z.array(z.string()),
+        ultimatumCycles: z.number().int().min(1),
+        /** A leader whose (vanity + ambition) / 2 reaches this skips a rung. */
+        egoSkip: z.number().min(0).max(100),
+        /** A leader with courage below this stalls at a public warning. */
+        timidCourage: z.number().min(0).max(100),
+        /** Grievance must fall this far below a rung before the partner steps down. */
+        hysteresis: nonNeg,
+      })
+      .strict(),
+    secrets: z
+      .object({
+        /** Leak chance per cycle = base + perParty * parties privy + perPressPoint * media freedom. */
+        leakBase: z.number().min(0).max(1),
+        leakPerParty: z.number().min(0).max(1),
+        leakPerPressPoint: z.number().min(0).max(0.01),
+      })
+      .strict(),
+    /** Section 9 adaptation hook (section 16): burned partners demand protection. */
+    adaptation: z
+      .object({
+        /** Player breaches after which new partners demand exit clauses and money up front. */
+        breaches: z.number().int().min(1),
+        /** Reservation premium until money changes hands. */
+        upfrontPremium: nonNeg,
+        /** Exit clause: the partner leaves if its trust falls below this. */
+        exitTrust: z.number().min(0).max(100),
+      })
+      .strict(),
   })
   .strict();
 export type CoalitionDef = z.infer<typeof coalitionSchema>;

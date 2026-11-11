@@ -51,8 +51,14 @@ export type BillAction = 'introduce' | 'withdraw' | 'tieToConfidence' | 'sign' |
  * `NegotiationMove` union. `Accept` adopts a party's last counter.
  */
 export type Offer =
-  | { issue: string; position: number | string; to?: PartyId }
-  | { t: 'Package'; items: { issue: string; position: number | string }[]; to?: PartyId }
+  | { issue: string; position: number | string; to?: PartyId; secret?: boolean }
+  | {
+      t: 'Package';
+      items: { issue: string; position: number | string }[];
+      to?: PartyId;
+      /** A secret side-deal (needs `to`): its clauses are invisible to other partners. */
+      secret?: boolean;
+    }
   | { t: 'Threat'; verb: VerbId; target: PartyId }
   | { t: 'Sweetener'; kind: 'post' | 'money' | 'favor' | 'pardon'; value: number; to: PartyId }
   | { t: 'Bluff'; claim: string; to: PartyId }

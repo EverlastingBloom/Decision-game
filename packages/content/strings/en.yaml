@@ -18,6 +18,17 @@ redline.no_open_borders: No open borders
 redline.no_moral_policing: No moral policing
 redline.no_strongman_rule: No strongman rule
 
+# Coalition clauses (section 9). {position} is the promised position, {party} the beneficiary.
+clause.policy.economic: Keep economic policy near {position}
+clause.policy.social: Keep social policy near {position}
+clause.policy.national: Keep national policy near {position}
+clause.policy.authority: Keep policy on authority near {position}
+clause.portfolio: '{party} holds {office}'
+clause.budget: Budget line {subject} changes by {position}%
+clause.appointment: '{position} is appointed to {subject}'
+clause.pardon: '{subject} is pardoned'
+clause.exit: '{party} may leave if trust falls below {position}'
+
 phase.Briefing: Briefing
 phase.Agenda: Agenda
 phase.Negotiation: Negotiation

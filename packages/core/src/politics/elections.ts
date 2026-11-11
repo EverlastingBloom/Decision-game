@@ -7,7 +7,7 @@
  * lean, election noise); shares come from a softmax. Districts are composed from their region's
  * blocs with a stable per-district jitter, so geography matters under district systems.
  */
-import { calmLadder } from '../coalition/state';
+import { calmLadder, seatWeightedIdeology } from '../coalition/state';
 import type { ContentBundle } from '@mandate/content/schema';
 import { hashToUnit } from '../hash';
 import { clamp, detExp, detLn } from '../math';
@@ -435,6 +435,14 @@ export function applyGovernment(
 ): void {
   const prevTrust = s.coalition?.trust ?? {};
   const prevLadder = s.coalition?.ladder ?? {};
+  const prevMembers = s.coalition?.members ?? (s.coalitionSys ? [] : []);
+  // A new government starts from its own seat-weighted position; a continuing one keeps policy.
+  if (s.coalitionSys) {
+    const same =
+      prevMembers.length === gov.members.length &&
+      prevMembers.every((m) => gov.members.includes(m));
+    if (!same || tick <= 1) s.coalitionSys.policy = seatWeightedIdeology(s.parties, gov.members);
+  }
   for (const p of partyIds(s)) {
     const party = s.parties[p];
     if (party) party.inGovernment = gov.members.includes(p);

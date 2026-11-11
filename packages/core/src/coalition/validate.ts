@@ -57,6 +57,13 @@ export function validateCoalition(s: WorldState, bad: Bad): void {
   }
 
   const cs = s.coalitionSys;
+  for (const [axis, v] of Object.entries(cs.policy))
+    if (!Number.isFinite(v) || v < -100 || v > 100)
+      bad('coalition', `coalitionSys.policy.${axis}`, `policy ${v} outside -100..100`);
+  if (c)
+    for (const t of c.exitTriggers)
+      if (!c.members.includes(t.party) || t.party === c.formateur)
+        bad('coalition', 'coalition.exitTriggers', `exit trigger for non-partner ${t.party}`);
   if (!sameKeys(Object.keys(cs.credibility), partyIds))
     bad('coalition', 'coalitionSys.credibility', 'credibility must cover every party');
   for (const [p, v] of Object.entries(cs.credibility))

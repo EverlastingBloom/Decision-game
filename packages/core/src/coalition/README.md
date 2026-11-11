@@ -20,7 +20,12 @@
 - `negotiation.ts`: `openSession`, `evaluateParty` (U and reservation with labelled terms), `partyRespond` (the party AI), `playerNegotiate` (player moves). Every session ends within `patienceRounds`.
 - `engine/view-coalition.ts`: fogged negotiation and red-line views.
 
-**Next.** Clause compliance, the reaction ladder in motion, secret clauses, fragmentation, and real formation after elections (D-055).
+**Done (slice 4, D-059).**
+
+- `compliance.ts`: `clausesFromAgreement`, `coalitionUpkeep` (Aftermath: compliance, leaks, the ladder, exit clauses), `leakClause`, `breachClause`, `exitPartner`.
+- `state.ts`: `seatWeightedIdeology`, `shiftPolicy`, `boycottingPartners`.
+
+**Next.** Fragmentation and real formation after elections (D-055).
 
 **Inputs.** parties (seats, ideology, red lines), leader traits, `content/coalition` tunables
 

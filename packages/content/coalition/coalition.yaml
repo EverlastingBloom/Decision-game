@@ -100,3 +100,57 @@ threat:
 
 # Utility per unit of sweetener value. Money is paid in capital; the rest go on the favor ledger.
 sweetener: { post: 4, money: 0.5, favor: 2, pardon: 3 }
+
+# Government policy: what policy clauses are tested against. Enacting a bill moves it.
+policy:
+  enactShift: 0.25
+
+clauses:
+  # A policy promise holds while government policy is within this of the promised position.
+  tolerance: 15
+  # Cycles the government has to deliver a promise before the clause is tested.
+  deadlineCycles: 4
+  # Policy clause severity = round(min + salience * (max - min)).
+  severityMin: 2
+  severityMax: 9
+  portfolioSeverity: 6
+  # Kept clauses retire after this many cycles.
+  lifetimeCycles: 16
+
+trust:
+  # Section 9: a breach costs severity * 3 trust.
+  breachPerSeverity: 3
+  kept: 4
+  leakExcluded: 15
+
+ladder:
+  thresholds:
+    privateComplaint: 10
+    publicWarning: 25
+    ultimatum: 45
+    boycott: 60
+    resignation: 75
+    exit: 90
+  grievancePerSeverity: 4
+  leakGrievance: 20
+  decayPerCycle: 3
+  # Successful verbs with these tags on the party or its leader calm it.
+  calmPerVerb: 8
+  calmTags: [concede, reward, persuade, negotiate]
+  ultimatumCycles: 2
+  # Proud leaders skip a rung; timid ones stall at a public warning.
+  egoSkip: 70
+  timidCourage: 30
+  hysteresis: 8
+
+secrets:
+  # Leak chance per cycle = base + perParty * parties privy + perPressPoint * media freedom.
+  leakBase: 0.04
+  leakPerParty: 0.02
+  leakPerPressPoint: 0.0006
+
+# Adaptation hook (section 16): after this many breaches, new partners want protection.
+adaptation:
+  breaches: 2
+  upfrontPremium: 4
+  exitTrust: 40

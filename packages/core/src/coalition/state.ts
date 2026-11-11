@@ -38,9 +38,50 @@ export function emptyCoalitionSys(
     formation: null,
     credibility,
     playerBreaches: 0,
+    policy: { economic: 0, social: 0, national: 0, authority: 0 },
     nextSeq: 0,
     stats: { sessions: 0, breaches: 0, leaks: 0, exits: 0, splits: 0 },
   };
+}
+
+/** Seat-weighted ideology of a set of parties (the government's starting policy). */
+export function seatWeightedIdeology(
+  parties: Readonly<Record<PartyId, Party>>,
+  members: readonly PartyId[],
+): Ideology {
+  const out = { economic: 0, social: 0, national: 0, authority: 0 };
+  const seats = members.reduce((n, p) => n + (parties[p]?.seats ?? 0), 0);
+  for (const p of [...members].sort()) {
+    const party = parties[p];
+    if (!party) continue;
+    const w = seats > 0 ? party.seats / seats : 1 / members.length;
+    for (const a of AXES) out[a] += party.ideology[a] * w;
+  }
+  for (const a of AXES) out[a] = Math.round(out[a] * 100) / 100;
+  return out;
+}
+
+/** Enacting a bill moves government policy part of the way toward the bill's position. */
+export function shiftPolicy(
+  coalitionSys: CoalitionSystemState,
+  position: Ideology,
+  share: number,
+): void {
+  for (const a of AXES) {
+    const v = coalitionSys.policy[a] + (position[a] - coalitionSys.policy[a]) * share;
+    coalitionSys.policy[a] = Math.round(v * 100) / 100;
+  }
+}
+
+/** Partners on the boycott rung or above (they vote against the government's bills). */
+export function boycottingPartners(
+  coalition: { ladder: Record<PartyId, LadderState> } | null,
+): PartyId[] {
+  if (!coalition) return [];
+  const from = LADDER_STEPS.indexOf('boycott');
+  return (Object.keys(coalition.ladder) as PartyId[])
+    .sort()
+    .filter((p) => LADDER_STEPS.indexOf(coalition.ladder[p]?.step ?? 'none') >= from);
 }
 
 /** A partner at the bottom of the reaction ladder. */

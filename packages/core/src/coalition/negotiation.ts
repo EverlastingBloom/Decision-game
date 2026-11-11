@@ -13,6 +13,7 @@
  * sits through more than `patienceRounds`, so every session ends (section 9 test 5).
  * Pure and deterministic: parties answer in sorted order; bluffs and threats are seeded checks.
  */
+import { clausesFromAgreement } from './compliance';
 import type { ContentBundle } from '@mandate/content/schema';
 import { checkIdFor, resolveCheck, type CheckResult } from '../checks';
 import type { Emitter } from '../engine/bus';
@@ -324,6 +325,9 @@ export function evaluateParty(
     if (m.t === 'Threat' && m.target === p) softened += moveValue(m, C.threat.effect);
   }
   if (softened !== 0) rTerms.push({ source: 'bluffsAndThreats', value: -softened });
+  // Adaptation hook (section 9 / 16): after repeated breaches, partners want payment up front.
+  if (s.coalitionSys.playerBreaches >= C.adaptation.breaches)
+    rTerms.push({ source: 'upfront', value: C.adaptation.upfrontPremium });
 
   const u = uTerms.reduce((n, t) => n + t.value, 0);
   const r = rTerms.reduce((n, t) => n + t.value, 0);
@@ -553,6 +557,7 @@ function counterFor(
           { issue: trade.issue.id, position: playerIdeal(s, content, trade.issue) },
         ],
         to: null,
+        secret: false,
         ...base,
       };
     return { t: 'Counter', from: p, issue: best.issue.id, position, ...base };
@@ -698,6 +703,7 @@ const lower = (v: number | undefined, by: number): number => clamp((v ?? 50) - b
 
 function close(
   s: WorldState,
+  content: ContentBundle,
   emitter: Emitter | null,
   ses: NegotiationSession,
   status: 'agreed' | 'failed',
@@ -708,6 +714,8 @@ function close(
     { session: ses.id, status, accepted: [...ses.accepted], rounds: ses.round },
     { actors: [s.player.actorId, ...ses.accepted] },
   );
+  // M5 slice 4: what partners agreed to becomes clauses, tested every cycle.
+  if (status === 'agreed') clausesFromAgreement(s, content, emitter, ses);
 }
 
 /** After a round: everyone left has accepted, or nobody is left, or time is up. */
@@ -719,10 +727,10 @@ function settle(
 ): void {
   if (ses.status !== 'open') return;
   const left = ses.parties;
-  if (left.length === 0) return close(s, emitter, ses, 'failed');
-  if (left.every((p) => ses.accepted.includes(p))) return close(s, emitter, ses, 'agreed');
+  if (left.length === 0) return close(s, content, emitter, ses, 'failed');
+  if (left.every((p) => ses.accepted.includes(p))) return close(s, content, emitter, ses, 'agreed');
   if (ses.round >= roundsOf(ses, content))
-    close(s, emitter, ses, ses.accepted.length > 0 ? 'agreed' : 'failed');
+    close(s, content, emitter, ses, ses.accepted.length > 0 ? 'agreed' : 'failed');
 }
 
 /** Apply one player move to an open session. Returns an error, or null on success. */
@@ -744,7 +752,7 @@ export function playerNegotiate(
   // Free moves: walking away, and adopting a party's last counter.
   if ('t' in offer && offer.t === 'WalkAway') {
     log(s, emitter, ses, { t: 'WalkAway', ...base, round: ses.round });
-    close(s, emitter, ses, 'failed');
+    close(s, content, emitter, ses, 'failed');
     return null;
   }
   if ('t' in offer && offer.t === 'Accept') {
@@ -772,6 +780,9 @@ export function playerNegotiate(
   let move: NegotiationMove;
   if (!('t' in offer)) {
     const to = offer.to ?? null;
+    const secret = offer.secret === true;
+    if (secret && to === null)
+      return { code: 'InvalidPayload', message: 'a secret offer goes to one party' };
     const msg = setPositions(s, ses, [{ issue: offer.issue, position: offer.position }], to);
     if (msg) return { code: 'InvalidPayload', message: msg };
     move =
@@ -780,18 +791,30 @@ export function playerNegotiate(
             t: 'Package',
             items: [{ issue: offer.issue as IssueId, position: offer.position }],
             to: null,
+            secret: false,
             ...base,
           }
-        : { t: 'Offer', to, issue: offer.issue as IssueId, position: offer.position, ...base };
+        : {
+            t: 'Offer',
+            to,
+            issue: offer.issue as IssueId,
+            position: offer.position,
+            secret,
+            ...base,
+          };
   } else if (offer.t === 'Package') {
     if (offer.items.length === 0) return { code: 'InvalidPayload', message: 'an empty package' };
     const to = offer.to ?? null;
+    const secret = offer.secret === true;
+    if (secret && to === null)
+      return { code: 'InvalidPayload', message: 'a secret package goes to one party' };
     const msg = setPositions(s, ses, offer.items, to);
     if (msg) return { code: 'InvalidPayload', message: msg };
     move = {
       t: 'Package',
       items: offer.items.map((i) => ({ issue: i.issue as IssueId, position: i.position })),
       to,
+      secret,
       ...base,
     };
   } else if (offer.t === 'Sweetener') {

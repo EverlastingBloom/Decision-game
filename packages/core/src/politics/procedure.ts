@@ -6,6 +6,7 @@
  * Functions mutate a state draft and return events for the engine to emit. A government that
  * falls in a way that removes the player is reported as `removed` so the engine can end the run.
  */
+import { boycottingPartners, shiftPolicy } from '../coalition/state';
 import type { ContentBundle } from '@mandate/content/schema';
 import {
   brand,
@@ -162,7 +163,9 @@ export function tableNoConfidence(s: WorldState, content: ContentBundle, voteTic
 export function tableConfidenceVote(s: WorldState): Motion {
   const gov = governmentParties(s);
   const lines: Record<PartyId, PartyLine> = {};
-  for (const p of partyIds(s)) lines[p] = gov.includes(p) ? 'yes' : 'no';
+  const boycott = boycottingPartners(s.coalition);
+  for (const p of partyIds(s))
+    lines[p] = gov.includes(p) ? (boycott.includes(p) ? 'free' : 'yes') : 'no';
   const m: Motion = {
     id: nextMotionId(s),
     kind: 'confidence',
@@ -319,10 +322,11 @@ function billMotion(
   threshold: ThresholdRule,
 ): Motion {
   const gov = governmentParties(s);
+  const boycott = boycottingPartners(s.coalition);
   const lines: Record<PartyId, PartyLine> = {};
   for (const p of partyIds(s)) {
     const party = s.parties[p];
-    if (gov.includes(p)) lines[p] = 'yes';
+    if (gov.includes(p)) lines[p] = boycott.includes(p) ? 'no' : 'yes';
     else if (!party || !b.position) lines[p] = 'free';
     else {
       const d = ideologyDistance(party.ideology, b.position);
@@ -479,7 +483,12 @@ export function processResolution(s: WorldState, content: ContentBundle): Proced
     if (s.politics.snapPending) break;
   }
   // Enacted bills leave the pipeline; killed and withdrawn ones are dropped from it.
-  for (const b of s.laws.pipeline) if (b.status === 'Enacted') s.laws.enacted.push(b);
+  for (const b of s.laws.pipeline)
+    if (b.status === 'Enacted') {
+      s.laws.enacted.push(b);
+      // M5: enacted law moves government policy (what coalition policy clauses test).
+      if (b.position) shiftPolicy(s.coalitionSys, b.position, content.coalition.policy.enactShift);
+    }
   s.laws.pipeline = s.laws.pipeline.filter((b) => b.status !== 'Enacted' && b.status !== 'Killed');
   return { events, removed: null };
 }

@@ -100,7 +100,12 @@ export function randomBot(seed: number): Bot {
           return {
             t: 'Negotiate',
             session: brand(open.id),
-            offer: { issue: issue.id, position, ...(rng.chance(0.5) ? { to: party } : {}) },
+            offer: {
+              issue: issue.id,
+              position,
+              // M5: a direct offer is sometimes a secret side-deal.
+              ...(rng.chance(0.5) ? { to: party, secret: rng.chance(0.3) } : {}),
+            },
           };
         }
         const mine = view.parties.find((p) => p.leader === view.player.actorId)?.id;

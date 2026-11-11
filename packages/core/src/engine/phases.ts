@@ -23,6 +23,7 @@ import { issueAdvice, maybeStartLongCon, reviewAdvice } from '../actors/advisors
 import { runActorLoop } from '../actors/loop';
 import { actorUpkeep, advancePlots } from '../actors/upkeep';
 import { evaluateContingencies } from '../plans';
+import { coalitionUpkeep } from '../coalition/compliance';
 import { pruneHistory } from '../verbs/pipeline';
 import { afterPolitics, runVerbResolution } from './resolution';
 import type { GameEvent } from './events';
@@ -145,6 +146,8 @@ function enterAftermath(ctx: PhaseContext, cause: GameEvent): void {
   maybeStartLongCon(ctx, cause);
   runActorLoop(ctx, cause);
   evaluateContingencies(ctx, cause);
+  // M5: coalition clauses are tested, secrets leak, partners climb or leave the ladder.
+  coalitionUpkeep(s, content, emitter, cause);
   // Opposition behaviour (M3): table no-confidence when the government looks weak.
   emitPolitics(ctx, cause, maybeTableOpposition(s, content));
   emitter.emitFollowUp(cause, 'AftermathApplied', { flagsDecayed: decaying });

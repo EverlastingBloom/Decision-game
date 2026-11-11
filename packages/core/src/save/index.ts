@@ -7,7 +7,12 @@
  */
 import { emptyActorSys, emptyPlanState, emptyVerbState, seedActors } from '../actors/seed';
 import { seedRedLines } from '../coalition/redlines';
-import { calmLadder, emptyCoalitionSys, seedSalience } from '../coalition/state';
+import {
+  calmLadder,
+  emptyCoalitionSys,
+  seatWeightedIdeology,
+  seedSalience,
+} from '../coalition/state';
 import type { Command } from '../engine/commands';
 import type { GameEvent } from '../engine/events';
 import { STATE_VERSION, type NewGameSetup } from '../state/generate';
@@ -174,6 +179,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       }));
     }
     s.coalitionSys = emptyCoalitionSys(s.parties, content);
+    const own = s.actors[s.player.actorId]?.partyId;
+    s.coalitionSys.policy = seatWeightedIdeology(s.parties, c ? c.members : own ? [own] : []);
     return s as unknown as Record<string, unknown>;
   },
 };

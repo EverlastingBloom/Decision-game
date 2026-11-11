@@ -15,7 +15,7 @@
  * this cycle), `step.<id>.outcome`, `rumor.<topic>` (count), `tick`, `phase`.
  * A bare path is true when its value is truthy (non-zero number, non-empty string, true).
  */
-import type { ActorId } from '../state/ids';
+import type { ActorId, OfficeId, PartyId } from '../state/ids';
 import type { ActivePlan, ConditionAst, WorldState } from '../state/types';
 import type { GameEvent } from '../engine/events';
 
@@ -272,6 +272,23 @@ export function resolvePath(env: CondEnv, path: string): CondValue {
     }
     case 'rumor':
       return a === undefined ? null : s.info.rumors.filter((r) => r.claim.topic === a).length;
+    case 'coalition': {
+      // M5: coalition.policy.<axis>, coalition.trust.<party>, coalition.member.<party>,
+      // coalition.holder.<office> (the holder's party id, or '').
+      const c = s.coalition;
+      const key = rest.join('.');
+      if (a === 'policy') return walk(s.coalitionSys.policy, rest);
+      if (a === 'trust') return c ? (c.trust[key as PartyId] ?? null) : null;
+      if (a === 'member') return c ? c.members.includes(key as PartyId) : false;
+      if (a === 'holder') {
+        const o =
+          s.institutions.offices[(key.startsWith('office:') ? key : `office:${key}`) as OfficeId];
+        const h = o?.holder ? s.actors[o.holder] : undefined;
+        return h?.partyId ?? '';
+      }
+      if (a === 'seats') return c ? c.seats : 0;
+      return null;
+    }
     default:
       return null;
   }

@@ -809,9 +809,14 @@ export type Position = number | string;
  * Sweetener and Bluff name the party they are aimed at, and parties may Stall.
  */
 export type NegotiationMove = (
-  | { t: 'Offer'; to: PartyId; issue: IssueId; position: Position }
+  | { t: 'Offer'; to: PartyId; issue: IssueId; position: Position; secret: boolean }
   | { t: 'Counter'; from: PartyId; issue: IssueId; position: Position }
-  | { t: 'Package'; items: { issue: IssueId; position: Position }[]; to: PartyId | null }
+  | {
+      t: 'Package';
+      items: { issue: IssueId; position: Position }[];
+      to: PartyId | null;
+      secret: boolean;
+    }
   | { t: 'Threat'; verb: VerbId; target: PartyId }
   | { t: 'Sweetener'; kind: 'post' | 'money' | 'favor' | 'pardon'; value: number; to: PartyId }
   | { t: 'WalkAway' }
@@ -857,6 +862,8 @@ export interface CoalitionSystemState {
   credibility: Record<PartyId, number>;
   /** Clauses the player breached on purpose or by neglect (adaptation hook, section 16). */
   playerBreaches: number;
+  /** Government policy position; policy clauses are tested against it; enacted bills move it. */
+  policy: Ideology;
   nextSeq: number;
   stats: { sessions: number; breaches: number; leaks: number; exits: number; splits: number };
 }
