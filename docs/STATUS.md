@@ -1,11 +1,12 @@
 # Status
 
-**Date:** 2026-11-12 · **Milestone:** M5 in progress (M0 to M4 done) · **Next:** M5 slice 2 (state v5)
+**Date:** 2026-11-12 · **Milestone:** M5 in progress (M0 to M4 done) · **Next:** M5 slice 3 (negotiation)
 
 ## M5 in progress (plan: D-055)
 
 - **Slice 1 done:** `content/coalition` tunables; party red lines (authored policy lines, generated partner lines, some hidden); the exact Banzhaf index and kingmaker ratio; the formation enumerator and scoring (D-056). Section 9 acceptance tests 1 and 2 pass (`coalition.test.ts`, 7 tests). Goldens updated intentionally.
-- **Next:** state v5 with a v4 → v5 migration, then negotiation sessions and the `Negotiate` command.
+- **Slice 2 done:** state v5 (party salience and origin, clause contract fields, formateur and reaction ladder, the `coalitionSys` root with negotiation sessions and credibility) with a v4 → v5 migration tested on a stored v4 fixture; coalition invariants in `validateState` (D-057).
+- **Next:** negotiation sessions with party AI and the `Negotiate` command (section 9 test 5).
 
 ## What is done (M4)
 

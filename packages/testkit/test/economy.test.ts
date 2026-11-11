@@ -277,6 +277,48 @@ describe('save migration v1 -> v2', () => {
     expect(st.tick).toBeGreaterThan(s.tick);
   });
 
+  it('migrates a stored v4 fixture to v5: salience, origin, ladder, coalition system', () => {
+    const text = readFileSync(new URL('../fixtures/save-v4.json', import.meta.url), 'utf8');
+    const { save } = deserializeSave(text, {
+      expectedContentHash: null,
+      strictContent: false,
+      content,
+    });
+    expect(save.version).toBe(STATE_VERSION);
+    const s = save.state;
+    expect(validateState(s)).toEqual([]);
+    for (const p of Object.values(s.parties)) {
+      expect(p.origin.kind).toBe('founding');
+      for (const w of Object.values(p.salience)) {
+        expect(w).toBeGreaterThanOrEqual(content.coalition.salience.min);
+        expect(w).toBeLessThanOrEqual(content.coalition.salience.max);
+      }
+    }
+    expect(s.coalitionSys.sessions).toEqual([]);
+    expect(Object.keys(s.coalitionSys.credibility).sort()).toEqual(Object.keys(s.parties).sort());
+    if (s.coalition) {
+      expect(s.coalition.members).toContain(s.coalition.formateur);
+      expect(Object.keys(s.coalition.ladder).sort()).toEqual(Object.keys(s.coalition.trust).sort());
+    }
+    const engine = createEngine(content);
+    let st = s;
+    for (let i = 0; i < 12; i++) st = engine.dispatch(st, { t: 'AdvancePhase' }).state;
+    expect(st.tick).toBeGreaterThan(s.tick);
+    expect(validateState(st)).toEqual([]);
+  });
+
+  it('a v3 fixture migrates through v4 into v5 and gains red lines', () => {
+    const text = readFileSync(new URL('../fixtures/save-v3.json', import.meta.url), 'utf8');
+    const { save } = deserializeSave(text, {
+      expectedContentHash: null,
+      strictContent: false,
+      content,
+    });
+    expect(validateState(save.state)).toEqual([]);
+    const lines = Object.values(save.state.parties).flatMap((p) => p.redLines);
+    expect(lines.length).toBeGreaterThan(0);
+  });
+
   it('refuses to migrate without the content bundle', () => {
     const text = readFileSync(new URL('../fixtures/save-v1.json', import.meta.url), 'utf8');
     expect(() => deserializeSave(text)).toThrow(/content bundle/);

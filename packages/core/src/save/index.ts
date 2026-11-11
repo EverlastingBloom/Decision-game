@@ -6,6 +6,8 @@
  * Replay file: `{ version, contentHash, setup, seed, commands[], checkpoints[], finalHash }`.
  */
 import { emptyActorSys, emptyPlanState, emptyVerbState, seedActors } from '../actors/seed';
+import { seedRedLines } from '../coalition/redlines';
+import { calmLadder, emptyCoalitionSys, seedSalience } from '../coalition/state';
 import type { Command } from '../engine/commands';
 import type { GameEvent } from '../engine/events';
 import { STATE_VERSION, type NewGameSetup } from '../state/generate';
@@ -13,7 +15,7 @@ import type { ContentBundle } from '@mandate/content/schema';
 import { calibrateEconomy } from '../economy';
 import { generateBlocs, majorityOf, seatLegislators } from '../politics/elections';
 import { rngStream } from '../rng';
-import type { ChamberId } from '../state/ids';
+import type { ChamberId, PartyId } from '../state/ids';
 import type { WorldState } from '../state/types';
 import { computeDerived, initialDerived } from '../telemetry';
 import { canonicalJson, hashJson } from './canonical';
@@ -141,6 +143,37 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     s.actorSys = emptyActorSys();
     for (const sec of s.info.secrets) sec.revealedTick ??= null;
     seedActors(s, content);
+    return s as unknown as Record<string, unknown>;
+  },
+  /**
+   * v4 -> v5 (M5): party salience and origin, red lines for saves made before they existed,
+   * coalition formateur and reaction ladder, clause contract fields, the coalition system.
+   */
+  4: (raw, content) => {
+    const s = raw as unknown as WorldState;
+    const r = rngStream(s.rng, 'migration.v5');
+    const template = content.nations.find((n) => n.id === s.templateId) ?? content.nations[0];
+    const parties = Object.values(s.parties);
+    if (template && parties.every((p) => p.redLines.length === 0))
+      seedRedLines(s.parties, template.parties.pool, content, r);
+    for (const p of parties) p.origin = { kind: 'founding', from: [], tick: 1 };
+    seedSalience(s.parties, content, r);
+    const c = s.coalition;
+    if (c) {
+      const formateur = c.members.find((m) => c.trust[m] === undefined) ?? c.members[0];
+      if (!formateur) throw new SaveError('migration 4->5: coalition without members');
+      c.formateur = formateur;
+      c.ladder = {};
+      for (const p of Object.keys(c.trust).sort() as PartyId[]) c.ladder[p] = calmLadder(s.tick);
+      c.clauses = c.clauses.map((cl) => ({
+        ...cl,
+        parties: cl.owner === 'all' ? [...c.members] : [cl.owner],
+        createdTick: c.formedTick,
+        status: 'active' as const,
+        breaches: 0,
+      }));
+    }
+    s.coalitionSys = emptyCoalitionSys(s.parties, content);
     return s as unknown as Record<string, unknown>;
   },
 };

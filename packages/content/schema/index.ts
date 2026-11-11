@@ -1573,6 +1573,24 @@ export const coalitionSchema = z
         hiddenChance: z.number().min(0).max(1),
       })
       .strict(),
+    partners: z
+      .object({
+        /** Trust (0..100) a new partner starts with; continuing partners keep theirs. */
+        initialTrust: z.number().min(0).max(100),
+        /** The player's credibility with each party at the start (called bluffs lower it). */
+        initialCredibility: z.number().min(0).max(100),
+      })
+      .strict(),
+    /** How much each party cares about each ideology axis (w_k), drawn per party. */
+    salience: z.object({ min: z.number().min(0).max(1), max: z.number().min(0).max(1) }).strict(),
+    negotiation: z
+      .object({
+        /** Rounds before a session must end in Accept or WalkAway. */
+        maxRounds: z.number().int().min(1),
+        /** Attention each round costs the player. */
+        attentionPerRound: z.number().int().min(0),
+      })
+      .strict(),
   })
   .strict();
 export type CoalitionDef = z.infer<typeof coalitionSchema>;

@@ -26,3 +26,17 @@ redLines:
   partnerChance: 0.6
   # Seeded chance that a red line starts hidden from the player (shown as "?" until probed).
   hiddenChance: 0.5
+
+partners:
+  # Trust (0..100) a new coalition partner starts with; continuing partners keep theirs.
+  initialTrust: 60
+  # The player's credibility with each party at the start; called bluffs lower it.
+  initialCredibility: 60
+
+# Issue weights w_k: how much a party cares about each ideology axis, drawn per party.
+salience: { min: 0.2, max: 1.0 }
+
+negotiation:
+  # Rounds before a session must end in Accept or WalkAway (each round costs Attention).
+  maxRounds: 6
+  attentionPerRound: 1

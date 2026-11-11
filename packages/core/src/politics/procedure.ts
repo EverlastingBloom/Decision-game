@@ -229,7 +229,7 @@ function fall(s: WorldState, content: ContentBundle, m: Motion, events: PolEvent
     )[0];
     if (formateur !== undefined) {
       const gov = { formateur, members: [...m.successor].sort(), seats: seatsOf(s, m.successor) };
-      applyGovernment(s, gov, s.tick);
+      applyGovernment(s, gov, s.tick, content);
       events.push({ kind: 'GovernmentFell', data: { motionId: m.id, outcome: 'successor' } });
       events.push({
         kind: 'GovernmentFormed',
@@ -251,7 +251,7 @@ function fall(s: WorldState, content: ContentBundle, m: Motion, events: PolEvent
     return null;
   }
   const gov = chooseGovernment(s.parties, majorityOf(lowerChamber(s).size), own ? [own] : []);
-  applyGovernment(s, gov, s.tick);
+  applyGovernment(s, gov, s.tick, content);
   events.push({ kind: 'GovernmentFell', data: { motionId: m.id, outcome: 'formation' } });
   events.push({
     kind: 'GovernmentFormed',
@@ -523,7 +523,7 @@ export function holdElection(s: WorldState, content: ContentBundle): ProcedureRe
   }
   seatLegislators(s, content, outcome);
   const gov = chooseGovernment(s.parties, s.institutions.legislature.majority);
-  applyGovernment(s, gov, s.tick);
+  applyGovernment(s, gov, s.tick, content);
   const pol = s.politics;
   pol.term += 1;
   pol.lastElectionTick = s.tick;

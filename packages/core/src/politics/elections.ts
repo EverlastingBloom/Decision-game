@@ -7,6 +7,7 @@
  * lean, election noise); shares come from a softmax. Districts are composed from their region's
  * blocs with a stable per-district jitter, so geography matters under district systems.
  */
+import { calmLadder } from '../coalition/state';
 import type { ContentBundle } from '@mandate/content/schema';
 import { hashToUnit } from '../hash';
 import { clamp, detExp, detLn } from '../math';
@@ -21,7 +22,14 @@ import {
   type RegionId,
   type Tick,
 } from '../state/ids';
-import type { Ideology, Legislator, Party, VoterBloc, WorldState } from '../state/types';
+import type {
+  Ideology,
+  LadderState,
+  Legislator,
+  Party,
+  VoterBloc,
+  WorldState,
+} from '../state/types';
 import {
   allocateDHondt,
   allocateFPTP,
@@ -34,8 +42,6 @@ import {
   type Votes,
 } from './electoral';
 
-/** Initial trust of a new coalition partner (until coalition bargaining in M5). */
-export const NEW_PARTNER_TRUST = 60;
 /** Roles whose holders sit in the legislature, in seating priority order. */
 const SEATED_ROLES = ['leader', 'party_leader', 'speaker', 'minister', 'backbencher'];
 
@@ -417,9 +423,18 @@ export function chooseGovernment(
   return { formateur, members: members.sort(), seats };
 }
 
-/** Apply a government: inGovernment flags, coalition record (trust kept for continuing partners), portfolios. */
-export function applyGovernment(s: WorldState, gov: Government, tick: Tick): void {
+/**
+ * Apply a government: inGovernment flags, coalition record, portfolios. Continuing partners
+ * keep their trust and ladder position; new partners start at the content's initial trust.
+ */
+export function applyGovernment(
+  s: WorldState,
+  gov: Government,
+  tick: Tick,
+  content: ContentBundle,
+): void {
   const prevTrust = s.coalition?.trust ?? {};
+  const prevLadder = s.coalition?.ladder ?? {};
   for (const p of partyIds(s)) {
     const party = s.parties[p];
     if (party) party.inGovernment = gov.members.includes(p);
@@ -429,8 +444,12 @@ export function applyGovernment(s: WorldState, gov: Government, tick: Tick): voi
     return;
   }
   const trust: Record<PartyId, number> = {};
+  const ladder: Record<PartyId, LadderState> = {};
   for (const p of gov.members)
-    if (p !== gov.formateur) trust[p] = prevTrust[p] ?? NEW_PARTNER_TRUST;
+    if (p !== gov.formateur) {
+      trust[p] = prevTrust[p] ?? content.coalition.partners.initialTrust;
+      ladder[p] = prevLadder[p] ?? calmLadder(tick);
+    }
   const portfolios: Record<OfficeId, PartyId> = {};
   for (const oid of (Object.keys(s.institutions.offices) as OfficeId[]).sort()) {
     const o = s.institutions.offices[oid];
@@ -450,6 +469,8 @@ export function applyGovernment(s: WorldState, gov: Government, tick: Tick): voi
       ...(s.coalition?.history ?? []),
       { tick, kind: 'formed' as const, party: null, event: null },
     ].slice(-20),
+    formateur: gov.formateur,
+    ladder,
   };
 }
 

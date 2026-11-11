@@ -10,7 +10,12 @@
 - `formation.ts`: enumerate every feasible set (majority, no partner veto, contains the formateur), score it (spread, policy red-line conflicts, ego conflicts, minimal winning, connectedness), and present the top few (D-056).
 - `redlines.ts`: authored policy red lines and generated partner red lines at world generation, some hidden.
 
-**Next.** Negotiation sessions, clause contracts and compliance, the reaction ladder, secret clauses, fragmentation, and real formation after elections (D-055).
+**Done (slice 2, state v5, D-057).**
+
+- `state.ts`: `emptyCoalitionSys`, `calmLadder`, `seedSalience`, `LADDER_STEPS`.
+- `validate.ts`: coalition invariants (formateur is a member; trust and ladder cover exactly the partners; ladder steps, grievance, and ultimatum deadlines; clause severity and parties; credibility for every party; session rounds).
+
+**Next.** Negotiation sessions and party AI, clause compliance, the reaction ladder in motion, secret clauses, fragmentation, and real formation after elections (D-055).
 
 **Inputs.** parties (seats, ideology, red lines), leader traits, `content/coalition` tunables
 

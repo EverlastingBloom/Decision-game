@@ -55,6 +55,7 @@ function reseat(s: WorldState, seats: Record<PartyId, number>, gov: PartyId[]): 
     s,
     { formateur, members: [...gov].sort(), seats: gov.reduce((n, p) => n + (seats[p] ?? 0), 0) },
     s.tick,
+    content,
   );
 }
 

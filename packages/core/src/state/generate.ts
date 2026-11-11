@@ -21,6 +21,7 @@ import type { GameEvent } from '../engine/events';
 import { emptyActorSys, emptyPlanState, emptyVerbState, seedActors } from '../actors/seed';
 import { zeroFields } from '../actors/memory';
 import { seedRedLines } from '../coalition/redlines';
+import { emptyCoalitionSys, seedSalience } from '../coalition/state';
 import { computeDerived, initialDerived } from '../telemetry';
 import { clamp } from '../math';
 import { createRngState, rngStream, type RngStream } from '../rng';
@@ -60,7 +61,7 @@ import type {
 } from './types';
 
 /** Save schema version for WorldState (bump + migration on every shape change, section 19). */
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
 
 export interface NewGameSetup {
   seed: number;
@@ -290,10 +291,14 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       short: p.short,
       color: i,
       appeal: sample(wg, p.popularity),
+      salience: { economic: 0, social: 0, national: 0, authority: 0 },
+      origin: { kind: 'founding', from: [], tick: 1 },
     };
   });
   const partyIds = (Object.keys(parties) as PartyId[]).sort();
-  seedRedLines(parties, chosen, content, rngStream(rng, 'coalition'));
+  const coalitionRng = rngStream(rng, 'coalition');
+  seedRedLines(parties, chosen, content, coalitionRng);
+  seedSalience(parties, content, coalitionRng);
   const blocs = generateBlocs(content, wg);
   const volatility = Math.round(sample(wg, template.volatility));
   // The founding election runs the real model on a scaffold holding only the fields it reads.
@@ -867,10 +872,11 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
     verbs: emptyVerbState(),
     plans: emptyPlanState(),
     actorSys: emptyActorSys(),
+    coalitionSys: emptyCoalitionSys(parties, content),
   };
   // M4: relations from the edge table, rivalry goals, secrets, informal influence.
   seedActors(state, content);
-  applyGovernment(state, founded, 1);
+  applyGovernment(state, founded, 1, content);
   seatLegislators(state, content, founding);
   calibrateEconomy(state, content, Math.round(sample(wg, e.bankFragility)));
   computeDerived(state, content, false);

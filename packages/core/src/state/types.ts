@@ -20,7 +20,9 @@ import type {
   EventId,
   FactionId,
   FlagId,
+  IssueId,
   NationId,
+  NegotiationId,
   OfficeId,
   OutletId,
   PartyId,
@@ -33,6 +35,7 @@ import type {
   SourceId,
   Tick,
   TreatyId,
+  VerbId,
 } from './ids';
 
 // ---------------------------------------------------------------------------------------------
@@ -92,6 +95,8 @@ export interface WorldState {
   plans: PlanState;
   /** Added (M4): off-screen plots, advice, complicity (section 7, Y3). */
   actorSys: ActorSystemState;
+  /** Added (M5): negotiation sessions, formation, credibility (section 9). */
+  coalitionSys: CoalitionSystemState;
 }
 
 export interface GameOverRecord {
@@ -561,6 +566,16 @@ export interface Party {
   color: number;
   /** Added (M3): valence in elections (leader, brand, organisation), > 0. */
   appeal: number;
+  /** Added (M5): issue weights w_k, 0..1 per ideology axis (section 9 party utility). */
+  salience: Ideology;
+  /** Added (M5): where the party came from (fragmentation: splits, mergers, new parties). */
+  origin: PartyOrigin;
+}
+
+export interface PartyOrigin {
+  kind: 'founding' | 'split' | 'merger' | 'new';
+  from: PartyId[];
+  tick: Tick;
 }
 
 export type FactionKind =
@@ -723,6 +738,13 @@ export interface Clause {
   deadline: Tick | null;
   severity: number;
   visible: boolean;
+  /** Added (M5): the parties that agreed to it. A secret clause excludes the others. */
+  parties: PartyId[];
+  /** Added (M5): when it was agreed. */
+  createdTick: Tick;
+  /** Added (M5): compliance state; breaches counts failed tests (section 9 compliance engine). */
+  status: 'active' | 'kept' | 'breached' | 'expired';
+  breaches: number;
 }
 export interface ExitTrigger {
   party: PartyId;
@@ -731,7 +753,7 @@ export interface ExitTrigger {
 }
 export interface CoalitionEvent {
   tick: Tick;
-  kind: 'formed' | 'joined' | 'left' | 'breach' | 'warning' | 'ultimatum';
+  kind: 'formed' | 'joined' | 'left' | 'breach' | 'warning' | 'ultimatum' | 'leak';
   party: PartyId | null;
   event: EventId | null;
 }
@@ -744,6 +766,94 @@ export interface CoalitionState {
   portfolios: Record<OfficeId, PartyId>;
   exitTriggers: ExitTrigger[];
   history: CoalitionEvent[];
+  /** Added (M5): the party that formed the government (trust and ladder cover the others). */
+  formateur: PartyId;
+  /** Added (M5): each partner's place on the reaction ladder (section 9). */
+  ladder: Record<PartyId, LadderState>;
+}
+
+/** Reaction ladder steps, in order (section 9). */
+export type LadderStep =
+  | 'none'
+  | 'privateComplaint'
+  | 'publicWarning'
+  | 'ultimatum'
+  | 'boycott'
+  | 'resignation'
+  | 'exit';
+
+export interface LadderState {
+  step: LadderStep;
+  /** Accumulated grievance 0..100; crossing step thresholds escalates. */
+  grievance: number;
+  /** Tick the current step began. */
+  since: Tick;
+  /** Ultimatum deadline (null otherwise). */
+  deadline: Tick | null;
+}
+
+// Negotiation sessions (section 9, SPEC shapes plus round/by on moves).
+export type IssueKind = 'portfolio' | 'policy' | 'budget' | 'appointment' | 'pardon';
+export interface Issue {
+  id: IssueId;
+  kind: IssueKind;
+  /** Office id (portfolio, appointment), axis (policy), budget line, or actor id (pardon). */
+  subject: string;
+}
+/** A number (axis position, budget change, 0/1) or an id (party, actor). */
+export type Position = number | string;
+
+/** SPEC union; every move also records its round and who made it. */
+export type NegotiationMove = (
+  | { t: 'Offer'; to: PartyId; issue: IssueId; position: Position }
+  | { t: 'Counter'; from: PartyId; issue: IssueId; position: Position }
+  | { t: 'Package'; items: { issue: IssueId; position: Position }[] }
+  | { t: 'Threat'; verb: VerbId; target: PartyId }
+  | { t: 'Sweetener'; kind: 'post' | 'money' | 'favor' | 'pardon'; value: number }
+  | { t: 'WalkAway' }
+  | { t: 'Accept' }
+  | { t: 'Bluff'; claim: string }
+) & { round: number; by: PartyId | 'player' };
+
+export interface NegotiationSession {
+  id: NegotiationId;
+  parties: PartyId[];
+  issues: Issue[];
+  round: number;
+  maxRounds: number;
+  positions: Record<PartyId, Record<IssueId, Position>>;
+  leverage: Record<PartyId, number>;
+  pressure: { clock: number; mediaHeat: number };
+  log: NegotiationMove[];
+  /** Added: why the session exists (forming a government, or a deal on a bill or post). */
+  purpose: 'formation' | 'deal';
+  status: 'open' | 'agreed' | 'failed';
+  /** Parties that have accepted the current package. */
+  accepted: PartyId[];
+  /** Hidden red lines this session revealed (hard refusals), as "party/redLineId". */
+  revealed: string[];
+  openedTick: Tick;
+}
+
+/** Government formation in progress (section 9 algorithm, steps 1 to 6). */
+export interface FormationProcess {
+  formateur: PartyId;
+  startedTick: Tick;
+  deadline: Tick;
+  attempt: number;
+  /** The set the formateur is trying to build (null until one is chosen). */
+  target: PartyId[] | null;
+}
+
+export interface CoalitionSystemState {
+  sessions: NegotiationSession[];
+  formation: FormationProcess | null;
+  /** The player's credibility with each party, 0..100 (called bluffs, broken threats). */
+  credibility: Record<PartyId, number>;
+  /** Clauses the player breached on purpose or by neglect (adaptation hook, section 16). */
+  playerBreaches: number;
+  nextSeq: number;
+  stats: { sessions: number; breaches: number; leaks: number; exits: number; splits: number };
 }
 
 // ---------------------------------------------------------------------------------------------

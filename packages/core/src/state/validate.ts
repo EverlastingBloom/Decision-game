@@ -3,6 +3,7 @@
  * Returns a list of violations; `assertValidState` throws on the first batch.
  */
 import { canonicalJson, CanonicalJsonError, findNonJson } from '../save/canonical';
+import { validateCoalition } from '../coalition/validate';
 import type { ActorId, FactionId, FlagId, OfficeId, PartyId } from './ids';
 import type { WorldState } from './types';
 
@@ -135,6 +136,9 @@ export function validateState(s: WorldState, opts: ValidateOptions = {}): Violat
     if (cs !== s.coalition.seats)
       bad('seats', 'coalition.seats', `coalition seats ${s.coalition.seats} != member sum ${cs}`);
   }
+
+  // M5: coalition contract, reaction ladder, credibility, negotiation sessions.
+  validateCoalition(s, bad);
 
   // M3: one legislator per seat, matching party seat counts; references resolve.
   const perParty = new Map<string, number>();

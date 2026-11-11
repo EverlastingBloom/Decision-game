@@ -17,6 +17,7 @@ import {
   type Party,
   type PartyId,
   type RedLine,
+  validateState,
 } from '@mandate/core';
 import { buildWorld, loadContent } from '../src';
 
@@ -81,6 +82,8 @@ function randomParliament(seed: number): { parties: Record<PartyId, Party>; majo
       short: id,
       color: 0,
       appeal: 1,
+      salience: { economic: 1, social: 1, national: 1, authority: 1 },
+      origin: { kind: 'founding', from: [], tick: 1 },
     };
   }
   for (const id of ids) {
@@ -202,5 +205,29 @@ describe('coalition formation (section 9, test 2)', () => {
     const a = enumerateFormations({ parties, ego: {}, majority, def });
     const b = enumerateFormations({ parties, ego: {}, majority, def });
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
+});
+
+describe('coalition state invariants (state v5)', () => {
+  it('a fresh world is valid and every party has credibility', () => {
+    const { state: s } = buildWorld({ seed: 3 });
+    expect(validateState(s)).toEqual([]);
+    expect(Object.keys(s.coalitionSys.credibility).sort()).toEqual(Object.keys(s.parties).sort());
+  });
+
+  it('flags a formateur outside the coalition, stray trust, and a bad ladder step', () => {
+    const { state: s } = buildWorld({ seed: 3 });
+    const c = s.coalition;
+    expect(c).not.toBeNull(); // seed 3 starts with a three-party coalition
+    if (!c) return;
+    const partner = c.members.find((m) => m !== c.formateur) as PartyId;
+    c.formateur = brand<PartyId>('party:nobody');
+    c.ladder[partner] = { step: 'sulking' as never, grievance: 150, since: 1, deadline: 3 };
+    const v = validateState(s).filter((x) => x.invariant === 'coalition');
+    const paths = v.map((x) => x.path);
+    expect(paths).toContain('coalition.formateur');
+    expect(paths).toContain(`coalition.ladder.${partner}.step`);
+    expect(paths).toContain(`coalition.ladder.${partner}.grievance`);
+    expect(paths).toContain(`coalition.ladder.${partner}.deadline`);
   });
 });

@@ -18,6 +18,7 @@ export type RoleId = Id<'Role'>;
 export type VerbId = Id<'Verb'>;
 export type DecisionId = Id<'Decision'>;
 export type NegotiationId = Id<'Negotiation'>;
+export type IssueId = Id<'Issue'>;
 export type SecretId = Id<'Secret'>;
 export type ChamberId = Id<'Chamber'>;
 export type BranchId = Id<'Branch'>;
