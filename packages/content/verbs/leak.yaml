@@ -1,0 +1,34 @@
+# Leak (section 6): release information to the press or an actor. Sources can be traced.
+id: leak
+category: information
+label: Leak
+tags: [leak, hostile, traceable, information]
+targets: [secret, actor, party, faction]
+cost: { attention: 1, capital: 2 }
+check:
+  kind: simple
+  base: 40
+  skill: intrigue
+  modifiers:
+    - { actorTrait: paranoia, sign: -1, weight: 0.1 }
+difficultyClass: TETH
+memory: { kind: exposure, magnitude: -35 }
+outcomes:
+  critical_success:
+    - { effect: revealSecret, who: target }
+    - { effect: adjustPowerBase, who: target, delta: -8 }
+    - { effect: plantFlag, key: 'scandal:{target}', visible: true, strength: 0.8 }
+  success:
+    - { effect: revealSecret, who: target }
+    - { effect: adjustPowerBase, who: target, delta: -5 }
+    - { effect: plantFlag, key: 'scandal:{target}', visible: true, strength: 0.6 }
+  partial:
+    - { effect: spawnRumor, template: whispers_about_target }
+    - { effect: adjustPowerBase, who: target, delta: -2 }
+  failure:
+    - { effect: spawnRumor, template: leak_fizzles }
+  critical_failure:
+    - { effect: plantFlag, key: 'leaker_identified:{actor}', visible: true, strength: 0.7 }
+    - { effect: adjustRelation, who: target, field: resentment, delta: 20 }
+exposure: { base: 35, tracedBy: [press, rival_intel, target] }
+dossierSignals: { dirty: 2 }

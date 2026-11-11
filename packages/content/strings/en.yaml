@@ -89,3 +89,62 @@ motion.constructiveNoConfidence: Constructive motion of no confidence
 motion.confidence: Confidence vote
 motion.bill: Bill vote
 motion.override: Veto override
+
+archetype.populist: Populist
+archetype.spymaster: Spymaster
+archetype.dove: Dove
+archetype.dynast: Dynast
+
+# M4: verbs, rumors, advice, plots. Flavor text describes; it never grades a choice (section 1A).
+status.honeymoon: The press, the markets, and your partners are still giving you the benefit of the doubt.
+fallback.flavor: '{actor} tried {verb} on {target}. People are still working out what it meant.'
+verb.irreversible: Irreversible
+verb.queued: Queued for Resolution
+rumor.bully_leader: People say the leader leans on anyone who gets in the way.
+rumor.cash_for_votes: Envelopes are said to be changing hands for votes.
+rumor.obstruction: Someone is said to be sitting on the paperwork.
+rumor.whispers_about_target: Unflattering stories are circulating about {target}.
+rumor.leak_fizzles: A story did the rounds and went nowhere.
+rumor.favoritism: Insiders grumble about who gets rewarded and why.
+rumor.paper_tiger: Word is the government's threats are empty.
+rumor.what_are_they_hiding: Reporters are asking what the distraction is covering.
+rumor.purge_whispers: Whispers of a purge are going around the ministries.
+rumor.pardon_deal: People wonder what was traded for that pardon.
+rumor.troops_fired: There are reports that troops opened fire.
+rumor.gaffe: A line from the speech is being replayed everywhere.
+rumor.botched_bill: The draft bill is being picked apart in the press.
+rumor.talks_collapse: Talks are said to have ended badly.
+rumor.heavy_handed: Someone pushed hard, and people noticed.
+rumor.something_afoot: Something is going on behind closed doors.
+rumor.plot.powerBase: '{actor} is said to be holding a lot of quiet dinners.'
+rumor.plot.alliance: '{actor} and {other} have been seen together more than usual.'
+rumor.plot.courtParty: '{actor} is said to be talking to {party}.'
+rumor.plot.foreignDebt: Money from abroad is said to be reaching {actor}.
+rumor.plot.defection: '{actor} is said to be unhappy with the party line.'
+advice.claim: '{metric} is around {value}.'
+advice.recommend: 'Suggested: {verb} on {target}.'
+advice.none: No action suggested.
+tell.portrait: Avoids your eyes when giving the number.
+tell.contradiction: Another adviser tells a different story.
+tell.crossCheck: The figure does not match the statistics office.
+probe.position: Reported position
+probe.reaction: Reported reaction
+probe.sentiment: Measured sentiment
+plot.powerBase: Building a power base
+plot.alliance: Forming an alliance
+plot.courtParty: Courting a party
+plot.foreignDebt: Taking foreign money
+plot.defection: Preparing to defect
+verb.panel: Verbs
+verb.verb: Verb
+verb.target: Target
+verb.apply: Apply
+verb.recent: What happened
+verb.probes: Readings
+advice.title: Advice
+rumors.title: Rumors
+tier.critical_success: Critical success
+tier.success: Success
+tier.partial: Partial
+tier.failure: Failure
+tier.critical_failure: Critical failure

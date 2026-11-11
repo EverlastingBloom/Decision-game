@@ -1,0 +1,40 @@
+# Pardon (extended verb, section 6): free someone from legal jeopardy. People remember rescues.
+id: pardon
+category: legal
+label: Pardon
+tags: [pardon, legal, generous]
+targets: [actor]
+cost: { attention: 1, capital: 10 }
+check:
+  kind: simple
+  base: 55
+  skill: administration
+difficultyClass: TETH
+legality: { rule: headOfGovernment, trustCost: 3, exposureBonus: 10 }
+memory: { kind: rescue, magnitude: 50 }
+irreversible: true
+outcomes:
+  critical_success:
+    - { effect: changeStatus, who: target, status: active }
+    - { effect: plantFlag, key: 'pardoned:{target}', visible: true, strength: 0.8 }
+    - { effect: grantFavor, who: target, weight: 3 }
+  success:
+    - { effect: changeStatus, who: target, status: active }
+    - { effect: plantFlag, key: 'pardoned:{target}', visible: true, strength: 0.7 }
+    - { effect: grantFavor, who: target, weight: 2 }
+  partial:
+    - { effect: changeStatus, who: target, status: active }
+    - { effect: plantFlag, key: 'pardoned:{target}', visible: true, strength: 0.6 }
+    - { effect: modifyMetric, metric: society.institutionalTrust, delta: -1 }
+  failure:
+    - { effect: changeStatus, who: target, status: active }
+    - { effect: plantFlag, key: 'pardoned:{target}', visible: true, strength: 0.5 }
+    - { effect: modifyMetric, metric: society.institutionalTrust, delta: -2 }
+    - { effect: spawnRumor, template: pardon_deal }
+  critical_failure:
+    - { effect: changeStatus, who: target, status: active }
+    - { effect: plantFlag, key: 'pardoned:{target}', visible: true, strength: 0.5 }
+    - { effect: modifyMetric, metric: society.institutionalTrust, delta: -4 }
+    - { effect: modifyMetric, metric: society.approval, delta: -2 }
+exposure: { base: 70, tracedBy: [press], targetAware: true }
+dossierSignals: { allyLoyalty: 2, dirty: 1 }

@@ -9,6 +9,8 @@ const range = z
   .refine(([a, b]) => a <= b, { message: 'range min must be <= max' });
 export type Range = z.infer<typeof range>;
 const pos0 = z.number().min(0);
+const num = z.number();
+const pos = z.number().min(0);
 
 const traitNames = [
   'corruption',
@@ -600,7 +602,38 @@ export type NamesDef = z.infer<typeof namesSchema>;
 // Verbs (section 6) and the Effect union
 // ---------------------------------------------------------------------------------------------
 
-/** The closed Effect union (section 6). Content may only use these. */
+/** Target kinds a verb may name (section 6). Every verb resolves on every kind (section 1A). */
+export const TARGET_KINDS = [
+  'actor',
+  'party',
+  'faction',
+  'nation',
+  'bill',
+  'region',
+  'institution',
+  'public',
+  'secret',
+] as const;
+export type TargetKindDef = (typeof TARGET_KINDS)[number];
+
+/** Memory kinds (section 7, plus Y3 `complicity`). */
+export const MEMORY_KINDS = [
+  'promiseMade',
+  'promiseKept',
+  'promiseBroken',
+  'insult',
+  'favorGiven',
+  'favorReceived',
+  'betrayal',
+  'threat',
+  'rescue',
+  'exposure',
+  'snub',
+  'complicity',
+] as const;
+export type MemoryKindDef = (typeof MEMORY_KINDS)[number];
+
+/** The closed Effect union (section 6, "at least" these). Content may only use these. */
 export const EFFECT_KINDS = [
   'shiftPosition',
   'adjustRelation',
@@ -617,10 +650,36 @@ export const EFFECT_KINDS = [
   'transferMoney',
   'setObservation',
   'startScenario',
+  // M4 additions (see DECISIONS.md D-033)
+  'adjustCapital',
+  'adjustPowerBase',
+  'addMemory',
+  'assignOffice',
+  'callElection',
+  'draftBill',
+  'delayItem',
+  'probe',
+  'audit',
+  'deploy',
+  'delegateTask',
 ] as const;
 export type EffectKind = (typeof EFFECT_KINDS)[number];
 
-const who = z.string();
+/**
+ * Whom an effect touches. `target` is the verb target, `actor` the performer, `player` the
+ * leader; the rest resolve through the target (its faction, party, or that body's leader).
+ */
+export const WHO = [
+  'target',
+  'actor',
+  'player',
+  'targetFaction',
+  'targetParty',
+  'targetLeader',
+] as const;
+const who = z.enum(WHO);
+const capitalName = z.enum(capitalNames);
+
 export const effectSchema = z.discriminatedUnion('effect', [
   z.object({ effect: z.literal('shiftPosition'), amount: z.number() }).strict(),
   z
@@ -639,10 +698,17 @@ export const effectSchema = z.discriminatedUnion('effect', [
       visible: z.boolean().default(false),
       strength: z.number().min(0).max(1).default(0.5),
       ttl: z.number().int().positive().nullable().default(null),
+      halfLife: z.number().positive().nullable().default(8),
     })
     .strict(),
   z.object({ effect: z.literal('clearFlag'), key: z.string() }).strict(),
-  z.object({ effect: z.literal('modifyMetric'), metric: z.string(), delta: z.number() }).strict(),
+  z
+    .object({
+      effect: z.literal('modifyMetric'),
+      metric: z.string().regex(/^(society|security)\.[a-zA-Z]+$/),
+      delta: z.number(),
+    })
+    .strict(),
   z
     .object({
       effect: z.literal('grantFavor'),
@@ -672,9 +738,42 @@ export const effectSchema = z.discriminatedUnion('effect', [
     })
     .strict(),
   z
-    .object({ effect: z.literal('setObservation'), who, level: z.number().int().min(0).max(4) })
+    .object({
+      effect: z.literal('setObservation'),
+      who,
+      /** Absolute level, or `raise` levels above the current one. */
+      level: z.number().int().min(0).max(4).nullable().default(null),
+      raise: z.number().int().min(-4).max(4).default(0),
+    })
     .strict(),
   z.object({ effect: z.literal('startScenario'), id: z.string() }).strict(),
+  z
+    .object({ effect: z.literal('adjustCapital'), capital: capitalName, delta: z.number() })
+    .strict(),
+  z.object({ effect: z.literal('adjustPowerBase'), who, delta: z.number() }).strict(),
+  z
+    .object({
+      effect: z.literal('addMemory'),
+      who,
+      kind: z.enum(MEMORY_KINDS),
+      magnitude: z.number().min(-100).max(100),
+    })
+    .strict(),
+  z.object({ effect: z.literal('assignOffice') }).strict(),
+  z.object({ effect: z.literal('callElection') }).strict(),
+  z.object({ effect: z.literal('draftBill'), publicSupport: z.number().default(0) }).strict(),
+  z.object({ effect: z.literal('delayItem'), cycles: z.number().int().min(1).max(8) }).strict(),
+  z
+    .object({
+      effect: z.literal('probe'),
+      measure: z.enum(['position', 'reaction', 'sentiment']),
+      /** Half-width of the reported band, in points (fog, not lies; liars answer falsely). */
+      accuracy: z.number().min(0).max(50),
+    })
+    .strict(),
+  z.object({ effect: z.literal('audit') }).strict(),
+  z.object({ effect: z.literal('deploy'), unrest: z.number().default(-6) }).strict(),
+  z.object({ effect: z.literal('delegateTask') }).strict(),
 ]);
 export type EffectDef = z.infer<typeof effectSchema>;
 
@@ -689,29 +788,28 @@ const verbModifierSchema = z.union([
     .strict(),
 ]);
 
+const tierEffects = z.array(effectSchema);
+const outcomesSchema = z
+  .object({
+    critical_success: tierEffects.min(1),
+    success: tierEffects.min(1),
+    partial: tierEffects.min(1),
+    failure: tierEffects.min(1),
+    critical_failure: tierEffects.min(1),
+  })
+  .strict();
+export type OutcomesDef = z.infer<typeof outcomesSchema>;
+
 export const verbSchema = z
   .object({
     id: z.string().regex(/^[a-z_]+$/),
     category: z.string(),
+    /** Verb class for the learning budget (section 1A rule 4); defaults to the category. */
+    class: z.string().nullable().default(null),
     label: z.string(),
     tags: z.array(z.string()),
-    targets: z
-      .array(
-        z.enum([
-          'actor',
-          'party',
-          'faction',
-          'nation',
-          'bill',
-          'region',
-          'institution',
-          'public',
-          'secret',
-          'task',
-          'any',
-        ]),
-      )
-      .min(1),
+    /** Target kinds with authored outcomes; other kinds go to the generic fallback resolver. */
+    targets: z.array(z.enum([...TARGET_KINDS, 'any'])).min(1),
     cost: z
       .object({
         attention: z.number().int().min(0).default(0),
@@ -728,23 +826,353 @@ export const verbSchema = z
         modifiers: z.array(verbModifierSchema).default([]),
       })
       .strict(),
-    outcomes: z
+    difficultyClass: z.enum(['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH']).default('TETH'),
+    /** Resolution priority (section 6: queue sorted by priority desc, queuedTick, actorId). */
+    priority: z.number().int().min(-10).max(10).default(0),
+    outcomes: outcomesSchema,
+    exposure: z
       .object({
-        critical_success: z.array(effectSchema).min(1),
-        success: z.array(effectSchema).min(1),
-        partial: z.array(effectSchema).min(1),
-        failure: z.array(effectSchema).min(1),
-        critical_failure: z.array(effectSchema).min(1),
+        base: z.number().min(0).max(100),
+        tracedBy: z.array(z.enum(['press', 'rival_intel', 'target', 'bystanders'])),
+        /** The target always knows who did it (face-to-face verbs). */
+        targetAware: z.boolean().default(false),
       })
       .strict(),
-    exposure: z
-      .object({ base: z.number().min(0).max(100), tracedBy: z.array(z.string()) })
-      .strict(),
+    /**
+     * Legal power (section 6, step 1). Illegal-but-possible verbs resolve anyway; they carry a
+     * rule-of-law cost and an exposure bonus. Never hard-block dirty play, only price it.
+     */
+    legality: z
+      .object({
+        rule: z
+          .enum(['legal', 'headOfGovernment', 'cabinet', 'evidence', 'never'])
+          .default('legal'),
+        trustCost: z.number().min(0).default(0),
+        exposureBonus: z.number().min(0).default(0),
+      })
+      .strict()
+      .default({}),
+    /** What an attributing target remembers (section 7 memory), scaled by the outcome tier. */
+    memory: z
+      .object({ kind: z.enum(MEMORY_KINDS), magnitude: z.number().min(-100).max(100) })
+      .strict()
+      .nullable()
+      .default(null),
+    /** Probe verbs (section 1A rule 5): cheap, noisy, always leave a trace. */
+    probe: z.boolean().default(false),
     dossierSignals: z.record(z.string(), z.number()).default({}),
     irreversible: z.boolean().default(false),
+    /** Flavor template key for the event log (strings/en.yaml). */
+    flavorKey: z.string().nullable().default(null),
   })
   .strict();
 export type VerbDef = z.infer<typeof verbSchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Verb engine tunables (section 6, 1A): exposure, learning budget, contests, plans, fallback
+// ---------------------------------------------------------------------------------------------
+
+const tierName = z.enum(['critical_success', 'success', 'partial', 'failure', 'critical_failure']);
+
+export const verbEngineSchema = z
+  .object({
+    exposure: z
+      .object({
+        /** Observer strength (0..100) by observer type, before per-target adjustments. */
+        observers: z
+          .object({
+            press: z.object({ base: num, perMediaFreedom: num }).strict(),
+            rival_intel: z.object({ base: num, perIntrigue: num }).strict(),
+            target: z.object({ base: num, perParanoia: num }).strict(),
+            bystanders: z.object({ base: num, max: z.number().int().min(0).max(10) }).strict(),
+          })
+          .strict(),
+        pokerFacePerPoint: num,
+        /** Chance an observer who saw the act also attributes it: base + strength * scale. */
+        attribution: z.object({ base: num, perStrength: num }).strict(),
+        /** Extra exposure (points) on critical failures; less on critical successes. */
+        tierShift: z.record(tierName, num),
+        /** An act attributed to an executor reaches the player with this chance (chain). */
+        chainToPlayer: z.number().min(0).max(1),
+        defaultRumor: z.string(),
+      })
+      .strict(),
+    learningBudget: z
+      .object({
+        /** Applies while tick <= this (section 1A: ends at cycle 3). */
+        lastTick: z.number().int().min(0),
+        /** Negative magnitudes of capped first uses are scaled by this. */
+        severityScale: z.number().min(0).max(1),
+      })
+      .strict(),
+    contested: z
+      .object({
+        /** Counter-pressure roll spread (+-points) for contested checks. */
+        spread: pos,
+        skillDivisor: z.number().positive(),
+      })
+      .strict(),
+    plans: z
+      .object({
+        rigidityPenalty: z.number().min(4).max(8),
+        improvisationBonus: num,
+        contingencyCapitalDiscount: z.number().min(0).max(1),
+        abortRefund: z.number().min(0).max(1),
+        maxActive: z.number().int().min(1).max(10),
+        maxSteps: z.number().int().min(1).max(30),
+      })
+      .strict(),
+    leverage: z
+      .object({
+        /** shiftPosition amount -> leverage points on the target. */
+        perAmount: num,
+        /** Fraction of leverage kept each Aftermath. */
+        keep: z.number().min(0).max(1),
+        /** Leverage points per unit of the whip `pressure` term. */
+        whipScale: z.number().positive(),
+        cap: pos,
+      })
+      .strict(),
+    effects: z
+      .object({
+        /** shiftPosition amount -> points on non-actor targets (approval, tension, unrest...). */
+        pointsPerAmount: num,
+        /** transferMoney amount -> powerBase points and corruption points. */
+        moneyToPowerBase: num,
+        moneyToCorruption: num,
+        arrestTrustCost: num,
+        observationTtl: z.number().int().min(1),
+      })
+      .strict(),
+    /** Memory magnitude multiplier by outcome tier (failures are still noticed). */
+    memoryByTier: z.record(tierName, z.number().min(0)),
+    historyCycles: z.number().int().min(1).max(32),
+    queueMax: z.number().int().min(1).max(100),
+    difficultyByTargetPower: z
+      .array(
+        z.object({ minPowerBase: num, class: z.enum(['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH']) }),
+      )
+      .min(1),
+    /** Generic fallback resolver (section 1A rule 2): effects by verb tag, then defaults. */
+    fallback: z
+      .object({
+        byTag: z.record(z.string(), outcomesSchema.partial()),
+        default: outcomesSchema,
+        flavorKey: z.string(),
+      })
+      .strict(),
+  })
+  .strict();
+export type VerbEngineDef = z.infer<typeof verbEngineSchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Synergy and combo rules (section 6), data-driven and possibly negative
+// ---------------------------------------------------------------------------------------------
+
+const synergyWhen = z
+  .object({
+    verb: z.string().optional(),
+    tag: z.string().optional(),
+    /** Only `$T` (same target as the current verb) is supported. */
+    target: z.literal('$T').default('$T'),
+    outcome: z.array(tierName).optional(),
+    count: z.number().int().min(1).default(1),
+    /** Whose earlier actions count: the same performer (default), anyone, or anyone else. */
+    by: z.enum(['self', 'any', 'other']).default('self'),
+  })
+  .strict()
+  .refine((w) => w.verb !== undefined || w.tag !== undefined, {
+    message: 'a synergy condition needs a verb or a tag',
+  });
+
+export const synergySchema = z
+  .object({
+    id: z.string().regex(/^[a-z_]+$/),
+    when: z.array(synergyWhen).min(1),
+    within: z.number().int().min(0).max(16),
+    effect: z
+      .object({
+        checkModifier: z
+          .object({ source: z.string(), value: num, visible: z.boolean().default(true) })
+          .strict()
+          .optional(),
+        unlock: z.string().optional(),
+        addTension: z
+          .object({ who: z.enum(['$T', '$T.faction']), delta: num })
+          .strict()
+          .optional(),
+        plantFlag: z.string().optional(),
+        exposure: num.optional(),
+      })
+      .strict(),
+  })
+  .strict();
+export type SynergyDef = z.infer<typeof synergySchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Actor engine (section 7): memory, relations, ripple, goals, loop, advisors, plots, favors
+// ---------------------------------------------------------------------------------------------
+
+const relDelta = z
+  .object({
+    trust: num.default(0),
+    respect: num.default(0),
+    fear: num.default(0),
+    resentment: num.default(0),
+    debt: num.default(0),
+  })
+  .strict();
+const EDGE_KINDS = [
+  'kin',
+  'patron',
+  'client',
+  'ally',
+  'rival',
+  'lover',
+  'creditor',
+  'blackmailer',
+  'colleague',
+] as const;
+const GOAL_KINDS = [
+  'gainOffice',
+  'keepOffice',
+  'enrichSelf',
+  'passPolicy',
+  'blockPolicy',
+  'protectFaction',
+  'removeRival',
+  'avengeSlight',
+  'serveForeignPatron',
+  'survive',
+  'seizePower',
+  'reformSystem',
+] as const;
+
+export const actorEngineSchema = z
+  .object({
+    memory: z
+      .object({
+        /** Fraction of magnitude lost per cycle, by kind (betrayal slowest). */
+        decayRate: z.record(z.enum(MEMORY_KINDS), z.number().min(0).max(1)),
+        stickyKinds: z.array(z.enum(MEMORY_KINDS)),
+        stickyAbove: pos,
+        dropBelow: pos,
+        /** Relation change per point of signed magnitude (magnitude < 0 means a harm). */
+        relationPerPoint: z.record(z.enum(MEMORY_KINDS), relDelta),
+      })
+      .strict(),
+    relations: z
+      .object({
+        base: relDelta,
+        edges: z.record(z.enum(EDGE_KINDS), relDelta),
+        /** Grudges and gratitude reach checks through R_hidden (section 7). */
+        grudgePerPoint: pos,
+        grudgeCap: pos,
+      })
+      .strict(),
+    ripple: z
+      .object({
+        depth: z.number().int().min(1).max(4),
+        attenuation: z.number().min(0).max(1),
+        /** Edge weights the reaction travels through (0 or missing = not traversed). */
+        edgeWeight: z.record(z.enum(EDGE_KINDS), z.number().min(0).max(1)),
+        exposureThreshold: z.number().min(0).max(100),
+        minMagnitude: pos,
+      })
+      .strict(),
+    betrayal: z
+      .object({
+        /** A hostile act across one of these edges is remembered as a betrayal. */
+        edges: z.array(z.enum(EDGE_KINDS)),
+        magnitude: z.number().min(-100).max(0),
+      })
+      .strict(),
+    goals: z
+      .object({
+        maxLive: z.number().int().min(1).max(8),
+        /** Candidate verbs per goal kind (role filters apply). */
+        actions: z.record(z.enum(GOAL_KINDS), z.array(z.string()).min(1)),
+        /** A remembered slight at least this strong (|magnitude|) creates an avengeSlight goal. */
+        slightThreshold: pos,
+        avengeDeadline: z.number().int().min(1),
+        coupCri: pos,
+        coupAmbition: pos,
+      })
+      .strict(),
+    roles: z.record(z.string(), z.array(z.string())),
+    loop: z
+      .object({
+        maxActionsPerCycle: z.number().int().min(0).max(30),
+        minUtility: num,
+        gainScale: pos,
+        costPerCapital: pos,
+        exposurePenalty: pos,
+        noise: z.object({ ambition: pos, courage: pos }).strict(),
+        lowCompetence: pos,
+        topK: z.number().int().min(1).max(5),
+        /** NPCs pay this share of a verb's capital cost out of their powerBase. */
+        powerBaseCost: pos,
+      })
+      .strict(),
+    beliefs: z.object({ alpha: z.number().min(0).max(1) }).strict(),
+    advisors: z
+      .object({
+        offices: z.record(z.string(), z.array(z.string()).min(1)),
+        /** p(distort) = clamp((honestyPivot - honesty) / honestyPivot, 0, 1) * maxRate + interest. */
+        honestyPivot: z.number().positive(),
+        maxRate: z.number().min(0).max(1),
+        interestBump: z.number().min(0).max(0.2),
+        exaggerate: pos,
+        tellChanceByLevel: z.tuple([num, num, num, num, num]),
+        followTrust: num,
+        ignoreMagnitude: num,
+        ignoreAfter: z.number().int().min(1),
+        longCon: z
+          .object({
+            foreignInfluenceAbove: pos,
+            enterChance: z.number().min(0).max(1),
+            buildCycles: z.tuple([z.number().int().min(1), z.number().int().min(1)]),
+          })
+          .strict(),
+        gatekeeperOmitPerPoint: z.number().min(0).max(0.02),
+      })
+      .strict(),
+    plots: z
+      .object({
+        startChance: z.number().min(0).max(1),
+        stages: z.number().int().min(1).max(8),
+        rumorChance: z.number().min(0).max(1),
+        powerBaseGain: pos,
+        foreignInfluenceGain: pos,
+        kinds: z.array(z.enum(['powerBase', 'alliance', 'courtParty', 'foreignDebt', 'defection'])),
+      })
+      .strict(),
+    favors: z
+      .object({
+        dueCycles: z.number().int().min(1),
+        brokenMagnitude: z.number().min(-100).max(0),
+        callBonus: pos,
+      })
+      .strict(),
+    executor: z
+      .object({
+        tags: z.array(z.string()).min(1),
+        minWillingness: num,
+        unwillingExposureBonus: pos,
+        unwillingCapitalMultiplier: z.number().min(1),
+        guiltPerExposure: pos,
+      })
+      .strict(),
+    secrets: z
+      .object({
+        corruptionAbove: pos,
+        foreignAbove: pos,
+        evidence: z.tuple([num, num]),
+      })
+      .strict(),
+  })
+  .strict();
+export type ActorEngineDef = z.infer<typeof actorEngineSchema>;
 
 // ---------------------------------------------------------------------------------------------
 // Strings
@@ -757,8 +1185,6 @@ export type StringsDef = z.infer<typeof stringsSchema>;
 // Economy coefficients (section 11). Every coefficient is tunable here.
 // ---------------------------------------------------------------------------------------------
 
-const num = z.number();
-const pos = z.number().min(0);
 const sectorRecord = <T extends z.ZodTypeAny>(t: T) =>
   z
     .object(
@@ -1059,6 +1485,8 @@ export const checksSchema = z
           label: z.string(),
           /** Require the flag to name the check target among its subjects. */
           requireTargetSubject: z.boolean().default(true),
+          /** Require the flag to name the acting actor among its subjects (reputation flags). */
+          requireActorSubject: z.boolean().default(false),
         })
         .strict(),
     ),
@@ -1107,6 +1535,9 @@ export const bundleDataSchema = z
     nations: z.array(nationTemplateSchema),
     names: namesSchema,
     verbs: z.array(verbSchema),
+    verbEngine: verbEngineSchema,
+    synergies: z.array(synergySchema),
+    actorEngine: actorEngineSchema,
     strings: z.record(z.string(), stringsSchema),
     economy: economySchema,
     shocks: z.array(shockSchema),
@@ -1125,7 +1556,7 @@ export interface ContentBundle extends ContentData {
 }
 
 /** Bumped whenever content shapes change incompatibly. */
-export const CONTENT_SCHEMA_VERSION = 3;
+export const CONTENT_SCHEMA_VERSION = 4;
 
 export const TRAIT_NAMES = traitNames;
 export const SKILL_NAMES = skillNames;

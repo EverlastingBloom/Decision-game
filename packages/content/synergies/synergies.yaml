@@ -1,0 +1,119 @@
+# Synergy and combo rules (section 6). Conditions run over recent actions on the same target
+# ($T) within `within` cycles. The last condition matches the verb being resolved now; earlier
+# ones must appear in that order in the history. Rules can be negative (fatigue, backlash).
+- id: expose_chain
+  when:
+    - { verb: investigate, target: $T, outcome: [success, critical_success] }
+    - { verb: leak, target: $T }
+  within: 2
+  effect: { checkModifier: { source: 'Evidence in hand', value: 12 }, unlock: demand_resignation }
+- id: soften_then_ask
+  when: [{ verb: isolate, target: $T }, { verb: persuade, target: $T }]
+  within: 1
+  effect:
+    checkModifier: { source: 'Target has no allies left', value: 8 }
+    addTension: { who: $T.faction, delta: 6 }
+- id: overplay
+  when: [{ tag: coercive, target: $T, count: 3 }]
+  within: 3
+  effect:
+    checkModifier: { source: 'Coercion fatigue', value: -10, visible: false }
+    plantFlag: 'martyr:$T'
+- id: carrot_after_stick
+  when: [{ verb: pressure, target: $T }, { verb: reward, target: $T }]
+  within: 2
+  effect: { checkModifier: { source: 'Relief after the squeeze', value: 6 } }
+- id: bait_and_switch
+  when: [{ verb: reward, target: $T }, { verb: pressure, target: $T }]
+  within: 2
+  effect:
+    checkModifier: { source: 'They feel played', value: -8, visible: false }
+    plantFlag: 'played:$T'
+- id: know_their_price
+  when:
+    - { verb: sound_out, target: $T, outcome: [success, critical_success] }
+    - { tag: persuade, target: $T }
+  within: 2
+  effect: { checkModifier: { source: 'You know where they stand', value: 6 } }
+- id: tested_message
+  when: [{ verb: poll, target: $T }, { verb: declare, target: $T }]
+  within: 1
+  effect: { checkModifier: { source: 'Message tested', value: 5 } }
+- id: balloon_tipped_them_off
+  when:
+    - { verb: trial_balloon, target: $T, outcome: [partial, failure, critical_failure] }
+    - { verb: legislate, target: $T }
+  within: 2
+  effect: { checkModifier: { source: 'They saw it coming', value: -6, visible: false } }
+- id: insulted_twice
+  when:
+    - { verb: bribe, target: $T, outcome: [failure, critical_failure] }
+    - { verb: bribe, target: $T }
+  within: 3
+  effect:
+    checkModifier: { source: 'Insulted twice', value: -12, visible: false }
+    plantFlag: 'incorruptible_story:$T'
+- id: already_on_payroll
+  when: [{ tag: transactional, target: $T, count: 2 }]
+  within: 4
+  effect: { checkModifier: { source: 'Already on the payroll', value: 4 }, exposure: 10 }
+- id: case_file_ready
+  when:
+    - { verb: investigate, target: $T, outcome: [success, critical_success] }
+    - { verb: arrest, target: $T }
+  within: 3
+  effect: { checkModifier: { source: 'Case file ready', value: 10 } }
+- id: told_to_their_face
+  when: [{ verb: summon, target: $T }, { verb: dismiss, target: $T }]
+  within: 1
+  effect: { checkModifier: { source: 'Told to their face', value: 5 } }
+- id: goodwill_banked
+  when: [{ verb: negotiate, target: $T }, { verb: concede, target: $T }]
+  within: 2
+  effect: { checkModifier: { source: 'Goodwill banked', value: 6 } }
+- id: pushover
+  when: [{ tag: concede, target: $T, count: 3 }]
+  within: 4
+  effect:
+    checkModifier: { source: 'Seen as a pushover', value: -8, visible: false }
+    plantFlag: 'pushover:$T'
+- id: stale_distraction
+  when: [{ verb: distract, target: $T, count: 3 }]
+  within: 3
+  effect: { checkModifier: { source: 'Nobody is buying it', value: -10 } }
+- id: dogpile
+  when:
+    - { tag: hostile, target: $T, by: other, count: 2 }
+    - { tag: hostile, target: $T }
+  within: 2
+  effect: { checkModifier: { source: 'Already on the ropes', value: 6 } }
+- id: stood_by_them
+  when:
+    - { tag: hostile, target: $T, by: other }
+    - { tag: generous, target: $T }
+  within: 2
+  effect: { checkModifier: { source: 'You stood by them', value: 10 } }
+- id: source_hunt
+  when: [{ verb: leak, target: $T, count: 2 }]
+  within: 2
+  effect:
+    checkModifier: { source: 'A source hunt is under way', value: -6, visible: false }
+    exposure: 15
+- id: time_to_talk
+  when: [{ verb: delay, target: $T }, { verb: negotiate, target: $T }]
+  within: 2
+  effect: { checkModifier: { source: 'Time bought for talks', value: 5 } }
+- id: called_last_time
+  when: [{ verb: bluff, target: $T, count: 2 }]
+  within: 3
+  effect: { checkModifier: { source: 'They called it last time', value: -12, visible: false } }
+- id: repetition_grates
+  when:
+    - { tag: persuade, target: $T, outcome: [failure, critical_failure] }
+    - { tag: persuade, target: $T }
+  within: 1
+  effect: { checkModifier: { source: 'Heard it before', value: -5 } }
+- id: loyalty_rewarded
+  when: [{ verb: reward, target: $T }, { verb: appoint, target: $T }]
+  within: 3
+  effect: { checkModifier: { source: 'Loyalty rewarded', value: 6 } }

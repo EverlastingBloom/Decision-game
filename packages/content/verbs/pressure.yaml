@@ -1,4 +1,4 @@
-# content/verbs/pressure.yaml  (reference verb from section 6; the remaining verbs land in M4)
+# content/verbs/pressure.yaml (reference verb, verbatim from section 6 plus M4 additions)
 id: pressure
 category: coercion
 label: Pressure
@@ -39,5 +39,7 @@ outcomes:
       { effect: plantFlag, key: 'blackmail_exposed:{actor}', visible: true },
       { effect: spawnRumor, template: 'bully_leader' },
     ]
-exposure: { base: 30, tracedBy: [press, rival_intel] }
+exposure: { base: 30, tracedBy: [press, rival_intel], targetAware: true }
 dossierSignals: { dirty: +2, forceReflex: +1 }
+# M4 additions (not in the section 6 listing): what the target remembers.
+memory: { kind: threat, magnitude: -30 }

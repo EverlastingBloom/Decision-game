@@ -40,3 +40,120 @@ flagModifiers:
     scaleByStrength: true
     label: Pardoned aide
     requireTargetSubject: false
+  # M4: reputation and grudges planted by verbs. A {x} segment matches one or more key segments.
+  - {
+      flag: 'scandal:{a}',
+      tags: [arrest, dismiss, isolate],
+      value: 8,
+      scaleByStrength: true,
+      label: Public scandal,
+    }
+  - {
+      flag: 'scandal:{a}',
+      tags: [persuade, negotiate],
+      value: -4,
+      scaleByStrength: true,
+      label: Tainted by scandal,
+    }
+  - {
+      flag: 'isolated:{a}',
+      tags: [persuade, pressure, bribe],
+      value: 6,
+      label: Nobody left to back them,
+    }
+  - {
+      flag: 'martyr:{a}',
+      tags: [arrest, isolate, pressure, dismiss],
+      value: -8,
+      scaleByStrength: true,
+      label: A martyr in the making,
+    }
+  - { flag: 'talks_open:{a}', tags: [negotiate, persuade], value: 5, label: Talks already open }
+  - {
+      flag: 'conceded_to:{a}',
+      tags: [pressure, bluff],
+      value: -5,
+      label: They have seen you give way,
+    }
+  - {
+      flag: 'smells_weakness:{a}',
+      tags: [bluff, pressure, persuade],
+      value: -6,
+      label: They smell weakness,
+    }
+  - { flag: 'on_the_take:{a}', tags: [bribe], value: 6, label: Already on the take }
+  - { flag: 'bribe_refused:{a}', tags: [bribe], value: -6, label: Refused before }
+  - { flag: 'pardoned:{a}', tags: [persuade, negotiate], value: 4, label: Owes you their freedom }
+  - { flag: 'lectured:{a}', tags: [persuade], value: -4, label: Tired of lectures }
+  - { flag: 'ignored_summons:{a}', tags: [summon], value: -6, label: Ignored you before }
+  - { flag: 'played:{a}', tags: [reward, persuade, negotiate], value: -6, label: Feels played }
+  - { flag: 'expects_more:{a}', tags: [reward], value: -4, label: Expects more }
+  - { flag: 'passed_over:{a}', tags: [persuade, appoint], value: -4, label: Passed over }
+  - { flag: 'incorruptible_story:{a}', tags: [bribe], value: -10, label: Proud to have refused }
+  - { flag: 'pushover:{a}', tags: [concede], value: 4, label: Expects you to give way }
+  - {
+      flag: 'bluff_called:{a}',
+      tags: [bluff],
+      value: -8,
+      scaleByStrength: true,
+      label: Your bluffs have been called,
+      requireTargetSubject: false,
+      requireActorSubject: true,
+    }
+  - {
+      flag: 'stalling:{a}',
+      tags: [delay],
+      value: -4,
+      scaleByStrength: true,
+      label: Known for stalling,
+      requireTargetSubject: false,
+      requireActorSubject: true,
+    }
+  - {
+      flag: 'snooping:{a}',
+      tags: [investigate],
+      value: -5,
+      scaleByStrength: true,
+      label: Known to snoop,
+      requireTargetSubject: false,
+      requireActorSubject: true,
+    }
+  - {
+      flag: 'leaker_identified:{a}',
+      tags: [leak],
+      value: -8,
+      label: A known leaker,
+      requireTargetSubject: false,
+      requireActorSubject: true,
+    }
+  - {
+      flag: 'bribery_exposed:{a}',
+      tags: [bribe, persuade],
+      value: -8,
+      scaleByStrength: true,
+      label: Bribery on the record,
+      requireTargetSubject: false,
+      requireActorSubject: true,
+    }
+  - {
+      flag: 'cronyism:{a}',
+      tags: [reward, appoint],
+      value: -5,
+      label: Cronyism,
+      requireTargetSubject: false,
+      requireActorSubject: true,
+    }
+  - {
+      flag: 'overreach:{a}',
+      tags: [force, hostile, coercive],
+      value: -4,
+      label: Overreach noticed,
+      requireTargetSubject: false,
+      requireActorSubject: true,
+    }
+  - {
+      flag: 'unlocked:demand_resignation:{a}',
+      tags: [dismiss, pressure],
+      value: 10,
+      label: Evidence in hand,
+    }

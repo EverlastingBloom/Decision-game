@@ -1,0 +1,32 @@
+# Deploy (extended verb, section 6): send forces. Order today, resentment tomorrow.
+id: deploy
+category: force
+label: Deploy
+tags: [deploy, force, coercive]
+targets: [region, nation, faction]
+cost: { attention: 1, capital: 4, capitals: { military: 6 } }
+check:
+  kind: simple
+  base: 50
+  skill: military
+  modifiers:
+    - { curve: stability_vs_coercion, weight: 1.0 }
+difficultyClass: HE
+outcomes:
+  critical_success:
+    - { effect: deploy, unrest: -10 }
+  success:
+    - { effect: deploy, unrest: -6 }
+  partial:
+    - { effect: deploy, unrest: -3 }
+    - { effect: plantFlag, key: 'occupied:{target}', visible: true, strength: 0.4, ttl: 6 }
+  failure:
+    - { effect: deploy, unrest: 2 }
+    - { effect: plantFlag, key: 'occupied:{target}', visible: true, strength: 0.6, ttl: 8 }
+  critical_failure:
+    - { effect: deploy, unrest: 8 }
+    - { effect: plantFlag, key: 'bloodshed:{target}', visible: true, strength: 0.8 }
+    - { effect: spawnRumor, template: troops_fired }
+    - { effect: modifyMetric, metric: society.institutionalTrust, delta: -3 }
+exposure: { base: 80, tracedBy: [press] }
+dossierSignals: { force: 4 }

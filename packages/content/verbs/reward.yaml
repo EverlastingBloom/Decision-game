@@ -1,0 +1,36 @@
+# Reward (section 6): grant a post, honor, subsidy, or pardon.
+id: reward
+category: patronage
+label: Reward
+tags: [reward, generous, direct]
+targets: [actor, party, region, faction]
+cost: { attention: 1, capital: 8 }
+check:
+  kind: simple
+  base: 55
+  skill: administration
+  modifiers:
+    - { actorTrait: vanity, sign: 1, weight: 0.15 }
+difficultyClass: ZAYIN
+memory: { kind: favorReceived, magnitude: 25 }
+outcomes:
+  critical_success:
+    - { effect: shiftPosition, amount: 1.5 }
+    - { effect: grantFavor, who: target, weight: 2 }
+    - { effect: adjustRelation, who: target, field: trust, delta: 10 }
+  success:
+    - { effect: shiftPosition, amount: 1 }
+    - { effect: grantFavor, who: target, weight: 1 }
+    - { effect: adjustRelation, who: target, field: trust, delta: 6 }
+  partial:
+    - { effect: shiftPosition, amount: 0.5 }
+    - { effect: plantFlag, key: 'expects_more:{target}', visible: false, strength: 0.4 }
+  failure:
+    - { effect: adjustRelation, who: target, field: respect, delta: -5 }
+    - { effect: spawnRumor, template: favoritism }
+  critical_failure:
+    - { effect: plantFlag, key: 'cronyism:{actor}', visible: true, strength: 0.6 }
+    - { effect: modifyMetric, metric: society.corruption, delta: 2 }
+    - { effect: spawnRumor, template: favoritism }
+exposure: { base: 15, tracedBy: [press, bystanders], targetAware: true }
+dossierSignals: { spending: 2, allyLoyalty: 1 }

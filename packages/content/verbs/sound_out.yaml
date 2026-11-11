@@ -1,0 +1,29 @@
+# Sound out (probe, section 1A): ask a position without committing. A liar answers falsely.
+id: sound_out
+category: probe
+label: Sound out
+tags: [probe, information, soft, direct]
+targets: [actor, party, faction]
+cost: { attention: 0, capital: 2 }
+check:
+  kind: simple
+  base: 50
+  skill: negotiation
+  modifiers:
+    - { actorTrait: paranoia, sign: -1, weight: 0.1 }
+difficultyClass: ZAYIN
+probe: true
+outcomes:
+  critical_success:
+    - { effect: probe, measure: position, accuracy: 6 }
+  success:
+    - { effect: probe, measure: position, accuracy: 10 }
+  partial:
+    - { effect: probe, measure: position, accuracy: 18 }
+  failure:
+    - { effect: probe, measure: position, accuracy: 28 }
+  critical_failure:
+    - { effect: probe, measure: position, accuracy: 35 }
+    - { effect: plantFlag, key: 'fishing_for:{target}', visible: false, strength: 0.4 }
+exposure: { base: 20, tracedBy: [target, bystanders], targetAware: true }
+dossierSignals: { speed: 1, delegation: 1 }

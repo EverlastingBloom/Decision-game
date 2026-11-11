@@ -1,0 +1,36 @@
+# Arrest (extended verb, section 6): a legal power. Legal with evidence (a public scandal);
+# without it the abuse carries a huge rule-of-law cost.
+id: arrest
+category: legal
+label: Arrest
+tags: [arrest, force, coercive, hostile]
+targets: [actor]
+cost: { attention: 1, capital: 8 }
+check:
+  kind: contested
+  base: 50
+  skill: administration
+  modifiers:
+    - { curve: stability_vs_coercion, weight: 0.5 }
+    - { actorTrait: paranoia, sign: -1, weight: 0.1 }
+difficultyClass: HE
+legality: { rule: evidence, trustCost: 8, exposureBonus: 30 }
+memory: { kind: threat, magnitude: -60 }
+irreversible: true
+outcomes:
+  critical_success:
+    - { effect: changeStatus, who: target, status: jailed }
+  success:
+    - { effect: changeStatus, who: target, status: jailed }
+  partial:
+    - { effect: changeStatus, who: target, status: jailed }
+    - { effect: plantFlag, key: 'martyr:{target}', visible: true, strength: 0.4 }
+  failure:
+    - { effect: changeStatus, who: target, status: exiled }
+    - { effect: plantFlag, key: 'fled_abroad:{target}', visible: true, strength: 0.6 }
+  critical_failure:
+    - { effect: plantFlag, key: 'botched_arrest:{target}', visible: true, strength: 0.8 }
+    - { effect: plantFlag, key: 'martyr:{target}', visible: true, strength: 0.6 }
+    - { effect: modifyMetric, metric: society.institutionalTrust, delta: -5 }
+exposure: { base: 100, tracedBy: [press] }
+dossierSignals: { force: 3, centralization: 2 }

@@ -1,0 +1,27 @@
+# Poll or focus group (probe, section 1A): measure sentiment. Lags reality; samples can mislead.
+id: poll
+category: probe
+label: Poll
+tags: [probe, information]
+targets: [public, region, party]
+cost: { attention: 0, capital: 2, capitals: { donor: 2 } }
+check:
+  kind: simple
+  base: 55
+  skill: administration
+difficultyClass: ZAYIN
+probe: true
+outcomes:
+  critical_success:
+    - { effect: probe, measure: sentiment, accuracy: 3 }
+  success:
+    - { effect: probe, measure: sentiment, accuracy: 5 }
+  partial:
+    - { effect: probe, measure: sentiment, accuracy: 9 }
+  failure:
+    - { effect: probe, measure: sentiment, accuracy: 14 }
+  critical_failure:
+    - { effect: probe, measure: sentiment, accuracy: 20 }
+    - { effect: plantFlag, key: 'poll_leaked:{actor}', visible: true, strength: 0.3, ttl: 2 }
+exposure: { base: 15, tracedBy: [press] }
+dossierSignals: { speed: 1, delegation: 1 }

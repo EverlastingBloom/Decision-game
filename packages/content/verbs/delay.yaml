@@ -1,0 +1,31 @@
+# Delay (section 6): stall a process (procedure, review, deal). Opponents gain time too.
+id: delay
+category: procedure
+label: Delay
+tags: [delay, procedural]
+targets: [bill, institution, nation, party]
+cost: { attention: 1, capital: 4 }
+check:
+  kind: simple
+  base: 45
+  skill: administration
+  modifiers:
+    - { curve: coalition_cohesion, weight: 0.5 }
+difficultyClass: ZAYIN
+memory: { kind: snub, magnitude: -10 }
+outcomes:
+  critical_success:
+    - { effect: delayItem, cycles: 3 }
+  success:
+    - { effect: delayItem, cycles: 2 }
+  partial:
+    - { effect: delayItem, cycles: 1 }
+    - { effect: plantFlag, key: 'stalling:{actor}', visible: true, strength: 0.3 }
+  failure:
+    - { effect: plantFlag, key: 'stalling:{actor}', visible: true, strength: 0.4 }
+  critical_failure:
+    - { effect: plantFlag, key: 'stalling:{actor}', visible: true, strength: 0.7 }
+    - { effect: modifyMetric, metric: society.approval, delta: -1 }
+    - { effect: spawnRumor, template: obstruction }
+exposure: { base: 15, tracedBy: [press] }
+dossierSignals: { speed: -2 }

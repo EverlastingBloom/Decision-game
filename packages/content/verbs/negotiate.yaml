@@ -1,0 +1,33 @@
+# Negotiate (extended verb, section 6): open talks. Full bargaining sessions arrive with M5.
+id: negotiate
+category: influence
+label: Negotiate
+tags: [negotiate, soft, direct]
+targets: [party, faction, actor, nation]
+cost: { attention: 1, capital: 6 }
+check:
+  kind: contested
+  base: 45
+  skill: negotiation
+  modifiers:
+    - { curve: coalition_cohesion, weight: 0.5 }
+    - { actorTrait: ideologyRigidity, sign: -1, weight: 0.1 }
+difficultyClass: TETH
+memory: { kind: promiseMade, magnitude: 10 }
+outcomes:
+  critical_success:
+    - { effect: shiftPosition, amount: 1.5 }
+    - { effect: plantFlag, key: 'talks_open:{target}', visible: true, strength: 0.8, ttl: 4 }
+  success:
+    - { effect: shiftPosition, amount: 1 }
+    - { effect: plantFlag, key: 'talks_open:{target}', visible: true, strength: 0.6, ttl: 3 }
+  partial:
+    - { effect: plantFlag, key: 'talks_open:{target}', visible: true, strength: 0.4, ttl: 2 }
+    - { effect: adjustRelation, who: target, field: debt, delta: 4 }
+  failure:
+    - { effect: adjustRelation, who: target, field: respect, delta: -4 }
+  critical_failure:
+    - { effect: adjustRelation, who: target, field: resentment, delta: 10 }
+    - { effect: spawnRumor, template: talks_collapse }
+exposure: { base: 30, tracedBy: [press, bystanders], targetAware: true }
+dossierSignals: { allyLoyalty: 1 }

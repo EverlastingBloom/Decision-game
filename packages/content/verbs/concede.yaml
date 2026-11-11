@@ -1,0 +1,34 @@
+# Concede (section 6): give ground to lower tension or buy time. Observers note the weakness.
+id: concede
+category: accommodation
+label: Concede
+tags: [concede, soft, direct]
+targets: [any]
+cost: { attention: 1, capital: 0 }
+check:
+  kind: simple
+  base: 60
+  skill: negotiation
+difficultyClass: ZAYIN
+memory: { kind: favorReceived, magnitude: 12 }
+outcomes:
+  critical_success:
+    - { effect: addTension, who: targetFaction, delta: -10 }
+    - { effect: adjustCapital, capital: elite, delta: 6 }
+    - { effect: adjustRelation, who: target, field: trust, delta: 8 }
+  success:
+    - { effect: addTension, who: targetFaction, delta: -8 }
+    - { effect: adjustCapital, capital: elite, delta: 4 }
+    - { effect: adjustRelation, who: target, field: trust, delta: 5 }
+  partial:
+    - { effect: addTension, who: targetFaction, delta: -4 }
+    - { effect: plantFlag, key: 'conceded_to:{target}', visible: true, strength: 0.4 }
+  failure:
+    - { effect: plantFlag, key: 'conceded_to:{target}', visible: true, strength: 0.6 }
+    - { effect: adjustRelation, who: target, field: respect, delta: -6 }
+  critical_failure:
+    - { effect: plantFlag, key: 'smells_weakness:{target}', visible: false, strength: 0.7 }
+    - { effect: adjustRelation, who: target, field: respect, delta: -12 }
+    - { effect: addTension, who: targetFaction, delta: 4 }
+exposure: { base: 20, tracedBy: [press, bystanders], targetAware: true }
+dossierSignals: { allyLoyalty: 1, risk: -1 }

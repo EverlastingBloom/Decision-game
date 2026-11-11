@@ -1,0 +1,31 @@
+# Audit (extended verb, section 6): open the books. Cooked statistics and hidden secrets surface.
+id: audit
+category: information
+label: Audit
+tags: [audit, information, procedural]
+targets: [institution, actor, party, faction]
+cost: { attention: 1, capital: 4 }
+check:
+  kind: simple
+  base: 50
+  skill: administration
+  modifiers:
+    - { actorTrait: competence, sign: -1, weight: 0.1 }
+difficultyClass: TETH
+memory: { kind: threat, magnitude: -20 }
+outcomes:
+  critical_success:
+    - { effect: audit }
+    - { effect: setObservation, who: target, raise: 2 }
+  success:
+    - { effect: audit }
+    - { effect: setObservation, who: target, raise: 1 }
+  partial:
+    - { effect: setObservation, who: target, raise: 1 }
+  failure:
+    - { effect: plantFlag, key: 'audit_stonewalled:{target}', visible: true, strength: 0.4 }
+  critical_failure:
+    - { effect: plantFlag, key: 'audit_stonewalled:{target}', visible: true, strength: 0.7 }
+    - { effect: adjustRelation, who: target, field: resentment, delta: 12 }
+exposure: { base: 50, tracedBy: [press, target] }
+dossierSignals: { centralization: 1 }

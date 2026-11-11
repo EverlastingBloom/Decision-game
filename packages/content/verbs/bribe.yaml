@@ -1,0 +1,40 @@
+# Bribe (section 6): buy with money, posts, or favors. Illegal, so it is priced, never blocked.
+id: bribe
+category: transaction
+label: Bribe
+tags: [bribe, transactional, dirty, traceable, direct]
+targets: [actor, party, faction]
+cost: { attention: 1, capital: 6, capitals: { donor: 8 } }
+check:
+  kind: simple
+  base: 45
+  skill: negotiation
+  modifiers:
+    - { actorTrait: corruption, sign: 1, weight: 0.35 }
+    - { actorTrait: honesty, sign: -1, weight: 0.25 }
+    - { actorTrait: ideologyRigidity, sign: -1, weight: 0.1 }
+difficultyClass: TETH
+legality: { rule: never, trustCost: 1, exposureBonus: 15 }
+memory: { kind: favorReceived, magnitude: 20 }
+outcomes:
+  critical_success:
+    - { effect: shiftPosition, amount: 2.5 }
+    - { effect: grantFavor, who: target, weight: 2 }
+    - { effect: transferMoney, amount: 20, from: null, to: target }
+  success:
+    - { effect: shiftPosition, amount: 2 }
+    - { effect: grantFavor, who: target, weight: 1 }
+    - { effect: transferMoney, amount: 15, from: null, to: target }
+  partial:
+    - { effect: shiftPosition, amount: 1 }
+    - { effect: transferMoney, amount: 15, from: null, to: target }
+    - { effect: plantFlag, key: 'on_the_take:{target}', visible: false, strength: 0.5 }
+  failure:
+    - { effect: adjustRelation, who: target, field: respect, delta: -10 }
+    - { effect: plantFlag, key: 'bribe_refused:{target}', visible: false, strength: 0.6 }
+  critical_failure:
+    - { effect: plantFlag, key: 'bribery_exposed:{actor}', visible: true, strength: 0.8 }
+    - { effect: spawnRumor, template: cash_for_votes }
+    - { effect: modifyMetric, metric: society.institutionalTrust, delta: -3 }
+exposure: { base: 40, tracedBy: [press, rival_intel, bystanders], targetAware: true }
+dossierSignals: { dirty: 3, spending: 1 }

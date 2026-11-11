@@ -1,0 +1,34 @@
+# Persuade (section 6): change a position with arguments and framing.
+id: persuade
+category: influence
+label: Persuade
+tags: [persuade, soft, direct]
+targets: [actor, party, faction, public, region]
+cost: { attention: 1, capital: 10 }
+check:
+  kind: contested
+  base: 40
+  skill: oratory
+  modifiers:
+    - { curve: coalition_cohesion, weight: 1.0 }
+    - { curve: election_fear, weight: 1.0 }
+    - { actorTrait: ideologyRigidity, sign: -1, weight: 0.1 }
+    - { actorTrait: vanity, sign: 1, weight: 0.1 }
+difficultyClass: TETH
+outcomes:
+  critical_success:
+    - { effect: shiftPosition, amount: 2 }
+    - { effect: adjustRelation, who: target, field: respect, delta: 8 }
+  success:
+    - { effect: shiftPosition, amount: 1.5 }
+  partial:
+    - { effect: shiftPosition, amount: 0.7 }
+    - { effect: adjustRelation, who: target, field: debt, delta: -5 }
+  failure:
+    - { effect: adjustRelation, who: target, field: respect, delta: -4 }
+  critical_failure:
+    - { effect: shiftPosition, amount: -1 }
+    - { effect: adjustRelation, who: target, field: resentment, delta: 8 }
+    - { effect: plantFlag, key: 'lectured:{target}', visible: false, strength: 0.4 }
+exposure: { base: 10, tracedBy: [target, press], targetAware: true }
+dossierSignals: { delegation: -1 }

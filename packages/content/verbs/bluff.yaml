@@ -1,0 +1,34 @@
+# Bluff (section 6): claim strength or intent you do not have. Credibility is at risk if called.
+id: bluff
+category: deception
+label: Bluff
+tags: [bluff, deceptive, risky]
+targets: [actor, party, nation, public]
+cost: { attention: 1, capital: 3 }
+check:
+  kind: contested
+  base: 35
+  skill: oratory
+  modifiers:
+    - { actorTrait: paranoia, sign: 1, weight: 0.1 }
+    - { actorTrait: competence, sign: -1, weight: 0.15 }
+difficultyClass: HE
+outcomes:
+  critical_success:
+    - { effect: shiftPosition, amount: 2 }
+    - { effect: adjustRelation, who: target, field: fear, delta: 10 }
+  success:
+    - { effect: shiftPosition, amount: 1.5 }
+    - { effect: adjustRelation, who: target, field: fear, delta: 6 }
+  partial:
+    - { effect: shiftPosition, amount: 0.5 }
+    - { effect: plantFlag, key: 'doubts_bluff:{target}', visible: false, strength: 0.5 }
+  failure:
+    - { effect: adjustRelation, who: target, field: respect, delta: -10 }
+    - { effect: plantFlag, key: 'bluff_called:{actor}', visible: false, strength: 0.4 }
+  critical_failure:
+    - { effect: plantFlag, key: 'bluff_called:{actor}', visible: true, strength: 0.8 }
+    - { effect: adjustCapital, capital: public, delta: -6 }
+    - { effect: spawnRumor, template: paper_tiger }
+exposure: { base: 20, tracedBy: [target, press] }
+dossierSignals: { risk: 3 }

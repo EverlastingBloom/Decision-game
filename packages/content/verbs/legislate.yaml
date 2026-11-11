@@ -1,0 +1,31 @@
+# Legislate (extended verb, section 6): draft and introduce a bill (section 10 lifecycle).
+# params: { title?, economic?, social?, national?, authority? } place the bill ideologically.
+id: legislate
+category: lawmaking
+label: Legislate
+tags: [legislate, procedural]
+targets: [public, institution]
+cost: { attention: 1, capital: 8 }
+check:
+  kind: simple
+  base: 50
+  skill: administration
+  modifiers:
+    - { curve: coalition_cohesion, weight: 0.5 }
+difficultyClass: TETH
+legality: { rule: cabinet, trustCost: 1, exposureBonus: 0 }
+outcomes:
+  critical_success:
+    - { effect: draftBill, publicSupport: 0.25 }
+  success:
+    - { effect: draftBill, publicSupport: 0.1 }
+  partial:
+    - { effect: draftBill, publicSupport: 0 }
+    - { effect: plantFlag, key: 'drafting_leaked:{actor}', visible: true, strength: 0.3 }
+  failure:
+    - { effect: draftBill, publicSupport: -0.15 }
+  critical_failure:
+    - { effect: draftBill, publicSupport: -0.3 }
+    - { effect: spawnRumor, template: botched_bill }
+exposure: { base: 60, tracedBy: [press] }
+dossierSignals: { speed: 1 }

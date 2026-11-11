@@ -1,0 +1,30 @@
+# Distract (section 6): shift attention to another issue. The real problem keeps growing.
+id: distract
+category: communication
+label: Distract
+tags: [distract, communication]
+targets: [public, party, institution]
+cost: { attention: 1, capital: 4 }
+check:
+  kind: simple
+  base: 45
+  skill: oratory
+  modifiers:
+    - { curve: unrest_pressure, weight: 0.5 }
+difficultyClass: TETH
+outcomes:
+  critical_success:
+    - { effect: modifyMetric, metric: society.approval, delta: 2 }
+    - { effect: plantFlag, key: news_cycle_owned, visible: true, strength: 0.6, ttl: 2 }
+  success:
+    - { effect: modifyMetric, metric: society.approval, delta: 1 }
+  partial:
+    - { effect: modifyMetric, metric: society.approval, delta: 0.5 }
+    - { effect: plantFlag, key: buried_story, visible: false, strength: 0.4, ttl: 4 }
+  failure:
+    - { effect: plantFlag, key: buried_story, visible: false, strength: 0.5, ttl: 4 }
+  critical_failure:
+    - { effect: modifyMetric, metric: society.approval, delta: -2 }
+    - { effect: spawnRumor, template: what_are_they_hiding }
+exposure: { base: 15, tracedBy: [press] }
+dossierSignals: { predictability: 1 }

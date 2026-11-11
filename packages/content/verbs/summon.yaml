@@ -1,0 +1,30 @@
+# Summon (extended verb, section 6): call a meeting. You learn something; so do they.
+id: summon
+category: management
+label: Summon
+tags: [summon, direct]
+targets: [actor, party, faction]
+cost: { attention: 1, capital: 1 }
+check:
+  kind: simple
+  base: 60
+  skill: oratory
+  modifiers:
+    - { actorTrait: vanity, sign: -1, weight: 0.1 }
+difficultyClass: ZAYIN
+outcomes:
+  critical_success:
+    - { effect: setObservation, who: target, raise: 1 }
+    - { effect: adjustRelation, who: target, field: respect, delta: 6 }
+  success:
+    - { effect: setObservation, who: target, raise: 1 }
+  partial:
+    - { effect: adjustRelation, who: target, field: respect, delta: 2 }
+  failure:
+    - { effect: plantFlag, key: 'ignored_summons:{target}', visible: true, strength: 0.4 }
+  critical_failure:
+    - { effect: plantFlag, key: 'ignored_summons:{target}', visible: true, strength: 0.7 }
+    - { effect: adjustRelation, who: target, field: respect, delta: -10 }
+    - { effect: adjustCapital, capital: public, delta: -3 }
+exposure: { base: 25, tracedBy: [press, bystanders], targetAware: true }
+dossierSignals: { delegation: -2 }

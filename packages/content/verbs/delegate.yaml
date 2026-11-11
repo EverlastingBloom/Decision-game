@@ -1,0 +1,29 @@
+# Delegate (section 6): hand a task to a subordinate. Frees Attention; loses control and tells.
+# params: { task: <verb id>, taskTarget: '<kind>|<id>' }. Without a task it is a vote of confidence.
+id: delegate
+category: management
+label: Delegate
+tags: [delegate, management]
+targets: [actor]
+cost: { attention: 0, capital: 2 }
+check:
+  kind: simple # the check judges the handover; the task itself rolls with the delegate's skills
+  base: 60
+  skill: administration
+difficultyClass: ZAYIN
+memory: { kind: favorReceived, magnitude: 5 }
+outcomes:
+  critical_success:
+    - { effect: delegateTask }
+    - { effect: adjustRelation, who: target, field: trust, delta: 4 }
+  success:
+    - { effect: delegateTask }
+    - { effect: adjustRelation, who: target, field: trust, delta: 4 }
+  partial:
+    - { effect: delegateTask }
+  failure:
+    - { effect: delegateTask }
+  critical_failure:
+    - { effect: delegateTask }
+exposure: { base: 10, tracedBy: [bystanders] }
+dossierSignals: { delegation: 3 }

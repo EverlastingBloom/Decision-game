@@ -170,7 +170,7 @@ cast:
       role: party_leader,
       office: null,
       count: 1,
-      archetypes: { survivor: 2, zealot: 1, reformer: 1, fixer: 1 },
+      archetypes: { survivor: 2, zealot: 1, reformer: 1, fixer: 1, populist: 1, dynast: 1 },
       party: eachOtherLeader,
       faction: null,
     }
@@ -202,7 +202,7 @@ cast:
       role: minister,
       office: minister_foreign,
       count: 1,
-      archetypes: { technocrat: 2, survivor: 1, reformer: 1 },
+      archetypes: { technocrat: 2, survivor: 1, reformer: 1, dove: 1 },
       party: government,
       faction: null,
     }
@@ -274,7 +274,7 @@ cast:
       role: spymaster,
       office: intelligence_chief,
       count: 1,
-      archetypes: { soldier: 1, fixer: 1, survivor: 1 },
+      archetypes: { spymaster: 3, soldier: 1, fixer: 1, survivor: 1 },
       party: none,
       faction: null,
     }
@@ -299,7 +299,7 @@ cast:
       role: oligarch,
       office: null,
       count: 1,
-      archetypes: { oligarch: 3, fixer: 1 },
+      archetypes: { oligarch: 3, fixer: 1, dynast: 1 },
       party: none,
       faction: oligarchs,
     }
@@ -315,7 +315,7 @@ cast:
       role: press_owner,
       office: null,
       count: 1,
-      archetypes: { oligarch: 2, fixer: 1, reformer: 1 },
+      archetypes: { oligarch: 2, fixer: 1, reformer: 1, populist: 1 },
       party: none,
       faction: press,
     }
@@ -325,7 +325,17 @@ filler:
     role: backbencher,
     office: null,
     count: 1,
-    archetypes: { survivor: 2, zealot: 1, reformer: 1, fixer: 1, technocrat: 1 },
+    archetypes:
+      {
+        survivor: 2,
+        zealot: 1,
+        reformer: 1,
+        fixer: 1,
+        technocrat: 1,
+        populist: 1,
+        dove: 1,
+        dynast: 1,
+      },
     party: any,
     faction: null,
   }

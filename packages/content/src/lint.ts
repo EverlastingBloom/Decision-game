@@ -6,7 +6,15 @@
  * Brief Guide limits (section 1A: at most 90 words, no numbers), orphan flags (warning until
  * sprouts exist in M6; see DECISIONS.md), every verb defines all five outcome tiers (schema).
  */
-import type { ContentData } from '../schema/index';
+import type { ContentData, EffectDef } from '../schema/index';
+
+const TIER_NAMES = [
+  'critical_success',
+  'success',
+  'partial',
+  'failure',
+  'critical_failure',
+] as const;
 
 export interface LintIssue {
   rule: string;
@@ -33,7 +41,7 @@ function dupes(ids: string[]): string[] {
 export function flagFamily(key: string): string {
   return key
     .split(':')
-    .filter((seg) => !/^\{.*\}$/.test(seg))
+    .filter((seg) => !/^\{.*\}$/.test(seg) && !seg.startsWith('$'))
     .join(':');
 }
 
@@ -212,25 +220,93 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
       );
   }
 
-  // Orphan flags: planted but never read. Readers (sprouts, check modifiers) arrive in M6.
-  const readFamilies = new Set<string>(data.checks.flagModifiers.map((m) => flagFamily(m.flag)));
+  // M4: verbs, synergies, the fallback resolver, and the actor engine.
+  const verbIds = new Set(data.verbs.map((v) => v.id));
+  const verbTags = new Set(data.verbs.flatMap((v) => v.tags));
+  const rumorTemplates = new Set<string>([data.verbEngine.exposure.defaultRumor]);
+  const allTierLists = (o: Partial<Record<string, readonly EffectDef[]>>): EffectDef[] =>
+    Object.keys(o)
+      .sort()
+      .flatMap((k) => o[k] ?? []);
+  const effectSources: [string, EffectDef[]][] = [
+    ...data.verbs.map((v): [string, EffectDef[]] => [`verbs/${v.id}`, allTierLists(v.outcomes)]),
+    ['verbengine', allTierLists(data.verbEngine.fallback.default)],
+    ...Object.keys(data.verbEngine.fallback.byTag)
+      .sort()
+      .map((t): [string, EffectDef[]] => [
+        `verbengine#fallback.byTag.${t}`,
+        allTierLists(data.verbEngine.fallback.byTag[t] ?? {}),
+      ]),
+  ];
+  for (const [, effects] of effectSources)
+    for (const e of effects) if (e.effect === 'spawnRumor') rumorTemplates.add(e.template);
+  for (const t of [...rumorTemplates].sort()) needString('verbs', `rumor.${t}`, `rumor.${t}`);
+  needString('verbengine', 'fallback.flavorKey', data.verbEngine.fallback.flavorKey);
   for (const v of data.verbs) {
-    for (const tier of Object.values(v.outcomes)) {
-      for (const e of tier) {
-        if (e.effect === 'plantFlag') {
-          const fam = flagFamily(e.key);
-          if (!readFamilies.has(fam)) {
-            warnings.push({
-              rule: 'orphan-flag',
-              file: `verbs/${v.id}`,
-              path: 'outcomes',
-              message: `flag "${e.key}" is planted but nothing reads it yet`,
-              suggestion: 'Add a sprout or check modifier that reads it (becomes an error in M6).',
-            });
-          }
-        }
-      }
-    }
+    if (v.flavorKey !== null) needString(`verbs/${v.id}`, 'flavorKey', v.flavorKey);
+    for (const m of v.check.modifiers)
+      if ('curve' in m && !data.telemetry.curves.some((c) => c.id === m.curve))
+        err('dangling-ref', `verbs/${v.id}`, 'check.modifiers', `unknown curve "${m.curve}"`);
+  }
+  for (const d of dupes(data.synergies.map((s) => s.id)))
+    err('duplicate-id', 'synergies', d, `duplicate synergy "${d}"`);
+  for (const syn of data.synergies) {
+    syn.when.forEach((w, i) => {
+      if (w.verb !== undefined && !verbIds.has(w.verb))
+        err('dangling-ref', `synergies/${syn.id}`, `when.${i}.verb`, `unknown verb "${w.verb}"`);
+      if (w.tag !== undefined && !verbTags.has(w.tag))
+        err('dangling-ref', `synergies/${syn.id}`, `when.${i}.tag`, `no verb has tag "${w.tag}"`);
+    });
+  }
+  const minSynergies = 20;
+  if (data.synergies.length < minSynergies)
+    err('content', 'synergies', '', `section 6 needs at least ${minSynergies} synergy rules`);
+  if (data.synergies.every((s) => (s.effect.checkModifier?.value ?? 0) >= 0))
+    err('content', 'synergies', '', 'synergies must include negative rules (fatigue, backlash)');
+  const A = data.actorEngine;
+  for (const [goal, verbs] of Object.entries(A.goals.actions).sort())
+    for (const v of verbs)
+      if (!verbIds.has(v))
+        err('dangling-ref', 'actors', `goals.actions.${goal}`, `unknown verb "${v}"`);
+  for (const [role, verbs] of Object.entries(A.roles).sort())
+    for (const v of verbs)
+      if (!verbIds.has(v)) err('dangling-ref', 'actors', `roles.${role}`, `unknown verb "${v}"`);
+  for (const n of data.nations)
+    for (const c of [...n.cast, n.filler])
+      if (c.party !== 'player' && A.roles[c.role] === undefined)
+        warnings.push({
+          rule: 'role-verbs',
+          file: `nations/${n.id}`,
+          path: 'cast',
+          message: `role "${c.role}" has no verb list in actors.yaml; its actors never act`,
+          suggestion: 'Add the role under roles: in actors/actors.yaml.',
+        });
+  // Verb-by-target coverage (section 1A rule 2): every pair has a non-empty outcome per tier.
+  for (const tier of TIER_NAMES)
+    if ((data.verbEngine.fallback.default[tier] ?? []).length === 0)
+      err('fafo-coverage', 'verbengine', `fallback.default.${tier}`, 'fallback tier is empty');
+
+  // Orphan flags: planted but never read. Readers (sprouts, check modifiers) arrive in M6.
+  // One warning per (file, flag family).
+  const readFamilies = new Set<string>(data.checks.flagModifiers.map((m) => flagFamily(m.flag)));
+  const planted: [string, string][] = [];
+  for (const [file, effects] of effectSources)
+    for (const e of effects) if (e.effect === 'plantFlag') planted.push([file, e.key]);
+  for (const syn of data.synergies)
+    if (syn.effect.plantFlag !== undefined)
+      planted.push([`synergies/${syn.id}`, syn.effect.plantFlag]);
+  const warned = new Set<string>();
+  for (const [file, key] of planted) {
+    const fam = flagFamily(key);
+    if (readFamilies.has(fam) || warned.has(`${file}|${fam}`)) continue;
+    warned.add(`${file}|${fam}`);
+    warnings.push({
+      rule: 'orphan-flag',
+      file,
+      path: 'outcomes',
+      message: `flag "${key}" is planted but nothing reads it yet`,
+      suggestion: 'Add a sprout or check modifier that reads it (becomes an error in M6).',
+    });
   }
 
   return { errors, warnings };

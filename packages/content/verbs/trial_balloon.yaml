@@ -1,0 +1,32 @@
+# Trial balloon (probe, section 1A): leak an idea to see the reaction. It reveals your intent.
+id: trial_balloon
+category: probe
+label: Trial balloon
+tags: [probe, information, public]
+targets: [public, party, faction]
+cost: { attention: 0, capital: 3 }
+check:
+  kind: simple
+  base: 50
+  skill: oratory
+difficultyClass: ZAYIN
+probe: true
+outcomes:
+  critical_success:
+    - { effect: probe, measure: reaction, accuracy: 8 }
+    - { effect: plantFlag, key: 'floated_idea:{actor}', visible: true, strength: 0.3, ttl: 3 }
+  success:
+    - { effect: probe, measure: reaction, accuracy: 12 }
+    - { effect: plantFlag, key: 'floated_idea:{actor}', visible: true, strength: 0.4, ttl: 3 }
+  partial:
+    - { effect: probe, measure: reaction, accuracy: 18 }
+    - { effect: plantFlag, key: 'floated_idea:{actor}', visible: true, strength: 0.5, ttl: 3 }
+  failure:
+    - { effect: probe, measure: reaction, accuracy: 25 }
+    - { effect: plantFlag, key: 'floated_idea:{actor}', visible: true, strength: 0.6, ttl: 3 }
+  critical_failure:
+    - { effect: probe, measure: reaction, accuracy: 30 }
+    - { effect: plantFlag, key: 'floated_idea:{actor}', visible: true, strength: 0.8, ttl: 4 }
+    - { effect: modifyMetric, metric: society.approval, delta: -1 }
+exposure: { base: 60, tracedBy: [press, rival_intel] }
+dossierSignals: { speed: 1, delegation: 1 }

@@ -1,0 +1,36 @@
+# Isolate (section 6): cut a target's alliances and access. Their camp gets tense.
+id: isolate
+category: coercion
+label: Isolate
+tags: [isolate, hostile, coercive]
+targets: [actor, party, faction]
+cost: { attention: 1, capital: 6 }
+check:
+  kind: contested
+  base: 35
+  skill: intrigue
+  modifiers:
+    - { actorTrait: paranoia, sign: -1, weight: 0.1 }
+difficultyClass: HE
+memory: { kind: snub, magnitude: -25 }
+outcomes:
+  critical_success:
+    - { effect: adjustPowerBase, who: target, delta: -10 }
+    - { effect: plantFlag, key: 'isolated:{target}', visible: true, strength: 0.8, ttl: 4 }
+    - { effect: addTension, who: targetFaction, delta: 4 }
+  success:
+    - { effect: adjustPowerBase, who: target, delta: -6 }
+    - { effect: plantFlag, key: 'isolated:{target}', visible: true, strength: 0.6, ttl: 3 }
+    - { effect: addTension, who: targetFaction, delta: 5 }
+  partial:
+    - { effect: adjustPowerBase, who: target, delta: -3 }
+    - { effect: addTension, who: targetFaction, delta: 6 }
+  failure:
+    - { effect: adjustRelation, who: target, field: resentment, delta: 12 }
+    - { effect: addTension, who: targetFaction, delta: 6 }
+  critical_failure:
+    - { effect: adjustPowerBase, who: target, delta: 4 }
+    - { effect: plantFlag, key: 'martyr:{target}', visible: true, strength: 0.5 }
+    - { effect: adjustRelation, who: target, field: resentment, delta: 20 }
+exposure: { base: 30, tracedBy: [target, press, bystanders] }
+dossierSignals: { centralization: 2, force: 1 }

@@ -24,6 +24,9 @@ import {
   checksSchema,
   difficultySchema,
   politicsSchema,
+  verbEngineSchema,
+  synergySchema,
+  actorEngineSchema,
   type ContentData,
 } from '../schema/index';
 import { lintContent, type LintIssue } from './lint';
@@ -114,12 +117,17 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
   const checks = load('checks', checksSchema, false);
   const difficulty = load('difficulty', difficultySchema, false);
   const politics = load('politics', politicsSchema, false);
+  const verbEngine = load('verbengine', verbEngineSchema, false);
+  const synergies = load('synergies', synergySchema, true);
+  const actorEngine = load('actors', actorEngineSchema, false);
   const singles: [string, unknown[]][] = [
     ['economy', economy],
     ['telemetry', telemetry],
     ['checks', checks],
     ['difficulty', difficulty],
     ['politics', politics],
+    ['verbengine', verbEngine],
+    ['actors', actorEngine],
   ];
   for (const [folder, items] of singles) {
     if (items.length !== 1)
@@ -180,6 +188,9 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     checks: checks[0],
     difficulty: difficulty[0],
     politics: politics[0],
+    verbEngine: verbEngine[0],
+    synergies,
+    actorEngine: actorEngine[0],
   };
   const parsed = bundleDataSchema.safeParse(candidate);
   if (!parsed.success)

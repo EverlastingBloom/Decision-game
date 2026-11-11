@@ -1,0 +1,173 @@
+# Actor engine (section 7): memory, relations, ripple, goals, the actor loop, advisors,
+# off-screen plots, favors, executors (Y3), and secrets. Tunables only; behavior is in core.
+memory:
+  decayRate: # fraction of magnitude lost per cycle; betrayal decays slowest
+    promiseMade: 0.08
+    promiseKept: 0.05
+    promiseBroken: 0.03
+    insult: 0.05
+    favorGiven: 0.06
+    favorReceived: 0.05
+    betrayal: 0.01
+    threat: 0.06
+    rescue: 0.015
+    exposure: 0.04
+    snub: 0.08
+    complicity: 0.02
+  stickyKinds: [betrayal, rescue]
+  stickyAbove: 30 # sticky kinds are never evicted while |magnitude| > 30
+  dropBelow: 1 # entries fading below this are forgotten
+  relationPerPoint: # relation change per point of signed magnitude (harms are negative)
+    promiseMade: { trust: 0.3, debt: 0.2 }
+    promiseKept: { trust: 0.5, respect: 0.2 }
+    promiseBroken: { trust: 0.6, resentment: -0.4 }
+    insult: { respect: 0.2, resentment: -0.6 }
+    favorGiven: { debt: -0.3 }
+    favorReceived: { trust: 0.3, debt: 0.5 }
+    betrayal: { trust: 0.8, resentment: -0.8 }
+    threat: { fear: -0.5, resentment: -0.4 }
+    rescue: { trust: 0.6, debt: 0.6, respect: 0.2 }
+    exposure: { trust: 0.4, resentment: -0.6 }
+    snub: { respect: 0.2, resentment: -0.4 }
+    complicity: { fear: -0.2, debt: -0.3 }
+relations:
+  base: { trust: 50, respect: 50, fear: 10, resentment: 0, debt: 0 }
+  edges: # added to the base for each structural tie
+    kin: { trust: 20, respect: 5 }
+    patron: { trust: 10, respect: 5 }
+    client: { trust: 10, respect: 10, debt: 10 }
+    ally: { trust: 20 }
+    rival: { trust: -25, resentment: 30 }
+    lover: { trust: 25 }
+    creditor: { debt: -15 }
+    blackmailer: { fear: 40, resentment: 30, trust: -30 }
+    colleague: { trust: 5 }
+  grudgePerPoint: 0.15 # R_hidden per point of remembered harm toward the acting actor
+  grudgeCap: 18
+ripple:
+  depth: 2
+  attenuation: 0.5 # per hop
+  edgeWeight: { kin: 1, lover: 1, ally: 0.8, patron: 0.7, client: 0.7, colleague: 0.4 }
+  exposureThreshold: 30 # verbs with exposure.base above this ripple to the target's neighbours
+  minMagnitude: 3
+betrayal:
+  edges: [kin, ally, patron, client, colleague, lover]
+  magnitude: -45
+goals:
+  maxLive: 4
+  actions:
+    gainOffice: [persuade, isolate, bribe, leak]
+    keepOffice: [persuade, reward, concede]
+    enrichSelf: [bribe, negotiate]
+    passPolicy: [persuade, negotiate, legislate]
+    blockPolicy: [delay, persuade, leak]
+    protectFaction: [persuade, pressure, negotiate]
+    removeRival: [leak, isolate, investigate, pressure]
+    avengeSlight: [pressure, leak, isolate, investigate]
+    serveForeignPatron: [leak, investigate, bribe]
+    survive: [concede, persuade, reward]
+    seizePower: [isolate, pressure, bribe]
+    reformSystem: [investigate, audit, persuade]
+  slightThreshold: 25
+  avengeDeadline: 12
+  coupCri: 60
+  coupAmbition: 70
+roles: # verbs each role may use (NPCs only; the player may try anything)
+  head_of_state: [persuade, delay, summon, investigate, concede]
+  party_leader:
+    [
+      persuade,
+      pressure,
+      bribe,
+      delay,
+      leak,
+      investigate,
+      reward,
+      isolate,
+      bluff,
+      concede,
+      negotiate,
+    ]
+  minister:
+    [
+      persuade,
+      pressure,
+      bribe,
+      delay,
+      leak,
+      investigate,
+      reward,
+      isolate,
+      bluff,
+      concede,
+      negotiate,
+      audit,
+    ]
+  speaker: [persuade, delay, concede, pressure]
+  central_banker: [persuade, delay, concede]
+  judge: [delay, investigate, audit]
+  general: [persuade, pressure, isolate, bluff, investigate]
+  spymaster: [investigate, leak, pressure, isolate, bluff]
+  governor: [persuade, pressure, bribe, delay, reward, concede]
+  union_leader: [persuade, pressure, bluff, concede, negotiate]
+  oligarch: [bribe, persuade, pressure, leak, negotiate]
+  prelate: [persuade, concede, isolate]
+  press_owner: [leak, investigate, persuade, pressure]
+  backbencher: [persuade, leak, delay, concede]
+loop:
+  maxActionsPerCycle: 4
+  minUtility: 3
+  gainScale: 20 # expected gain = goal weight * gainScale * verb fit
+  costPerCapital: 0.15
+  exposurePenalty: 0.12
+  noise: { ambition: 0.06, courage: 0.04 }
+  lowCompetence: 40 # below this an actor picks randomly among its top choices
+  topK: 3
+  powerBaseCost: 0.1
+beliefs:
+  alpha: 0.2
+advisors:
+  offices: # topics each office advises on (metric paths)
+    minister_finance: [econ.gdpGrowth, econ.deficit, econ.debtToGdp]
+    minister_interior: [society.unrest, society.stability]
+    minister_defense: [derived.cri]
+    minister_foreign: [econ.currency]
+    minister_justice: [society.corruption, society.institutionalTrust]
+    minister_labor: [econ.unemployment]
+    minister_energy: [econ.inflation]
+    central_bank_governor: [econ.inflation, econ.bondYield]
+    intelligence_chief: [derived.cri, society.unrest]
+  honestyPivot: 60 # p(distort) = clamp((60 - honesty) / 60) * maxRate (+ interest)
+  maxRate: 0.85
+  interestBump: 0.02
+  exaggerate: 0.25 # exaggerate/understate by this share of the true value
+  tellChanceByLevel: [0.05, 0.15, 0.3, 0.5, 0.8] # chance a distortion shows a tell
+  followTrust: 3
+  ignoreMagnitude: -6
+  ignoreAfter: 3 # consecutive ignored items before resentment builds
+  longCon:
+    foreignInfluenceAbove: 60
+    enterChance: 0.15
+    buildCycles: [3, 6]
+  gatekeeperOmitPerPoint: 0.006
+plots:
+  startChance: 0.35
+  stages: 3
+  rumorChance: 0.5
+  powerBaseGain: 4
+  foreignInfluenceGain: 6
+  kinds: [powerBase, alliance, courtParty, foreignDebt, defection]
+favors:
+  dueCycles: 8 # favors the player owes fall due after this many cycles
+  brokenMagnitude: -40
+  callBonus: 6 # check bonus for calling a favor that is owed
+executor: # Y3 complicity web
+  tags: [dirty, traceable]
+  minWillingness: 45
+  unwillingExposureBonus: 15
+  unwillingCapitalMultiplier: 1.5
+  guiltPerExposure: 0.5
+secrets:
+  corruptionAbove: 60
+  foreignAbove: 40
+  evidence: [20, 70]

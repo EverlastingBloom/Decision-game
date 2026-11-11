@@ -1,0 +1,32 @@
+# Investigate (section 6): raise observation or find secrets. The target may learn of it.
+id: investigate
+category: information
+label: Investigate
+tags: [investigate, information, covert]
+targets: [actor, faction, institution, nation, party]
+cost: { attention: 1, capital: 3 }
+check:
+  kind: contested
+  base: 45
+  skill: intrigue
+  modifiers:
+    - { actorTrait: paranoia, sign: -1, weight: 0.15 }
+difficultyClass: TETH
+memory: { kind: threat, magnitude: -10 }
+outcomes:
+  critical_success:
+    - { effect: setObservation, who: target, raise: 2 }
+    - { effect: revealSecret, who: target }
+  success:
+    - { effect: setObservation, who: target, raise: 1 }
+    - { effect: revealSecret, who: target }
+  partial:
+    - { effect: setObservation, who: target, raise: 1 }
+  failure:
+    - { effect: plantFlag, key: 'snooping:{actor}', visible: false, strength: 0.3 }
+  critical_failure:
+    - { effect: plantFlag, key: 'snooping:{actor}', visible: true, strength: 0.6 }
+    - { effect: adjustRelation, who: target, field: resentment, delta: 12 }
+    - { effect: adjustRelation, who: target, field: trust, delta: -10 }
+exposure: { base: 25, tracedBy: [target, rival_intel] }
+dossierSignals: { delegation: -1 }

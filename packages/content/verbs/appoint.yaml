@@ -1,0 +1,37 @@
+# Appoint (extended verb, section 6): give an actor an office. params: { office: <office id> }.
+# Without an office it becomes a promise of one.
+id: appoint
+category: patronage
+label: Appoint
+tags: [appoint, patronage, generous, direct]
+targets: [actor]
+cost: { attention: 1, capital: 6 }
+check:
+  kind: simple
+  base: 60
+  skill: administration
+  modifiers:
+    - { curve: coalition_cohesion, weight: 0.5 }
+difficultyClass: ZAYIN
+legality: { rule: headOfGovernment, trustCost: 2, exposureBonus: 10 }
+memory: { kind: favorReceived, magnitude: 35 }
+outcomes:
+  critical_success:
+    - { effect: assignOffice }
+    - { effect: adjustRelation, who: target, field: trust, delta: 10 }
+    - { effect: grantFavor, who: target, weight: 2 }
+  success:
+    - { effect: assignOffice }
+    - { effect: grantFavor, who: target, weight: 1 }
+  partial:
+    - { effect: assignOffice }
+    - { effect: plantFlag, key: 'passed_over:{target}', visible: false, strength: 0.3 }
+  failure:
+    - { effect: assignOffice }
+    - { effect: spawnRumor, template: favoritism }
+  critical_failure:
+    - { effect: assignOffice }
+    - { effect: plantFlag, key: 'bad_appointment:{target}', visible: true, strength: 0.6 }
+    - { effect: modifyMetric, metric: society.institutionalTrust, delta: -2 }
+exposure: { base: 20, tracedBy: [press, bystanders], targetAware: true }
+dossierSignals: { centralization: 1 }

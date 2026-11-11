@@ -1,0 +1,37 @@
+# Dismiss (extended verb, section 6): remove an actor from office. The check prices the fallout.
+id: dismiss
+category: patronage
+label: Dismiss
+tags: [dismiss, hostile, direct]
+targets: [actor]
+cost: { attention: 1, capital: 8 }
+check:
+  kind: simple
+  base: 50
+  skill: administration
+  modifiers:
+    - { actorTrait: courage, sign: -1, weight: 0.1 }
+difficultyClass: TETH
+legality: { rule: cabinet, trustCost: 3, exposureBonus: 20 }
+memory: { kind: insult, magnitude: -45 }
+outcomes:
+  critical_success:
+    - { effect: changeStatus, who: target, status: dismissed }
+    - { effect: adjustCapital, capital: elite, delta: 3 }
+  success:
+    - { effect: changeStatus, who: target, status: dismissed }
+  partial:
+    - { effect: changeStatus, who: target, status: dismissed }
+    - { effect: addTension, who: targetFaction, delta: 5 }
+  failure:
+    - { effect: changeStatus, who: target, status: dismissed }
+    - { effect: addTension, who: targetFaction, delta: 8 }
+    - { effect: spawnRumor, template: purge_whispers }
+  critical_failure:
+    - { effect: changeStatus, who: target, status: dismissed }
+    - { effect: plantFlag, key: 'martyr:{target}', visible: true, strength: 0.6 }
+    - { effect: addTension, who: targetParty, delta: 10 }
+    - { effect: adjustPowerBase, who: target, delta: 6 }
+exposure: { base: 60, tracedBy: [press, bystanders], targetAware: true }
+dossierSignals: { centralization: 2, allyLoyalty: -1 }
+irreversible: true

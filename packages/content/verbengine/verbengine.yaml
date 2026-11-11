@@ -1,0 +1,108 @@
+# Verb engine tunables (section 6, section 1A). Every number the verb pipeline uses lives here.
+exposure:
+  observers:
+    press: { base: 20, perMediaFreedom: 0.4 } # free press notices more
+    rival_intel: { base: 10, perIntrigue: 0.4 } # opposition and the intelligence service
+    target: { base: 30, perParanoia: 0.5 } # paranoid targets notice
+    bystanders: { base: 15, max: 3 } # graph neighbours of the target
+  pokerFacePerPoint: 0.2 # each point of the leader's poker face hides this much exposure
+  attribution: { base: 0.25, perStrength: 0.006 } # p(attribute | seen)
+  tierShift: # exposure points added by outcome tier
+    critical_success: -10
+    success: 0
+    partial: 5
+    failure: 5
+    critical_failure: 25
+  chainToPlayer: 0.35 # an executor's act is traced on to the player with this chance
+  defaultRumor: something_afoot
+learningBudget:
+  lastTick: 2 # section 1A: the honeymoon covers cycles 1 and 2 and ends at cycle 3
+  severityScale: 0.5
+contested:
+  spread: 6 # counter-pressure roll, +-points
+  skillDivisor: 5 # counter skill 0..100 -> -10..+10
+plans:
+  rigidityPenalty: 6 # section 6: -4 to -8 on pre-decided contingency steps
+  improvisationBonus: 3 # unplanned response to a live Decision, only with spare Attention
+  contingencyCapitalDiscount: 0.5 # contingency steps cost half the capital and no Attention
+  abortRefund: 0.5 # abort refunds this share of unspent plan capital
+  maxActive: 3
+  maxSteps: 12
+leverage:
+  perAmount: 10 # shiftPosition amount 1 = 10 leverage points
+  keep: 0.6 # leverage fades between cycles
+  whipScale: 20 # 20 leverage points = 1 unit of the whip pressure term
+  cap: 60
+effects:
+  pointsPerAmount: 3 # shiftPosition on a faction, region, public, or bill
+  moneyToPowerBase: 0.2
+  moneyToCorruption: 0.02
+  arrestTrustCost: 2
+  observationTtl: 8
+memoryByTier:
+  critical_success: 1.2
+  success: 1
+  partial: 0.9
+  failure: 0.8
+  critical_failure: 1.3
+historyCycles: 8
+queueMax: 40
+difficultyByTargetPower: # the target's power base sets the difficulty class (section 5)
+  - { minPowerBase: 70, class: WAW }
+  - { minPowerBase: 50, class: HE }
+  - { minPowerBase: 0, class: ZAYIN } # no bump: the verb keeps its own class
+# Generic fallback resolver (section 1A rule 2). Used for every (verb, target kind) pair the
+# verb file does not author. Effects come from the verb's tags (first matching tags win per
+# tier), then the defaults, so every pair produces something.
+fallback:
+  flavorKey: fallback.flavor
+  byTag:
+    hostile:
+      success:
+        - { effect: adjustRelation, who: target, field: fear, delta: 6 }
+        - { effect: addTension, who: targetFaction, delta: 3 }
+      failure:
+        - { effect: adjustRelation, who: target, field: resentment, delta: 10 }
+      critical_failure:
+        - { effect: plantFlag, key: 'overreach:{actor}', visible: true, strength: 0.5 }
+        - { effect: spawnRumor, template: heavy_handed }
+    soft:
+      success:
+        - { effect: shiftPosition, amount: 0.8 }
+      partial:
+        - { effect: shiftPosition, amount: 0.3 }
+    generous:
+      success:
+        - { effect: adjustRelation, who: target, field: trust, delta: 5 }
+        - { effect: modifyMetric, metric: society.approval, delta: 0.5 }
+    information:
+      success:
+        - { effect: setObservation, who: target, raise: 1 }
+      partial:
+        - { effect: setObservation, who: target, raise: 1 }
+    force:
+      success:
+        - { effect: addTension, who: targetFaction, delta: 4 }
+        - { effect: modifyMetric, metric: security.crime, delta: -1 }
+      critical_failure:
+        - { effect: modifyMetric, metric: society.institutionalTrust, delta: -3 }
+        - { effect: plantFlag, key: 'overreach:{actor}', visible: true, strength: 0.6 }
+    procedural:
+      success:
+        - { effect: plantFlag, key: 'red_tape:{target}', visible: true, strength: 0.3, ttl: 3 }
+  default:
+    critical_success:
+      - { effect: plantFlag, key: 'odd_move:{actor}', visible: true, strength: 0.3, ttl: 4 }
+      - { effect: adjustRelation, who: target, field: respect, delta: 4 }
+    success:
+      - { effect: plantFlag, key: 'odd_move:{actor}', visible: true, strength: 0.3, ttl: 4 }
+    partial:
+      - { effect: plantFlag, key: 'odd_move:{actor}', visible: true, strength: 0.4, ttl: 4 }
+      - { effect: spawnRumor, template: something_afoot }
+    failure:
+      - { effect: plantFlag, key: 'odd_move:{actor}', visible: true, strength: 0.5, ttl: 4 }
+      - { effect: adjustRelation, who: target, field: respect, delta: -3 }
+    critical_failure:
+      - { effect: plantFlag, key: 'odd_move:{actor}', visible: true, strength: 0.7, ttl: 4 }
+      - { effect: spawnRumor, template: something_afoot }
+      - { effect: adjustCapital, capital: public, delta: -3 }

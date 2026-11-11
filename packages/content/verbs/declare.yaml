@@ -1,0 +1,34 @@
+# Declare (extended verb, section 6): a public speech, or (params.kind: snapElection) a snap
+# election where the constitution allows it. Calling one it does not allow is priced, not blocked.
+id: declare
+category: communication
+label: Declare
+tags: [declare, communication, public]
+targets: [public, institution]
+cost: { attention: 1, capital: 5 }
+check:
+  kind: simple
+  base: 50
+  skill: oratory
+  modifiers:
+    - { curve: economic_mood, weight: 0.5 }
+difficultyClass: TETH
+outcomes:
+  critical_success:
+    - { effect: callElection }
+    - { effect: modifyMetric, metric: society.approval, delta: 3 }
+  success:
+    - { effect: callElection }
+    - { effect: modifyMetric, metric: society.approval, delta: 1.5 }
+  partial:
+    - { effect: callElection }
+    - { effect: modifyMetric, metric: society.approval, delta: 0.5 }
+  failure:
+    - { effect: callElection }
+    - { effect: modifyMetric, metric: society.approval, delta: -1 }
+  critical_failure:
+    - { effect: callElection }
+    - { effect: modifyMetric, metric: society.approval, delta: -3 }
+    - { effect: spawnRumor, template: gaffe }
+exposure: { base: 100, tracedBy: [press] }
+dossierSignals: { speed: 1 }
