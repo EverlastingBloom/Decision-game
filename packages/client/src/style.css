@@ -108,3 +108,11 @@ button:disabled {
     animation: none !important;
   }
 }
+.spark {
+  letter-spacing: -1px;
+  color: var(--accent);
+}
+.news {
+  margin: 8px 0 0;
+  color: var(--ink);
+}

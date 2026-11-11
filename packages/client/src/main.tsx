@@ -33,6 +33,19 @@ function BriefGuide({ onClose }: { onClose: () => void }) {
   );
 }
 
+const SPARK = '▁▂▃▄▅▆▇█';
+
+/** Text sparkline of recent shown values (shape only; numbers stay in the value column). */
+function sparkline(series: readonly number[]): string {
+  if (series.length < 2) return '';
+  const lo = Math.min(...series);
+  const hi = Math.max(...series);
+  const span = hi - lo || 1;
+  return series
+    .map((x) => SPARK[Math.min(SPARK.length - 1, Math.floor(((x - lo) / span) * SPARK.length))])
+    .join('');
+}
+
 function Terminal({ snap }: { snap: SessionSnapshot }) {
   const v = snap.view;
   const rows = Object.entries(v.nation.telemetry);
@@ -48,10 +61,21 @@ function Terminal({ snap }: { snap: SessionSnapshot }) {
               <td>{k}</td>
               <td class="num">{m.shown === null ? '?' : m.shown}</td>
               <td class="fog">{m.band > 0 ? `~${m.band}` : ''}</td>
+              <td class="spark" aria-hidden="true">
+                {sparkline(m.series)}
+              </td>
+              <td class="fog" title={m.lag > 0 ? `reported with a ${m.lag}-cycle lag` : undefined}>
+                {m.lag > 0 ? `lag ${m.lag}` : ''}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
+      {v.nation.shocks.length > 0 && (
+        <p class="news" aria-live="polite">
+          {v.nation.shocks.map((sh) => t(sh.labelKey)).join(' · ')}
+        </p>
+      )}
     </section>
   );
 }
