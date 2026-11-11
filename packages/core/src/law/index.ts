@@ -20,13 +20,14 @@ import { ideologyDistance } from '../politics/elections';
 import { rngStream } from '../rng';
 import type { BillId, OfficeId, SectorId } from '../state/ids';
 import { brand } from '../state/ids';
-import type { Bill, ClauseInstance, Ideology, WorldState } from '../state/types';
+import type { Bill, ClauseInstance, WorldState } from '../state/types';
 import { readMetric, writeMetric } from '../telemetry';
 import { evalExpr, parseExpr } from './expr';
+import { billPosition, billRisk, clauseDef } from './clauses';
 
 export * from './expr';
-
-const AXES: readonly (keyof Ideology)[] = ['economic', 'social', 'national', 'authority'];
+export * from './clauses';
+export * from './amendments';
 
 /** A law event, in the shape procedure and the engine emit (PolEvent-compatible). */
 export type LawEvent =
@@ -36,10 +37,6 @@ export type LawEvent =
       kind: 'LawEffect';
       data: { billId: string; clause: string; metric: string; delta: number; hidden: boolean };
     };
-
-export function clauseDef(content: ContentBundle, id: string): ClauseDef | undefined {
-  return content.clauses.find((c) => c.id === id);
-}
 
 function paramsOf(def: ClauseDef, inst: ClauseInstance): Record<string, number> {
   const out: Record<string, number> = {};
@@ -61,20 +58,6 @@ export interface DraftClause {
   exemptions?: string[];
 }
 
-/** Constitutional risk of a set of clauses: the riskiest clause plus a little per risky tag. */
-export function billRisk(content: ContentBundle, clauses: readonly ClauseInstance[]): number {
-  const R = content.law.review;
-  let max = 0;
-  const tags = new Set<string>();
-  for (const c of clauses) {
-    const def = clauseDef(content, c.def);
-    if (!def) continue;
-    max = Math.max(max, def.constitutionalRisk);
-    for (const t of def.tags) if (R.riskyTags.includes(t)) tags.add(t);
-  }
-  return clamp(max + R.perRiskyTag * tags.size, 0, 100);
-}
-
 /** Validate and draft a bill from clauses (section 10 Draft). Returns the bill or an error. */
 export function draftFromClauses(
   s: WorldState,
@@ -85,7 +68,6 @@ export function draftFromClauses(
   if (args.clauses.length > content.law.maxClauses)
     return `a bill carries at most ${content.law.maxClauses} clauses`;
   const insts: ClauseInstance[] = [];
-  const position: Ideology = { economic: 0, social: 0, national: 0, authority: 0 };
   const tags = new Set<string>();
   for (const dc of args.clauses) {
     const def = clauseDef(content, dc.def);
@@ -105,10 +87,8 @@ export function draftFromClauses(
       exemptions: [...(dc.exemptions ?? [])].sort(),
       enforcementLevel: dc.enforcementLevel ?? 'standard',
     });
-    for (const a of AXES) position[a] += def.ideology[a] / args.clauses.length;
     for (const t of def.tags) tags.add(t);
   }
-  for (const a of AXES) position[a] = Math.round(position[a] * 10) / 10;
   const id = brand<BillId>(`bill:${s.politics.nextSeq}`);
   s.politics.nextSeq += 1;
   const first = clauseDef(content, insts[0]?.def ?? '');
@@ -127,7 +107,7 @@ export function draftFromClauses(
     riders: [],
     sunsetTick:
       args.sunsetCycles !== undefined && args.sunsetCycles > 0 ? s.tick + args.sunsetCycles : null,
-    position,
+    position: billPosition(content, insts),
     publicSupport: 0,
     tiedToConfidence: false,
     stageEnteredTick: s.tick,
@@ -233,7 +213,8 @@ export function clauseFidelity(
         F.lobbyWeight;
   const boost = F.enforcementBoost[inst.enforcementLevel];
   const base = compliance * capacity * (1 - leak) * competence * (def?.enforcement.compliance ?? 1);
-  const f = Math.round(clamp(base + boost - drag, 0, 1) * 1000) / 1000;
+  const carve = inst.exemptions.length * content.law.amendments.carveFidelity;
+  const f = Math.round(clamp(base + boost - drag - carve, 0, 1) * 1000) / 1000;
   const honesty = minister?.traits.honesty ?? 50;
   const overstate =
     honesty < F.honestyBelow ? (F.maxOverstate * (F.honestyBelow - honesty)) / F.honestyBelow : 0;
@@ -248,6 +229,7 @@ export function clauseFidelity(
       { source: 'ministerCompetence', value: competence },
       { source: 'enforcement', value: boost },
       { source: 'lobbyDrag', value: -drag },
+      { source: 'exemptions', value: -carve },
     ],
   };
 }
@@ -447,6 +429,9 @@ export function enactLaw(s: WorldState, content: ContentBundle, b: Bill): LawEve
     );
   }, 0);
   if (cost > 0) bumpLever(s, content, b, 'spendingPct', cost);
+  // Pork riders bought votes; now they cost money.
+  const pork = b.amendments.filter((a) => a.kind === 'pork' && a.status === 'accepted').length;
+  if (pork > 0) bumpLever(s, content, b, 'spendingPct', pork * content.law.amendments.porkSpending);
   b.status = 'Implementation';
   b.stageHistory.push({ status: 'Implementation', tick: s.tick, event: null });
   const events: LawEvent[] = [

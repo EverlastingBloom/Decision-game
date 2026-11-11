@@ -37,6 +37,7 @@ export function randomBot(seed: number): Bot {
   const verbTriesForTick = new Map<string, true>();
   const talkMoves = new Map<number, number>();
   let lawTriesForTick = -1;
+  let speechTick = -1;
   return {
     name: 'random',
     choose(view: FoggedView): Command {
@@ -78,6 +79,22 @@ export function randomBot(seed: number): Bot {
             params: target.kind === 'actor' && rng.chance(0.2) ? { poach: true } : {},
           };
         }
+      }
+      // M5: speak in a debate now and then.
+      const debate = view.legislature.bills.find((b) => b.status === 'Debate');
+      if (
+        view.phase === 'Negotiation' &&
+        debate &&
+        speechTick !== view.tick &&
+        view.player.attention >= 1
+      ) {
+        speechTick = view.tick;
+        if (rng.chance(0.4))
+          return {
+            t: 'Speech',
+            billId: brand<BillId>(debate.id),
+            tone: rng.pick(['technical', 'emotional', 'partisan', 'conciliatory'] as const),
+          };
       }
       // M5: open talks with a party or two, then make a few random moves (anything goes).
       if (view.phase === 'Negotiation' && (talkMoves.get(view.tick) ?? 0) < RANDOM_TALK_MOVES) {
@@ -133,6 +150,16 @@ export function randomBot(seed: number): Bot {
       // M5: introduce any draft, and now and then draft a bill from a random clause.
       if (view.phase === 'Agenda' && lawTriesForTick !== view.tick) {
         lawTriesForTick = view.tick;
+        for (const bill of view.legislature.bills) {
+          const am = bill.amendments.find((a) => a.status === 'proposed');
+          if (am)
+            return {
+              t: 'Amend',
+              billId: brand<BillId>(bill.id),
+              amendmentId: am.id,
+              accept: rng.chance(0.5),
+            };
+        }
         const draftBill = view.legislature.bills.find((b) => b.status === 'Draft');
         if (draftBill)
           return { t: 'Propose', billId: brand<BillId>(draftBill.id), action: 'introduce' };

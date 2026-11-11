@@ -4,6 +4,7 @@
  * subscribers, validates invariants (dev), and returns the new state plus events. On any
  * command error the original state is returned unchanged.
  */
+import { giveSpeech, resolveAmendment } from '../law/amendments';
 import { draftFromClauses } from '../law';
 import { openSession, playerNegotiate } from '../coalition/negotiation';
 import { expelMember } from '../coalition/fragmentation';
@@ -278,6 +279,58 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
           emitter.emit(
             'BillStageChanged',
             { billId: r.id, from: 'none', to: 'Draft' },
+            { actors: [draft.player.actorId] },
+          );
+        }
+        break;
+      }
+      case 'Amend': {
+        if (!['Briefing', 'Agenda', 'Negotiation'].includes(draft.phase)) {
+          errors = err(
+            'WrongPhase',
+            `amendments are settled before Resolution (now ${draft.phase})`,
+          );
+          break;
+        }
+        const bill = draft.laws.pipeline.find((x) => x.id === cmd.billId);
+        const msg = bill
+          ? resolveAmendment(draft, content, bill, cmd.amendmentId, cmd.accept, null)
+          : `no bill ${cmd.billId} in the pipeline`;
+        if (msg) errors = err('InvalidPayload', msg);
+        else {
+          errors = [];
+          emitter.emit(
+            'AmendmentResolved',
+            { billId: cmd.billId, amendment: cmd.amendmentId, accepted: cmd.accept },
+            { actors: [draft.player.actorId] },
+          );
+        }
+        break;
+      }
+      case 'Speech': {
+        if (draft.phase !== 'Negotiation') {
+          errors = err('WrongPhase', `speeches are given in Negotiation (now ${draft.phase})`);
+          break;
+        }
+        const bill = draft.laws.pipeline.find((x) => x.id === cmd.billId);
+        const cost = content.law.speeches.attention;
+        if (!bill || bill.status !== 'Debate')
+          errors = err('InvalidPayload', 'that bill is not in debate');
+        else if (draft.player.attention < cost)
+          errors = err('InsufficientAttention', `a speech costs ${cost} attention`);
+        else {
+          draft.player.attention -= cost;
+          const r = giveSpeech(draft, content, bill, cmd.tone, draft.player.actorId, 'government');
+          errors = [];
+          emitter.emit(
+            'SpeechGiven',
+            {
+              billId: bill.id,
+              speaker: draft.player.actorId,
+              tone: cmd.tone,
+              tier: r.tier,
+              support: r.support,
+            },
             { actors: [draft.player.actorId] },
           );
         }

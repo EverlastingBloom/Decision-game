@@ -695,6 +695,10 @@ export interface Amendment {
   kind: 'softening' | 'carveOut' | 'pork' | 'poisonPill' | 'sunset' | 'delay';
   clause: ClauseInstance | null;
   status: 'proposed' | 'accepted' | 'rejected';
+  /** Added (M5): the clause a softening or carve-out applies to. */
+  clauseIndex: number | null;
+  /** Added (M5): a proposed sunset, in cycles from acceptance. */
+  sunsetCycles: number | null;
 }
 export interface StageEntry {
   status: BillStatus;

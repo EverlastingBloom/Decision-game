@@ -10,7 +10,12 @@
 - `index.ts`: `draftFromClauses`, `billRisk`, `strikeProbability`, `reviewable`, `reviewBill`, `clauseFidelity` (with the minister's report), `applyMetricDelta`, `applyDueEffects`, `enactLaw`, `lawUpkeep` (Briefing).
 - Stage flow (in `politics/procedure.ts`): Draft, Introduced, Committee, Debate (vote), [VoteChamber2], ExecutiveAction, [Override], JudicialReview (when reviewable), Enacted, Implementation, LongTail. Killed bills stay for 4 cycles.
 
-**Next.** Amendments and speeches (7b); the budget bill, emergency decrees, sunsets, and repeal (7c).
+**Done (slice 7b, D-064).**
+
+- `clauses.ts`: `clauseDef`, `billPosition` (intensity-weighted), `billRisk`.
+- `amendments.ts`: `generateAmendments`, `resolveAmendment`, `closeAmendments`, `giveSpeech`.
+
+**Next.** The budget bill, emergency decrees, sunsets, and repeal (7c).
 
 **Inputs.** clause instances, content `clauses/` and `law/law.yaml`, bureaucracy, courts, minister traits
 

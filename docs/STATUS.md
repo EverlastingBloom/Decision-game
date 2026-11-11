@@ -1,6 +1,6 @@
 # Status
 
-**Date:** 2026-11-12 · **Milestone:** M5 in progress (M0 to M4 done) · **Next:** M5 slice 7b (amendments, speeches)
+**Date:** 2026-11-12 · **Milestone:** M5 in progress (M0 to M4 done) · **Next:** M5 slice 7c (budget, decrees, sunsets, repeal)
 
 ## M5 in progress (plan: D-055)
 
@@ -11,7 +11,8 @@
 - **Slice 5 done:** fragmentation (D-060): cohesion dynamics, faction splits, poaching through verbs, the `Expel` command, mergers; `fragmentation.test.ts` (9 tests), including an election right after a split.
 - **Slice 6 done:** real government formation (D-061): the largest party is formateur; the founding, NPC-led, and post-collapse governments respect red lines; the player governs as caretaker and negotiates after an election; fallbacks at the deadline (`formation-flow.test.ts`, 8 tests). The section 9 coalition work is complete.
 - **Slice 7a done:** the 25-clause library with time-phased effects, drafting from clauses (`DraftBill`), judicial review, implementation fidelity with the minister report, long-tail effects, killed-bill retention (D-062). Section 10 tests 1 to 4 pass (`law.test.ts`, 9 tests).
-- **Next:** amendments from actor goals, debate speeches (7b); the budget bill, emergency decrees, sunsets and repeal (7c).
+- **Slice 7b done:** committee amendments from the people around a bill (softening, pork, carve-out, poison pill, sunset) with the `Amend` command, intensity-weighted bill positions, debate speeches (`Speech`) and the opposition reply (D-064); `amendments.test.ts` (7 tests).
+- **Next:** the budget bill, emergency decrees, sunsets and repeal (7c).
 
 ## What is done (M4)
 

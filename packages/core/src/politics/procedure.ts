@@ -6,6 +6,7 @@
  * Functions mutate a state draft and return events for the engine to emit. A government that
  * falls in a way that removes the player is reported as `removed` so the engine can end the run.
  */
+import { closeAmendments, generateAmendments, giveSpeech } from '../law/amendments';
 import { retargetSubject } from '../flags';
 import { enactLaw, reviewBill, reviewable, type LawEvent } from '../law';
 import {
@@ -20,6 +21,7 @@ import { boycottingPartners, shiftPolicy } from '../coalition/state';
 import type { ContentBundle } from '@mandate/content/schema';
 import {
   brand,
+  type ActorId,
   type BillId,
   type MotionId,
   type OfficeId,
@@ -78,7 +80,25 @@ export type PolEvent =
   | { kind: 'SnapElectionCalled'; data: { electionTick: number } }
   | { kind: 'FormationStarted'; data: { formateur: string; deadline: number; options: string[][] } }
   | { kind: 'BillStageChanged'; data: { billId: string; from: string; to: string } }
-  | LawEvent;
+  | LawEvent
+  | {
+      kind: 'AmendmentProposed';
+      data: { billId: string; amendment: string; by: string; kind: string };
+    }
+  | {
+      kind: 'SpeechGiven';
+      data: { billId: string; speaker: string; tone: string; tier: string; support: number };
+    };
+
+/** Leader of the largest party outside government (the opposition's voice in debate). */
+function oppositionLeader(s: WorldState): ActorId | null {
+  const p = (Object.keys(s.parties) as PartyId[])
+    .sort()
+    .filter((x) => !s.parties[x]?.inGovernment)
+    .sort((a, b) => (s.parties[b]?.seats ?? 0) - (s.parties[a]?.seats ?? 0) || (a < b ? -1 : 1))[0];
+  const leader = p ? s.parties[p]?.leader : undefined;
+  return leader && s.actors[leader]?.alive ? leader : null;
+}
 
 export type Removal = 'noConfidence' | 'removed' | null;
 
@@ -88,8 +108,6 @@ export interface ProcedureResult {
 }
 
 /** Party lines for opposition parties on a government bill: close parties support it. */
-const BILL_SUPPORT_DISTANCE = 25;
-const BILL_OPPOSE_DISTANCE = 45;
 /** Supermajority used when the constitution asks for one to topple a government. */
 const SUPERMAJORITY: ThresholdRule = { kind: 'fraction', fraction: 0.6667, of: 'members' };
 const ABSOLUTE: ThresholdRule = { kind: 'absolute', fraction: null, of: 'members' };
@@ -358,6 +376,7 @@ function setStage(s: WorldState, b: Bill, to: BillStatus, events: PolEvent[]): v
 
 function billMotion(
   s: WorldState,
+  content: ContentBundle,
   b: Bill,
   kind: 'bill' | 'override',
   threshold: ThresholdRule,
@@ -371,7 +390,12 @@ function billMotion(
     else if (!party || !b.position) lines[p] = 'free';
     else {
       const d = ideologyDistance(party.ideology, b.position);
-      lines[p] = d < BILL_SUPPORT_DISTANCE ? 'yes' : d > BILL_OPPOSE_DISTANCE ? 'no' : 'free';
+      lines[p] =
+        d < content.law.bill.supportDistance
+          ? 'yes'
+          : d > content.law.bill.opposeDistance
+            ? 'no'
+            : 'free';
     }
   }
   return {
@@ -402,9 +426,16 @@ function advanceBill(s: WorldState, content: ContentBundle, b: Bill, events: Pol
   const c = s.constitution;
   if (b.delayUntil !== null && s.tick < b.delayUntil) return null;
   switch (b.status) {
-    case 'Introduced':
+    case 'Introduced': {
+      // M5: amendments arrive as the bill goes to committee (or straight to debate).
+      for (const am of generateAmendments(s, content, b))
+        events.push({
+          kind: 'AmendmentProposed',
+          data: { billId: b.id, amendment: am.id, by: am.by, kind: am.kind },
+        });
       setStage(s, b, c.procedure.committeeStage ? 'Committee' : 'Debate', events);
       return null;
+    }
     case 'Committee': {
       const chair = officeHolderPosition(s, brand<OfficeId>('office:speaker'));
       if (
@@ -421,7 +452,23 @@ function advanceBill(s: WorldState, content: ContentBundle, b: Bill, events: Pol
       return null;
     }
     case 'Debate': {
-      const m = billMotion(s, b, 'bill', c.procedure.passage);
+      // M5: unanswered amendments lapse as rejected; the opposition's leader answers in debate.
+      closeAmendments(s, content, b);
+      const oppLeader = oppositionLeader(s);
+      if (oppLeader) {
+        const sp = giveSpeech(s, content, b, 'partisan', oppLeader, 'opposition');
+        events.push({
+          kind: 'SpeechGiven',
+          data: {
+            billId: b.id,
+            speaker: oppLeader,
+            tone: 'opposition',
+            tier: sp.tier,
+            support: sp.support,
+          },
+        });
+      }
+      const m = billMotion(s, content, b, 'bill', c.procedure.passage);
       const { record, rollCall } = resolveVote(s, content, m);
       s.politics.lastVote = record;
       events.push({ kind: 'VoteHeld', data: { record, rollCall } });
@@ -460,7 +507,7 @@ function advanceBill(s: WorldState, content: ContentBundle, b: Bill, events: Pol
         setStage(s, b, 'Killed', events);
         return null;
       }
-      const m = billMotion(s, b, 'override', rule);
+      const m = billMotion(s, content, b, 'override', rule);
       const { record, rollCall } = resolveVote(s, content, m);
       s.politics.lastVote = record;
       events.push({ kind: 'VoteHeld', data: { record, rollCall } });

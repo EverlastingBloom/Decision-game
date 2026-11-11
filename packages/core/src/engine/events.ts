@@ -169,6 +169,9 @@ export interface EventDataMap {
   JudicialRuling: { billId: string; ruling: string; p: number };
   LawEnacted: { billId: string; fidelity: number[]; reported: number[] };
   LawEffect: { billId: string; clause: string; metric: string; delta: number; hidden: boolean };
+  AmendmentProposed: { billId: string; amendment: string; by: string; kind: string };
+  AmendmentResolved: { billId: string; amendment: string; accepted: boolean };
+  SpeechGiven: { billId: string; speaker: string; tone: string; tier: string; support: number };
   // M2: checks (section 5, step 6). Carries the full breakdown for the "why" tooltip and post-mortem.
   CheckResolved: {
     checkId: string;

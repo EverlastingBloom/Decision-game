@@ -149,7 +149,14 @@ export interface FoggedView {
       seats: Record<string, number>;
       turnout: number;
     } | null;
-    bills: { id: string; title: string; status: string; tiedToConfidence: boolean }[];
+    bills: {
+      id: string;
+      title: string;
+      status: string;
+      tiedToConfidence: boolean;
+      /** M5: committee amendments and who proposed them. */
+      amendments: { id: string; by: string; kind: string; status: string }[];
+    }[];
   };
   coalition: { members: PartyId[]; seats: number } | null;
   visibleFlags: { key: string; strength: number }[];
@@ -408,6 +415,12 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
         title: b.title,
         status: b.status,
         tiedToConfidence: b.tiedToConfidence,
+        amendments: b.amendments.map((a) => ({
+          id: a.id,
+          by: a.by,
+          kind: a.kind,
+          status: a.status,
+        })),
       })),
     },
     coalition: s.coalition ? { members: [...s.coalition.members], seats: s.coalition.seats } : null,

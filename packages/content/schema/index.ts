@@ -1957,6 +1957,73 @@ export const lawSchema = z
     killedRetention: z.number().int().min(1),
     /** The most clauses one bill may carry. */
     maxClauses: z.number().int().min(1),
+    /** Party lines on bills: support below, oppose above this ideology distance (was M3 code). */
+    bill: z
+      .object({ supportDistance: z.number().min(0), opposeDistance: z.number().min(0) })
+      .strict(),
+    amendments: z
+      .object({
+        max: z.number().int().min(0),
+        /** Softening moves each parameter this share of the way back toward its minimum. */
+        softenShare: z.number().min(0).max(1),
+        porkCorruption: z.number().min(0).max(100),
+        carveCorruption: z.number().min(0).max(100),
+        pillAmbition: z.number().min(0).max(100),
+        sunsetSalience: z.number().min(0).max(100),
+        sunsetCycles: z.number().int().min(1),
+        /** Spending lever per accepted pork rider, at enactment. */
+        porkSpending: z.number().min(0),
+        /** Corruption perception per accepted pork rider or carve-out. */
+        corruptionPerception: z.number().min(0),
+        /** Fidelity each exemption costs its clause. */
+        carveFidelity: z.number().min(0).max(1),
+        /** Constitutional risk a poison pill adds. */
+        pillRisk: z.number().min(0).max(100),
+        /** Whip leverage the amender's party gives for an accepted amendment. */
+        leverage: z.number(),
+        /** Ladder grievance when a partner's amendment is rejected (consultation not honoured). */
+        rejectGrievance: z.number().min(0),
+        /** Memory magnitude of an amender whose poison pill is refused. */
+        rejectGrudge: z.number(),
+      })
+      .strict(),
+    speeches: z
+      .object({
+        attention: z.number().int().min(0),
+        base: z
+          .object({
+            technical: z.number(),
+            emotional: z.number(),
+            partisan: z.number(),
+            conciliatory: z.number(),
+          })
+          .strict(),
+        /** Public support (-1..1) a successful speech wins, by tone. */
+        support: z
+          .object({
+            technical: z.number(),
+            emotional: z.number(),
+            partisan: z.number(),
+            conciliatory: z.number(),
+          })
+          .strict(),
+        salience: z
+          .object({
+            technical: z.number(),
+            emotional: z.number(),
+            partisan: z.number(),
+            conciliatory: z.number(),
+          })
+          .strict(),
+        /** A failed speech loses this share of what success would have won. */
+        backfire: z.number().min(0),
+        /** Check modifier per point of approval above or below 50. */
+        approvalScale: z.number().min(0),
+        partisanCohesion: z.number().min(0),
+        conciliatoryLeverage: z.number(),
+        opposition: z.object({ base: z.number(), support: z.number() }).strict(),
+      })
+      .strict(),
   })
   .strict();
 export type LawDef = z.infer<typeof lawSchema>;

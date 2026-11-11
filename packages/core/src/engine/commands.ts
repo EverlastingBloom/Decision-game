@@ -96,6 +96,10 @@ export type Command =
       title?: string;
       sunsetCycles?: number;
     }
+  /** M5: accept or reject a committee amendment (section 10). */
+  | { t: 'Amend'; billId: BillId; amendmentId: string; accept: boolean }
+  /** M5: speak in a bill's debate (section 10). */
+  | { t: 'Speech'; billId: BillId; tone: 'technical' | 'emotional' | 'partisan' | 'conciliatory' }
   | { t: 'AdvancePhase' }
   | { t: 'ResolveDecision'; decisionId: DecisionId; optionId: string }
   | { t: 'Debug'; payload: unknown };

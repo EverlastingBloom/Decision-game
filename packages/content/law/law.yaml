@@ -30,3 +30,41 @@ review:
 killedRetention: 4
 # The most clauses one bill may carry.
 maxClauses: 6
+
+# Party lines on bills (M3 values, moved here from code): a party whose ideology sits within
+# supportDistance of the bill whips yes, beyond opposeDistance whips no, else frees its members.
+bill: { supportDistance: 25, opposeDistance: 45 }
+
+amendments:
+  # At most this many amendments per bill, chosen by a seeded shuffle.
+  max: 3
+  # Softening moves each parameter this share of the way back toward its minimum.
+  softenShare: 0.25
+  # Who asks for what: corrupt members want pork or carve-outs; ambitious hostile leaders
+  # slip in poison pills; moderates want sunsets on salient bills.
+  porkCorruption: 60
+  carveCorruption: 45
+  pillAmbition: 60
+  sunsetSalience: 40
+  sunsetCycles: 8
+  porkSpending: 0.2
+  corruptionPerception: 1
+  carveFidelity: 0.05
+  pillRisk: 20
+  # The amender's party gives this whip leverage when its amendment is accepted.
+  leverage: 15
+  # Rejecting a partner's amendment is unhonoured consultation (ladder grievance).
+  rejectGrievance: 5
+  rejectGrudge: -15
+
+speeches:
+  attention: 1
+  base: { technical: 55, emotional: 45, partisan: 50, conciliatory: 50 }
+  support: { technical: 0.08, emotional: 0.18, partisan: 0.1, conciliatory: 0.1 }
+  salience: { technical: 2, emotional: 8, partisan: 5, conciliatory: 3 }
+  backfire: 0.6
+  approvalScale: 0.2
+  partisanCohesion: 2
+  conciliatoryLeverage: 5
+  # The opposition's leader answers before the vote.
+  opposition: { base: 45, support: 0.1 }
