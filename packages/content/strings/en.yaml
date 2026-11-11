@@ -167,3 +167,108 @@ tier.success: Success
 tier.partial: Partial
 tier.failure: Failure
 tier.critical_failure: Critical failure
+
+# Coalition and bargaining panels (M5, section 9). No good/bad labels (section 1A).
+coalition.panel: Coalition
+coalition.party: Party
+coalition.seats: Seats
+coalition.power: Power
+coalition.redLines: Red lines
+coalition.alone: You govern without partners.
+coalition.clauses: Promises in force
+clause.status.active: due
+clause.status.kept: kept
+clause.status.breached: broken
+clause.status.expired: lapsed
+ladder.none: settled
+ladder.privateComplaint: complaining in private
+ladder.publicWarning: warning in public
+ladder.ultimatum: an ultimatum
+ladder.boycott: boycotting your bills
+ladder.resignation: ministers have resigned
+ladder.exit: leaving
+trust.band.0: hostile
+trust.band.1: wary
+trust.band.2: uneasy
+trust.band.3: steady
+trust.band.4: close
+talks.panel: Bargaining table
+talks.open: Open talks
+talks.with: With
+talks.round: round
+talks.issue: Issue
+talks.to: To
+talks.everyone: everyone
+talks.secret: secret
+talks.offer: Offer
+talks.accept: Take their terms
+talks.bluff: Bluff
+talks.walk: Walk away
+move.Accept: agrees
+move.Counter: counters
+move.Package: proposes a trade
+move.Stall: waits
+move.WalkAway: walks out
+move.Offer: hears an offer
+move.Threat: is threatened
+move.Sweetener: is offered something
+move.Bluff: hears a claim
+formation.panel: Forming a government
+formation.deadline: deadline
+formation.start: Talk to them
+
+# Law Workshop (M5, section 10)
+law.panel: Law workshop
+law.clause: Clause
+law.enforcement: Enforcement
+law.draft: Draft a bill
+law.decree: Decree
+law.pipeline: Bills
+law.introduce: Introduce
+law.speech: Speak
+law.amendment.accept: Accept
+law.amendment.reject: Reject
+law.budget.spending: spending
+law.budget.transfers: transfers
+law.budget.tax: tax
+law.budget.forecast: forecast revenue
+law.budget.more: More spending
+law.budget.less: Less spending
+law.enacted: Statute book
+law.reported: reported delivery
+law.repeal: Repeal
+enforcement.lenient: lenient
+enforcement.standard: standard
+enforcement.strict: strict
+tone.technical: technical
+tone.emotional: emotional
+tone.partisan: partisan
+tone.conciliatory: conciliatory
+amendment.softening: soften it
+amendment.carveOut: an exemption
+amendment.pork: spending for their district
+amendment.poisonPill: an added clause
+amendment.sunset: an end date
+amendment.delay: more time
+amendment.status.proposed: open
+amendment.status.accepted: accepted
+amendment.status.rejected: rejected
+stage.Draft: draft
+stage.CabinetClearance: cabinet
+stage.Introduced: introduced
+stage.Committee: in committee
+stage.Debate: in debate
+stage.VoteChamber1: vote
+stage.VoteChamber2: second chamber
+stage.Reconciliation: reconciliation
+stage.ExecutiveAction: awaiting signature
+stage.Override: override vote
+stage.JudicialReview: before the court
+stage.Enacted: enacted
+stage.Implementation: being implemented
+stage.LongTail: in force
+stage.Sunset: expired
+stage.Repealed: repealed
+stage.Amended: amended
+stage.Withdrawn: withdrawn
+stage.Killed: defeated

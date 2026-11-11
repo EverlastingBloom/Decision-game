@@ -2,6 +2,8 @@
  * Mandate client (placeholder skin, M0-M4). Thin layer over core: reads FoggedView, sends
  * Commands. Full scenes arrive in M7 (vertical slice).
  */
+import { CoalitionPanel, TalksPanel } from './coalition';
+import { LawPanel } from './law';
 import { render } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { computeDeterminismProbe, engineProbeHash, GAME_TITLE } from '@mandate/core';
@@ -250,6 +252,9 @@ function App() {
         <Player snap={snap} />
         <Parliament snap={snap} />
         <VerbPanel snap={snap} send={(c) => setSnap(session.send(c))} />
+        <CoalitionPanel snap={snap} />
+        <TalksPanel snap={snap} send={(c) => setSnap(session.send(c))} />
+        <LawPanel snap={snap} send={(c) => setSnap(session.send(c))} />
         <Advice snap={snap} />
         <Determinism />
       </div>

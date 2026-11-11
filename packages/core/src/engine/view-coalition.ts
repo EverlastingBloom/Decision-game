@@ -4,6 +4,7 @@
  * reservations never do (the confidence meter arrives with the client panel).
  */
 import type { ContentBundle } from '@mandate/content/schema';
+import { banzhafIndex } from '../coalition/power';
 import type { PartyId } from '../state/ids';
 import type { Party, WorldState } from '../state/types';
 
@@ -75,6 +76,62 @@ export function buildLawView(s: WorldState, content: ContentBundle): LawView {
       reportedFidelity: [...b.reportedFidelity],
       ruling: b.ruling,
     })),
+  };
+}
+
+/** M5: the coalition as the player sees it. */
+export interface CoalitionView {
+  /** Banzhaf power per party (public arithmetic on public seats). */
+  power: Record<string, number>;
+  formateur: string | null;
+  partners: {
+    party: string;
+    /** Rung on the reaction ladder (the player hears complaints and warnings). */
+    ladder: string;
+    /** Trust as a word band: strings key trust.band.<n>, never the number. */
+    trustBand: number;
+  }[];
+  /** Clauses the player can see (secret ones only between the two sides). */
+  clauses: {
+    id: string;
+    owner: string;
+    text: string;
+    status: string;
+    deadline: number | null;
+    visible: boolean;
+  }[];
+}
+
+export function buildCoalitionView(s: WorldState, content: ContentBundle): CoalitionView {
+  const seats: Record<PartyId, number> = {};
+  for (const p of Object.keys(s.parties).sort() as PartyId[]) seats[p] = s.parties[p]?.seats ?? 0;
+  const idx = banzhafIndex(seats, s.institutions.legislature.majority);
+  const power: Record<string, number> = {};
+  for (const p of Object.keys(idx.banzhaf).sort())
+    power[p] = Math.round((idx.banzhaf[p as PartyId] ?? 0) * 1000) / 1000;
+  const c = s.coalition;
+  const bands = content.coalition.view.trustBands;
+  return {
+    power,
+    formateur: c?.formateur ?? null,
+    partners: c
+      ? (Object.keys(c.ladder) as PartyId[]).sort().map((p) => {
+          const tr = c.trust[p] ?? 0;
+          let band = 0;
+          for (let i = 0; i < bands.length; i++) if (tr >= (bands[i] ?? 0)) band = i;
+          return { party: p, ladder: c.ladder[p]?.step ?? 'none', trustBand: band };
+        })
+      : [],
+    clauses: c
+      ? c.clauses.map((cl) => ({
+          id: cl.id,
+          owner: cl.owner,
+          text: cl.text,
+          status: cl.status,
+          deadline: cl.deadline,
+          visible: cl.visible,
+        }))
+      : [],
   };
 }
 

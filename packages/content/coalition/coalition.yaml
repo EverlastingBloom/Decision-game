@@ -160,6 +160,10 @@ adaptation:
   upfrontPremium: 4
   exitTrust: 40
 
+# The client shows trust as a word, never a number: lower bounds of each band.
+view:
+  trustBands: [0, 25, 45, 65, 85]
+
 # Fragmentation (section 9): cohesion, splits, poaching, mergers, expulsions.
 fragmentation:
   # Cohesion recovers toward the baseline by this much a cycle.

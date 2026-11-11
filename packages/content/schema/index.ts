@@ -1769,6 +1769,8 @@ export const coalitionSchema = z
         exitTrust: z.number().min(0).max(100),
       })
       .strict(),
+    /** How the client shows coalition trust: band lower bounds, strings trust.band.<index>. */
+    view: z.object({ trustBands: z.array(z.number().min(0).max(100)).min(2) }).strict(),
     /** Fragmentation (section 9): cohesion, splits, poaching, mergers, expulsions. */
     fragmentation: z
       .object({

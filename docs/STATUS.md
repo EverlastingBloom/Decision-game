@@ -1,6 +1,6 @@
 # Status
 
-**Date:** 2026-11-12 · **Milestone:** M5 in progress (M0 to M4 done) · **Next:** M5 slice 8 (client panels)
+**Date:** 2026-11-12 · **Milestone:** M5 in progress (M0 to M4 done) · **Next:** M5 slice 9 (gate playthrough)
 
 ## M5 in progress (plan: D-055)
 
@@ -13,7 +13,8 @@
 - **Slice 7a done:** the 25-clause library with time-phased effects, drafting from clauses (`DraftBill`), judicial review, implementation fidelity with the minister report, long-tail effects, killed-bill retention (D-062). Section 10 tests 1 to 4 pass (`law.test.ts`, 9 tests).
 - **Slice 7b done:** committee amendments from the people around a bill (softening, pork, carve-out, poison pill, sunset) with the `Amend` command, intensity-weighted bill positions, debate speeches (`Speech`) and the opposition reply (D-064); `amendments.test.ts` (7 tests).
 - **Slice 7c done:** the annual budget (forecasts, `SetBudget`, fallbacks), emergency decrees (`Decree`), sunsets, repeal (`Repeal`) (D-065); `special-bills.test.ts` (9 tests). Section 10 is complete in the simulation.
-- **Next:** client panels for coalition talks and the Law Workshop (slice 8), then the M5 gate playthrough (slice 9).
+- **Slice 8 done:** placeholder client panels: Coalition (Banzhaf power, red lines with "?", partners on the ladder, trust as a word, promises in force), Bargaining table (formation options, offers, secret offers, taking counters, bluffs, walking out), Law workshop (draft or decree from clauses, amendments, speeches, budget lines, statute book with reported delivery, repeal). Verified in the desktop app browser: drafting, introducing, talks, and committee amendments all work, no console errors.
+- **Next:** slice 9, the M5 gate playthrough (passes a budget, loses a partner, rebuilds a coalition), the full test run, and the M5 docs pass. Then M6.
 
 ## What is done (M4)
 

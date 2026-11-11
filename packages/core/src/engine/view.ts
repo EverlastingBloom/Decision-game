@@ -6,7 +6,9 @@
  */
 import { formationOptions } from '../coalition/government';
 import {
+  buildCoalitionView,
   buildLawView,
+  type CoalitionView,
   buildNegotiationsView,
   type LawView,
   redLinesView,
@@ -189,6 +191,8 @@ export interface FoggedView {
   favors: { owedBy: string; owedTo: string; weight: number; dueTick: number | null }[];
   /** M5: negotiation sessions, open and recently closed. */
   negotiations: NegotiationView[];
+  /** M5: power, partners on the ladder, clauses in force (section 9). */
+  coalitionDetail: CoalitionView;
   /** M5: the clause catalog and the statute book (section 10). */
   laws: LawView;
   /** M5: a government being formed (the player's party leads it), with starting sets. */
@@ -465,6 +469,7 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
     })),
     negotiations: buildNegotiationsView(s, content),
     laws: buildLawView(s, content),
+    coalitionDetail: buildCoalitionView(s, content),
     formation: s.coalitionSys.formation
       ? {
           formateur: s.coalitionSys.formation.formateur,
