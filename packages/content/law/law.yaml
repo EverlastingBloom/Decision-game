@@ -57,6 +57,30 @@ amendments:
   rejectGrievance: 5
   rejectGrudge: -15
 
+# The annual budget (a mandatory bill).
+budget:
+  everyCycles: 4
+  title: Annual budget
+  financeOffice: minister_finance
+  # A finance minister below this honesty forecasts revenue optimistically, up to 8%.
+  honestyBelow: 40
+  maxOptimism: 0.08
+  lean: 3
+  # A failed budget: rollover (last year's levels stay), shutdown, or fall (a snap election).
+  fallback: rollover
+  failedApproval: -2
+  shutdownCut: 2
+  shutdownApproval: -5
+
+# Emergency decrees bypass the legislature for the constitution's duration.
+decrees:
+  slide: 5
+  trustCost: 3
+  flagStrength: 0.5
+
+repealTitle: Repeal of
+repealPopular: 0.2
+
 speeches:
   attention: 1
   base: { technical: 55, emotional: 45, partisan: 50, conciliatory: 50 }

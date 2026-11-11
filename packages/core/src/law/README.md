@@ -1,6 +1,6 @@
 # law
 
-**Status:** M5, in progress. Spec: docs/DESIGN.md section 10. Decisions: D-062.
+**Status:** M5, section 10 complete (simulation). Spec: docs/DESIGN.md section 10. Decisions: D-062.
 
 **Purpose.** Bill lifecycle, clauses, amendments, judicial review, implementation fidelity, long-tail effects.
 
@@ -15,7 +15,11 @@
 - `clauses.ts`: `clauseDef`, `billPosition` (intensity-weighted), `billRisk`.
 - `amendments.ts`: `generateAmendments`, `resolveAmendment`, `closeAmendments`, `giveSpeech`.
 
-**Next.** The budget bill, emergency decrees, sunsets, and repeal (7c).
+**Done (slice 7c, D-065).**
+
+- `special.ts`: `introduceBudget`, `setBudgetLines`, `budgetUpkeep`, `enactBudget`, `decree`, `sunsetUpkeep`, `revertLevers`, `draftRepeal`, `enactRepeal`.
+
+Section 10 is complete in the simulation; the Law Workshop panel arrives in M5 slice 8.
 
 **Inputs.** clause instances, content `clauses/` and `law/law.yaml`, bureaucracy, courts, minister traits
 

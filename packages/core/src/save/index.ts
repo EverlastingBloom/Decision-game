@@ -185,6 +185,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       b.appliedEffects ??= [];
       b.levers ??= {};
       b.ruling ??= null;
+      b.budget ??= null;
+      b.repeals ??= null;
       for (const am of b.amendments) {
         am.clauseIndex ??= null;
         am.sunsetCycles ??= null;

@@ -118,6 +118,8 @@ export function draftFromClauses(
     appliedEffects: [],
     levers: {},
     ruling: null,
+    budget: null,
+    repeals: null,
   };
   s.laws.pipeline.push(bill);
   return bill;

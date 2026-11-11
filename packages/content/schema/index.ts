@@ -1987,6 +1987,37 @@ export const lawSchema = z
         rejectGrudge: z.number(),
       })
       .strict(),
+    budget: z
+      .object({
+        /** A new budget is introduced every this many cycles (one year). */
+        everyCycles: z.number().int().min(1),
+        title: z.string(),
+        /** Office id (without the prefix) whose holder forecasts revenue. */
+        financeOffice: z.string(),
+        /** A finance minister below this honesty forecasts optimistically, up to maxOptimism. */
+        honestyBelow: z.number().min(0).max(100),
+        maxOptimism: z.number().min(0).max(1),
+        /** Economic-axis lean per point of extra spending, transfers, or tax. */
+        lean: z.number().min(0),
+        /** A failed budget: rollover (last year's levels), shutdown, or the government falls. */
+        fallback: z.enum(['rollover', 'shutdown', 'fall']),
+        failedApproval: z.number(),
+        shutdownCut: z.number().min(0),
+        shutdownApproval: z.number(),
+      })
+      .strict(),
+    decrees: z
+      .object({
+        /** Slippery-slope tracker (player.slide) per decree. */
+        slide: z.number().min(0),
+        trustCost: z.number().min(0),
+        flagStrength: z.number().min(0).max(1),
+      })
+      .strict(),
+    /** Title prefix of a repeal bill. */
+    repealTitle: z.string(),
+    /** Repealing a law with at least this public support is noticed. */
+    repealPopular: z.number().min(-1).max(1),
     speeches: z
       .object({
         attention: z.number().int().min(0),

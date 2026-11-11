@@ -156,6 +156,14 @@ export interface FoggedView {
       tiedToConfidence: boolean;
       /** M5: committee amendments and who proposed them. */
       amendments: { id: string; by: string; kind: string; status: string }[];
+      /** M5: budget lines and the finance minister's forecast (not the truth). */
+      budget: {
+        spendingPct: number;
+        transfersPct: number;
+        taxAdjust: number;
+        forecastRevenue: number;
+      } | null;
+      repeals: string | null;
     }[];
   };
   coalition: { members: PartyId[]; seats: number } | null;
@@ -421,6 +429,15 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
           kind: a.kind,
           status: a.status,
         })),
+        budget: b.budget
+          ? {
+              spendingPct: b.budget.spendingPct,
+              transfersPct: b.budget.transfersPct,
+              taxAdjust: b.budget.taxAdjust,
+              forecastRevenue: b.budget.forecastRevenue,
+            }
+          : null,
+        repeals: b.repeals,
       })),
     },
     coalition: s.coalition ? { members: [...s.coalition.members], seats: s.coalition.seats } : null,

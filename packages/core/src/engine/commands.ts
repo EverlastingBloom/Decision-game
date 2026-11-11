@@ -98,6 +98,24 @@ export type Command =
     }
   /** M5: accept or reject a committee amendment (section 10). */
   | { t: 'Amend'; billId: BillId; amendmentId: string; accept: boolean }
+  /** M5: rewrite the annual budget's line items before its debate (section 10). */
+  | {
+      t: 'SetBudget';
+      billId: BillId;
+      lines: { spendingPct?: number; transfersPct?: number; taxAdjust?: number };
+    }
+  /** M5: rule by emergency decree (section 10). */
+  | {
+      t: 'Decree';
+      clauses: {
+        def: string;
+        params?: Record<string, number>;
+        enforcementLevel?: 'lenient' | 'standard' | 'strict';
+      }[];
+      title?: string;
+    }
+  /** M5: draft a bill repealing an enacted law (section 10). */
+  | { t: 'Repeal'; billId: BillId }
   /** M5: speak in a bill's debate (section 10). */
   | { t: 'Speech'; billId: BillId; tone: 'technical' | 'emotional' | 'partisan' | 'conciliatory' }
   | { t: 'AdvancePhase' }

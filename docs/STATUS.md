@@ -1,6 +1,6 @@
 # Status
 
-**Date:** 2026-11-12 · **Milestone:** M5 in progress (M0 to M4 done) · **Next:** M5 slice 7c (budget, decrees, sunsets, repeal)
+**Date:** 2026-11-12 · **Milestone:** M5 in progress (M0 to M4 done) · **Next:** M5 slice 8 (client panels)
 
 ## M5 in progress (plan: D-055)
 
@@ -12,7 +12,8 @@
 - **Slice 6 done:** real government formation (D-061): the largest party is formateur; the founding, NPC-led, and post-collapse governments respect red lines; the player governs as caretaker and negotiates after an election; fallbacks at the deadline (`formation-flow.test.ts`, 8 tests). The section 9 coalition work is complete.
 - **Slice 7a done:** the 25-clause library with time-phased effects, drafting from clauses (`DraftBill`), judicial review, implementation fidelity with the minister report, long-tail effects, killed-bill retention (D-062). Section 10 tests 1 to 4 pass (`law.test.ts`, 9 tests).
 - **Slice 7b done:** committee amendments from the people around a bill (softening, pork, carve-out, poison pill, sunset) with the `Amend` command, intensity-weighted bill positions, debate speeches (`Speech`) and the opposition reply (D-064); `amendments.test.ts` (7 tests).
-- **Next:** the budget bill, emergency decrees, sunsets and repeal (7c).
+- **Slice 7c done:** the annual budget (forecasts, `SetBudget`, fallbacks), emergency decrees (`Decree`), sunsets, repeal (`Repeal`) (D-065); `special-bills.test.ts` (9 tests). Section 10 is complete in the simulation.
+- **Next:** client panels for coalition talks and the Law Workshop (slice 8), then the M5 gate playthrough (slice 9).
 
 ## What is done (M4)
 

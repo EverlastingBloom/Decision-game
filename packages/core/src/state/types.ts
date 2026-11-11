@@ -739,6 +739,18 @@ export interface Bill {
   levers: Record<string, number>;
   /** Added (M5): the court's ruling, if the bill was reviewed. */
   ruling: 'upheld' | 'struck' | 'narrowed' | null;
+  /** Added (M5): budget line items and the revenue forecast (the annual budget only). */
+  budget: {
+    spendingPct: number;
+    transfersPct: number;
+    taxAdjust: number;
+    trueRevenue: number;
+    forecastRevenue: number;
+    /** Enacted, or its fallback applied. */
+    settled: boolean;
+  } | null;
+  /** Added (M5): the law this bill repeals. */
+  repeals: BillId | null;
 }
 export interface LawBook {
   enacted: Bill[];

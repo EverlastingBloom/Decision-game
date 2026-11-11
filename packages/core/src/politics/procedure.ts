@@ -6,6 +6,7 @@
  * Functions mutate a state draft and return events for the engine to emit. A government that
  * falls in a way that removes the player is reported as `removed` so the engine can end the run.
  */
+import { enactBudget, enactRepeal } from '../law/special';
 import { closeAmendments, generateAmendments, giveSpeech } from '../law/amendments';
 import { retargetSubject } from '../flags';
 import { enactLaw, reviewBill, reviewable, type LawEvent } from '../law';
@@ -349,6 +350,8 @@ export function draftBill(s: WorldState, args: DraftArgs): Bill {
     appliedEffects: [],
     levers: {},
     ruling: null,
+    budget: null,
+    repeals: null,
   };
   s.laws.pipeline.push(bill);
   return bill;
@@ -585,6 +588,8 @@ export function processResolution(s: WorldState, content: ContentBundle): Proced
       // M5: enacted law moves government policy (what coalition policy clauses test).
       if (b.position) shiftPolicy(s.coalitionSys, b.position, content.coalition.policy.enactShift);
       events.push(...enactLaw(s, content, b));
+      enactBudget(s, b);
+      enactRepeal(s, content, b);
     }
   s.laws.pipeline = s.laws.pipeline.filter((b) => b.status !== 'Enacted');
   return { events, removed: null };

@@ -4,6 +4,7 @@
  * subscribers, validates invariants (dev), and returns the new state plus events. On any
  * command error the original state is returned unchanged.
  */
+import { decree, draftRepeal, setBudgetLines } from '../law/special';
 import { giveSpeech, resolveAmendment } from '../law/amendments';
 import { draftFromClauses } from '../law';
 import { openSession, playerNegotiate } from '../coalition/negotiation';
@@ -333,6 +334,41 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
             },
             { actors: [draft.player.actorId] },
           );
+        }
+        break;
+      }
+      case 'SetBudget':
+      case 'Decree':
+      case 'Repeal': {
+        if (!['Briefing', 'Agenda', 'Negotiation'].includes(draft.phase)) {
+          errors = err('WrongPhase', `${cmd.t} happens before Resolution (now ${draft.phase})`);
+          break;
+        }
+        if (cmd.t === 'SetBudget') {
+          const msg = setBudgetLines(draft, content, cmd.billId, cmd.lines);
+          errors = msg ? err('InvalidPayload', msg) : [];
+        } else if (cmd.t === 'Repeal') {
+          const r = draftRepeal(draft, content, cmd.billId);
+          if (typeof r === 'string') errors = err('InvalidPayload', r);
+          else {
+            errors = [];
+            emitter.emit(
+              'BillStageChanged',
+              { billId: r.id, from: 'none', to: 'Draft' },
+              { actors: [draft.player.actorId] },
+            );
+          }
+        } else {
+          const r = decree(draft, content, {
+            clauses: cmd.clauses,
+            ...(cmd.title !== undefined ? { title: cmd.title } : {}),
+          });
+          if (typeof r === 'string') errors = err('InvalidPayload', r);
+          else {
+            errors = [];
+            for (const ev of r.events)
+              emitter.emit(ev.kind, ev.data as never, { actors: [draft.player.actorId] });
+          }
         }
         break;
       }
