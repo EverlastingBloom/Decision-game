@@ -1,13 +1,23 @@
 # coalition
 
-**Status:** M5. Spec: docs/DESIGN.md.
+**Status:** M5, in progress. Spec: docs/DESIGN.md section 9. Plan: D-055.
 
 **Purpose.** Coalition formation, negotiation sessions, clause contracts, trust, reaction ladder, Banzhaf.
 
-**Inputs.** parties, offers
+**Done (slice 1).**
 
-**Outputs.** agreements, breaches, power indices
+- `power.ts`: exact Banzhaf index (`banzhafIndex`) and the kingmaker ratio (`powerRatio`, power share over seat share).
+- `formation.ts`: enumerate every feasible set (majority, no partner veto, contains the formateur), score it (spread, policy red-line conflicts, ego conflicts, minimal winning, connectedness), and present the top few (D-056).
+- `redlines.ts`: authored policy red lines and generated partner red lines at world generation, some hidden.
+
+**Next.** Negotiation sessions, clause contracts and compliance, the reaction ladder, secret clauses, fragmentation, and real formation after elections (D-055).
+
+**Inputs.** parties (seats, ideology, red lines), leader traits, `content/coalition` tunables
+
+**Outputs.** power indices, ranked formation options
 
 **Invariants.**
 
 - Banzhaf golden fixture A=0.417, B=0.25, C=0.25, D=0.083.
+- Formation never lists a set below the majority or one containing a party its member refuses.
+- Pure and deterministic: party ids sorted, subsets walked in mask order.

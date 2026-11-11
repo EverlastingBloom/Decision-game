@@ -24,6 +24,7 @@ import {
   checksSchema,
   difficultySchema,
   politicsSchema,
+  coalitionSchema,
   verbEngineSchema,
   synergySchema,
   actorEngineSchema,
@@ -120,6 +121,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
   const verbEngine = load('verbengine', verbEngineSchema, false);
   const synergies = load('synergies', synergySchema, true);
   const actorEngine = load('actors', actorEngineSchema, false);
+  const coalition = load('coalition', coalitionSchema, false);
   const singles: [string, unknown[]][] = [
     ['economy', economy],
     ['telemetry', telemetry],
@@ -128,6 +130,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     ['politics', politics],
     ['verbengine', verbEngine],
     ['actors', actorEngine],
+    ['coalition', coalition],
   ];
   for (const [folder, items] of singles) {
     if (items.length !== 1)
@@ -191,6 +194,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     verbEngine: verbEngine[0],
     synergies,
     actorEngine: actorEngine[0],
+    coalition: coalition[0],
   };
   const parsed = bundleDataSchema.safeParse(candidate);
   if (!parsed.success)

@@ -10,6 +10,14 @@ guide.brief: >-
 controls.advance: Advance phase
 controls.verbPanel: Select a target to open the Verb Panel
 
+# Party red lines (section 9). Hidden ones show as "?" until probed.
+redline.partner: Will not govern with {party}
+redline.unknown: '?'
+redline.no_austerity: No austerity government
+redline.no_open_borders: No open borders
+redline.no_moral_policing: No moral policing
+redline.no_strongman_rule: No strongman rule
+
 phase.Briefing: Briefing
 phase.Agenda: Agenda
 phase.Negotiation: Negotiation

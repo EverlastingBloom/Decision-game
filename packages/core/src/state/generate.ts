@@ -20,6 +20,7 @@ import { Emitter } from '../engine/bus';
 import type { GameEvent } from '../engine/events';
 import { emptyActorSys, emptyPlanState, emptyVerbState, seedActors } from '../actors/seed';
 import { zeroFields } from '../actors/memory';
+import { seedRedLines } from '../coalition/redlines';
 import { computeDerived, initialDerived } from '../telemetry';
 import { clamp } from '../math';
 import { createRngState, rngStream, type RngStream } from '../rng';
@@ -292,6 +293,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
     };
   });
   const partyIds = (Object.keys(parties) as PartyId[]).sort();
+  seedRedLines(parties, chosen, content, rngStream(rng, 'coalition'));
   const blocs = generateBlocs(content, wg);
   const volatility = Math.round(sample(wg, template.volatility));
   // The founding election runs the real model on a scaffold holding only the fields it reads.

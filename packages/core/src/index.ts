@@ -70,6 +70,8 @@ export * from './checks';
 export { handleDebug } from './engine/debug';
 export { foggedTelemetry, statisticsBias } from './engine/view';
 export * from './politics';
+// M5: coalition bargaining (section 9)
+export * from './coalition';
 // M4: verbs, actors, plans (sections 6 and 7)
 export * from './verbs/targets';
 export {

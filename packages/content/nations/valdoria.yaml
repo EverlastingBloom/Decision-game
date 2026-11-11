@@ -56,21 +56,25 @@ parties:
       ideology: { economic: -45, social: -10, national: 0, authority: -5 }
       popularity: [18, 28]
       cohesion: [55, 75]
+      redLines: [{ id: no_austerity, target: 'economic>35' }]
     - name: Homeland Union
       short: HU
       ideology: { economic: 5, social: 45, national: 60, authority: 40 }
       popularity: [8, 16]
       cohesion: [65, 85]
+      redLines: [{ id: no_open_borders, target: 'national<-15' }]
     - name: Liberal Forum
       short: LF
       ideology: { economic: 40, social: -40, national: -20, authority: -30 }
       popularity: [6, 12]
       cohesion: [50, 70]
+      redLines: [{ id: no_moral_policing, target: 'social>35' }]
     - name: Green Commons
       short: GC
       ideology: { economic: -25, social: -45, national: -25, authority: -20 }
       popularity: [5, 11]
       cohesion: [55, 75]
+      redLines: [{ id: no_strongman_rule, target: 'authority>30' }]
     - name: Rural Alliance
       short: RA
       ideology: { economic: -5, social: 25, national: 20, authority: 10 }

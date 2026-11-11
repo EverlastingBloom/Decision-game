@@ -1,0 +1,28 @@
+# Coalition bargaining tunables (section 9). Every number here is a tuning knob.
+
+formation:
+  # Seated parties beyond this many are left out of the 2^n enumeration (the largest are kept).
+  maxParties: 8
+  # The formateur sees this many starting sets (fewer only if fewer are feasible).
+  present: { min: 3, max: 5 }
+  # Connectedness: no party sits between two partners on this axis without being included.
+  mainAxis: economic
+  # A leader whose (vanity + ambition) / 2 reaches this wants the top job; two such leaders clash.
+  egoThreshold: 65
+  # score = -spread * spread_w - redLineConflicts * 100 - egoConflicts * 10
+  #         + (minimal winning ? 8 : 0) + (connected ? connected : 0)
+  # spread is the largest ideology distance between two members (mean absolute, 0..200).
+  score:
+    spread: 1
+    redLineConflict: 100
+    egoConflict: 10
+    minimalWinning: 8
+    connected: 5
+
+redLines:
+  # Two parties at least this far apart (mean absolute ideology distance) may refuse each other.
+  partnerDistance: 60
+  # Seeded chance that such a pair produces a partner red line (drawn per ordered pair).
+  partnerChance: 0.6
+  # Seeded chance that a red line starts hidden from the player (shown as "?" until probed).
+  hiddenChance: 0.5

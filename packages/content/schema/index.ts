@@ -37,6 +37,14 @@ const capitalsSchema = z
   })
   .strict();
 
+/** A policy red line: the party refuses partners whose position crosses it (section 9). */
+const policyRedLineSchema = z
+  .object({
+    id: z.string().regex(/^[a-z_]+$/),
+    target: z.string().regex(/^(economic|social|national|authority)(<|>)-?\d+$/),
+  })
+  .strict();
+
 const ideologySchema = z
   .object({
     economic: z.number().min(-100).max(100),
@@ -514,6 +522,8 @@ export const nationTemplateSchema = z
                 ideology: ideologySchema,
                 popularity: range,
                 cohesion: range,
+                /** Added (M5): authored policy red lines, e.g. "economic<-30" (section 9). */
+                redLines: z.array(policyRedLineSchema).default([]),
               })
               .strict(),
           )
@@ -1523,6 +1533,51 @@ export const difficultySchema = z
 export type DifficultyDef = z.infer<typeof difficultySchema>;
 
 // ---------------------------------------------------------------------------------------------
+// Coalition bargaining (section 9). Every weight in formation and bargaining is tunable here.
+// ---------------------------------------------------------------------------------------------
+
+const axisEnum = z.enum(['economic', 'social', 'national', 'authority']);
+const nonNeg = z.number().min(0);
+
+export const coalitionSchema = z
+  .object({
+    formation: z
+      .object({
+        /** Seated parties beyond this many are left out of the 2^n enumeration (largest kept). */
+        maxParties: z.number().int().min(2).max(12),
+        /** How many starting sets the formateur is shown. */
+        present: z.object({ min: z.number().int().min(1), max: z.number().int().min(1) }).strict(),
+        /** Axis used for connectedness (no skipped party in between partners). */
+        mainAxis: axisEnum,
+        /** A leader whose (vanity + ambition) / 2 reaches this wants the top job (ego conflict). */
+        egoThreshold: z.number().min(0).max(100),
+        /** score = -spread*w - redLineConflicts*w - egoConflicts*w + minimalWinning + connected */
+        score: z
+          .object({
+            spread: nonNeg,
+            redLineConflict: nonNeg,
+            egoConflict: nonNeg,
+            minimalWinning: nonNeg,
+            connected: nonNeg,
+          })
+          .strict(),
+      })
+      .strict(),
+    redLines: z
+      .object({
+        /** Ideology distance (mean absolute, 0..200) at which a party may refuse a partner. */
+        partnerDistance: z.number().min(0).max(200),
+        /** Seeded chance that a pair this far apart produces a partner red line. */
+        partnerChance: z.number().min(0).max(1),
+        /** Seeded chance that a generated or authored red line starts hidden (shown as "?"). */
+        hiddenChance: z.number().min(0).max(1),
+      })
+      .strict(),
+  })
+  .strict();
+export type CoalitionDef = z.infer<typeof coalitionSchema>;
+
+// ---------------------------------------------------------------------------------------------
 // Bundle
 // ---------------------------------------------------------------------------------------------
 
@@ -1545,6 +1600,7 @@ export const bundleDataSchema = z
     checks: checksSchema,
     difficulty: difficultySchema,
     politics: politicsSchema,
+    coalition: coalitionSchema,
   })
   .strict();
 export type ContentData = z.infer<typeof bundleDataSchema>;
@@ -1556,7 +1612,7 @@ export interface ContentBundle extends ContentData {
 }
 
 /** Bumped whenever content shapes change incompatibly. */
-export const CONTENT_SCHEMA_VERSION = 4;
+export const CONTENT_SCHEMA_VERSION = 5;
 
 export const TRAIT_NAMES = traitNames;
 export const SKILL_NAMES = skillNames;
