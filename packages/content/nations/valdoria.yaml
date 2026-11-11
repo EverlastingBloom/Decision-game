@@ -2,7 +2,7 @@
 # Every number is a [min, max] range sampled by the seeded generator.
 id: valdoria
 name: Valdoria
-constitution: parliamentary_placeholder
+constitution: parliamentary_republic
 population: [8000000, 14000000]
 econ:
   gdp: [180, 260] # billions, local currency

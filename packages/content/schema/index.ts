@@ -8,6 +8,7 @@ const range = z
   .tuple([z.number(), z.number()])
   .refine(([a, b]) => a <= b, { message: 'range min must be <= max' });
 export type Range = z.infer<typeof range>;
+const pos0 = z.number().min(0);
 
 const traitNames = [
   'corruption',
@@ -129,11 +130,65 @@ export type ArchetypeDef = z.infer<typeof archetypeSchema>;
 // Constitutions (section 8). Placeholder subset in M1; full SPEC shape lands in M3.
 // ---------------------------------------------------------------------------------------------
 
+/** Vote threshold (section 8): simple majority of those voting, absolute majority of members, or a fraction. */
+export const thresholdRuleSchema = z
+  .object({
+    kind: z.enum(['simple', 'absolute', 'fraction']),
+    fraction: z.number().min(0).max(1).nullable().default(null),
+    of: z.enum(['present', 'members']).default('present'),
+  })
+  .strict()
+  .refine((t) => t.kind !== 'fraction' || t.fraction !== null, {
+    message: 'fraction rules need a fraction',
+  });
+export type ThresholdRuleDef = z.infer<typeof thresholdRuleSchema>;
+
+const POWERS = [
+  'dissolve',
+  'veto',
+  'decree',
+  'appointPm',
+  'foreignPolicy',
+  'commandForces',
+  'pardon',
+  'referendum',
+] as const;
+const powerSet = z.array(z.enum(POWERS));
+export const ELECTORAL_SYSTEMS = [
+  'fptp',
+  'dhondt',
+  'sainteLague',
+  'largestRemainder',
+  'mmp',
+  'irv',
+  'electoralCollege',
+] as const;
+
+/** SPEC: Constitution (section 8). The constitution is data; core/politics interprets it. */
 export const constitutionSchema = z
   .object({
     id: z.string().regex(/^[a-z_]+$/),
     labelKey: z.string(),
     regime: z.enum(['parliamentary', 'presidential', 'semiPresidential']),
+    headOfState: z
+      .object({
+        elected: z.enum(['direct', 'parliament', 'electoralCollege', 'hereditary']),
+        powers: powerSet,
+        termTicks: z.number().int().min(1),
+        termLimit: z.number().int().min(1).nullable(),
+      })
+      .strict(),
+    headOfGovernment: z
+      .object({
+        selection: z.enum([
+          'partyLeaderMajority',
+          'coalitionNegotiation',
+          'directElection',
+          'presidentAppoints',
+        ]),
+        powers: powerSet,
+      })
+      .strict(),
     chambers: z
       .array(
         z
@@ -141,25 +196,210 @@ export const constitutionSchema = z
             id: z.string().regex(/^[a-z_]+$/),
             nameKey: z.string(),
             size: z.number().int().min(10).max(800),
+            role: z.enum(['lower', 'upper']),
+            termTicks: z.number().int().min(1),
+            dissolvable: z.boolean(),
           })
           .strict(),
       )
       .min(1)
       .max(2),
-    majority: z.enum(['simple', 'absolute']),
+    electoral: z.record(
+      z.string(),
+      z
+        .object({
+          system: z.enum(ELECTORAL_SYSTEMS),
+          /** Legal threshold, percent of valid votes. */
+          threshold: z.number().min(0).max(20),
+          /** MMP: share of seats filled from lists (the rest are districts). */
+          listShare: z.number().min(0).max(1).default(0.5),
+          overhang: z.enum(['compensate', 'keep']).default('compensate'),
+          /** Share of votes for hopeless candidates that move to the top two (FPTP, IRV first round). */
+          strategicVoting: z.number().min(0).max(1).default(0),
+        })
+        .strict(),
+    ),
     confidence: z
-      .object({ required: z.boolean(), mode: z.enum(['simple', 'constructive']) })
+      .object({
+        required: z.boolean(),
+        mode: z.enum(['simple', 'constructive']),
+        votesAgainstToFall: z.enum(['majority', 'supermajority']),
+        /** Added: what happens when a simple no-confidence motion passes. */
+        onFall: z.enum(['election', 'formation']),
+      })
+      .strict(),
+    veto: z
+      .object({
+        holder: z.enum(['headOfState', 'headOfGovernment', 'none']),
+        override: thresholdRuleSchema.nullable(),
+        lineItem: z.boolean(),
+      })
+      .strict(),
+    amendment: z
+      .object({
+        threshold: thresholdRuleSchema,
+        extraStep: z.enum(['none', 'referendum', 'stateRatification', 'secondChamber']),
+      })
+      .strict(),
+    impeachment: z
+      .object({
+        enabled: z.boolean(),
+        initiator: z.string(),
+        trial: z.string(),
+        threshold: thresholdRuleSchema,
+      })
+      .strict(),
+    emergencyPowers: z
+      .object({
+        enabled: z.boolean(),
+        duration: z.number().int().min(0),
+        renewalThreshold: thresholdRuleSchema,
+        checks: z.array(z.enum(['court', 'legislature', 'none'])),
+      })
       .strict(),
     courts: z
       .object({
         judicialReview: z.enum(['strong', 'weak', 'none']),
+        appointment: z.enum(['executive', 'legislature', 'council', 'election']),
         independence: range,
+      })
+      .strict(),
+    referendum: z
+      .object({
+        enabled: z.boolean(),
+        binding: z.boolean(),
+        initiator: z.array(z.enum(['government', 'citizens', 'opposition'])),
+        quorum: z.number().min(0).max(100).nullable(),
+      })
+      .strict(),
+    federalism: z
+      .object({
+        enabled: z.boolean(),
+        regions: z.array(z.string()),
+        reservedPowers: z.array(z.string()),
+      })
+      .strict(),
+    snapElection: z
+      .object({
+        whoCalls: z.enum(['headOfGovernment', 'headOfState', 'automaticOnFailedConfidence']),
+        cooldownTicks: z.number().int().min(0),
+      })
+      .strict(),
+    /** Added: legislative procedure for ordinary bills. */
+    procedure: z
+      .object({
+        committeeStage: z.boolean(),
+        readings: z.number().int().min(1).max(3),
+        passage: thresholdRuleSchema,
+        filibuster: z.boolean(),
+        cloture: thresholdRuleSchema.nullable(),
       })
       .strict(),
     centralBankIndependence: range,
   })
   .strict();
 export type ConstitutionDef = z.infer<typeof constitutionSchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Politics: voter blocs, election model, whip model, opposition behaviour (section 8)
+// ---------------------------------------------------------------------------------------------
+
+const whipWeights = z
+  .object({
+    ideoFit: pos0,
+    partyWhip: pos0,
+    constituency: pos0,
+    deal: pos0,
+    trust: pos0,
+    donors: pos0,
+    pressure: pos0,
+  })
+  .strict();
+
+export const politicsSchema = z
+  .object({
+    blocs: z
+      .array(
+        z
+          .object({
+            id: z.string().regex(/^[a-z_]+$/),
+            labelKey: z.string(),
+            ideology: ideologySchema,
+            size: range,
+            turnout: range,
+            /** Share of the bloc living in rural regions (0..1). */
+            rural: z.number().min(0).max(1),
+          })
+          .strict(),
+      )
+      .min(12)
+      .max(20),
+    election: z
+      .object({
+        distanceScale: z.number().positive(),
+        appealWeight: pos0,
+        incumbencyApproval: pos0,
+        incumbencyEhi: pos0,
+        leaderOratory: pos0,
+        noise: pos0,
+        regionalLean: pos0,
+        districtJitter: z.number().min(0).max(1),
+        /** Stable per (district, party) lean: local candidates and machines. */
+        districtLean: pos0,
+        /** Iterations fitting party appeal to the template's popularity at world generation. */
+        calibrationIterations: z.number().int().min(0).max(50),
+      })
+      .strict(),
+    whip: z
+      .object({
+        kVote: z.number().positive(),
+        weights: whipWeights,
+        archetypeWeights: z.record(z.string(), whipWeights.partial()),
+        ideoFitScale: z.number().positive(),
+        confidenceWhipMultiplier: pos0,
+        categories: z
+          .object({
+            yes: z.number(),
+            leanYes: z.number(),
+            undecided: z.number(),
+            leanNo: z.number(),
+          })
+          .strict(),
+        absence: z
+          .object({ base: z.number().min(0).max(1), crossPressure: z.number().min(0).max(1) })
+          .strict(),
+        buyable: z.object({ minVenality: pos0, costPerPoint: pos0 }).strict(),
+        /** Party observation below this hides individual positions (Unknown). */
+        unknownBelowLevel: z.number().int().min(0).max(4),
+        /** At the lowest visible level, chance a category is shown one step off. */
+        fogShiftChance: z.number().min(0).max(1),
+      })
+      .strict(),
+    legislators: z
+      .object({
+        courage: range,
+        loyalty: range,
+        venality: range,
+        trust: range,
+        ideologySpread: pos0,
+        archetypes: z.record(z.string(), z.number().positive()),
+      })
+      .strict(),
+    opposition: z
+      .object({
+        approvalBelow: pos0,
+        minorityApprovalBelow: pos0,
+        cooldown: z.number().int().min(0),
+        minOppositionShare: z.number().min(0).max(1),
+      })
+      .strict(),
+    committee: z
+      .object({ hostileDistance: pos0, delayCycles: z.number().int().min(0).max(4) })
+      .strict(),
+    veto: z.object({ distance: pos0 }).strict(),
+  })
+  .strict();
+export type PoliticsDef = z.infer<typeof politicsSchema>;
 
 // ---------------------------------------------------------------------------------------------
 // Nation templates (section 11)
@@ -873,6 +1113,7 @@ export const bundleDataSchema = z
     telemetry: telemetrySchema,
     checks: checksSchema,
     difficulty: difficultySchema,
+    politics: politicsSchema,
   })
   .strict();
 export type ContentData = z.infer<typeof bundleDataSchema>;
@@ -884,7 +1125,7 @@ export interface ContentBundle extends ContentData {
 }
 
 /** Bumped whenever content shapes change incompatibly. */
-export const CONTENT_SCHEMA_VERSION = 2;
+export const CONTENT_SCHEMA_VERSION = 3;
 
 export const TRAIT_NAMES = traitNames;
 export const SKILL_NAMES = skillNames;

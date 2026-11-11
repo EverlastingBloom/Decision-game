@@ -18,8 +18,12 @@ phase.Aftermath: Aftermath
 phase.Election: Election
 phase.GameOver: Game Over
 
-constitution.parliamentary_placeholder: Parliamentary republic (placeholder)
+constitution.parliamentary_republic: Parliamentary republic
+constitution.westminster_style: Westminster-style parliament
+constitution.rhine_style: Rhine-style parliament
 chamber.assembly: National Assembly
+chamber.commons: House of Commons
+chamber.diet: Federal Diet
 
 office.prime_minister: Prime Minister
 office.president: President
@@ -64,3 +68,24 @@ shock.banking_crisis: Banking crisis
 shock.pandemic: Pandemic wave
 shock.natural_disaster: Natural disaster
 shock.grid_cyberattack: Cyberattack on the grid
+
+bloc.urban_professionals: Urban professionals
+bloc.industrial_workers: Industrial workers
+bloc.farmers: Farmers
+bloc.retirees: Retirees
+bloc.students: Students
+bloc.public_sector: Public-sector workers
+bloc.small_business: Small business owners
+bloc.religious_conservatives: Religious conservatives
+bloc.security_hawks: Security hawks
+bloc.green_urban: Green urbanites
+bloc.precariat: Precarious workers
+bloc.business_elite: Business elite
+bloc.suburban_families: Suburban families
+bloc.minorities: Minority communities
+
+motion.noConfidence: Motion of no confidence
+motion.constructiveNoConfidence: Constructive motion of no confidence
+motion.confidence: Confidence vote
+motion.bill: Bill vote
+motion.override: Veto override

@@ -27,7 +27,7 @@ indices:
   legitimacy: { trust: 0.4, approval: 0.3, corruption: 0.3 }
   # CRI (section 12, plus Y6 military respect)
   cri:
-    discontent: 0.5
+    discontent: 0.6 # M3 retune: discontent 80 must push CRI past 60 on every seed (section 12)
     legitimacy: 0.25
     ambition: 0.15
     opportunity: 0.2

@@ -23,6 +23,7 @@ import {
   telemetrySchema,
   checksSchema,
   difficultySchema,
+  politicsSchema,
   type ContentData,
 } from '../schema/index';
 import { lintContent, type LintIssue } from './lint';
@@ -112,11 +113,13 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
   const telemetry = load('telemetry', telemetrySchema, false);
   const checks = load('checks', checksSchema, false);
   const difficulty = load('difficulty', difficultySchema, false);
+  const politics = load('politics', politicsSchema, false);
   const singles: [string, unknown[]][] = [
     ['economy', economy],
     ['telemetry', telemetry],
     ['checks', checks],
     ['difficulty', difficulty],
+    ['politics', politics],
   ];
   for (const [folder, items] of singles) {
     if (items.length !== 1)
@@ -176,6 +179,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     telemetry: telemetry[0],
     checks: checks[0],
     difficulty: difficulty[0],
+    politics: politics[0],
   };
   const parsed = bundleDataSchema.safeParse(candidate);
   if (!parsed.success)

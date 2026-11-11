@@ -127,6 +127,37 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
       err('structure', file, 'cast', 'exactly one cast entry must have party: player');
   }
 
+  // M3: constitutions and politics.
+  for (const c of data.constitutions) {
+    const file = `constitutions/${c.id}`;
+    const chamberIds = c.chambers.map((ch) => ch.id);
+    for (const d of dupes(chamberIds))
+      err('duplicate-id', file, 'chambers', `duplicate chamber "${d}"`);
+    for (const ch of chamberIds)
+      if (!(ch in c.electoral))
+        err('dangling-ref', file, `electoral.${ch}`, `chamber "${ch}" has no electoral rule`);
+    for (const k of Object.keys(c.electoral).sort())
+      if (!chamberIds.includes(k))
+        err('dangling-ref', file, `electoral.${k}`, `electoral rule for unknown chamber "${k}"`);
+    if (c.chambers.filter((ch) => ch.role === 'lower').length !== 1)
+      err('structure', file, 'chambers', 'exactly one lower chamber is required');
+    if (c.veto.holder !== 'none' && c.veto.override === null)
+      err('structure', file, 'veto.override', 'a veto needs an override rule (or null holder)');
+  }
+  const P = data.politics;
+  for (const d of dupes(P.blocs.map((b) => b.id)))
+    err('duplicate-id', 'politics', 'blocs', `duplicate bloc "${d}"`);
+  P.blocs.forEach((b, i) => needString('politics', `blocs.${i}.labelKey`, b.labelKey));
+  for (const a of Object.keys(P.legislators.archetypes).sort())
+    if (!archetypeIds.has(a))
+      err('dangling-ref', 'politics', `legislators.archetypes.${a}`, `unknown archetype "${a}"`);
+  for (const a of Object.keys(P.whip.archetypeWeights).sort())
+    if (!archetypeIds.has(a))
+      err('dangling-ref', 'politics', `whip.archetypeWeights.${a}`, `unknown archetype "${a}"`);
+  const cat = P.whip.categories;
+  if (!(cat.yes > cat.leanYes && cat.leanYes > cat.undecided && cat.undecided > cat.leanNo))
+    err('range', 'politics', 'whip.categories', 'categories must be strictly descending');
+
   // M2 content: shocks, curves, check tables, economy coverage.
   for (const d of dupes(data.shocks.map((s) => s.id)))
     err('duplicate-id', 'shocks', d, `duplicate shock "${d}"`);

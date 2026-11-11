@@ -1,0 +1,42 @@
+# Rhine-style (section 8 preset): proportional parliament (Sainte-Lague, 5% threshold),
+# constructive no-confidence, a weak head of state, a strong constitutional court.
+# Unicameral in M3 (the federal second chamber arrives with M10).
+id: rhine_style
+labelKey: constitution.rhine_style
+regime: parliamentary
+headOfState: { elected: parliament, powers: [], termTicks: 20, termLimit: 2 }
+headOfGovernment:
+  { selection: coalitionNegotiation, powers: [appointPm, foreignPolicy, commandForces] }
+chambers:
+  - { id: diet, nameKey: chamber.diet, size: 300, role: lower, termTicks: 16, dissolvable: false }
+electoral:
+  diet: { system: sainteLague, threshold: 5 }
+confidence: { required: true, mode: constructive, votesAgainstToFall: majority, onFall: formation }
+veto: { holder: none, override: null, lineItem: false }
+amendment:
+  { threshold: { kind: fraction, fraction: 0.6667, of: members }, extraStep: secondChamber }
+impeachment:
+  {
+    enabled: true,
+    initiator: diet,
+    trial: court,
+    threshold: { kind: fraction, fraction: 0.6667, of: members },
+  }
+emergencyPowers:
+  {
+    enabled: false,
+    duration: 0,
+    renewalThreshold: { kind: fraction, fraction: 0.6667, of: members },
+    checks: [court, legislature],
+  }
+courts: { judicialReview: strong, appointment: legislature, independence: [70, 90] }
+referendum: { enabled: false, binding: false, initiator: [], quorum: null }
+federalism: { enabled: false, regions: [], reservedPowers: [] }
+snapElection: { whoCalls: automaticOnFailedConfidence, cooldownTicks: 8 }
+procedure:
+  committeeStage: true
+  readings: 3
+  passage: { kind: simple, of: present }
+  filibuster: false
+  cloture: null
+centralBankIndependence: [0.75, 0.95]

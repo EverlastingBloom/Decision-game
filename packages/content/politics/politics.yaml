@@ -1,0 +1,160 @@
+# Voter blocs, election model, whip model, and opposition behaviour (section 8). All tunable.
+blocs:
+  - {
+      id: urban_professionals,
+      labelKey: bloc.urban_professionals,
+      ideology: { economic: 30, social: -35, national: -20, authority: -20 },
+      size: [7, 10],
+      turnout: [0.72, 0.82],
+      rural: 0.15,
+    }
+  - {
+      id: industrial_workers,
+      labelKey: bloc.industrial_workers,
+      ideology: { economic: -45, social: 5, national: 10, authority: 0 },
+      size: [9, 13],
+      turnout: [0.55, 0.68],
+      rural: 0.3,
+    }
+  - {
+      id: farmers,
+      labelKey: bloc.farmers,
+      ideology: { economic: -10, social: 30, national: 25, authority: 10 },
+      size: [5, 8],
+      turnout: [0.65, 0.78],
+      rural: 0.9,
+    }
+  - {
+      id: retirees,
+      labelKey: bloc.retirees,
+      ideology: { economic: -15, social: 25, national: 15, authority: 15 },
+      size: [10, 14],
+      turnout: [0.78, 0.88],
+      rural: 0.5,
+    }
+  - {
+      id: students,
+      labelKey: bloc.students,
+      ideology: { economic: -30, social: -50, national: -30, authority: -35 },
+      size: [4, 7],
+      turnout: [0.4, 0.55],
+      rural: 0.15,
+    }
+  - {
+      id: public_sector,
+      labelKey: bloc.public_sector,
+      ideology: { economic: -30, social: -15, national: -5, authority: 5 },
+      size: [7, 10],
+      turnout: [0.7, 0.8],
+      rural: 0.35,
+    }
+  - {
+      id: small_business,
+      labelKey: bloc.small_business,
+      ideology: { economic: 40, social: 15, national: 15, authority: 5 },
+      size: [6, 9],
+      turnout: [0.65, 0.78],
+      rural: 0.45,
+    }
+  - {
+      id: religious_conservatives,
+      labelKey: bloc.religious_conservatives,
+      ideology: { economic: 5, social: 55, national: 35, authority: 30 },
+      size: [6, 9],
+      turnout: [0.7, 0.82],
+      rural: 0.6,
+    }
+  - {
+      id: security_hawks,
+      labelKey: bloc.security_hawks,
+      ideology: { economic: 15, social: 30, national: 55, authority: 50 },
+      size: [4, 7],
+      turnout: [0.6, 0.72],
+      rural: 0.5,
+    }
+  - {
+      id: green_urban,
+      labelKey: bloc.green_urban,
+      ideology: { economic: -20, social: -45, national: -30, authority: -25 },
+      size: [5, 8],
+      turnout: [0.65, 0.78],
+      rural: 0.1,
+    }
+  - {
+      id: precariat,
+      labelKey: bloc.precariat,
+      ideology: { economic: -40, social: 15, national: 30, authority: 25 },
+      size: [7, 10],
+      turnout: [0.38, 0.52],
+      rural: 0.4,
+    }
+  - {
+      id: business_elite,
+      labelKey: bloc.business_elite,
+      ideology: { economic: 60, social: 0, national: 5, authority: 10 },
+      size: [2, 4],
+      turnout: [0.8, 0.9],
+      rural: 0.15,
+    }
+  - {
+      id: suburban_families,
+      labelKey: bloc.suburban_families,
+      ideology: { economic: 15, social: 10, national: 5, authority: 5 },
+      size: [9, 13],
+      turnout: [0.68, 0.8],
+      rural: 0.3,
+    }
+  - {
+      id: minorities,
+      labelKey: bloc.minorities,
+      ideology: { economic: -20, social: -30, national: -45, authority: -20 },
+      size: [4, 7],
+      turnout: [0.45, 0.6],
+      rural: 0.25,
+    }
+election:
+  distanceScale: 22 # utility -= mean |ideology difference| / distanceScale
+  appealWeight: 1.0 # utility += appealWeight * ln(party appeal / mean appeal)
+  incumbencyApproval: 0.03 # governing parties: per approval point above or below the start of the run
+  incumbencyEhi: 0.01 # governing parties: per EHI point above or below the start of the run
+  leaderOratory: 0.008 # per oratory point of the party leader above or below 50
+  noise: 0.3 # per-party utility noise per election at volatility 50
+  regionalLean: 0.3 # stable per (region, party) utility offset: geography
+  districtJitter: 0.5 # stable per (district, bloc) weight variation
+  districtLean: 0.6 # stable per (district, party) lean: local candidates and machines
+  calibrationIterations: 12 # fit party appeal so the founding vote matches template popularity
+whip:
+  kVote: 1.0 # p_yes = logistic(s / kVote)
+  weights:
+    { ideoFit: 3, partyWhip: 4, constituency: 1.5, deal: 2, trust: 1, donors: 1, pressure: 1 }
+  archetypeWeights:
+    zealot: { ideoFit: 6, partyWhip: 2 }
+    fixer: { deal: 5, ideoFit: 1.5 }
+    survivor: { constituency: 3 }
+    technocrat: { ideoFit: 4 }
+    soldier: { partyWhip: 5 }
+    reformer: { ideoFit: 4.5, constituency: 2 }
+  ideoFitScale: 40 # ideoFit = (scale - mean |difference|) / scale, clamped to [-2, 1]
+  confidenceWhipMultiplier: 1.5 # whips pull harder when a vote is tied to confidence
+  categories: { yes: 0.8, leanYes: 0.6, undecided: 0.4, leanNo: 0.2 }
+  absence: { base: 0.02, crossPressure: 0.1 } # p_absent = base + crossPressure * (1 - courage) * closeness
+  buyable: { minVenality: 60, costPerPoint: 0.6 } # elite capital per point of p_yes to buy
+  unknownBelowLevel: 1
+  fogShiftChance: 0.3
+legislators:
+  courage: [20, 90]
+  loyalty: [40, 95]
+  venality: [5, 80]
+  trust: [30, 65]
+  ideologySpread: 20
+  archetypes: { survivor: 3, zealot: 1, reformer: 1, fixer: 1, technocrat: 1, soldier: 0.5 }
+opposition:
+  approvalBelow: 38 # table no-confidence when approval falls below this
+  minorityApprovalBelow: 45 # ... or below this when the government lacks a majority
+  cooldown: 6 # cycles between motions
+  minOppositionShare: 0.35 # the opposition needs this share of seats to bother
+committee:
+  hostileDistance: 45 # a committee chair this far from a bill delays it
+  delayCycles: 1
+veto:
+  distance: 50 # a veto holder this far from a bill vetoes it

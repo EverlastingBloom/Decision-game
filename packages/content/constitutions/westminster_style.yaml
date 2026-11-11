@@ -1,0 +1,45 @@
+# Westminster-style (section 8 preset): majoritarian parliament, first-past-the-post,
+# whips, confidence votes, snap elections. Unicameral in M3 (upper house arrives with M10).
+id: westminster_style
+labelKey: constitution.westminster_style
+regime: parliamentary
+headOfState: { elected: hereditary, powers: [], termTicks: 80, termLimit: null }
+headOfGovernment:
+  {
+    selection: partyLeaderMajority,
+    powers: [dissolve, appointPm, foreignPolicy, commandForces, pardon],
+  }
+chambers:
+  - {
+      id: commons,
+      nameKey: chamber.commons,
+      size: 300,
+      role: lower,
+      termTicks: 16,
+      dissolvable: true,
+    }
+electoral:
+  commons: { system: fptp, threshold: 0, strategicVoting: 0.35 }
+confidence: { required: true, mode: simple, votesAgainstToFall: majority, onFall: election }
+veto: { holder: none, override: null, lineItem: false }
+amendment: { threshold: { kind: simple, of: present }, extraStep: none }
+impeachment:
+  { enabled: false, initiator: commons, trial: commons, threshold: { kind: absolute, of: members } }
+emergencyPowers:
+  {
+    enabled: true,
+    duration: 2,
+    renewalThreshold: { kind: simple, of: present },
+    checks: [legislature],
+  }
+courts: { judicialReview: weak, appointment: executive, independence: [50, 75] }
+referendum: { enabled: true, binding: false, initiator: [government], quorum: null }
+federalism: { enabled: false, regions: [], reservedPowers: [] }
+snapElection: { whoCalls: headOfGovernment, cooldownTicks: 4 }
+procedure:
+  committeeStage: true
+  readings: 3
+  passage: { kind: simple, of: present }
+  filibuster: false
+  cloture: null
+centralBankIndependence: [0.55, 0.8]

@@ -1,0 +1,48 @@
+# Valdoria's default: a proportional parliamentary republic (open question 5).
+# D'Hondt with a 3% threshold, simple no-confidence that triggers an early election,
+# a president elected by parliament with ceremonial powers.
+id: parliamentary_republic
+labelKey: constitution.parliamentary_republic
+regime: parliamentary
+headOfState: { elected: parliament, powers: [pardon], termTicks: 20, termLimit: 2 }
+headOfGovernment:
+  { selection: coalitionNegotiation, powers: [dissolve, appointPm, foreignPolicy, commandForces] }
+chambers:
+  - {
+      id: assembly,
+      nameKey: chamber.assembly,
+      size: 300,
+      role: lower,
+      termTicks: 16,
+      dissolvable: true,
+    }
+electoral:
+  assembly: { system: dhondt, threshold: 3 }
+confidence: { required: true, mode: simple, votesAgainstToFall: majority, onFall: election }
+veto: { holder: none, override: null, lineItem: false }
+amendment: { threshold: { kind: fraction, fraction: 0.6667, of: members }, extraStep: none }
+impeachment:
+  {
+    enabled: true,
+    initiator: assembly,
+    trial: court,
+    threshold: { kind: fraction, fraction: 0.6667, of: members },
+  }
+emergencyPowers:
+  {
+    enabled: true,
+    duration: 2,
+    renewalThreshold: { kind: absolute, of: members },
+    checks: [legislature, court],
+  }
+courts: { judicialReview: strong, appointment: legislature, independence: [55, 80] }
+referendum: { enabled: true, binding: false, initiator: [government], quorum: null }
+federalism: { enabled: false, regions: [], reservedPowers: [] }
+snapElection: { whoCalls: headOfGovernment, cooldownTicks: 4 }
+procedure:
+  committeeStage: true
+  readings: 2
+  passage: { kind: simple, of: present }
+  filibuster: false
+  cloture: null
+centralBankIndependence: [0.6, 0.85]
