@@ -4,7 +4,9 @@
  * traits use its own 'npc.<id>' stream so adding an actor never reshuffles the others.
  */
 import type { ArchetypeDef, CastEntryDef, ContentBundle, Range } from '@mandate/content/schema';
+import { calibrateEconomy } from '../economy';
 import { createFlagStore } from '../flags';
+import { computeDerived, initialDerived } from '../telemetry';
 import { clamp } from '../math';
 import { createRngState, rngStream, type RngStream } from '../rng';
 import {
@@ -43,7 +45,7 @@ import type {
 } from './types';
 
 /** Save schema version for WorldState (bump + migration on every shape change, section 19). */
-export const STATE_VERSION = 1;
+export const STATE_VERSION = 2;
 
 export interface NewGameSetup {
   seed: number;
@@ -66,8 +68,6 @@ export const AXIS_IDS: readonly AxisId[] = [
   'predictability',
 ];
 
-/** Starting observation of key actors by tier (section 17 table). */
-const STARTING_OBSERVATION = { Observer: 3, Statesman: 2, Realpolitik: 1, Day50: 0 } as const;
 /** Roles that count as "key actors" for starting observation. */
 const KEY_ROLES = new Set([
   'minister',
@@ -80,9 +80,6 @@ const KEY_ROLES = new Set([
 /** Placeholder sector parameters until economy v1 (M2) moves them into content. */
 const SECTOR_TAX_RANGE: Range = [15, 30];
 const SECTOR_LOBBY_RANGE: Range = [20, 60];
-/** Central-bank defaults until the full constitution SPEC (M3) carries them. */
-const NEUTRAL_RATE = 2.0;
-const INFLATION_TARGET = 2.0;
 /** Initial coalition trust for partners. */
 const INITIAL_PARTNER_TRUST = 60;
 /** Sparse relationship graph sizing (fractions of cast size). */
@@ -269,7 +266,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
     const share = (shares[sid] ?? 0) / shareTotal;
     sectors[id] = {
       id,
-      output: round1(gdp * share),
+      output: gdp * share, // unrounded so sector outputs sum to GDP exactly (invariant)
       employment: round1(share * 100),
       growth: round1(gdpGrowth + (wg.next() - 0.5)),
       subsidy: 0,
@@ -382,7 +379,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
   // --- cast ----------------------------------------------------------------------------------
   const actors: Record<ActorId, Actor> = {};
   const usedNames = new Set<string>();
-  const startObs = STARTING_OBSERVATION[setup.difficulty.tier];
+  const startObs = content.difficulty.tiers[setup.difficulty.tier].startingObservation;
   let playerActorId: ActorId | null = null;
   const generals: ActorId[] = [];
 
@@ -727,6 +724,49 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
         bondYield: round1(sample(wg, e.bondYield)),
         sectors,
         centralBankRate: round1(sample(wg, e.centralBankRate)),
+        // Model fields are filled by calibrateEconomy below.
+        realGdp: gdp,
+        potentialGdp: gdp,
+        potentialGrowth: gdpGrowth,
+        naturalUnemployment: 0,
+        bankFragility: 0,
+        effectiveRate: 0,
+        revenue: 0,
+        spending: 0,
+        rateLag: 0,
+        realRateLag: 0,
+        lastDepreciation: 0,
+        energyShock: 0,
+        policy: {
+          playerRate: 0,
+          spendingPct: 0,
+          transfersPct: 0,
+          taxAdjust: 0,
+          regulation: 0,
+          devaluePending: 0,
+        },
+        anchors: {
+          spendingPct0: 0,
+          transfersPct0: 0,
+          sectorTax0: {},
+          riskPremiumBase: 0,
+          currencyBase: 0,
+          currencyAnchor: 0,
+          rateDiff0: 0,
+          tradeBalance0: 0,
+          cred0: 0,
+          approval0: 0,
+          unrest0: 0,
+          stability0: 0,
+          gini0: 0,
+          ehi0: 0,
+          up0: 0,
+          bankFragility0: 0,
+          regionUnrestOffset: {},
+        },
+        shocks: [],
+        spiral: { substeps: 0, lastWarningTick: null },
+        history: [],
       },
       society: {
         stability: round1(sample(wg, s.stability)),
@@ -761,7 +801,13 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
         deployments: [],
       },
     },
-    world: { nations: {}, worldRate: NEUTRAL_RATE, globalDemand: 100, treaties: {} },
+    world: {
+      nations: {},
+      worldRate: round1(sample(wg, e.worldRate)),
+      globalDemand: 100,
+      treaties: {},
+      volatility: Math.round(sample(wg, template.volatility)),
+    },
     actors,
     factions,
     parties,
@@ -789,12 +835,13 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       },
       centralBank: {
         independence: Math.round(sample(wg, constitution.centralBankIndependence) * 100) / 100,
-        neutralRate: NEUTRAL_RATE,
-        inflationTarget: INFLATION_TARGET,
+        neutralRate: round1(sample(wg, e.neutralRealRate)),
+        inflationTarget: round1(sample(wg, e.inflationTarget)),
       },
       bureaucracy: {
         compliance: Math.round(sample(wg, template.bureaucracy.compliance)),
         capacity: Math.round(sample(wg, template.bureaucracy.capacity)),
+        statsQuality: Math.round(sample(wg, template.bureaucracy.statsQuality)),
       },
       press: { outletCount: 0 },
       military: { chiefOffice },
@@ -819,6 +866,9 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
     gameOver: null,
     constitutionId,
     templateId: template.id,
+    derived: initialDerived(content),
   };
+  calibrateEconomy(state, content, Math.round(sample(wg, e.bankFragility)));
+  computeDerived(state, content, false);
   return state;
 }

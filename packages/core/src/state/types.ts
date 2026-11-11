@@ -75,6 +75,8 @@ export interface WorldState {
   constitutionId: string;
   /** Added: nation template id this run was generated with. */
   templateId: string;
+  /** Added (M2): derived indices computed at Briefing (section 5). */
+  derived: DerivedIndices;
 }
 
 export interface GameOverRecord {
@@ -210,6 +212,30 @@ export interface NationState {
     bondYield: number;
     sectors: Record<SectorId, Sector>;
     centralBankRate: number;
+    // ---- Added (M2): economy v1 model state (section 11). Hidden from the player. ----
+    /** Real output index (same units as gdp at generation). */
+    realGdp: number;
+    potentialGdp: number;
+    /** Annual potential growth, percent. */
+    potentialGrowth: number;
+    naturalUnemployment: number;
+    bankFragility: Pct;
+    /** Average interest rate paid on the debt stock (reprices toward bondYield). */
+    effectiveRate: number;
+    /** Annualized revenue and spending (incl. interest excluded), same units as gdp. */
+    revenue: number;
+    spending: number;
+    /** Monthly EMA of the policy rate and of the real rate: monetary transmission lag. */
+    rateLag: number;
+    realRateLag: number;
+    /** Currency depreciation in percent during the last sub-step (feeds inflation). */
+    lastDepreciation: number;
+    energyShock: number;
+    policy: EconPolicy;
+    anchors: EconAnchors;
+    shocks: ActiveShock[];
+    spiral: { substeps: number; lastWarningTick: Tick | null };
+    history: EconHistoryEntry[];
   };
   society: {
     stability: Pct;
@@ -548,7 +574,7 @@ export interface InstitutionSet {
   executive: { headOfGovernment: OfficeId; headOfState: OfficeId | null };
   courts: { independence: Pct; packed: boolean; judicialReview: 'strong' | 'weak' | 'none' };
   centralBank: { independence: number; neutralRate: number; inflationTarget: number };
-  bureaucracy: { compliance: Pct; capacity: Pct };
+  bureaucracy: { compliance: Pct; capacity: Pct; statsQuality: Pct };
   press: { outletCount: number };
   military: { chiefOffice: OfficeId | null };
 }
@@ -855,12 +881,80 @@ export interface WorldNations {
   nations: Record<NationId, ForeignNationLite>;
   worldRate: number;
   globalDemand: number;
+  /** Added (M2): 0..100, scales shocks and check variance. */
+  volatility: number;
   treaties: Record<TreatyId, { id: TreatyId; kind: string; parties: NationId[] }>;
 }
 
 // ---------------------------------------------------------------------------------------------
 // Event log reference (events themselves live outside state; section 19)
 // ---------------------------------------------------------------------------------------------
+
+/** Policy levers (section 11). Set by clauses and verbs from M4/M5; by debug commands until then. */
+export interface EconPolicy {
+  /** The rate the government wants; blended with the Taylor rule by central-bank independence. */
+  playerRate: number;
+  /** Government consumption and investment, percent of GDP. */
+  spendingPct: number;
+  /** Welfare transfers, percent of GDP (lower gini, raise the deficit). */
+  transfersPct: number;
+  /** Across-the-board change to sector tax rates, percentage points. */
+  taxAdjust: number;
+  /** Financial regulation 0..100 (50 = starting level); higher lowers bank fragility. */
+  regulation: number;
+  /** One-shot devaluation in percent, applied at the next Briefing. */
+  devaluePending: number;
+}
+
+/** Calibration anchors captured at generation so neutral policy is a steady state. */
+export interface EconAnchors {
+  spendingPct0: number;
+  transfersPct0: number;
+  sectorTax0: Record<SectorId, number>;
+  riskPremiumBase: number;
+  currencyBase: number;
+  currencyAnchor: number;
+  rateDiff0: number;
+  tradeBalance0: number;
+  cred0: number;
+  approval0: number;
+  unrest0: number;
+  stability0: number;
+  gini0: number;
+  ehi0: number;
+  up0: number;
+  bankFragility0: number;
+  regionUnrestOffset: Record<RegionId, number>;
+}
+
+export interface ActiveShock {
+  id: string;
+  shockId: string;
+  sign: 1 | -1;
+  startTick: Tick;
+  untilTick: Tick;
+  crisis: boolean;
+}
+
+export interface EconHistoryEntry {
+  tick: Tick;
+  values: Record<string, number>;
+}
+
+/** Derived indices (section 5), recomputed at Briefing. */
+export interface DerivedIndices {
+  ehi: number;
+  up: number;
+  cri: number;
+  cred: number;
+  gov: number;
+  legitimacy: number;
+  coalitionCohesion: number;
+  opportunity: number;
+  /** Inputs to CRED's rolling average (promise-keeping and statistical honesty, 0..100). */
+  credInputs: { promiseKeeping: number; statHonesty: number };
+  computedTick: Tick;
+}
 
 export interface EventLogRef {
   /** Next event sequence number (event ids are `ev:<seq>`). */

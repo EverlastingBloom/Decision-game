@@ -14,7 +14,8 @@ import { assertValidState } from '../state/validate';
 import { drain, Emitter, type Subscriber, type SubscriberName } from './bus';
 import type { Command, CommandError } from './commands';
 import type { GameEvent } from './events';
-import { advancePhase, enterGameOver, type PhaseContext } from './phases';
+import { handleDebug } from './debug';
+import { advancePhase, type PhaseContext } from './phases';
 import { buildView, type FoggedView } from './view';
 
 export interface DispatchResult {
@@ -38,6 +39,8 @@ export interface EngineOptions {
   validateRoundTrip?: boolean;
   /** Allow Debug commands (dev builds only; default false). */
   allowDebug?: boolean;
+  /** Draw economic shocks at Briefing (default true; steady-state tests turn it off). */
+  shocks?: boolean;
 }
 
 /** Subscribers in the documented order. M1 stubs: behavior arrives with their systems. */
@@ -114,21 +117,6 @@ function handleResolveDecision(
   return [];
 }
 
-/** Dev-only debug operations (section 19 debug console subset). */
-function handleDebug(ctx: PhaseContext, payload: unknown): CommandError[] {
-  const p = payload as { op?: unknown; cause?: unknown };
-  if (p === null || typeof p !== 'object' || typeof p.op !== 'string')
-    return err('InvalidPayload', 'debug payload needs an op');
-  switch (p.op) {
-    case 'forceGameOver':
-      if (ctx.state.phase === 'GameOver') return err('GameOver', 'already over');
-      enterGameOver(ctx, 'other', null);
-      return [];
-    default:
-      return err('InvalidPayload', `unknown debug op ${p.op}`);
-  }
-}
-
 /** Create an engine bound to a compiled content bundle. */
 export function createEngine(content: ContentBundle, options: EngineOptions = {}): Engine {
   const validate = options.validate ?? true;
@@ -140,7 +128,7 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
       return { state, events: [], errors: err('GameOver', 'the run has ended') };
     const draft = cloneJson(state);
     const emitter = new Emitter(draft, content.tunables.engine.eventBusMaxDepth);
-    const ctx: PhaseContext = { state: draft, content, emitter };
+    const ctx: PhaseContext = { state: draft, content, emitter, shocks: options.shocks ?? true };
     let errors: CommandError[];
 
     switch (cmd.t) {

@@ -26,6 +26,35 @@ export interface EventDataMap {
   DecisionResolved: { decisionId: string; optionId: string };
   GameOver: { cause: string };
   DebugApplied: { op: string };
+  // M2: economy (true values; the client must render through FoggedView, never raw events)
+  EconomyAdvanced: { substeps: number };
+  ShockStarted: { shockId: string; sign: number; untilTick: number; crisis: boolean };
+  ShockEnded: { shockId: string };
+  CentralBankDecision: { from: number; to: number; independence: number };
+  DebtSpiralWarning: { debtToGdp: number; bondYield: number; nominalGrowth: number };
+  RolloverShortfall: { bondYield: number; debtToGdp: number };
+  PolicySet: { changes: Record<string, number> };
+  // M2: checks (section 5, step 6). Carries the full breakdown for the "why" tooltip and post-mortem.
+  CheckResolved: {
+    checkId: string;
+    kind: string;
+    actor: string;
+    target: string | null;
+    difficultyClass: string;
+    base: number;
+    P: number;
+    p: number;
+    r: number;
+    tier: string;
+    forkKey: string;
+    modifiers: {
+      term: string;
+      source: string;
+      label: string;
+      value: number;
+      visibleToPlayer: boolean;
+    }[];
+  };
 }
 
 export type EventKind = keyof EventDataMap;

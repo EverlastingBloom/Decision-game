@@ -8,7 +8,8 @@
  * milestones plug into the marked hooks.
  */
 import type { ContentBundle } from '@mandate/content/schema';
-import { decayFlags, purgeFlags } from '../flags';
+import { economyCycle } from '../economy';
+import { decayFlags, plantFlag, purgeFlags } from '../flags';
 import type { GameOverRecord, Phase, WorldState } from '../state/types';
 import type { Emitter } from './bus';
 import type { GameEvent } from './events';
@@ -25,6 +26,8 @@ export interface PhaseContext {
   state: WorldState;
   content: ContentBundle;
   emitter: Emitter;
+  /** Draw economic shocks at Briefing (engine option; tests disable it for steady-state runs). */
+  shocks: boolean;
 }
 
 /** 1-based term number for a tick. */
@@ -67,7 +70,32 @@ function enterBriefing(ctx: PhaseContext, cause: GameEvent): void {
     attention: s.player.attention,
     capitalsGained: gained,
   });
-  // Hooks: economy sub-steps (M2), systemic events (M6), intel reports (M8).
+  // Economy v1 (M2): monthly sub-steps, central bank, bonds, shocks, derived indices.
+  const econEvents = economyCycle(s, content, { shocks: ctx.shocks });
+  const econRoot = emitter.emitFollowUp(cause, 'EconomyAdvanced', {
+    substeps: tun.engine.economySubsteps,
+  });
+  for (const ev of econEvents) {
+    const e = emitter.emitFollowUp(econRoot, ev.kind, ev.data as never, { actors: [s.nation.id] });
+    if (ev.kind === 'RolloverShortfall') {
+      // A failed auction is public; the Bank Run and Debt Spiral scenario (M6) reads this flag.
+      plantFlag(
+        s.flags,
+        {
+          key: 'rollover:shortfall',
+          subjects: [s.nation.id],
+          strength: 1,
+          visible: true,
+          ttl: null,
+          halfLife: 8,
+          source: e.id,
+        },
+        s.tick,
+        tun.flags.replantGain,
+      );
+    }
+  }
+  // Hooks: systemic events (M6), intel reports (M8).
   emitter.emitFollowUp(cause, 'BriefingIssued', { reports: 0 });
 }
 

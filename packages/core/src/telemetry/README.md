@@ -1,6 +1,6 @@
 # telemetry
 
-**Status:** M2. Spec: docs/DESIGN.md.
+**Status:** M2 (done). Spec: docs/DESIGN.md.
 
 **Purpose.** Metrics, derived indices (EHI, UP, CRI, CRED, GOV), and statistics fog.
 
@@ -12,3 +12,5 @@
 
 - Derived indices are computed at Briefing and stored on state.
 - reported = true + lag + bias + noise (section 11).
+
+**API.** `readMetric` / `writeMetric` over `econ.*`, `society.*`, `security.*`, `derived.*`, `player.*`; `curveValue`; `computeEhi`, `computeUp`, `computeCri`, `computeGov`, `computeLegitimacy`; `computeDerived(state, content, advanceCred)`. Weights: content `telemetry/telemetry.yaml`.

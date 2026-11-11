@@ -56,3 +56,20 @@ export {
   type PlantArgs,
 } from './flags';
 export { computeDeterminismProbe, engineProbeHash, type DeterminismProbe } from './determinism';
+export * from './telemetry';
+export {
+  economyCycle,
+  economySubstep,
+  calibrateEconomy,
+  fiscalFlows,
+  bondYield,
+  riskPremiumTerms,
+  statsLag,
+  laggedValue,
+  REGULATION_NEUTRAL,
+  type EconEvent,
+  type EconomyOptions,
+} from './economy';
+export * from './checks';
+export { handleDebug } from './engine/debug';
+export { foggedTelemetry, statisticsBias } from './engine/view';

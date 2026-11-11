@@ -20,6 +20,7 @@ import type {
   TargetRef,
 } from '../state/types';
 import type { WorldState } from '../state/types';
+import { laggedValue, statsLag } from '../economy';
 import { cycleInTerm, termOf } from './phases';
 
 export interface FoggedMetric {
@@ -28,6 +29,10 @@ export interface FoggedMetric {
   /** Half-width of the uncertainty band around `shown` (0 = exact). */
   band: number;
   level: ObservationLevel;
+  /** Reporting lag in cycles (official statistics only). */
+  lag: number;
+  /** Recent shown values, oldest first (sparklines); empty when not tracked. */
+  series: number[];
 }
 
 export interface FoggedActor {
@@ -82,7 +87,13 @@ export interface FoggedView {
     planBTokens: number;
     agenda: AgendaItem[];
   };
-  nation: { id: string; name: string; telemetry: Record<string, FoggedMetric> };
+  nation: {
+    id: string;
+    name: string;
+    telemetry: Record<string, FoggedMetric>;
+    /** Active economic shocks are public news. */
+    shocks: { labelKey: string; untilTick: number }[];
+  };
   actors: FoggedActor[];
   parties: FoggedParty[];
   factions: FoggedFaction[];
@@ -107,13 +118,6 @@ const TENSION_NOISE_SCALE = 15;
 /** Noise (in ideology points) applied before rounding approximate ideology to tens. */
 const IDEOLOGY_NOISE = 15;
 
-function readMetric(s: WorldState, path: string): number {
-  const [group, key] = path.split('.') as [string, string];
-  const src = group === 'econ' ? s.nation.econ : s.nation.society;
-  const v = (src as unknown as Record<string, unknown>)[key];
-  return typeof v === 'number' ? v : 0;
-}
-
 /** Deterministic fog: `true + noise(hash(target, metric, tick, level))`. */
 export function fogMetric(
   trueValue: number,
@@ -127,29 +131,72 @@ export function fogMetric(
   const amp = scale * (noiseByLevel[level] ?? 1);
   const u = hashToUnit(targetId, metric, tick, level) * 2 - 1;
   const shown = Math.round((trueValue + u * amp) * 10) / 10;
-  return { shown, band: Math.round(amp * 10) / 10, level };
+  return { shown, band: Math.round(amp * 10) / 10, level, lag: 0, series: [] };
 }
 
-const HIDDEN: Omit<FoggedMetric, 'level'> = { shown: null, band: 0 };
+const HIDDEN: Omit<FoggedMetric, 'level'> = { shown: null, band: 0, lag: 0, series: [] };
+
+/**
+ * Bias a finance minister adds to official statistics (section 11): below the honesty threshold
+ * they flatter growth and understate unemployment, scaled by how dishonest they are. Hidden.
+ */
+export function statisticsBias(s: WorldState, content: ContentBundle, metric: string): number {
+  const S = content.economy.stats;
+  const holder =
+    s.institutions.offices[('office:' + S.financeOffice) as keyof typeof s.institutions.offices]
+      ?.holder;
+  const minister = holder ? s.actors[holder] : undefined;
+  if (!minister || minister.traits.honesty >= S.honestyThreshold) return 0;
+  const k = (S.honestyThreshold - minister.traits.honesty) / S.honestyThreshold;
+  if (metric === 'econ.gdpGrowth') return S.biasGrowth * k;
+  if (metric === 'econ.unemployment') return -S.biasUnemployment * k;
+  return 0;
+}
+
+/** Telemetry as the player sees it: reported = true(lagged) + bias + noise (section 11). */
+export function foggedTelemetry(
+  s: WorldState,
+  content: ContentBundle,
+): Record<string, FoggedMetric> {
+  const tun = content.tunables;
+  const level = tun.fog.playerTelemetryLevel as ObservationLevel;
+  const official = new Set(content.economy.stats.official);
+  const out: Record<string, FoggedMetric> = {};
+  for (const metric of Object.keys(tun.fog.metricNoise).sort()) {
+    const scale = tun.fog.metricNoise[metric] ?? 1;
+    const lag = official.has(metric)
+      ? statsLag(s.institutions.bureaucracy.statsQuality, content)
+      : 0;
+    const bias = statisticsBias(s, content, metric);
+    const m = fogMetric(
+      laggedValue(s, metric, lag) + bias,
+      s.nation.id,
+      metric,
+      s.tick,
+      level,
+      scale,
+      tun.fog.noiseByLevel,
+    );
+    const series: number[] = [];
+    for (const e of s.nation.econ.history) {
+      const v = e.values[metric];
+      if (v === undefined || e.tick + lag > s.tick || e.tick + lag === s.tick) continue;
+      series.push(
+        fogMetric(v + bias, s.nation.id, metric, e.tick + lag, level, scale, tun.fog.noiseByLevel)
+          .shown ?? 0,
+      );
+    }
+    series.push(m.shown ?? 0);
+    out[metric] = { ...m, lag, series };
+  }
+  return out;
+}
 
 /** Project true state into what the player may see. Pure. */
 export function buildView(s: WorldState, content: ContentBundle): FoggedView {
   const tun = content.tunables;
   const noise = tun.fog.noiseByLevel;
-  const telLevel = tun.fog.playerTelemetryLevel as ObservationLevel;
-  const telemetry: Record<string, FoggedMetric> = {};
-  const scales = tun.fog.metricNoise;
-  for (const metric of Object.keys(scales).sort()) {
-    telemetry[metric] = fogMetric(
-      readMetric(s, metric),
-      s.nation.id,
-      metric,
-      s.tick,
-      telLevel,
-      scales[metric] ?? 1,
-      noise,
-    );
-  }
+  const telemetry = foggedTelemetry(s, content);
 
   const actors: FoggedActor[] = (Object.keys(s.actors) as ActorId[]).sort().map((id) => {
     const a = s.actors[id];
@@ -240,7 +287,15 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
       planBTokens: s.player.planBTokens,
       agenda: s.player.agenda.map((a) => ({ ...a, target: { ...a.target } }) as AgendaItem),
     },
-    nation: { id: s.nation.id, name: s.nation.name, telemetry },
+    nation: {
+      id: s.nation.id,
+      name: s.nation.name,
+      telemetry,
+      shocks: s.nation.econ.shocks.map((a) => ({
+        labelKey: content.shocks.find((d) => d.id === a.shockId)?.labelKey ?? a.shockId,
+        untilTick: a.untilTick,
+      })),
+    },
     actors,
     parties,
     factions,

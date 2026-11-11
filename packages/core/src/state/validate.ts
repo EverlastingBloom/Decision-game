@@ -8,6 +8,8 @@ import type { WorldState } from './types';
 
 /** Tolerance for the debt identity (section 4, invariant 3). */
 export const DEBT_EPSILON = 1e-6;
+/** Relative tolerance for gdp == sum of sector output. */
+export const GDP_REL_EPSILON = 1e-9;
 
 export interface Violation {
   invariant: string;
@@ -148,6 +150,22 @@ export function validateState(s: WorldState, opts: ValidateOptions = {}): Violat
   for (const sid of sortedKeys(econ.sectors)) {
     const out = econ.sectors[sid]?.output ?? 0;
     if (out < 0) bad('econ', `nation.econ.sectors.${sid}.output`, `negative output ${out}`);
+  }
+  // M2 economy model: GDP is the sum of sector output; real and potential output stay positive.
+  let outputSum = 0;
+  for (const sid of sortedKeys(econ.sectors)) outputSum += econ.sectors[sid]?.output ?? 0;
+  if (Math.abs(outputSum - econ.gdp) > GDP_REL_EPSILON * Math.max(1, Math.abs(econ.gdp))) {
+    bad('econ', 'nation.econ.gdp', `gdp ${econ.gdp} != sum of sector output ${outputSum}`);
+  }
+  if (!(econ.realGdp > 0) || !(econ.potentialGdp > 0))
+    bad('econ', 'nation.econ.realGdp', 'real and potential GDP must be positive');
+  if (econ.bankFragility < 0 || econ.bankFragility > 100)
+    bad('econ', 'nation.econ.bankFragility', `outside [0,100]: ${econ.bankFragility}`);
+  if (econ.unemployment < 0) bad('econ', 'nation.econ.unemployment', 'negative unemployment');
+  if (econ.currency <= 0) bad('econ', 'nation.econ.currency', 'non-positive currency index');
+  for (const k of ['ehi', 'up', 'cri', 'cred', 'gov', 'legitimacy'] as const) {
+    const v = s.derived[k];
+    if (v < 0 || v > 100) bad('derived', `derived.${k}`, `outside [0,100]: ${v}`);
   }
   for (const r of sortedKeys(s.nation.society.regions)) {
     if ((s.nation.society.regions[r]?.population ?? 0) < 0)

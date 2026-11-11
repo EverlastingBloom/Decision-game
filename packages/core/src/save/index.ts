@@ -8,7 +8,10 @@
 import type { Command } from '../engine/commands';
 import type { GameEvent } from '../engine/events';
 import { STATE_VERSION, type NewGameSetup } from '../state/generate';
+import type { ContentBundle } from '@mandate/content/schema';
+import { calibrateEconomy } from '../economy';
 import type { WorldState } from '../state/types';
+import { computeDerived, initialDerived } from '../telemetry';
 import { canonicalJson, hashJson } from './canonical';
 
 export { canonicalJson, cloneJson, hashJson, findNonJson, CanonicalJsonError } from './canonical';
@@ -31,13 +34,36 @@ export function serializeSave(state: WorldState, contentHash: string): string {
 }
 
 /** A pure migration from version N to N+1. */
-export type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
+export type Migration = (
+  raw: Record<string, unknown>,
+  content: ContentBundle,
+) => Record<string, unknown>;
 
 /**
  * Migration chain keyed by source version. Empty at v1; every schema bump adds one entry and
  * a test with a stored fixture of the old version (section 19).
  */
-export const MIGRATIONS: Readonly<Record<number, Migration>> = {};
+export const MIGRATIONS: Readonly<Record<number, Migration>> = {
+  /** v1 -> v2 (M2): economy model fields, derived indices, world volatility, stats quality. */
+  1: (raw, content) => {
+    const s = raw as unknown as WorldState;
+    const template = content.nations.find((n) => n.id === s.templateId) ?? content.nations[0];
+    if (!template) throw new SaveError('migration 1->2 needs a nation template');
+    const mid = (r: readonly [number, number]): number => Math.round((r[0] + r[1]) / 2);
+    s.world.volatility = mid(template.volatility);
+    s.institutions.bureaucracy.statsQuality = mid(template.bureaucracy.statsQuality);
+    s.derived = initialDerived(content);
+    // v1 rounded sector outputs; v2 requires gdp == sum(output) and the debt identity.
+    const econ = s.nation.econ;
+    econ.gdp = Object.keys(econ.sectors)
+      .sort()
+      .reduce((n, k) => n + (econ.sectors[k as keyof typeof econ.sectors]?.output ?? 0), 0);
+    econ.debtToGdp = (econ.debt / econ.gdp) * 100;
+    calibrateEconomy(s, content, mid(template.econ.bankFragility));
+    computeDerived(s, content, false);
+    return s as unknown as Record<string, unknown>;
+  },
+};
 
 export class SaveError extends Error {
   constructor(message: string) {
@@ -50,6 +76,8 @@ export interface LoadOptions {
   /** Content hash of the running build. Mismatch warns (dev) or refuses (release). */
   expectedContentHash: string | null;
   strictContent: boolean;
+  /** Content bundle, required when a migration must run. */
+  content?: ContentBundle | null;
 }
 
 export interface LoadResult {
@@ -71,7 +99,9 @@ export function deserializeSave(
   while (version < STATE_VERSION) {
     const m = MIGRATIONS[version];
     if (!m) throw new SaveError(`no migration from version ${version}`);
-    state = m(state);
+    if (!opts.content)
+      throw new SaveError(`migration from version ${version} needs the content bundle`);
+    state = m(state, opts.content);
     version += 1;
     state['version'] = version;
   }
