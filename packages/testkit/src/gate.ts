@@ -38,3 +38,54 @@ export function runGateSeeds(fromSeed: number, toSeed: number, cycles: number): 
   }
   return failures;
 }
+
+export interface NpcRunResult {
+  seed: number;
+  cycles: number;
+  /** Off-screen events: plots started, advanced, or revealed, and NPC-chosen actions. */
+  offscreen: number;
+  npcActions: number;
+  betrayals: number;
+  violations: number;
+  error: string | null;
+}
+
+/**
+ * M4 gate runner (section 21): an NPC-only simulation. The player is passive, and the engine
+ * runs in observer sandbox so the run reaches `cycles` even if the player loses office.
+ * Validation runs on the final state (and on every dispatch when `validateEach` is set).
+ */
+export function runNpcSeeds(
+  fromSeed: number,
+  toSeed: number,
+  cycles: number,
+  validateEach = false,
+): NpcRunResult[] {
+  const engine = createEngine(loadContent(), { validate: validateEach, sandbox: true });
+  const out: NpcRunResult[] = [];
+  for (let seed = fromSeed; seed <= toSeed; seed++) {
+    let s = engine.init(defaultSetup(seed));
+    const start = s.tick;
+    let error: string | null = null;
+    try {
+      let guard = 0;
+      while (s.tick < start + cycles) {
+        s = engine.dispatch(s, { t: 'AdvancePhase' }).state;
+        if (++guard > cycles * STUCK_LIMIT)
+          throw new Error(`stuck at tick ${s.tick} phase ${s.phase}`);
+      }
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    }
+    out.push({
+      seed,
+      cycles: s.tick - start,
+      offscreen: s.actorSys.stats.offscreen,
+      npcActions: s.actorSys.stats.npcActions,
+      betrayals: s.actorSys.stats.betrayals,
+      violations: validateState(s).length,
+      error,
+    });
+  }
+  return out;
+}

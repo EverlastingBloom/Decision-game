@@ -254,6 +254,29 @@ describe('save migration v1 -> v2', () => {
     expect(st.tick).toBeGreaterThan(s.tick);
   });
 
+  it('migrates a stored v3 fixture to v4: verbs, plans, actor system, secrets, and it keeps running', () => {
+    const text = readFileSync(new URL('../fixtures/save-v3.json', import.meta.url), 'utf8');
+    const { save } = deserializeSave(text, {
+      expectedContentHash: null,
+      strictContent: false,
+      content,
+    });
+    expect(save.version).toBe(STATE_VERSION);
+    const s = save.state;
+    expect(validateState(s)).toEqual([]);
+    expect(s.verbs.queue).toEqual([]);
+    expect(s.plans.active).toEqual([]);
+    expect(s.actorSys.plots).toEqual([]);
+    for (const a of Object.values(s.actors)) {
+      expect(a.mode).toEqual({ kind: 'normal' });
+      for (const r of Object.values(a.relations)) expect(r.offsets).toBeDefined();
+    }
+    const engine = createEngine(content);
+    let st = s;
+    for (let i = 0; i < 12; i++) st = engine.dispatch(st, { t: 'AdvancePhase' }).state;
+    expect(st.tick).toBeGreaterThan(s.tick);
+  });
+
   it('refuses to migrate without the content bundle', () => {
     const text = readFileSync(new URL('../fixtures/save-v1.json', import.meta.url), 'utf8');
     expect(() => deserializeSave(text)).toThrow(/content bundle/);
