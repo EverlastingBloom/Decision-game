@@ -14,6 +14,7 @@ import { assertValidState } from '../state/validate';
 import { drain, Emitter, type Subscriber, type SubscriberName } from './bus';
 import type { Command, CommandError } from './commands';
 import type { GameEvent } from './events';
+import { proposeBill } from '../politics/procedure';
 import { handleDebug } from './debug';
 import { advancePhase, type PhaseContext } from './phases';
 import { buildView, type FoggedView } from './view';
@@ -151,9 +152,25 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
           ? handleDebug(ctx, cmd.payload)
           : err('DebugDisabled', 'debug commands are disabled');
         break;
+      case 'Propose': {
+        if (!['Briefing', 'Agenda', 'Negotiation'].includes(draft.phase)) {
+          errors = err('WrongPhase', `bills are proposed before Resolution (now ${draft.phase})`);
+          break;
+        }
+        const msg = proposeBill(draft, cmd.billId, cmd.action);
+        if (msg !== null) errors = err('InvalidPayload', msg);
+        else {
+          errors = [];
+          emitter.emit(
+            'BillStageChanged',
+            { billId: cmd.billId, from: 'Draft', to: cmd.action },
+            { actors: [draft.player.actorId] },
+          );
+        }
+        break;
+      }
       case 'ApplyVerb':
       case 'CommitPlan':
-      case 'Propose':
       case 'Negotiate':
         errors = err(
           'NotYetImplemented',

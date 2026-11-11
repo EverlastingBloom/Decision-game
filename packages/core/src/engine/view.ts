@@ -21,7 +21,8 @@ import type {
 } from '../state/types';
 import type { WorldState } from '../state/types';
 import { laggedValue, statsLag } from '../economy';
-import { cycleInTerm, termOf } from './phases';
+import { foggedWhipCount, type FoggedWhipCount } from '../politics/whip';
+import { electoralCycle } from './phases';
 
 export interface FoggedMetric {
   /** Displayed value (null when unknown at this observation level). */
@@ -97,7 +98,39 @@ export interface FoggedView {
   actors: FoggedActor[];
   parties: FoggedParty[];
   factions: FoggedFaction[];
-  legislature: { size: number; majority: number };
+  legislature: {
+    size: number;
+    majority: number;
+    constitutionId: string;
+    electoralSystem: string;
+    term: number;
+    nextElectionTick: number;
+    snapCallableFromTick: number;
+    electionCalled: boolean;
+    /** Pending motions with the whip count as the player sees it. */
+    motions: {
+      id: string;
+      kind: string;
+      voteTick: number;
+      tabledBy: string;
+      whip: FoggedWhipCount;
+    }[];
+    lastVote: {
+      kind: string;
+      passed: boolean;
+      yes: number;
+      no: number;
+      abstain: number;
+      tick: number;
+    } | null;
+    lastElection: {
+      tick: number;
+      votes: Record<string, number>;
+      seats: Record<string, number>;
+      turnout: number;
+    } | null;
+    bills: { id: string; title: string; status: string; tiedToConfidence: boolean }[];
+  };
   coalition: { members: PartyId[]; seats: number } | null;
   visibleFlags: { key: string; strength: number }[];
   pendingDecisions: {
@@ -270,12 +303,11 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
       .map((p): TargetRef => ({ kind: 'party', id: p.id })),
   ];
 
-  const perTerm = tun.engine.cyclesPerTerm;
   return {
     tick: s.tick,
     phase: s.phase,
-    term: termOf(s.tick, perTerm),
-    cycleInTerm: cycleInTerm(s.tick, perTerm),
+    term: s.politics.term,
+    cycleInTerm: electoralCycle(s),
     player: {
       actorId: s.player.actorId,
       attention: s.player.attention,
@@ -302,6 +334,42 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
     legislature: {
       size: s.institutions.legislature.chambers[0]?.size ?? 0,
       majority: s.institutions.legislature.majority,
+      constitutionId: s.constitutionId,
+      electoralSystem:
+        s.constitution.electoral[
+          (s.institutions.legislature.chambers[0]?.id ?? '').slice('chamber:'.length)
+        ]?.system ?? 'unknown',
+      term: s.politics.term,
+      nextElectionTick: s.politics.nextElectionTick,
+      snapCallableFromTick: s.politics.snapCallableFromTick,
+      electionCalled: s.politics.snapPending,
+      motions: s.politics.motions.map((m) => ({
+        id: m.id,
+        kind: m.kind,
+        voteTick: m.voteTick,
+        tabledBy: m.tabledBy,
+        whip: foggedWhipCount(s, content, m),
+      })),
+      lastVote: s.politics.lastVote
+        ? {
+            kind: s.politics.lastVote.kind,
+            passed: s.politics.lastVote.passed,
+            ...s.politics.lastVote.tally,
+            tick: s.politics.lastVote.tick,
+          }
+        : null,
+      lastElection: (() => {
+        const e = s.politics.history[s.politics.history.length - 1];
+        return e
+          ? { tick: e.tick, votes: { ...e.votes }, seats: { ...e.seats }, turnout: e.turnout }
+          : null;
+      })(),
+      bills: s.laws.pipeline.map((b) => ({
+        id: b.id,
+        title: b.title,
+        status: b.status,
+        tiedToConfidence: b.tiedToConfidence,
+      })),
     },
     coalition: s.coalition ? { members: [...s.coalition.members], seats: s.coalition.seats } : null,
     visibleFlags: Object.values(s.flags.byId)

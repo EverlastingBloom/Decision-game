@@ -9,13 +9,7 @@ export * from './math';
 export * from './rng';
 export * from './state/ids';
 export type * from './state/types';
-export {
-  generateWorld,
-  allocateLargestRemainder,
-  AXIS_IDS,
-  STATE_VERSION,
-  type NewGameSetup,
-} from './state/generate';
+export { generateWorld, AXIS_IDS, STATE_VERSION, type NewGameSetup } from './state/generate';
 export {
   validateState,
   assertValidState,
@@ -73,3 +67,4 @@ export {
 export * from './checks';
 export { handleDebug } from './engine/debug';
 export { foggedTelemetry, statisticsBias } from './engine/view';
+export * from './politics';

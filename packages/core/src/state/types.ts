@@ -6,12 +6,15 @@
  * removed or renamed without a decision entry. Optional SPEC fields (`x?: T`) are stored
  * as `x: T | null` so persisted data never contains `undefined` (see DECISIONS.md).
  */
+import type { ConstitutionDef, ThresholdRuleDef } from '@mandate/content/schema';
 import type { RngState } from '../rng';
 import type {
   ActorId,
   BillId,
   BranchId,
   ChamberId,
+  LegislatorId,
+  MotionId,
   DecisionId,
   DonorId,
   EventId,
@@ -77,6 +80,12 @@ export interface WorldState {
   templateId: string;
   /** Added (M2): derived indices computed at Briefing (section 5). */
   derived: DerivedIndices;
+  /** Added (M3): the constitution in force (data; reformable by amendment later). */
+  constitution: Constitution;
+  /** Added (M3): lightweight legislator records, one per seat (section 22 scale limits). */
+  legislators: Record<LegislatorId, Legislator>;
+  /** Added (M3): elections, motions, votes. */
+  politics: PoliticsState;
 }
 
 export interface GameOverRecord {
@@ -513,6 +522,8 @@ export interface Party {
   short: string;
   /** Added: palette index for seat blocks. */
   color: number;
+  /** Added (M3): valence in elections (leader, brand, organisation), > 0. */
+  appeal: number;
 }
 
 export type FactionKind =
@@ -650,6 +661,14 @@ export interface Bill {
   tags: string[];
   riders: ClauseInstance[];
   sunsetTick: Tick | null;
+  /** Added (M3): where the bill sits ideologically (from clauses in M5); drives the whip model. */
+  position: Ideology | null;
+  /** Added (M3): -1..1 public support, feeds the constituency term. */
+  publicSupport: number;
+  tiedToConfidence: boolean;
+  stageEnteredTick: Tick;
+  /** Committee delay: the bill cannot advance before this tick. */
+  delayUntil: Tick | null;
 }
 export interface LawBook {
   enacted: Bill[];
@@ -954,6 +973,112 @@ export interface DerivedIndices {
   /** Inputs to CRED's rolling average (promise-keeping and statistical honesty, 0..100). */
   credInputs: { promiseKeeping: number; statHonesty: number };
   computedTick: Tick;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Politics (section 8)
+// ---------------------------------------------------------------------------------------------
+
+export type ThresholdRule = ThresholdRuleDef;
+
+/** SPEC: Constitution, with ranges resolved to the values this run uses. */
+export type Constitution = Omit<ConstitutionDef, 'courts' | 'centralBankIndependence'> & {
+  courts: Omit<ConstitutionDef['courts'], 'independence'> & { independence: Pct };
+  centralBankIndependence: number;
+};
+
+/** One seat holder. Lightweight: no per-cycle AI (section 22); full actors link via actorId. */
+export interface Legislator {
+  id: LegislatorId;
+  chamber: ChamberId;
+  partyId: PartyId;
+  /** District index for district-based systems; null for list seats. */
+  district: number | null;
+  actorId: ActorId | null;
+  ideology: Ideology;
+  archetype: string;
+  courage: number;
+  loyalty: number;
+  venality: number;
+  /** Trust in the player, 0..100. */
+  trust: number;
+  sinceTick: Tick;
+}
+
+export interface VoterBloc {
+  id: string;
+  /** Share of the electorate, percent. */
+  size: number;
+  turnout: number;
+  ideology: Ideology;
+  rural: number;
+}
+
+export type MotionKind =
+  | 'bill'
+  | 'confidence'
+  | 'noConfidence'
+  | 'constructiveNoConfidence'
+  | 'override';
+export type PartyLine = 'yes' | 'no' | 'free';
+
+export interface Motion {
+  id: MotionId;
+  kind: MotionKind;
+  chamber: ChamberId;
+  /** Ideological position of a yes vote (null for confidence motions, which use the government's). */
+  position: Ideology | null;
+  billId: BillId | null;
+  partyLines: Record<PartyId, PartyLine>;
+  threshold: ThresholdRule;
+  tiedToConfidence: boolean;
+  publicSupport: number;
+  /** Constructive no-confidence: the proposed successor coalition. */
+  successor: PartyId[];
+  tabledBy: PartyId | 'government';
+  tabledTick: Tick;
+  voteTick: Tick;
+}
+
+export interface VoteTally {
+  yes: number;
+  no: number;
+  abstain: number;
+}
+
+export interface VoteRecord {
+  motionId: MotionId;
+  kind: MotionKind;
+  tick: Tick;
+  tally: VoteTally;
+  passed: boolean;
+  byParty: Record<PartyId, VoteTally>;
+}
+
+export interface ElectionResult {
+  tick: Tick;
+  term: number;
+  snap: boolean;
+  /** Vote share percent by party. */
+  votes: Record<PartyId, number>;
+  seats: Record<PartyId, number>;
+  turnout: number;
+}
+
+export interface PoliticsState {
+  /** Electoral term number (1-based); increments at each election. */
+  term: number;
+  nextElectionTick: Tick;
+  lastElectionTick: Tick | null;
+  /** Earliest tick a snap election may be called (constitution cooldown). */
+  snapCallableFromTick: Tick;
+  snapPending: boolean;
+  blocs: VoterBloc[];
+  motions: Motion[];
+  lastVote: VoteRecord | null;
+  history: ElectionResult[];
+  lastMotionTick: Tick | null;
+  nextSeq: number;
 }
 
 export interface EventLogRef {

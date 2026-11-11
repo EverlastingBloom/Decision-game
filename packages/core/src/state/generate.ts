@@ -5,6 +5,15 @@
  */
 import type { ArchetypeDef, CastEntryDef, ContentBundle, Range } from '@mandate/content/schema';
 import { calibrateEconomy } from '../economy';
+import {
+  applyGovernment,
+  calibrateAppeal,
+  chooseGovernment,
+  generateBlocs,
+  majorityOf,
+  runElection,
+  seatLegislators,
+} from '../politics/elections';
 import { createFlagStore } from '../flags';
 import { computeDerived, initialDerived } from '../telemetry';
 import { clamp } from '../math';
@@ -27,6 +36,7 @@ import type {
   AxisId,
   Branch,
   CoalitionState,
+  Constitution,
   DifficultyConfig,
   DossierView,
   EdgeKind,
@@ -34,7 +44,6 @@ import type {
   FactionKind,
   Fear,
   Goal,
-  Ideology,
   OfficeState,
   Party,
   Region,
@@ -45,7 +54,7 @@ import type {
 } from './types';
 
 /** Save schema version for WorldState (bump + migration on every shape change, section 19). */
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
 
 export interface NewGameSetup {
   seed: number;
@@ -80,8 +89,6 @@ const KEY_ROLES = new Set([
 /** Placeholder sector parameters until economy v1 (M2) moves them into content. */
 const SECTOR_TAX_RANGE: Range = [15, 30];
 const SECTOR_LOBBY_RANGE: Range = [20, 60];
-/** Initial coalition trust for partners. */
-const INITIAL_PARTNER_TRUST = 60;
 /** Sparse relationship graph sizing (fractions of cast size). */
 const RIVAL_PAIR_FRACTION = 1 / 6;
 const KIN_PAIR_FRACTION = 1 / 10;
@@ -110,39 +117,6 @@ function weightedPick(r: RngStream, weights: Record<string, number>): string {
     if (x < 0) return k;
   }
   return keys[keys.length - 1] ?? '';
-}
-function ideologyDistance(a: Ideology, b: Ideology): number {
-  return (
-    Math.abs(a.economic - b.economic) +
-    Math.abs(a.social - b.social) +
-    Math.abs(a.national - b.national) +
-    Math.abs(a.authority - b.authority)
-  );
-}
-
-/** Largest-remainder (Hare) allocation; ties broken by id. Placeholder until M3 electoral rules. */
-export function allocateLargestRemainder(
-  shares: Record<string, number>,
-  seats: number,
-): Record<string, number> {
-  const ids = Object.keys(shares).sort();
-  const total = ids.reduce((s, id) => s + (shares[id] ?? 0), 0);
-  const out: Record<string, number> = {};
-  const rem: { id: string; r: number }[] = [];
-  let used = 0;
-  for (const id of ids) {
-    const exact = total > 0 ? ((shares[id] ?? 0) / total) * seats : 0;
-    const base = Math.floor(exact);
-    out[id] = base;
-    used += base;
-    rem.push({ id, r: exact - base });
-  }
-  rem.sort((a, b) => b.r - a.r || (a.id < b.id ? -1 : 1));
-  for (let i = 0; i < seats - used; i++) {
-    const e = rem[i % rem.length];
-    if (e) out[e.id] = (out[e.id] ?? 0) + 1;
-  }
-  return out;
 }
 
 function emptyView(): DossierView {
@@ -275,15 +249,26 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
     };
   }
 
-  // --- parties and seats --------------------------------------------------------------------
-  const chamberSize = constitution.chambers[0]?.size ?? 0;
-  const majority = Math.floor(chamberSize / 2) + 1;
+  // --- constitution, parties, voter blocs, and the founding election ------------------------
+  const courtsIndependence = Math.round(sample(wg, constitution.courts.independence));
+  const cbIndependence = Math.round(sample(wg, constitution.centralBankIndependence) * 100) / 100;
+  const constitutionState: Constitution = {
+    ...(JSON.parse(JSON.stringify(constitution)) as Omit<
+      Constitution,
+      'courts' | 'centralBankIndependence'
+    >),
+    courts: { ...constitution.courts, independence: courtsIndependence },
+    centralBankIndependence: cbIndependence,
+  };
+  const chambers = constitution.chambers.map((c) => ({
+    id: brand<ChamberId>(`chamber:${c.id}`),
+    nameKey: c.nameKey,
+    size: c.size,
+  }));
   const chosen = wg.shuffle(template.parties.pool).slice(0, template.parties.count);
-  const popularity: Record<string, number> = {};
   const parties: Record<PartyId, Party> = {};
   chosen.forEach((p, i) => {
     const id = brand<PartyId>(`party:${slug(p.short)}`);
-    popularity[id] = sample(wg, p.popularity);
     parties[id] = {
       id,
       name: p.name,
@@ -298,43 +283,43 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       inGovernment: false,
       short: p.short,
       color: i,
+      appeal: sample(wg, p.popularity),
     };
   });
-  const popTotal = Object.values(popularity).reduce((s, v) => s + v, 0);
-  const seats = allocateLargestRemainder(popularity, chamberSize);
   const partyIds = (Object.keys(parties) as PartyId[]).sort();
+  const blocs = generateBlocs(content, wg);
+  const volatility = Math.round(sample(wg, template.volatility));
+  // The founding election runs the real model on a scaffold holding only the fields it reads.
+  const scaffold = {
+    seed: setup.seed >>> 0,
+    parties,
+    actors: {},
+    nation: { society: { regions, approval: 50 } },
+    politics: { blocs },
+    world: { volatility },
+    constitution: constitutionState,
+    institutions: { legislature: { chambers } },
+    derived: { ehi: 60 },
+  } as unknown as WorldState;
+  // Template popularity sets each party's national strength; the bloc model decides where it lives.
+  const appealTotal = partyIds.reduce((n, p) => n + (parties[p]?.appeal ?? 0), 0);
+  const targets: Record<PartyId, number> = {};
+  for (const p of partyIds) targets[p] = ((parties[p]?.appeal ?? 0) / appealTotal) * 100;
+  calibrateAppeal(scaffold, content, targets);
+  const founding = runElection(scaffold, content, wg, false);
+  const chamber0 = chambers[0];
+  if (chamber0) chamber0.size = founding.totalSeats;
+  const majority = majorityOf(founding.totalSeats);
   for (const id of partyIds) {
     const p = parties[id];
     if (!p) continue;
-    p.seats = seats[id] ?? 0;
-    p.voteShare = round1(((popularity[id] ?? 0) / popTotal) * 100);
+    p.seats = founding.seats[id] ?? 0;
+    p.voteShare = round1(founding.votesPct[id] ?? 0);
   }
-  // The player leads the largest party (ties by id).
-  const playerParty = [...partyIds].sort(
-    (a, b) => (parties[b]?.seats ?? 0) - (parties[a]?.seats ?? 0) || (a < b ? -1 : 1),
-  )[0];
-  if (playerParty === undefined) throw new Error('no parties generated');
-  // Greedy minimal-distance government (placeholder until coalition formation in M5).
-  const government: PartyId[] = [playerParty];
-  let govSeats = parties[playerParty]?.seats ?? 0;
-  const byDistance = partyIds
-    .filter((id) => id !== playerParty)
-    .sort((a, b) => {
-      const pa = parties[a];
-      const pb = parties[b];
-      const pp = parties[playerParty];
-      if (!pa || !pb || !pp) return 0;
-      return (
-        ideologyDistance(pa.ideology, pp.ideology) - ideologyDistance(pb.ideology, pp.ideology) ||
-        (a < b ? -1 : 1)
-      );
-    });
-  for (const id of byDistance) {
-    if (govSeats >= majority) break;
-    government.push(id);
-    govSeats += parties[id]?.seats ?? 0;
-  }
-  government.sort();
+  // The player leads the party that forms the government (placeholder formation until M5).
+  const founded = chooseGovernment(parties, majority);
+  const playerParty = founded.formateur;
+  const government = founded.members;
   for (const id of government) {
     const p = parties[id];
     if (p) p.inGovernment = true;
@@ -605,28 +590,8 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
     }
   });
 
-  // --- coalition ------------------------------------------------------------------------------
-  let coalition: CoalitionState | null = null;
-  if (government.length > 1) {
-    const trust: Record<PartyId, number> = {};
-    for (const id of government) if (id !== playerParty) trust[id] = INITIAL_PARTNER_TRUST;
-    coalition = {
-      members: [...government],
-      formedTick: 1,
-      seats: govSeats,
-      clauses: [],
-      trust,
-      portfolios: {},
-      exitTriggers: [],
-      history: [{ tick: 1, kind: 'formed', party: null, event: null }],
-    };
-    for (const oid of (Object.keys(offices) as OfficeId[]).sort()) {
-      const holder = offices[oid]?.holder;
-      const pid = holder ? actors[holder]?.partyId : null;
-      if (pid && government.includes(pid) && offices[oid]?.institution === 'executive')
-        coalition.portfolios[oid] = pid;
-    }
-  }
+  // Coalition record and portfolios are applied once the state exists (applyGovernment).
+  const coalition: CoalitionState | null = null;
 
   // --- military (lite placeholder until M10) --------------------------------------------------
   const chiefOffice =
@@ -806,7 +771,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       worldRate: round1(sample(wg, e.worldRate)),
       globalDemand: 100,
       treaties: {},
-      volatility: Math.round(sample(wg, template.volatility)),
+      volatility,
     },
     actors,
     factions,
@@ -814,11 +779,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
     institutions: {
       offices,
       legislature: {
-        chambers: constitution.chambers.map((c) => ({
-          id: brand<ChamberId>(`chamber:${c.id}`),
-          nameKey: c.nameKey,
-          size: c.size,
-        })),
+        chambers,
         majority,
       },
       executive: {
@@ -829,12 +790,12 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
             : brand<OfficeId>(`office:${template.headOfStateOffice}`),
       },
       courts: {
-        independence: Math.round(sample(wg, constitution.courts.independence)),
+        independence: courtsIndependence,
         packed: false,
         judicialReview: constitution.courts.judicialReview,
       },
       centralBank: {
-        independence: Math.round(sample(wg, constitution.centralBankIndependence) * 100) / 100,
+        independence: cbIndependence,
         neutralRate: round1(sample(wg, e.neutralRealRate)),
         inflationTarget: round1(sample(wg, e.inflationTarget)),
       },
@@ -867,7 +828,35 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
     constitutionId,
     templateId: template.id,
     derived: initialDerived(content),
+    constitution: constitutionState,
+    legislators: {},
+    politics: {
+      term: 1,
+      nextElectionTick:
+        constitution.chambers.find((c) => c.role === 'lower')?.termTicks ??
+        content.tunables.engine.cyclesPerTerm,
+      lastElectionTick: null,
+      snapCallableFromTick: 1 + constitution.snapElection.cooldownTicks,
+      snapPending: false,
+      blocs,
+      motions: [],
+      lastVote: null,
+      history: [
+        {
+          tick: 1,
+          term: 1,
+          snap: false,
+          votes: { ...founding.votesPct },
+          seats: { ...founding.seats },
+          turnout: founding.turnout,
+        },
+      ],
+      lastMotionTick: null,
+      nextSeq: 0,
+    },
   };
+  applyGovernment(state, founded, 1);
+  seatLegislators(state, content, founding);
   calibrateEconomy(state, content, Math.round(sample(wg, e.bankFragility)));
   computeDerived(state, content, false);
   return state;

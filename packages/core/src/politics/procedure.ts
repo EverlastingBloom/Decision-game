@@ -1,0 +1,564 @@
+/**
+ * Legislative procedure (section 8): motions and votes, confidence and constructive
+ * no-confidence, bill stages (committee, debate, vote, executive action, override), opposition
+ * motions, snap elections, and the election phase.
+ *
+ * Functions mutate a state draft and return events for the engine to emit. A government that
+ * falls in a way that removes the player is reported as `removed` so the engine can end the run.
+ */
+import type { ContentBundle } from '@mandate/content/schema';
+import {
+  brand,
+  type BillId,
+  type MotionId,
+  type OfficeId,
+  type PartyId,
+  type Tick,
+} from '../state/ids';
+import type {
+  Bill,
+  BillStatus,
+  Ideology,
+  Motion,
+  PartyLine,
+  ThresholdRule,
+  VoteRecord,
+  WorldState,
+} from '../state/types';
+import {
+  applyGovernment,
+  chooseGovernment,
+  ideologyDistance,
+  lowerChamber,
+  majorityOf,
+  runElection,
+  seatLegislators,
+} from './elections';
+import { overrideSucceeds } from './electoral';
+import { governmentParties, resolveVote, type RollCallEntry } from './whip';
+import { rngStream } from '../rng';
+
+export type PolEvent =
+  | {
+      kind: 'MotionTabled';
+      data: {
+        motionId: string;
+        motionKind: string;
+        tabledBy: string;
+        voteTick: number;
+        successor: string[];
+      };
+    }
+  | { kind: 'VoteHeld'; data: { record: VoteRecord; rollCall: RollCallEntry[] } }
+  | {
+      kind: 'GovernmentFell';
+      data: { motionId: string; outcome: 'election' | 'formation' | 'successor' };
+    }
+  | { kind: 'GovernmentFormed'; data: { formateur: string; members: string[]; seats: number } }
+  | {
+      kind: 'ElectionHeld';
+      data: {
+        term: number;
+        snap: boolean;
+        votes: Record<string, number>;
+        seats: Record<string, number>;
+        turnout: number;
+      };
+    }
+  | { kind: 'SnapElectionCalled'; data: { electionTick: number } }
+  | { kind: 'BillStageChanged'; data: { billId: string; from: string; to: string } };
+
+export type Removal = 'noConfidence' | 'removed' | null;
+
+export interface ProcedureResult {
+  events: PolEvent[];
+  removed: Removal;
+}
+
+/** Party lines for opposition parties on a government bill: close parties support it. */
+const BILL_SUPPORT_DISTANCE = 25;
+const BILL_OPPOSE_DISTANCE = 45;
+/** Supermajority used when the constitution asks for one to topple a government. */
+const SUPERMAJORITY: ThresholdRule = { kind: 'fraction', fraction: 0.6667, of: 'members' };
+const ABSOLUTE: ThresholdRule = { kind: 'absolute', fraction: null, of: 'members' };
+/** Election records kept on state. */
+const HISTORY_LIMIT = 10;
+
+function partyIds(s: WorldState): PartyId[] {
+  return (Object.keys(s.parties) as PartyId[]).sort();
+}
+
+export function playerParty(s: WorldState): PartyId | null {
+  return s.actors[s.player.actorId]?.partyId ?? null;
+}
+
+function seatsOf(s: WorldState, parties: readonly PartyId[]): number {
+  return parties.reduce((n, p) => n + (s.parties[p]?.seats ?? 0), 0);
+}
+
+function nextMotionId(s: WorldState): MotionId {
+  const id = brand<MotionId>(`motion:${s.politics.nextSeq}`);
+  s.politics.nextSeq += 1;
+  return id;
+}
+
+function toppleThreshold(s: WorldState): ThresholdRule {
+  return s.constitution.confidence.votesAgainstToFall === 'supermajority'
+    ? SUPERMAJORITY
+    : ABSOLUTE;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Motions
+// ---------------------------------------------------------------------------------------------
+
+/** The opposition's successor coalition: largest opposition party plus nearest partners. */
+export function oppositionSuccessor(s: WorldState): PartyId[] {
+  const gov = governmentParties(s);
+  const size = lowerChamber(s).size;
+  return chooseGovernment(s.parties, majorityOf(size), gov).members;
+}
+
+export function tableNoConfidence(s: WorldState, content: ContentBundle, voteTick: Tick): Motion {
+  const gov = governmentParties(s);
+  const constructive = s.constitution.confidence.mode === 'constructive';
+  const successor = constructive ? oppositionSuccessor(s) : [];
+  const lines: Record<PartyId, PartyLine> = {};
+  for (const p of partyIds(s))
+    lines[p] = gov.includes(p)
+      ? 'no'
+      : constructive
+        ? successor.includes(p)
+          ? 'yes'
+          : 'no'
+        : 'yes';
+  const opp = partyIds(s).filter((p) => !gov.includes(p));
+  const tabledBy =
+    [...opp].sort(
+      (a, b) => (s.parties[b]?.seats ?? 0) - (s.parties[a]?.seats ?? 0) || (a < b ? -1 : 1),
+    )[0] ?? 'government';
+  const m: Motion = {
+    id: nextMotionId(s),
+    kind: constructive ? 'constructiveNoConfidence' : 'noConfidence',
+    chamber: lowerChamber(s).id,
+    position: null,
+    billId: null,
+    partyLines: lines,
+    threshold: toppleThreshold(s),
+    tiedToConfidence: false,
+    publicSupport: -(s.nation.society.approval - 45) / 30,
+    successor,
+    tabledBy,
+    tabledTick: s.tick,
+    voteTick,
+  };
+  void content;
+  s.politics.motions.push(m);
+  s.politics.lastMotionTick = s.tick;
+  return m;
+}
+
+/** The government asks the chamber for confidence (resolved at this cycle's Resolution). */
+export function tableConfidenceVote(s: WorldState): Motion {
+  const gov = governmentParties(s);
+  const lines: Record<PartyId, PartyLine> = {};
+  for (const p of partyIds(s)) lines[p] = gov.includes(p) ? 'yes' : 'no';
+  const m: Motion = {
+    id: nextMotionId(s),
+    kind: 'confidence',
+    chamber: lowerChamber(s).id,
+    position: null,
+    billId: null,
+    partyLines: lines,
+    threshold: { kind: 'simple', fraction: null, of: 'present' },
+    tiedToConfidence: true,
+    publicSupport: (s.nation.society.approval - 45) / 30,
+    successor: [],
+    tabledBy: 'government',
+    tabledTick: s.tick,
+    voteTick: s.tick,
+  };
+  s.politics.motions.push(m);
+  return m;
+}
+
+/** Opposition behaviour (Aftermath): table no-confidence when the government looks weak. */
+export function maybeTableOpposition(s: WorldState, content: ContentBundle): PolEvent[] {
+  const O = content.politics.opposition;
+  if (!s.constitution.confidence.required) return [];
+  if (
+    s.politics.motions.some(
+      (m) => m.kind === 'noConfidence' || m.kind === 'constructiveNoConfidence',
+    )
+  )
+    return [];
+  if (s.politics.lastMotionTick !== null && s.tick - s.politics.lastMotionTick < O.cooldown)
+    return [];
+  const size = lowerChamber(s).size;
+  const govSeats = seatsOf(s, governmentParties(s));
+  const approval = s.nation.society.approval;
+  const weak =
+    approval < O.approvalBelow ||
+    (govSeats < majorityOf(size) && approval < O.minorityApprovalBelow);
+  if (!weak || (size - govSeats) / size < O.minOppositionShare) return [];
+  const m = tableNoConfidence(s, content, s.tick + 1); // vote next cycle: one cycle of warning
+  return [
+    {
+      kind: 'MotionTabled',
+      data: {
+        motionId: m.id,
+        motionKind: m.kind,
+        tabledBy: m.tabledBy,
+        voteTick: m.voteTick,
+        successor: [...m.successor],
+      },
+    },
+  ];
+}
+
+// ---------------------------------------------------------------------------------------------
+// Falling governments
+// ---------------------------------------------------------------------------------------------
+
+function fall(s: WorldState, content: ContentBundle, m: Motion, events: PolEvent[]): Removal {
+  void content;
+  const own = playerParty(s);
+  if (m.kind === 'constructiveNoConfidence') {
+    const formateur = [...m.successor].sort(
+      (a, b) => (s.parties[b]?.seats ?? 0) - (s.parties[a]?.seats ?? 0) || (a < b ? -1 : 1),
+    )[0];
+    if (formateur !== undefined) {
+      const gov = { formateur, members: [...m.successor].sort(), seats: seatsOf(s, m.successor) };
+      applyGovernment(s, gov, s.tick);
+      events.push({ kind: 'GovernmentFell', data: { motionId: m.id, outcome: 'successor' } });
+      events.push({
+        kind: 'GovernmentFormed',
+        data: { formateur, members: gov.members, seats: gov.seats },
+      });
+    }
+    return 'noConfidence';
+  }
+  const c = s.constitution;
+  const election =
+    c.confidence.onFall === 'election' ||
+    (c.confidence.mode === 'constructive' &&
+      c.snapElection.whoCalls === 'automaticOnFailedConfidence');
+  if (election) {
+    s.politics.snapPending = true;
+    s.politics.motions = [];
+    events.push({ kind: 'GovernmentFell', data: { motionId: m.id, outcome: 'election' } });
+    events.push({ kind: 'SnapElectionCalled', data: { electionTick: s.tick } });
+    return null;
+  }
+  const gov = chooseGovernment(s.parties, majorityOf(lowerChamber(s).size), own ? [own] : []);
+  applyGovernment(s, gov, s.tick);
+  events.push({ kind: 'GovernmentFell', data: { motionId: m.id, outcome: 'formation' } });
+  events.push({
+    kind: 'GovernmentFormed',
+    data: { formateur: gov.formateur, members: gov.members, seats: gov.seats },
+  });
+  return 'noConfidence';
+}
+
+/** Did this vote bring the government down? */
+function toppled(m: Motion, passed: boolean): boolean {
+  if (m.kind === 'noConfidence' || m.kind === 'constructiveNoConfidence') return passed;
+  if (m.kind === 'confidence') return !passed;
+  return m.tiedToConfidence && !passed;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Bills
+// ---------------------------------------------------------------------------------------------
+
+export interface DraftArgs {
+  title: string;
+  position: Ideology;
+  tags: string[];
+  publicSupport: number;
+}
+
+export function draftBill(s: WorldState, args: DraftArgs): Bill {
+  const id = brand<BillId>(`bill:${s.politics.nextSeq}`);
+  s.politics.nextSeq += 1;
+  const bill: Bill = {
+    id,
+    title: args.title,
+    sponsor: s.player.actorId,
+    ministry: s.institutions.executive.headOfGovernment,
+    clauses: [],
+    amendments: [],
+    status: 'Draft',
+    stageHistory: [{ status: 'Draft', tick: s.tick, event: null }],
+    constitutionalRisk: 0,
+    publicSalience: 0,
+    tags: [...args.tags],
+    riders: [],
+    sunsetTick: null,
+    position: { ...args.position },
+    publicSupport: args.publicSupport,
+    tiedToConfidence: false,
+    stageEnteredTick: s.tick,
+    delayUntil: null,
+  };
+  s.laws.pipeline.push(bill);
+  return bill;
+}
+
+function setStage(s: WorldState, b: Bill, to: BillStatus, events: PolEvent[]): void {
+  events.push({ kind: 'BillStageChanged', data: { billId: b.id, from: b.status, to } });
+  b.status = to;
+  b.stageEnteredTick = s.tick;
+  b.stageHistory.push({ status: to, tick: s.tick, event: null });
+}
+
+function billMotion(
+  s: WorldState,
+  b: Bill,
+  kind: 'bill' | 'override',
+  threshold: ThresholdRule,
+): Motion {
+  const gov = governmentParties(s);
+  const lines: Record<PartyId, PartyLine> = {};
+  for (const p of partyIds(s)) {
+    const party = s.parties[p];
+    if (gov.includes(p)) lines[p] = 'yes';
+    else if (!party || !b.position) lines[p] = 'free';
+    else {
+      const d = ideologyDistance(party.ideology, b.position);
+      lines[p] = d < BILL_SUPPORT_DISTANCE ? 'yes' : d > BILL_OPPOSE_DISTANCE ? 'no' : 'free';
+    }
+  }
+  return {
+    id: nextMotionId(s),
+    kind,
+    chamber: lowerChamber(s).id,
+    position: b.position ? { ...b.position } : null,
+    billId: b.id,
+    partyLines: lines,
+    threshold,
+    tiedToConfidence: b.tiedToConfidence,
+    publicSupport: b.publicSupport,
+    successor: [],
+    tabledBy: 'government',
+    tabledTick: s.tick,
+    voteTick: s.tick,
+  };
+}
+
+function officeHolderPosition(s: WorldState, office: OfficeId | null): Ideology | null {
+  const holder = office ? s.institutions.offices[office]?.holder : null;
+  const a = holder ? s.actors[holder] : undefined;
+  return a ? a.ideology : null;
+}
+
+/** Advance one bill by one stage. Returns a removal if a confidence-tied bill failed. */
+function advanceBill(s: WorldState, content: ContentBundle, b: Bill, events: PolEvent[]): Removal {
+  const c = s.constitution;
+  if (b.delayUntil !== null && s.tick < b.delayUntil) return null;
+  switch (b.status) {
+    case 'Introduced':
+      setStage(s, b, c.procedure.committeeStage ? 'Committee' : 'Debate', events);
+      return null;
+    case 'Committee': {
+      const chair = officeHolderPosition(s, brand<OfficeId>('office:speaker'));
+      if (
+        b.delayUntil === null &&
+        chair &&
+        b.position &&
+        ideologyDistance(chair, b.position) > content.politics.committee.hostileDistance &&
+        content.politics.committee.delayCycles > 0
+      ) {
+        b.delayUntil = s.tick + content.politics.committee.delayCycles;
+        return null;
+      }
+      setStage(s, b, 'Debate', events);
+      return null;
+    }
+    case 'Debate': {
+      const m = billMotion(s, b, 'bill', c.procedure.passage);
+      const { record, rollCall } = resolveVote(s, content, m);
+      s.politics.lastVote = record;
+      events.push({ kind: 'VoteHeld', data: { record, rollCall } });
+      if (!record.passed) {
+        setStage(s, b, 'Killed', events);
+        return toppled(m, false) ? fall(s, content, m, events) : null;
+      }
+      setStage(s, b, c.chambers.length > 1 ? 'VoteChamber2' : 'ExecutiveAction', events);
+      return null;
+    }
+    case 'VoteChamber2':
+      // Second chambers arrive with the M10 presets; until then the stage passes through.
+      setStage(s, b, 'ExecutiveAction', events);
+      return null;
+    case 'ExecutiveAction': {
+      const holderOffice =
+        c.veto.holder === 'headOfState'
+          ? s.institutions.executive.headOfState
+          : c.veto.holder === 'headOfGovernment'
+            ? s.institutions.executive.headOfGovernment
+            : null;
+      const pos = officeHolderPosition(s, holderOffice);
+      const vetoed =
+        c.veto.holder !== 'none' &&
+        c.veto.holder !== 'headOfGovernment' &&
+        pos !== null &&
+        b.position !== null &&
+        ideologyDistance(pos, b.position) > content.politics.veto.distance;
+      setStage(s, b, vetoed ? 'Override' : 'Enacted', events);
+      return null;
+    }
+    case 'Override': {
+      const rule = c.veto.override;
+      if (!rule) {
+        setStage(s, b, 'Killed', events);
+        return null;
+      }
+      const m = billMotion(s, b, 'override', rule);
+      const { record, rollCall } = resolveVote(s, content, m);
+      s.politics.lastVote = record;
+      events.push({ kind: 'VoteHeld', data: { record, rollCall } });
+      const ok = overrideSucceeds(rule, [{ tally: record.tally, members: lowerChamber(s).size }]);
+      setStage(s, b, ok ? 'Enacted' : 'Killed', events);
+      return null;
+    }
+    default:
+      return null;
+  }
+}
+
+/** Player actions on bills (the SPEC `Propose` command). Returns an error message or null. */
+export function proposeBill(s: WorldState, billId: BillId, action: string): string | null {
+  const b = s.laws.pipeline.find((x) => x.id === billId);
+  if (!b) return `no bill ${billId} in the pipeline`;
+  switch (action) {
+    case 'introduce':
+      if (b.status !== 'Draft') return `bill ${billId} is not a draft`;
+      b.status = 'Introduced';
+      b.stageEnteredTick = s.tick;
+      b.stageHistory.push({ status: 'Introduced', tick: s.tick, event: null });
+      return null;
+    case 'withdraw':
+      s.laws.pipeline = s.laws.pipeline.filter((x) => x.id !== billId);
+      return null;
+    case 'tieToConfidence':
+      if (b.status === 'Killed' || b.status === 'Enacted')
+        return 'too late to tie this bill to confidence';
+      b.tiedToConfidence = true;
+      return null;
+    default:
+      return `the constitution gives the head of government no "${action}" power here`;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Resolution phase
+// ---------------------------------------------------------------------------------------------
+
+/** Resolve due motions (sorted by id), then advance bills one stage each. */
+export function processResolution(s: WorldState, content: ContentBundle): ProcedureResult {
+  const events: PolEvent[] = [];
+  const due = s.politics.motions
+    .filter((m) => m.voteTick <= s.tick)
+    .sort((a, b) => Number(a.id.slice(7)) - Number(b.id.slice(7)));
+  for (const m of due) {
+    s.politics.motions = s.politics.motions.filter((x) => x.id !== m.id);
+    const { record, rollCall } = resolveVote(s, content, m);
+    s.politics.lastVote = record;
+    events.push({ kind: 'VoteHeld', data: { record, rollCall } });
+    if (toppled(m, record.passed)) {
+      const removed = fall(s, content, m, events);
+      return { events, removed };
+    }
+  }
+  for (const b of [...s.laws.pipeline].sort(
+    (x, y) => Number(x.id.slice(5)) - Number(y.id.slice(5)),
+  )) {
+    const removed = advanceBill(s, content, b, events);
+    if (removed) return { events, removed };
+    if (s.politics.snapPending) break;
+  }
+  // Enacted bills leave the pipeline; killed and withdrawn ones are dropped from it.
+  for (const b of s.laws.pipeline) if (b.status === 'Enacted') s.laws.enacted.push(b);
+  s.laws.pipeline = s.laws.pipeline.filter((b) => b.status !== 'Enacted' && b.status !== 'Killed');
+  return { events, removed: null };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Elections
+// ---------------------------------------------------------------------------------------------
+
+/** Ask for an early election (head of government's power). Returns an error message or null. */
+export function callSnapElection(s: WorldState): string | null {
+  const c = s.constitution;
+  if (c.snapElection.whoCalls !== 'headOfGovernment')
+    return 'this constitution does not let the head of government call an election';
+  if (s.tick < s.politics.snapCallableFromTick)
+    return `too soon: an early election can be called from cycle ${s.politics.snapCallableFromTick}`;
+  if (s.politics.snapPending) return 'an election is already called';
+  s.politics.snapPending = true;
+  return null;
+}
+
+/** Is an election due at the end of this cycle? */
+export function electionDue(s: WorldState): boolean {
+  return s.politics.snapPending || s.tick >= s.politics.nextElectionTick;
+}
+
+/** Hold the lower-chamber election, reseat the chamber, and form a government. */
+export function holdElection(s: WorldState, content: ContentBundle): ProcedureResult {
+  const events: PolEvent[] = [];
+  const snap = s.politics.snapPending;
+  const outcome = runElection(s, content, rngStream(s.rng, 'elections'), true);
+  const chamber = s.institutions.legislature.chambers[0];
+  if (chamber && outcome.totalSeats !== chamber.size) {
+    chamber.size = outcome.totalSeats;
+    s.institutions.legislature.majority = majorityOf(outcome.totalSeats);
+  }
+  for (const p of partyIds(s)) {
+    const party = s.parties[p];
+    if (!party) continue;
+    party.seats = outcome.seats[p] ?? 0;
+    party.voteShare = Math.round((outcome.votesPct[p] ?? 0) * 10) / 10;
+  }
+  seatLegislators(s, content, outcome);
+  const gov = chooseGovernment(s.parties, s.institutions.legislature.majority);
+  applyGovernment(s, gov, s.tick);
+  const pol = s.politics;
+  pol.term += 1;
+  pol.lastElectionTick = s.tick;
+  pol.nextElectionTick =
+    s.tick +
+    (s.constitution.chambers.find((c) => c.role === 'lower')?.termTicks ??
+      content.tunables.engine.cyclesPerTerm);
+  pol.snapCallableFromTick = s.tick + s.constitution.snapElection.cooldownTicks;
+  pol.snapPending = false;
+  pol.motions = [];
+  pol.history = [
+    ...pol.history,
+    {
+      tick: s.tick,
+      term: pol.term,
+      snap,
+      votes: { ...outcome.votesPct },
+      seats: { ...outcome.seats },
+      turnout: outcome.turnout,
+    },
+  ].slice(-HISTORY_LIMIT);
+  s.player.planBTokens = content.tunables.player.planBTokensPerTerm;
+  events.push({
+    kind: 'ElectionHeld',
+    data: {
+      term: pol.term,
+      snap,
+      votes: { ...outcome.votesPct },
+      seats: { ...outcome.seats },
+      turnout: outcome.turnout,
+    },
+  });
+  events.push({
+    kind: 'GovernmentFormed',
+    data: { formateur: gov.formateur, members: gov.members, seats: gov.seats },
+  });
+  return { events, removed: gov.formateur === playerParty(s) ? null : 'removed' };
+}

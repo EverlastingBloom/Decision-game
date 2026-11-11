@@ -10,6 +10,9 @@ import type { GameEvent } from '../engine/events';
 import { STATE_VERSION, type NewGameSetup } from '../state/generate';
 import type { ContentBundle } from '@mandate/content/schema';
 import { calibrateEconomy } from '../economy';
+import { generateBlocs, majorityOf, seatLegislators } from '../politics/elections';
+import { rngStream } from '../rng';
+import type { ChamberId } from '../state/ids';
 import type { WorldState } from '../state/types';
 import { computeDerived, initialDerived } from '../telemetry';
 import { canonicalJson, hashJson } from './canonical';
@@ -61,6 +64,72 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     econ.debtToGdp = (econ.debt / econ.gdp) * 100;
     calibrateEconomy(s, content, mid(template.econ.bankFragility));
     computeDerived(s, content, false);
+    return s as unknown as Record<string, unknown>;
+  },
+  /** v2 -> v3 (M3): full constitution in state, voter blocs, legislators, politics, bill fields. */
+  2: (raw, content) => {
+    const s = raw as unknown as WorldState;
+    const id =
+      s.constitutionId === 'parliamentary_placeholder'
+        ? 'parliamentary_republic'
+        : s.constitutionId;
+    const def = content.constitutions.find((c) => c.id === id) ?? content.constitutions[0];
+    const lower = def?.chambers.find((c) => c.role === 'lower');
+    if (!def || !lower)
+      throw new SaveError('migration 2->3 needs a constitution with a lower chamber');
+    s.constitutionId = def.id;
+    s.constitution = {
+      ...(JSON.parse(JSON.stringify(def)) as Omit<
+        WorldState['constitution'],
+        'courts' | 'centralBankIndependence'
+      >),
+      courts: { ...def.courts, independence: s.institutions.courts.independence },
+      centralBankIndependence: s.institutions.centralBank.independence,
+    };
+    const size = s.institutions.legislature.chambers[0]?.size ?? lower.size;
+    s.institutions.legislature.chambers = [
+      { id: `chamber:${lower.id}` as ChamberId, nameKey: lower.nameKey, size },
+    ];
+    s.institutions.legislature.majority = majorityOf(size);
+    for (const p of Object.values(s.parties)) p.appeal = Math.max(1, p.voteShare);
+    for (const b of [...s.laws.pipeline, ...s.laws.enacted]) {
+      Object.assign(b, {
+        position: null,
+        publicSupport: 0,
+        tiedToConfidence: false,
+        stageEnteredTick: s.tick,
+        delayUntil: null,
+      });
+    }
+    const perTerm = content.tunables.engine.cyclesPerTerm;
+    const term = Math.floor((s.tick - 1) / perTerm) + 1;
+    s.politics = {
+      term,
+      nextElectionTick: term * perTerm,
+      lastElectionTick: term > 1 ? (term - 1) * perTerm : null,
+      snapCallableFromTick: s.tick,
+      snapPending: false,
+      blocs: generateBlocs(content, rngStream(s.rng, 'migration.v3')),
+      motions: [],
+      lastVote: null,
+      history: [],
+      lastMotionTick: null,
+      nextSeq: 0,
+    };
+    s.legislators = {};
+    const seats: Record<string, number> = {};
+    const votesPct: Record<string, number> = {};
+    for (const p of Object.values(s.parties)) {
+      seats[p.id] = p.seats;
+      votesPct[p.id] = p.voteShare;
+    }
+    seatLegislators(s, content, {
+      seats,
+      votesPct,
+      totalSeats: size,
+      turnout: 0,
+      districtWinners: [],
+    });
     return s as unknown as Record<string, unknown>;
   },
 };

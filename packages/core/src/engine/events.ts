@@ -3,7 +3,8 @@
  * causal graph used by the Post-Mortem (section 15).
  */
 import type { ActorId, EventId, FactionId, NationId, PartyId, Tick } from '../state/ids';
-import type { AgendaItem, Phase } from '../state/types';
+import type { AgendaItem, Phase, VoteRecord } from '../state/types';
+import type { RollCallEntry } from '../politics/whip';
 
 export interface EventDataMap {
   PhaseAdvanced: { from: Phase; to: Phase };
@@ -22,7 +23,26 @@ export interface EventDataMap {
   };
   FlagExpired: { flagId: string; key: string };
   TermEnded: { term: number };
-  ElectionHeld: { term: number; placeholder: boolean };
+  ElectionHeld: {
+    term: number;
+    snap: boolean;
+    votes: Record<string, number>;
+    seats: Record<string, number>;
+    turnout: number;
+  };
+  // M3: politics
+  MotionTabled: {
+    motionId: string;
+    motionKind: string;
+    tabledBy: string;
+    voteTick: number;
+    successor: string[];
+  };
+  VoteHeld: { record: VoteRecord; rollCall: RollCallEntry[] };
+  GovernmentFell: { motionId: string; outcome: 'election' | 'formation' | 'successor' };
+  GovernmentFormed: { formateur: string; members: string[]; seats: number };
+  SnapElectionCalled: { electionTick: number };
+  BillStageChanged: { billId: string; from: string; to: string };
   DecisionResolved: { decisionId: string; optionId: string };
   GameOver: { cause: string };
   DebugApplied: { op: string };

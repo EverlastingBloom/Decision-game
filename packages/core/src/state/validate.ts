@@ -136,6 +136,43 @@ export function validateState(s: WorldState, opts: ValidateOptions = {}): Violat
       bad('seats', 'coalition.seats', `coalition seats ${s.coalition.seats} != member sum ${cs}`);
   }
 
+  // M3: one legislator per seat, matching party seat counts; references resolve.
+  const perParty = new Map<string, number>();
+  let legislatorCount = 0;
+  for (const lid of sortedKeys(s.legislators)) {
+    const l = s.legislators[lid];
+    if (!l) continue;
+    if (l.id !== lid) bad('legislators', `legislators.${lid}.id`, 'id does not match key');
+    if (s.parties[l.partyId] === undefined)
+      bad('legislators', `legislators.${lid}.partyId`, `unknown party ${l.partyId}`);
+    if (l.actorId !== null && !actorExists(l.actorId))
+      bad('legislators', `legislators.${lid}.actorId`, `unknown actor ${l.actorId}`);
+    if (chamber && l.chamber !== chamber.id)
+      bad('legislators', `legislators.${lid}.chamber`, `unknown chamber ${l.chamber}`);
+    perParty.set(l.partyId, (perParty.get(l.partyId) ?? 0) + 1);
+    legislatorCount++;
+  }
+  if (chamber && legislatorCount !== chamber.size)
+    bad('legislators', 'legislators', `${legislatorCount} legislators for ${chamber.size} seats`);
+  for (const pid of sortedKeys(s.parties)) {
+    const want = s.parties[pid]?.seats ?? 0;
+    if ((perParty.get(pid) ?? 0) !== want)
+      bad(
+        'legislators',
+        `parties.${pid}.seats`,
+        `${perParty.get(pid) ?? 0} legislators for ${want} seats`,
+      );
+  }
+  if (chamber && s.constitution.electoral[chamber.id.slice('chamber:'.length)] === undefined)
+    bad('constitution', 'constitution.electoral', `no rule for ${chamber.id}`);
+  if (chamber && s.institutions.legislature.majority !== Math.floor(chamber.size / 2) + 1)
+    bad('seats', 'institutions.legislature.majority', 'majority out of sync with chamber size');
+  for (const m of s.politics.motions) {
+    for (const p of Object.keys(m.partyLines))
+      if (s.parties[p as PartyId] === undefined)
+        bad('politics', `politics.motions.${m.id}`, `unknown party ${p}`);
+  }
+
   // 3. Debt identity; no negative output, population, or seats.
   const econ = s.nation.econ;
   if (econ.gdp <= 0) bad('econ', 'nation.econ.gdp', `non-positive GDP ${econ.gdp}`);

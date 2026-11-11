@@ -6,12 +6,21 @@
  * - set { path, value } : set a numeric metric (`econ.*`, `society.*`, `derived.*`, ...)
  * - setCredInputs { promiseKeeping?, statHonesty? }
  * - check { spec, inputs } : resolve a check through the real resolver (check inspector)
+ * - draftBill { title, position, tags?, publicSupport? } : stand-in for the Law Workshop (M5)
+ * - callSnapElection : stand-in for the Declare verb (M4)
+ * - tableNoConfidence { voteTick? }, tableConfidence
  */
 import type { ContentBundle } from '@mandate/content/schema';
 import { resolveCheck, type CheckInputs, type CheckSpec } from '../checks';
 import { clamp } from '../math';
-import type { EconPolicy, WorldState } from '../state/types';
+import type { EconPolicy, Ideology, WorldState } from '../state/types';
 import { writeMetric } from '../telemetry';
+import {
+  callSnapElection,
+  draftBill,
+  tableConfidenceVote,
+  tableNoConfidence,
+} from '../politics/procedure';
 import type { CommandError } from './commands';
 import { enterGameOver, type PhaseContext } from './phases';
 
@@ -78,6 +87,52 @@ export function handleDebug(ctx: PhaseContext, payload: unknown): CommandError[]
         if (typeof v === 'number' && Number.isFinite(v)) ci[k] = clamp(v, 0, 100);
       }
       ctx.emitter.emit('DebugApplied', { op: 'setCredInputs' });
+      return [];
+    }
+    case 'draftBill': {
+      const position = p['position'] as Ideology | undefined;
+      if (!position || typeof p['title'] !== 'string')
+        return err('InvalidPayload', 'draftBill needs a title and a position');
+      const tags = Array.isArray(p['tags'])
+        ? (p['tags'] as unknown[]).filter((t): t is string => typeof t === 'string')
+        : [];
+      const support = typeof p['publicSupport'] === 'number' ? clamp(p['publicSupport'], -1, 1) : 0;
+      draftBill(s, { title: p['title'], position, tags, publicSupport: support });
+      ctx.emitter.emit('DebugApplied', { op: 'draftBill' });
+      return [];
+    }
+    case 'callSnapElection': {
+      // Stand-in for the Declare verb (M4).
+      const msg = callSnapElection(s);
+      if (msg !== null) return err('InvalidPayload', msg);
+      ctx.emitter.emit(
+        'SnapElectionCalled',
+        { electionTick: s.tick },
+        { actors: [s.player.actorId] },
+      );
+      return [];
+    }
+    case 'tableNoConfidence': {
+      const voteTick = typeof p['voteTick'] === 'number' ? p['voteTick'] : s.tick;
+      const m = tableNoConfidence(s, ctx.content, voteTick);
+      ctx.emitter.emit('MotionTabled', {
+        motionId: m.id,
+        motionKind: m.kind,
+        tabledBy: m.tabledBy,
+        voteTick: m.voteTick,
+        successor: [...m.successor],
+      });
+      return [];
+    }
+    case 'tableConfidence': {
+      const m = tableConfidenceVote(s);
+      ctx.emitter.emit('MotionTabled', {
+        motionId: m.id,
+        motionKind: m.kind,
+        tabledBy: m.tabledBy,
+        voteTick: m.voteTick,
+        successor: [],
+      });
       return [];
     }
     case 'check': {

@@ -25,6 +25,8 @@ export type SourceId = Id<'Source'>;
 export type OutletId = Id<'Outlet'>;
 export type ScenarioId = Id<'Scenario'>;
 export type ScheduledId = Id<'Scheduled'>;
+export type LegislatorId = Id<'Legislator'>;
+export type MotionId = Id<'Motion'>;
 
 /** Integer tick; 1 tick = 1 Term Cycle. Economy sub-steps use fractions internally only. */
 export type Tick = number;

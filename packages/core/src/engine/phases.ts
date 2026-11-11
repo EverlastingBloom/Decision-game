@@ -10,6 +10,13 @@
 import type { ContentBundle } from '@mandate/content/schema';
 import { economyCycle } from '../economy';
 import { decayFlags, plantFlag, purgeFlags } from '../flags';
+import {
+  electionDue,
+  holdElection,
+  maybeTableOpposition,
+  processResolution,
+  type PolEvent,
+} from '../politics/procedure';
 import type { GameOverRecord, Phase, WorldState } from '../state/types';
 import type { Emitter } from './bus';
 import type { GameEvent } from './events';
@@ -49,11 +56,9 @@ function syncDerivedCapital(s: WorldState): void {
 function enterBriefing(ctx: PhaseContext, cause: GameEvent): void {
   const { state: s, content, emitter } = ctx;
   const tun = content.tunables;
-  const perTerm = tun.engine.cyclesPerTerm;
-  if (cycleInTerm(s.tick, perTerm) === 1) s.player.planBTokens = tun.player.planBTokensPerTerm;
   emitter.emitFollowUp(cause, 'CycleStarted', {
-    term: termOf(s.tick, perTerm),
-    cycleInTerm: cycleInTerm(s.tick, perTerm),
+    term: s.politics.term,
+    cycleInTerm: electoralCycle(s),
   });
 
   s.player.attention = s.player.attentionMax;
@@ -119,10 +124,38 @@ function enterAftermath(ctx: PhaseContext, cause: GameEvent): void {
       t.lastAttendedTick = s.tick;
     } else t.neglectCycles += 1;
   }
+  // Opposition behaviour (M3): table no-confidence when the government looks weak.
+  emitPolitics(ctx, cause, maybeTableOpposition(s, content));
   emitter.emitFollowUp(cause, 'AftermathApplied', { flagsDecayed: decaying });
 }
 
-/** Hard-fail check (removal, coup, assassination, no-confidence). Real triggers land in M3/M6/M10. */
+/** Cycles since the last election (1-based), for display and events. */
+export function electoralCycle(s: WorldState): number {
+  return s.tick - (s.politics.lastElectionTick ?? 0);
+}
+
+function emitPolitics(
+  ctx: PhaseContext,
+  cause: GameEvent,
+  events: readonly PolEvent[],
+): GameEvent | null {
+  let last: GameEvent | null = null;
+  for (const ev of events)
+    last = ctx.emitter.emitFollowUp(cause, ev.kind, ev.data as never, {
+      actors: [ctx.state.player.actorId],
+    }) as GameEvent;
+  return last;
+}
+
+/** Length of a full run in cycles (run.terms x cyclesPerTerm). */
+export function runLength(content: ContentBundle): number {
+  return content.tunables.run.terms * content.tunables.engine.cyclesPerTerm;
+}
+
+/**
+ * Hard-fail checks not tied to a specific event. Elections and confidence votes end the run
+ * directly (M3); coups and assassinations arrive with M6/M10.
+ */
 export function checkHardFail(_s: WorldState): GameOverRecord['cause'] | null {
   return null;
 }
@@ -153,7 +186,7 @@ export function nextPhase(s: WorldState, content: ContentBundle): Phase {
     case 'Resolution':
       return 'Aftermath';
     case 'Aftermath':
-      return s.tick % content.tunables.engine.cyclesPerTerm === 0 ? 'Election' : 'Briefing';
+      return electionDue(s) && s.tick < runLength(content) ? 'Election' : 'Briefing';
     case 'Election':
       return 'Briefing';
     case 'GameOver':
@@ -166,15 +199,18 @@ export function advancePhase(ctx: PhaseContext): void {
   const { state: s, content, emitter } = ctx;
   const from = s.phase;
   const to = nextPhase(s, content);
-  const perTerm = content.tunables.engine.cyclesPerTerm;
 
+  if (from === 'Aftermath' && s.tick >= runLength(content)) {
+    const ended = emitter.emit(
+      'TermEnded',
+      { term: s.politics.term },
+      { actors: [s.player.actorId] },
+    );
+    enterGameOver(ctx, 'termLimit', ended);
+    return;
+  }
   if (from === 'Aftermath' && to === 'Election') {
-    const term = termOf(s.tick, perTerm);
-    const ended = emitter.emit('TermEnded', { term }, { actors: [s.player.actorId] });
-    if (term >= content.tunables.run.terms) {
-      enterGameOver(ctx, 'termLimit', ended);
-      return;
-    }
+    emitter.emit('TermEnded', { term: s.politics.term }, { actors: [s.player.actorId] });
   }
 
   const leavingCycle = to === 'Briefing';
@@ -186,20 +222,29 @@ export function advancePhase(ctx: PhaseContext): void {
     case 'Briefing':
       enterBriefing(ctx, ev);
       break;
-    case 'Resolution':
-      // Hooks: verb queue, plans, votes, checks (M2-M5).
+    case 'Resolution': {
+      // Hooks: verb queue, plans, checks (M4-M5). Votes and bills (M3):
       emitter.emitFollowUp(ev, 'ResolutionStarted', { queued: 0 });
+      const r = processResolution(s, content);
+      const last = emitPolitics(ctx, ev, r.events);
+      if (r.removed) {
+        enterGameOver(ctx, r.removed, last ?? ev);
+        return;
+      }
       break;
+    }
     case 'Aftermath':
       enterAftermath(ctx, ev);
       break;
-    case 'Election':
-      // Placeholder until the voter-bloc election model in M3: seats unchanged.
-      emitter.emitFollowUp(ev, 'ElectionHeld', {
-        term: termOf(s.tick, perTerm),
-        placeholder: true,
-      });
+    case 'Election': {
+      const r = holdElection(s, content);
+      const last = emitPolitics(ctx, ev, r.events);
+      if (r.removed) {
+        enterGameOver(ctx, r.removed, last ?? ev);
+        return;
+      }
       break;
+    }
     default:
       break;
   }
