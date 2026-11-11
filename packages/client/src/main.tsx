@@ -1,11 +1,12 @@
 /**
- * Mandate client (placeholder skin, M0/M1). Thin layer over core: reads FoggedView, sends
+ * Mandate client (placeholder skin, M0-M4). Thin layer over core: reads FoggedView, sends
  * Commands. Full scenes arrive in M7 (vertical slice).
  */
 import { render } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { computeDeterminismProbe, engineProbeHash, GAME_TITLE } from '@mandate/core';
 import { mountDesk } from './desk';
+import { Advice, VerbPanel } from './verbs';
 import { content, GameSession, t, type SessionSnapshot } from './session';
 import './style.css';
 
@@ -248,6 +249,8 @@ function App() {
         <Terminal snap={snap} />
         <Player snap={snap} />
         <Parliament snap={snap} />
+        <VerbPanel snap={snap} send={(c) => setSnap(session.send(c))} />
+        <Advice snap={snap} />
         <Determinism />
       </div>
       <p class="log" aria-live="polite">
