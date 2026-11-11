@@ -7,6 +7,7 @@
  * flag decay and purge, term boundaries, and a placeholder election; systems from later
  * milestones plug into the marked hooks.
  */
+import { formationUpkeep } from '../coalition/government';
 import type { ContentBundle } from '@mandate/content/schema';
 import { economyCycle } from '../economy';
 import { decayFlags, plantFlag, purgeFlags } from '../flags';
@@ -148,6 +149,7 @@ function enterAftermath(ctx: PhaseContext, cause: GameEvent): void {
   runActorLoop(ctx, cause);
   evaluateContingencies(ctx, cause);
   // M5: coalition clauses are tested, secrets leak, partners climb or leave the ladder.
+  formationUpkeep(s, content, emitter, cause);
   coalitionUpkeep(s, content, emitter, cause);
   fragmentationUpkeep(s, content, emitter, cause);
   // Opposition behaviour (M3): table no-confidence when the government looks weak.

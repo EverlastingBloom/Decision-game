@@ -111,6 +111,9 @@ export function randomBot(seed: number): Bot {
           };
         }
         const mine = view.parties.find((p) => p.leader === view.player.actorId)?.id;
+        const firstSet = view.formation?.options[0]?.filter((p) => p !== mine) ?? [];
+        if (!open && view.formation && firstSet.length > 0)
+          return { t: 'OpenNegotiation', parties: firstSet as PartyId[], purpose: 'formation' };
         const busy = new Set(
           view.negotiations.filter((n) => n.status === 'open').flatMap((n) => n.parties),
         );

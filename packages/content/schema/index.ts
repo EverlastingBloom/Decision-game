@@ -1551,6 +1551,10 @@ export const coalitionSchema = z
         mainAxis: axisEnum,
         /** A leader whose (vanity + ambition) / 2 reaches this wants the top job (ego conflict). */
         egoThreshold: z.number().min(0).max(100),
+        /** Cycles the formateur has to strike a deal after an election. */
+        deadlineCycles: z.number().int().min(1),
+        /** What happens at the deadline without a deal (section 9 step 6). */
+        fallback: z.enum(['grand', 'minority', 'election']),
         /** score = -spread*w - redLineConflicts*w - egoConflicts*w + minimalWinning + connected */
         score: z
           .object({

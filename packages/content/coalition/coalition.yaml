@@ -9,6 +9,11 @@ formation:
   mainAxis: economic
   # A leader whose (vanity + ambition) / 2 reaches this wants the top job; two such leaders clash.
   egoThreshold: 65
+  # After an election the player's party has this many cycles to strike a coalition deal.
+  deadlineCycles: 2
+  # No deal by then: grand (the formateur plus the largest parties that will sit with it),
+  # minority (the caretaker governs alone), or election (a new one).
+  fallback: grand
   # score = -spread * spread_w - redLineConflicts * 100 - egoConflicts * 10
   #         + (minimal winning ? 8 : 0) + (connected ? connected : 0)
   # spread is the largest ideology distance between two members (mean absolute, 0..200).

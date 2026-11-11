@@ -164,6 +164,8 @@ export interface EventDataMap {
   PartySplit: { party: string; newParty: string; seats: number; leader: string };
   MemberCrossed: { actor: string; from: string; to: string; reason: string };
   PartiesMerged: { from: string; into: string; seats: number };
+  FormationStarted: { formateur: string; deadline: number; options: string[][] };
+  FormationFailed: { formateur: string; fallback: string };
   // M2: checks (section 5, step 6). Carries the full breakdown for the "why" tooltip and post-mortem.
   CheckResolved: {
     checkId: string;

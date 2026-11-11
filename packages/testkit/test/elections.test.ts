@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest';
 import {
   cloneJson,
   createEngine,
+  enumerateFormations,
   holdElection,
+  largestParty,
   validateState,
   type PartyId,
   type WorldState,
@@ -59,7 +61,18 @@ describe('election plausibility (M3 gate)', () => {
         const gov = Object.values(after.parties)
           .filter((p) => p.inGovernment)
           .reduce((n, p) => n + p.seats, 0);
-        expect(gov).toBeGreaterThanOrEqual(after.institutions.legislature.majority);
+        // M5: a majority government, or the player's party governing as caretaker while it
+        // negotiates, or a minority government because red lines leave no majority.
+        const formable =
+          enumerateFormations({
+            parties: after.parties,
+            ego: {},
+            majority: after.institutions.legislature.majority,
+            def: loadContent().coalition.formation,
+            formateur: largestParty(after.parties),
+          }).length > 0;
+        if (after.coalitionSys.formation === null && formable)
+          expect(gov).toBeGreaterThanOrEqual(after.institutions.legislature.majority);
       }
       expect(multiParty / SEEDS).toBeGreaterThan(0.95);
     },

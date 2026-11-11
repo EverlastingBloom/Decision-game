@@ -1,6 +1,6 @@
 # Status
 
-**Date:** 2026-11-12 · **Milestone:** M5 in progress (M0 to M4 done) · **Next:** M5 slice 6 (formation)
+**Date:** 2026-11-12 · **Milestone:** M5 in progress (M0 to M4 done) · **Next:** M5 slice 7 (lawmaking)
 
 ## M5 in progress (plan: D-055)
 
@@ -9,7 +9,8 @@
 - **Slice 3 done:** negotiation sessions (D-058): party utility and reservation with labelled terms, party AI (accept, counter, logroll, stall, walk out, hard refusals that reveal hidden red lines), bluffs and threats as checks, sweeteners on the favor ledger, the `OpenNegotiation` and `Negotiate` commands, a fogged negotiation view, and a random bot that negotiates. Section 9 test 5 passes (`negotiation.test.ts`, 14 tests).
 - **Slice 4 done:** clauses from agreements, government policy, the compliance engine, trust, the reaction ladder in motion (with boycotts, resignations, and exits), secret clauses and leaks, the adaptation hook (D-059). Section 9 tests 3 and 4 pass (`compliance.test.ts`, 12 tests). A 30-game random-bot soak: 46 clauses agreed, 29 breached, no invariant failures.
 - **Slice 5 done:** fragmentation (D-060): cohesion dynamics, faction splits, poaching through verbs, the `Expel` command, mergers; `fragmentation.test.ts` (9 tests), including an election right after a split.
-- **Next:** real government formation after elections and collapses (formateur, presented sets, negotiation, deadline and fallbacks), replacing the placeholder.
+- **Slice 6 done:** real government formation (D-061): the largest party is formateur; the founding, NPC-led, and post-collapse governments respect red lines; the player governs as caretaker and negotiates after an election; fallbacks at the deadline (`formation-flow.test.ts`, 8 tests). The section 9 coalition work is complete.
+- **Next:** lawmaking (section 10): the 25-clause library, bills from clauses, lifecycle stages, amendments, speeches, judicial review, implementation fidelity, long-tail effects, the budget bill, emergency decrees.
 
 ## What is done (M4)
 

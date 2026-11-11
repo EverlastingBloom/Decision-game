@@ -39,6 +39,14 @@ function open(
   purpose: 'formation' | 'deal' = 'deal',
   maxRounds?: number,
 ): NegotiationSession {
+  if (purpose === 'formation' && !s.coalitionSys.formation)
+    s.coalitionSys.formation = {
+      formateur: playerParty(s)!,
+      startedTick: s.tick,
+      deadline: s.tick + 2,
+      attempt: 1,
+      target: null,
+    };
   const r = openSession(s, content, null, { parties, purpose, maxRounds });
   if (!r.ok) throw new Error(r.error.message);
   return r.session;

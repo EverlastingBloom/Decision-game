@@ -3,12 +3,12 @@
  * Fully determined by the seed. Structure draws use the 'worldgen' stream; each actor's
  * traits use its own 'npc.<id>' stream so adding an actor never reshuffles the others.
  */
+import { bestGovernment, largestParty } from '../coalition/government';
 import type { ArchetypeDef, CastEntryDef, ContentBundle, Range } from '@mandate/content/schema';
 import { calibrateEconomy } from '../economy';
 import {
   applyGovernment,
   calibrateAppeal,
-  chooseGovernment,
   generateBlocs,
   majorityOf,
   runElection,
@@ -328,8 +328,10 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
     p.seats = founding.seats[id] ?? 0;
     p.voteShare = round1(founding.votesPct[id] ?? 0);
   }
-  // The player leads the party that forms the government (placeholder formation until M5).
-  const founded = chooseGovernment(parties, majority);
+  // The player leads the largest party, which forms on default terms, red lines respected (M5).
+  const formateur = largestParty(parties);
+  if (formateur === null) throw new Error('no parties to form a government');
+  const founded = bestGovernment(parties, content, majority, formateur);
   const playerParty = founded.formateur;
   const government = founded.members;
   for (const id of government) {

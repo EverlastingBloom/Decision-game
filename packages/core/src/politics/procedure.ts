@@ -6,6 +6,14 @@
  * Functions mutate a state draft and return events for the engine to emit. A government that
  * falls in a way that removes the player is reported as `removed` so the engine can end the run.
  */
+import {
+  bestGovernment,
+  activeFormation,
+  formationOptions,
+  largestParty,
+  startFormation,
+} from '../coalition/government';
+import { leaderEgo } from '../coalition/formation';
 import { boycottingPartners, shiftPolicy } from '../coalition/state';
 import type { ContentBundle } from '@mandate/content/schema';
 import {
@@ -28,7 +36,6 @@ import type {
 } from '../state/types';
 import {
   applyGovernment,
-  chooseGovernment,
   ideologyDistance,
   lowerChamber,
   majorityOf,
@@ -67,6 +74,7 @@ export type PolEvent =
       };
     }
   | { kind: 'SnapElectionCalled'; data: { electionTick: number } }
+  | { kind: 'FormationStarted'; data: { formateur: string; deadline: number; options: string[][] } }
   | { kind: 'BillStageChanged'; data: { billId: string; from: string; to: string } };
 
 export type Removal = 'noConfidence' | 'removed' | null;
@@ -114,16 +122,18 @@ function toppleThreshold(s: WorldState): ThresholdRule {
 // ---------------------------------------------------------------------------------------------
 
 /** The opposition's successor coalition: largest opposition party plus nearest partners. */
-export function oppositionSuccessor(s: WorldState): PartyId[] {
+export function oppositionSuccessor(s: WorldState, content: ContentBundle): PartyId[] {
   const gov = governmentParties(s);
   const size = lowerChamber(s).size;
-  return chooseGovernment(s.parties, majorityOf(size), gov).members;
+  const formateur = largestParty(s.parties, gov);
+  if (formateur === null) return [];
+  return bestGovernment(s.parties, content, majorityOf(size), formateur, { exclude: gov }).members;
 }
 
 export function tableNoConfidence(s: WorldState, content: ContentBundle, voteTick: Tick): Motion {
   const gov = governmentParties(s);
   const constructive = s.constitution.confidence.mode === 'constructive';
-  const successor = constructive ? oppositionSuccessor(s) : [];
+  const successor = constructive ? oppositionSuccessor(s, content) : [];
   const lines: Record<PartyId, PartyLine> = {};
   for (const p of partyIds(s))
     lines[p] = gov.includes(p)
@@ -189,6 +199,8 @@ export function tableConfidenceVote(s: WorldState): Motion {
 export function maybeTableOpposition(s: WorldState, content: ContentBundle): PolEvent[] {
   const O = content.politics.opposition;
   if (!s.constitution.confidence.required) return [];
+  // M5: no motions while a government is still being formed.
+  if (s.coalitionSys.formation) return [];
   if (
     s.politics.motions.some(
       (m) => m.kind === 'noConfidence' || m.kind === 'constructiveNoConfidence',
@@ -253,7 +265,14 @@ function fall(s: WorldState, content: ContentBundle, m: Motion, events: PolEvent
     events.push({ kind: 'SnapElectionCalled', data: { electionTick: s.tick } });
     return null;
   }
-  const gov = chooseGovernment(s.parties, majorityOf(lowerChamber(s).size), own ? [own] : []);
+  const exclude = own ? [own] : [];
+  const formateur = largestParty(s.parties, exclude);
+  const gov =
+    formateur === null
+      ? { formateur: own as PartyId, members: own ? [own] : [], seats: own ? seatsOf(s, [own]) : 0 }
+      : bestGovernment(s.parties, content, majorityOf(lowerChamber(s).size), formateur, {
+          exclude,
+        });
   applyGovernment(s, gov, s.tick, content);
   events.push({ kind: 'GovernmentFell', data: { motionId: m.id, outcome: 'formation' } });
   events.push({
@@ -531,8 +550,19 @@ export function holdElection(s: WorldState, content: ContentBundle): ProcedureRe
     party.voteShare = Math.round((outcome.votesPct[p] ?? 0) * 10) / 10;
   }
   seatLegislators(s, content, outcome);
-  const gov = chooseGovernment(s.parties, s.institutions.legislature.majority);
-  applyGovernment(s, gov, s.tick, content);
+  // M5: real formation. The largest party is formateur. If it is the player's, the player
+  // governs as caretaker and negotiates; otherwise the formateur forms on default terms.
+  for (const ses of s.coalitionSys.sessions) if (ses.status === 'open') ses.status = 'failed';
+  s.coalitionSys.formation = null;
+  const own = playerParty(s);
+  const formateur = largestParty(s.parties) ?? (own as PartyId);
+  const gov =
+    formateur === own
+      ? startFormation(s, content, formateur)
+      : bestGovernment(s.parties, content, s.institutions.legislature.majority, formateur, {
+          ego: leaderEgo(s),
+        });
+  if (formateur !== own) applyGovernment(s, gov, s.tick, content);
   const pol = s.politics;
   pol.term += 1;
   pol.lastElectionTick = s.tick;
@@ -565,9 +595,16 @@ export function holdElection(s: WorldState, content: ContentBundle): ProcedureRe
       turnout: outcome.turnout,
     },
   });
-  events.push({
-    kind: 'GovernmentFormed',
-    data: { formateur: gov.formateur, members: gov.members, seats: gov.seats },
-  });
+  const f = activeFormation(s);
+  if (f)
+    events.push({
+      kind: 'FormationStarted',
+      data: { formateur: f.formateur, deadline: f.deadline, options: formationOptions(s, content) },
+    });
+  else
+    events.push({
+      kind: 'GovernmentFormed',
+      data: { formateur: gov.formateur, members: gov.members, seats: gov.seats },
+    });
   return { events, removed: gov.formateur === playerParty(s) ? null : 'removed' };
 }

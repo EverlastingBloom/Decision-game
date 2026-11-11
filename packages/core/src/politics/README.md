@@ -12,4 +12,4 @@
 
 - D'Hondt and Sainte-Lague golden fixtures; allocations sum to seat totals.
 
-**API.** `electoral` (allocators, `thresholdMet`, `overrideSucceeds`), `elections` (`generateBlocs`, `calibrateAppeal`, `runElection`, `chooseGovernment`, `applyGovernment`, `seatLegislators`), `whip` (`supportFor`, `whipCount`, `foggedWhipCount`, `resolveVote`), `procedure` (`processResolution`, `maybeTableOpposition`, `holdElection`, `callSnapElection`, `draftBill`, `proposeBill`). Tables: content `constitutions/`, `politics/politics.yaml`.
+**API.** `electoral` (allocators, `thresholdMet`, `overrideSucceeds`), `elections` (`generateBlocs`, `calibrateAppeal`, `runElection`, `chooseGovernment` (M3 placeholder, unused since D-061), `applyGovernment`, `seatLegislators`), `whip` (`supportFor`, `whipCount`, `foggedWhipCount`, `resolveVote`), `procedure` (`processResolution`, `maybeTableOpposition`, `holdElection`, `callSnapElection`, `draftBill`, `proposeBill`). Tables: content `constitutions/`, `politics/politics.yaml`.

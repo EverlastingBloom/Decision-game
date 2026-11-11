@@ -4,6 +4,7 @@
  * Displayed noise is deterministic: `hash(target, metric, tick, level)`, never the live RNG,
  * so reopening a screen never re-rolls uncertainty. Hidden values are `null` (shown as "?").
  */
+import { formationOptions } from '../coalition/government';
 import {
   buildNegotiationsView,
   redLinesView,
@@ -171,6 +172,8 @@ export interface FoggedView {
   favors: { owedBy: string; owedTo: string; weight: number; dueTick: number | null }[];
   /** M5: negotiation sessions, open and recently closed. */
   negotiations: NegotiationView[];
+  /** M5: a government being formed (the player's party leads it), with starting sets. */
+  formation: { formateur: string; deadline: number; options: string[][] } | null;
 }
 
 /** Noise scale (in party cohesion points) for the party cohesion readout. */
@@ -427,6 +430,13 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
       dueTick: f.dueTick,
     })),
     negotiations: buildNegotiationsView(s, content),
+    formation: s.coalitionSys.formation
+      ? {
+          formateur: s.coalitionSys.formation.formateur,
+          deadline: s.coalitionSys.formation.deadline,
+          options: formationOptions(s, content),
+        }
+      : null,
   };
 }
 

@@ -1,6 +1,6 @@
 # coalition
 
-**Status:** M5, in progress. Spec: docs/DESIGN.md section 9. Plan: D-055.
+**Status:** M5, section 9 complete. Spec: docs/DESIGN.md section 9. Plan: D-055.
 
 **Purpose.** Coalition formation, negotiation sessions, clause contracts, trust, reaction ladder, Banzhaf.
 
@@ -29,7 +29,11 @@
 
 - `fragmentation.ts`: `cohesionPressure`, `splitParty`, `poach`, `expelMember`, `mergeParties`, `fragmentationUpkeep`, `recountSeats`.
 
-**Next.** Real formation after elections (D-055).
+**Done (slice 6, D-061).**
+
+- `government.ts`: `largestParty`, `bestGovernment`, `grandCoalition`, `startFormation`, `formationOptions`, `concludeFormation`, `formationUpkeep`.
+
+Section 9 is complete. The client panels arrive in M5 slice 8.
 
 **Inputs.** parties (seats, ideology, red lines), leader traits, `content/coalition` tunables
 

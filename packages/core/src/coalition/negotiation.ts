@@ -13,6 +13,7 @@
  * sits through more than `patienceRounds`, so every session ends (section 9 test 5).
  * Pure and deterministic: parties answer in sorted order; bluffs and threats are seeded checks.
  */
+import { concludeFormation } from './government';
 import { clausesFromAgreement } from './compliance';
 import type { ContentBundle } from '@mandate/content/schema';
 import { checkIdFor, resolveCheck, type CheckResult } from '../checks';
@@ -374,6 +375,11 @@ export function openSession(
     if (s.coalitionSys.sessions.some((x) => x.status === 'open' && x.parties.includes(p)))
       return bad(`${p} is already at another table`);
   }
+  if (args.purpose === 'formation') {
+    const f = s.coalitionSys.formation;
+    if (!f || f.formateur !== own)
+      return bad('formation talks need a government formation led by your party');
+  }
   const maxRounds = args.maxRounds ?? content.coalition.negotiation.maxRounds;
   if (!Number.isInteger(maxRounds) || maxRounds < 1) return bad('maxRounds must be >= 1');
 
@@ -714,8 +720,13 @@ function close(
     { session: ses.id, status, accepted: [...ses.accepted], rounds: ses.round },
     { actors: [s.player.actorId, ...ses.accepted] },
   );
-  // M5 slice 4: what partners agreed to becomes clauses, tested every cycle.
-  if (status === 'agreed') clausesFromAgreement(s, content, emitter, ses);
+  // M5 slice 4: what partners agreed to becomes clauses, tested every cycle; a formation deal
+  // forms the government first (slice 6).
+  if (status === 'agreed') {
+    if (ses.purpose === 'formation' && s.coalitionSys.formation)
+      concludeFormation(s, content, emitter, ses);
+    else clausesFromAgreement(s, content, emitter, ses);
+  }
 }
 
 /** After a round: everyone left has accepted, or nobody is left, or time is up. */

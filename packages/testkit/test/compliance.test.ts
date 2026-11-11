@@ -23,8 +23,8 @@ import { buildWorld, loadContent } from '../src';
 const content = loadContent();
 const C = content.coalition;
 
-/** Seed 3 starts with a three-party coalition (two partners). */
-function coalitionWorld(seed = 3): { s: WorldState; partners: PartyId[] } {
+/** Seed 2 starts with a three-party coalition (two partners). */
+function coalitionWorld(seed = 2): { s: WorldState; partners: PartyId[] } {
   const { state: s } = buildWorld({ seed });
   const c = s.coalition!;
   const partners = c.members.filter((m) => m !== c.formateur).sort();
@@ -123,7 +123,7 @@ describe('secret clauses (section 9, test 4)', () => {
   it('secret clauses leak on their own over time (seeded, about base + parties + press)', () => {
     let leaked = 0;
     for (let seed = 1; seed <= 40; seed++) {
-      const { s, partners } = coalitionWorld(3);
+      const { s, partners } = coalitionWorld(2);
       s.seed = seed;
       const p = partners[0]!;
       clause(s, p, {
