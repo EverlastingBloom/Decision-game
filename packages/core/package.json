@@ -1,0 +1,16 @@
+{
+  "name": "@mandate/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure, deterministic simulation core. No DOM, no I/O, no wall clock, no Math.random.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p test"
+  },
+  "devDependencies": {
+    "@mandate/content": "workspace:*"
+  }
+}
