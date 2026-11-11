@@ -1,0 +1,48 @@
+# Economic shocks (section 11). Drawn at Briefing, scaled by volatility and difficulty.
+- id: commodity_swing
+  labelKey: shock.commodity_swing
+  chancePerCycle: 0.05
+  duration: [2, 4]
+  requires: null
+  sectorGrowth: { energy: 3, industry: -1 }
+  energyShock: 5
+  signRandom: true
+- id: global_recession
+  labelKey: shock.global_recession
+  chancePerCycle: 0.02
+  duration: [4, 6]
+  requires: null
+  allSectors: -0.5
+  globalDemand: -12
+  crisis: true
+- id: banking_crisis
+  labelKey: shock.banking_crisis
+  chancePerCycle: 0.2
+  duration: [3, 5]
+  requires: { metric: econ.bankFragility, gte: 60 }
+  sectorGrowth: { finance: -6 }
+  allSectors: -2
+  crisis: true
+  onStart: { econ.bankFragility: -25 }
+- id: pandemic
+  labelKey: shock.pandemic
+  chancePerCycle: 0.01
+  duration: [3, 5]
+  requires: null
+  sectorGrowth: { services: -5 }
+  allSectors: -1.5
+  crisis: true
+- id: natural_disaster
+  labelKey: shock.natural_disaster
+  chancePerCycle: 0.03
+  duration: [1, 2]
+  requires: null
+  sectorGrowth: { agriculture: -6 }
+  onStart: { society.unrest: 3 }
+- id: grid_cyberattack
+  labelKey: shock.grid_cyberattack
+  chancePerCycle: 0.02
+  duration: [1, 1]
+  requires: null
+  sectorGrowth: { energy: -3, tech: -2 }
+  energyShock: 2

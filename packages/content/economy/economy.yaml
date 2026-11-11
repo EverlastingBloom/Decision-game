@@ -1,0 +1,131 @@
+# Economy v1 coefficients (section 11). Units: growth, inflation, and rates are percent per
+# annum; the model runs monthly sub-steps (engine.economySubsteps per cycle). All tunable.
+sectors:
+  agriculture: { exportShare: 0.35, energyIntensity: 0.5 }
+  industry: { exportShare: 0.45, energyIntensity: 0.8 }
+  energy: { exportShare: 0.3, energyIntensity: 0.1 }
+  tech: { exportShare: 0.4, energyIntensity: 0.2 }
+  finance: { exportShare: 0.2, energyIntensity: 0.1 }
+  services: { exportShare: 0.1, energyIntensity: 0.3 }
+  public: { exportShare: 0.0, energyIntensity: 0.2 }
+growth:
+  fiscal: 0.35 # pp growth per pp of GDP of extra spending (spending + transfers above baseline)
+  rate: 0.35 # pp growth lost per pp of lagged real rate above r*
+  tax: 0.12 # pp growth lost per pp of sector tax above its starting rate
+  subsidy: 0.1 # pp growth per pp of sector subsidy
+  globalDemand: 0.4 # pp per 10 points of global demand, times the sector's export share
+  fx: 0.5 # pp per 10 points of currency below its anchor, times export share
+  energy: 0.3 # pp lost per energy-shock point, times energy intensity
+  unrest: 0.2 # pp lost per 10 unrest points above calm
+  unrestCalm: 30
+  gapReversion: 0.25 # pp per pp of output gap (pulls output back toward potential)
+  noise: 0.5 # uniform noise amplitude (annual pp) at volatility 50
+  ema: 0.5 # smoothing of the reported growth rate per sub-step
+labor:
+  okun: 0.4 # Okun: du = -0.4 * (g - g_pot) per year
+  naturalReversion: 0.3 # per year, toward the natural rate
+  min: 1
+  max: 40
+inflation:
+  gap: 0.25 # Phillips: per pp of output gap (per quarter)
+  fx: 0.1 # pass-through per percent of depreciation (applied when it happens)
+  energy: 0.15 # per energy-shock point (per quarter)
+  rate: 0.2 # per pp of lagged policy rate above neutral (per quarter)
+  anchor: 0.1 # pull toward target per quarter (central bank credibility)
+  noise: 0.05 # monthly uniform noise amplitude at volatility 50
+  perSubstepDivisor: 3 # quarterly coefficients spread over monthly sub-steps
+transmission:
+  rateLagAlpha: 0.12 # monthly EMA: how fast policy rates reach the real economy
+centralBank:
+  taylorInflation: 0.5
+  taylorGap: 0.5
+  smoothing: 0.35 # share of the gap to the target rate closed per decision
+  minRate: 0
+  maxRate: 30
+  announceThreshold: 0.25 # emit a decision event when the rate moves at least this much
+fiscal:
+  complianceBase: 0.6 # tax compliance = base + fromBureaucracy * compliance/100
+  complianceFromBureaucracy: 0.4
+  startingTransfersPct: 8 # welfare transfers at generation, percent of GDP
+  maxActiveShocks: 2
+bonds:
+  beta1: 8 # debt term: beta1 * max(0, debt/GDP - threshold)^1.5
+  beta2: 20 # deficit term: beta2 * deficit/GDP (ratio)
+  beta3: 0.03 # credibility term: per point of (100 - CRED)
+  beta4: 0.02 # stability term: per point of (100 - stability)
+  beta5: 0.3 # inflation term: per pp of inflation above target
+  debtThreshold: 0.6
+  minPremium: 0.3 # the sovereign spread over the policy rate never falls below this
+  rolloverSharePerSubstep: 0.02 # share of debt repricing to the market yield each month
+  spiralMinDebtToGdp: 80 # spiral warnings need debt/GDP above this
+  spiralSubsteps: 6 # consecutive sub-steps with yield above nominal growth
+  spiralWarningCooldown: 4 # cycles
+  rolloverFailureYield: 14 # yield at which a rollover auction fails (needs a prior warning)
+  maxYield: 60
+currency:
+  rate: 2.0 # index points per pp of interest differential vs. its starting level
+  trade: 1.0 # per pp of trade balance vs. its starting level
+  cred: 0.15 # per CRED point vs. its starting level
+  flight: 0.3 # per stability point below calm
+  stabilityCalm: 45
+  speed: 0.15 # monthly adjustment toward the target
+trade:
+  fx: 0.6 # pp of GDP per 10 points of depreciation vs. anchor
+  globalDemand: 0.5 # per 10 points of global demand
+  gap: 0.3 # imports rise with the output gap
+society:
+  approvalSpeed: 0.03 # monthly pull toward target
+  approvalPerEhi: 0.5 # target approval shifts per EHI point vs. starting EHI
+  unrestSpeed: 0.03
+  unrestPerUp: 0.6
+  stabilitySpeed: 0.03
+  stabilityPerUnrest: 0.4
+  stabilityPerApproval: 0.2
+  giniPerTransfer: 0.3 # target gini falls per pp of GDP of extra transfers
+  giniSpeed: 0.01
+  regionSpeed: 0.05
+bank:
+  boomRate: 1.5 # fragility per year per pp of real rate below r*
+  boomGrowth: 1.0 # per pp of growth above potential
+  regulation: 0.5 # fragility removed per year per 10 regulation points above 50
+  decay: 0.3 # per year toward the starting fragility
+stats:
+  lagByQuality: [[70, 0], [40, 1], [0, 2]] # [min quality, cycles of reporting lag]
+  honestyThreshold: 40 # finance ministers below this massage the numbers
+  biasGrowth: 0.8 # max pp added to reported growth
+  biasUnemployment: 0.6 # max pp removed from reported unemployment
+  historyLength: 12 # cycles kept for lags and sparklines
+  official: [econ.gdpGrowth, econ.inflation, econ.unemployment, econ.deficit, econ.debtToGdp]
+  financeOffice: minister_finance
+ranges:
+  econ.gdpGrowth: [-25, 25]
+  econ.inflation: [-10, 80]
+  econ.unemployment: [1, 40]
+  econ.deficit: [-20, 40]
+  econ.tradeBalance: [-25, 25]
+  econ.currency: [5, 300]
+  econ.bondYield: [0, 60]
+  econ.centralBankRate: [0, 30]
+  econ.bankFragility: [0, 100]
+  econ.debtToGdp: [0, 400]
+  society.approval: [0, 100]
+  society.stability: [0, 100]
+  society.unrest: [0, 100]
+  society.gini: [15, 70]
+cycleCaps:
+  econ.inflation: 6
+  econ.unemployment: 3
+  econ.gdpGrowth: 6
+  econ.currency: 25
+  econ.bondYield: 4
+  society.approval: 8
+  society.unrest: 10
+  society.stability: 8
+policyRanges:
+  playerRate: [0, 30]
+  spendingPct: [5, 60]
+  transfersPct: [0, 25]
+  taxAdjust: [-15, 15]
+  subsidy: [0, 20]
+  devalue: [0, 50]
+  regulation: [0, 100]

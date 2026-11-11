@@ -127,6 +127,38 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
       err('structure', file, 'cast', 'exactly one cast entry must have party: player');
   }
 
+  // M2 content: shocks, curves, check tables, economy coverage.
+  for (const d of dupes(data.shocks.map((s) => s.id)))
+    err('duplicate-id', 'shocks', d, `duplicate shock "${d}"`);
+  for (const d of dupes(data.telemetry.curves.map((c) => c.id)))
+    err('duplicate-id', 'telemetry', d, `duplicate curve "${d}"`);
+  data.shocks.forEach((s, i) => needString(`shocks/${s.id}`, `${i}.labelKey`, s.labelKey));
+  data.checks.odds.words.forEach((w, i) => needString('checks', `odds.words.${i}.key`, w.key));
+  const sectorSet = new Set(Object.keys(data.economy.sectors));
+  for (const s of data.shocks) {
+    for (const sec of Object.keys(s.sectorGrowth).sort()) {
+      if (!sectorSet.has(sec))
+        err('dangling-ref', `shocks/${s.id}`, `sectorGrowth.${sec}`, `unknown sector "${sec}"`);
+    }
+    if (s.duration[0] < 1)
+      err('range', `shocks/${s.id}`, 'duration', 'shocks last at least one cycle');
+  }
+  const words = data.checks.odds.words;
+  if (words[words.length - 1]?.min !== 0)
+    err(
+      'range',
+      'checks',
+      'odds.words',
+      'the last odds word must have min: 0 so every p maps to a word',
+    );
+  for (let i = 1; i < words.length; i++) {
+    if ((words[i]?.min ?? 0) >= (words[i - 1]?.min ?? 1))
+      err('range', 'checks', `odds.words.${i}`, 'odds words must be sorted by descending min');
+  }
+  for (const [metric, [lo, hi]] of Object.entries(data.economy.ranges).sort()) {
+    if (lo >= hi) err('range', 'economy', `ranges.${metric}`, 'empty range');
+  }
+
   // Brief Guide (section 1A): <= 90 words, no numbers or formulas.
   const guide = en?.['guide.brief'];
   if (guide === undefined)
@@ -150,7 +182,7 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
   }
 
   // Orphan flags: planted but never read. Readers (sprouts, check modifiers) arrive in M6.
-  const readFamilies = new Set<string>();
+  const readFamilies = new Set<string>(data.checks.flagModifiers.map((m) => flagFamily(m.flag)));
   for (const v of data.verbs) {
     for (const tier of Object.values(v.outcomes)) {
       for (const e of tier) {

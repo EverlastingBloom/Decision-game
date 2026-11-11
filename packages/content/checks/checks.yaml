@@ -1,0 +1,42 @@
+# Check resolution tables (section 5). p = pMin + (pMax - pMin) * logistic(P / k)
+k: 18
+pMin: 0.03
+pMax: 0.97
+tiers:
+  criticalSuccess: 0.12 # r < 0.12 p
+  partialBand: 0.35 # r < p + 0.35 (1 - p)
+  criticalFailure: 0.12 # r >= 1 - 0.12 (1 - p)
+difficultyClasses: { ZAYIN: 0, TETH: 6, HE: 14, WAW: 24, ALEPH: 36 }
+skill: { center: 50, divisor: 5 } # skill 0..100 -> -10..+10
+capital: { scale: 8, divisor: 10 } # +8 ln(1 + spent / 10)
+intelByLevel: [0, 1.5, 3, 4.5, 6] # bonus by observation level of the target
+hiddenResistance:
+  rigidityPerPoint: 0.15 # ideological rigidity 80 -> -12 (scaled by difficulty tier)
+volatility:
+  perPoint: 0.05 # +-V where V = perPoint * world volatility
+  minShown: 0.05 # smaller variance is omitted from the breakdown
+personal: # Y7: a tired or ill leader decides worse
+  burnoutThreshold: 60
+  burnoutPerPoint: 0.1
+  healthThreshold: 40
+  healthPerPoint: 0.1
+odds:
+  words: # observation level 0 display (no numbers)
+    - { min: 0.7, key: odds.word.likely }
+    - { min: 0.45, key: odds.word.risky }
+    - { min: 0.2, key: odds.word.longShot }
+    - { min: 0, key: odds.word.gamble }
+  bandWidthByLevel: [0, 30, 15] # level 1 and 2 band widths in points
+  pointError: 5 # level 3 point estimate within this many points
+flagModifiers:
+  - flag: 'broke_promise:{party}'
+    tags: [persuade, negotiate]
+    value: -9
+    label: Broken promise
+    requireTargetSubject: true
+  - flag: 'pardoned:aide:{general}'
+    tags: [warn_of_coup]
+    value: 6
+    scaleByStrength: true
+    label: Pardoned aide
+    requireTargetSubject: false

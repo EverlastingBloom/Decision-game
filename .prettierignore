@@ -4,3 +4,4 @@ pnpm-lock.yaml
 docs/DESIGN.md
 packages/testkit/replays
 packages/core/test/golden
+packages/testkit/fixtures

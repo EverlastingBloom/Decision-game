@@ -18,6 +18,11 @@ import {
   stringsSchema,
   tunablesSchema,
   verbSchema,
+  economySchema,
+  shockSchema,
+  telemetrySchema,
+  checksSchema,
+  difficultySchema,
   type ContentData,
 } from '../schema/index';
 import { lintContent, type LintIssue } from './lint';
@@ -102,6 +107,27 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
   const nations = load('nations', nationTemplateSchema, true);
   const names = load('names', namesSchema, false);
   const verbs = load('verbs', verbSchema, true);
+  const economy = load('economy', economySchema, false);
+  const shocks = load('shocks', shockSchema, true);
+  const telemetry = load('telemetry', telemetrySchema, false);
+  const checks = load('checks', checksSchema, false);
+  const difficulty = load('difficulty', difficultySchema, false);
+  const singles: [string, unknown[]][] = [
+    ['economy', economy],
+    ['telemetry', telemetry],
+    ['checks', checks],
+    ['difficulty', difficulty],
+  ];
+  for (const [folder, items] of singles) {
+    if (items.length !== 1)
+      errors.push({
+        rule: 'structure',
+        file: folder + '/',
+        path: '',
+        message: 'expected exactly one ' + folder + ' file, found ' + items.length,
+        suggestion: null,
+      });
+  }
 
   const strings: Record<string, unknown> = {};
   for (const file of listYaml(join(root, 'strings'))) {
@@ -145,6 +171,11 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     names: names[0],
     verbs,
     strings,
+    economy: economy[0],
+    shocks,
+    telemetry: telemetry[0],
+    checks: checks[0],
+    difficulty: difficulty[0],
   };
   const parsed = bundleDataSchema.safeParse(candidate);
   if (!parsed.success)

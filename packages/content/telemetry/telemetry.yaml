@@ -1,0 +1,60 @@
+# Derived indices and telemetry curves (section 5). All weights tunable.
+indices:
+  # EHI = 0.30 growthScore + 0.20 (100 - inflationDev) + 0.20 (100 - unemployment*4)
+  #     + 0.20 (100 - debtStress) + 0.10 currencyScore
+  ehi:
+    growth: 0.30
+    inflation: 0.20
+    unemployment: 0.20
+    debt: 0.20
+    currency: 0.10
+    growthScoreBase: 50 # growthScore = base + perPoint * growth, clamped 0..100
+    growthScorePerPoint: 15
+    inflationDevPerPoint: 10 # inflationDev = perPoint * |inflation - target|
+    unemploymentFactor: 4
+    debtStressThreshold: 60 # debtStress = perPoint * (debt/GDP - threshold) + perYield * (yield - yieldThreshold)
+    debtStressPerPoint: 1.5
+    debtStressYieldThreshold: 6
+    debtStressPerYieldPoint: 8
+    currencyDevPerPoint: 2 # currencyScore = 100 - perPoint * |currency - 100|
+  # UP = 0.35 (100 - EHI) + 0.25 gini + 0.20 (100 - approval) + 0.20 regionalUnrestMax
+  up: { ehi: 0.35, gini: 0.25, approval: 0.20, regional: 0.20 }
+  # GOV = 0.4 coalitionCohesion + 0.3 institutionalTrust + 0.3 bureaucracyCompliance
+  gov: { cohesion: 0.4, trust: 0.3, compliance: 0.3 }
+  # CRED: rolling average (EMA alpha per cycle) of promise-keeping and statistical honesty
+  cred: { promise: 0.5, honesty: 0.5, alpha: 0.25, startPromise: 60, startHonesty: 60 }
+  # legitimacy = 0.4 institutionalTrust + 0.3 approval + 0.3 (100 - corruption) (section 12)
+  legitimacy: { trust: 0.4, approval: 0.3, corruption: 0.3 }
+  # CRI (section 12, plus Y6 military respect)
+  cri:
+    discontent: 0.5
+    legitimacy: 0.25
+    ambition: 0.15
+    opportunity: 0.2
+    foreign: 0.15
+    coupProofing: 0.3
+    counterintel: 0.2
+    militaryRespect: 0.15
+    opportunityPerUp: 0.6
+    opportunityDividedGovernment: 15
+curves:
+  - id: coalition_cohesion
+    metric: derived.coalitionCohesion
+    label: Coalition cohesion
+    points: [[0, -10], [50, 0], [70, 4], [100, 8]]
+  - id: election_fear
+    metric: society.approval
+    label: Fear of the next election
+    points: [[20, -12], [38, -6], [50, 0], [100, 4]]
+  - id: stability_vs_coercion
+    metric: society.stability
+    label: Stability and coercion
+    points: [[0, 8], [50, 0], [100, -6]]
+  - id: economic_mood
+    metric: derived.ehi
+    label: Economic mood
+    points: [[0, -8], [50, 0], [100, 6]]
+  - id: unrest_pressure
+    metric: derived.up
+    label: Unrest pressure
+    points: [[0, 4], [50, 0], [100, -8]]

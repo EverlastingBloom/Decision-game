@@ -1,0 +1,30 @@
+# Difficulty tiers (section 17). Values are tunable; more parameters arrive with M9.
+tiers:
+  Observer:
+    startingObservation: 3
+    oddsLevelShift: 1 # one level more generous (exact from L3)
+    oddsLevelCap: 4
+    hiddenResistanceScale: 0.8
+    volatilityScale: 0.8
+    cascadeCoupling: 0.8
+  Statesman:
+    startingObservation: 2
+    oddsLevelShift: 0
+    oddsLevelCap: 4
+    hiddenResistanceScale: 1.0
+    volatilityScale: 1.0
+    cascadeCoupling: 1.0
+  Realpolitik:
+    startingObservation: 1
+    oddsLevelShift: 0
+    oddsLevelCap: 2 # bands at best, never point or exact
+    hiddenResistanceScale: 1.2
+    volatilityScale: 1.2
+    cascadeCoupling: 1.2
+  Day50:
+    startingObservation: 0
+    oddsLevelShift: 0
+    oddsLevelCap: 0 # words only
+    hiddenResistanceScale: 1.4
+    volatilityScale: 1.5
+    cascadeCoupling: 1.4

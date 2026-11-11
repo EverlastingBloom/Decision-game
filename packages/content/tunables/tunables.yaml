@@ -30,6 +30,8 @@ fog:
     econ.deficit: 0.8
     econ.bondYield: 0.4
     econ.currency: 2
+    econ.centralBankRate: 0 # announced: exact
+    econ.tradeBalance: 0.5
     society.approval: 4
     society.stability: 4
     society.unrest: 4

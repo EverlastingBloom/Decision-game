@@ -223,6 +223,13 @@ export const nationTemplateSchema = z
         currency: range,
         bondYield: range,
         centralBankRate: range,
+        /** Hidden banking-sector fragility 0..100 (section 11). */
+        bankFragility: range,
+        /** Neutral real interest rate r* (Taylor rule), percent. */
+        neutralRealRate: range,
+        inflationTarget: range,
+        /** Nominal world interest rate (currency differential), percent. */
+        worldRate: range,
         sectorShares: z
           .object(
             Object.fromEntries(sectorIds.map((s) => [s, range])) as Record<
@@ -321,7 +328,16 @@ export const nationTemplateSchema = z
         cohesion: range,
       })
       .strict(),
-    bureaucracy: z.object({ compliance: range, capacity: range }).strict(),
+    bureaucracy: z
+      .object({
+        compliance: range,
+        capacity: range,
+        /** Statistics agency quality 0..100: sets reporting lag (section 11 statistics fog). */
+        statsQuality: range,
+      })
+      .strict(),
+    /** World volatility 0..100: scales shock rates and check variance. */
+    volatility: range,
   })
   .strict();
 export type NationTemplateDef = z.infer<typeof nationTemplateSchema>;
@@ -498,6 +514,347 @@ export const stringsSchema = z.record(z.string().regex(/^[a-zA-Z0-9_.]+$/), z.st
 export type StringsDef = z.infer<typeof stringsSchema>;
 
 // ---------------------------------------------------------------------------------------------
+// Economy coefficients (section 11). Every coefficient is tunable here.
+// ---------------------------------------------------------------------------------------------
+
+const num = z.number();
+const pos = z.number().min(0);
+const sectorRecord = <T extends z.ZodTypeAny>(t: T) =>
+  z
+    .object(
+      Object.fromEntries(sectorIds.map((s) => [s, t])) as Record<(typeof sectorIds)[number], T>,
+    )
+    .strict();
+
+export const economySchema = z
+  .object({
+    sectors: sectorRecord(
+      z
+        .object({
+          /** Share of the sector's output that is exported (drives FX and global demand effects). */
+          exportShare: z.number().min(0).max(1),
+          /** Sensitivity of the sector to energy shocks (0..1). */
+          energyIntensity: z.number().min(0).max(1),
+        })
+        .strict(),
+    ),
+    growth: z
+      .object({
+        fiscal: pos,
+        rate: pos,
+        tax: pos,
+        subsidy: pos,
+        globalDemand: pos,
+        fx: pos,
+        energy: pos,
+        unrest: pos,
+        unrestCalm: pos,
+        gapReversion: pos,
+        noise: pos,
+        ema: z.number().min(0).max(1),
+      })
+      .strict(),
+    labor: z.object({ okun: pos, naturalReversion: pos, min: num, max: num }).strict(),
+    inflation: z
+      .object({
+        gap: pos,
+        fx: pos,
+        energy: pos,
+        rate: pos,
+        anchor: pos,
+        noise: pos,
+        perSubstepDivisor: z.number().positive(),
+      })
+      .strict(),
+    transmission: z.object({ rateLagAlpha: z.number().min(0).max(1) }).strict(),
+    centralBank: z
+      .object({
+        taylorInflation: num,
+        taylorGap: num,
+        smoothing: z.number().min(0).max(1),
+        minRate: num,
+        maxRate: num,
+        announceThreshold: pos,
+      })
+      .strict(),
+    fiscal: z
+      .object({
+        complianceBase: z.number().min(0).max(1),
+        complianceFromBureaucracy: z.number().min(0).max(1),
+        startingTransfersPct: pos,
+        maxActiveShocks: z.number().int().min(0).max(6),
+      })
+      .strict(),
+    bonds: z
+      .object({
+        beta1: pos,
+        beta2: pos,
+        beta3: pos,
+        beta4: pos,
+        beta5: pos,
+        debtThreshold: z.number().min(0).max(5),
+        /** Sovereign spread never falls below this (percent). */
+        minPremium: pos,
+        rolloverSharePerSubstep: z.number().min(0).max(1),
+        spiralMinDebtToGdp: pos,
+        spiralSubsteps: z.number().int().min(1),
+        spiralWarningCooldown: z.number().int().min(0),
+        rolloverFailureYield: pos,
+        maxYield: pos,
+      })
+      .strict(),
+    currency: z
+      .object({
+        rate: pos,
+        trade: pos,
+        cred: pos,
+        flight: pos,
+        stabilityCalm: pos,
+        speed: z.number().min(0).max(1),
+      })
+      .strict(),
+    trade: z.object({ fx: pos, globalDemand: pos, gap: pos }).strict(),
+    society: z
+      .object({
+        approvalSpeed: pos,
+        approvalPerEhi: pos,
+        unrestSpeed: pos,
+        unrestPerUp: pos,
+        stabilitySpeed: pos,
+        stabilityPerUnrest: pos,
+        stabilityPerApproval: pos,
+        giniPerTransfer: pos,
+        giniSpeed: pos,
+        regionSpeed: pos,
+      })
+      .strict(),
+    bank: z.object({ boomRate: pos, boomGrowth: pos, regulation: pos, decay: pos }).strict(),
+    stats: z
+      .object({
+        /** [minQuality, lagCycles] pairs, highest quality first. */
+        lagByQuality: z.array(z.tuple([z.number(), z.number().int().min(0).max(4)])).min(1),
+        honestyThreshold: pos,
+        biasGrowth: pos,
+        biasUnemployment: pos,
+        historyLength: z.number().int().min(4).max(64),
+        /** Metrics published by the statistics agency (lagged and possibly massaged). */
+        official: z.array(z.string()).min(1),
+        /** Office whose holder can massage official statistics. */
+        financeOffice: z.string(),
+      })
+      .strict(),
+    /** Documented range of every metric; values are clamped into it (section 11 numerical safety). */
+    ranges: z.record(z.string(), range),
+    /** Maximum change per cycle without an active crisis shock. */
+    cycleCaps: z.record(z.string(), pos),
+    /** Legal range of each policy lever. */
+    policyRanges: z
+      .object({
+        playerRate: range,
+        spendingPct: range,
+        transfersPct: range,
+        taxAdjust: range,
+        subsidy: range,
+        devalue: range,
+        regulation: range,
+      })
+      .strict(),
+  })
+  .strict();
+export type EconomyDef = z.infer<typeof economySchema>;
+
+export const shockSchema = z
+  .object({
+    id: z.string().regex(/^[a-z_]+$/),
+    labelKey: z.string(),
+    chancePerCycle: z.number().min(0).max(1),
+    duration: range,
+    /** Optional precondition on a metric path (e.g. econ.bankFragility >= 60). */
+    requires: z.object({ metric: z.string(), gte: num }).strict().nullable(),
+    sectorGrowth: z.record(z.string(), num).default({}),
+    allSectors: num.default(0),
+    energyShock: num.default(0),
+    globalDemand: num.default(0),
+    /** Random sign for symmetric shocks (commodity swings can go either way). */
+    signRandom: z.boolean().default(false),
+    /** Crisis shocks lift the per-cycle change caps. */
+    crisis: z.boolean().default(false),
+    /** Applied once when the shock starts. */
+    onStart: z.record(z.string(), num).default({}),
+  })
+  .strict();
+export type ShockDef = z.infer<typeof shockSchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Telemetry curves and derived indices (section 5)
+// ---------------------------------------------------------------------------------------------
+
+export const curveSchema = z
+  .object({
+    id: z.string().regex(/^[a-z_]+$/),
+    metric: z.string().regex(/^(econ|society|derived|security|player)\.[a-zA-Z]+$/),
+    label: z.string(),
+    /** Piecewise-linear points [x, y], x strictly increasing; clamped outside. */
+    points: z
+      .array(z.tuple([num, num]))
+      .min(2)
+      .refine((ps) => ps.every((p, i) => i === 0 || p[0] > (ps[i - 1]?.[0] ?? -Infinity)), {
+        message: 'curve x values must be strictly increasing',
+      }),
+  })
+  .strict();
+export type CurveDef = z.infer<typeof curveSchema>;
+
+export const telemetrySchema = z
+  .object({
+    indices: z
+      .object({
+        ehi: z
+          .object({
+            growth: pos,
+            inflation: pos,
+            unemployment: pos,
+            debt: pos,
+            currency: pos,
+            growthScoreBase: num,
+            growthScorePerPoint: num,
+            inflationDevPerPoint: pos,
+            unemploymentFactor: pos,
+            debtStressThreshold: pos,
+            debtStressPerPoint: pos,
+            debtStressYieldThreshold: pos,
+            debtStressPerYieldPoint: pos,
+            currencyDevPerPoint: pos,
+          })
+          .strict(),
+        up: z.object({ ehi: pos, gini: pos, approval: pos, regional: pos }).strict(),
+        gov: z.object({ cohesion: pos, trust: pos, compliance: pos }).strict(),
+        cred: z
+          .object({
+            promise: pos,
+            honesty: pos,
+            alpha: z.number().min(0).max(1),
+            startPromise: pos,
+            startHonesty: pos,
+          })
+          .strict(),
+        legitimacy: z.object({ trust: pos, approval: pos, corruption: pos }).strict(),
+        cri: z
+          .object({
+            discontent: pos,
+            legitimacy: pos,
+            ambition: pos,
+            opportunity: pos,
+            foreign: pos,
+            coupProofing: pos,
+            counterintel: pos,
+            militaryRespect: pos,
+            opportunityPerUp: pos,
+            opportunityDividedGovernment: pos,
+          })
+          .strict(),
+      })
+      .strict(),
+    curves: z.array(curveSchema),
+  })
+  .strict();
+export type TelemetryDef = z.infer<typeof telemetrySchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Check resolution tables (section 5)
+// ---------------------------------------------------------------------------------------------
+
+export const DIFFICULTY_CLASSES = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
+
+export const checksSchema = z
+  .object({
+    k: z.number().positive(),
+    pMin: z.number().min(0).max(0.5),
+    pMax: z.number().min(0.5).max(1),
+    tiers: z
+      .object({
+        criticalSuccess: z.number().min(0).max(1),
+        partialBand: z.number().min(0).max(1),
+        criticalFailure: z.number().min(0).max(1),
+      })
+      .strict(),
+    difficultyClasses: z
+      .object(
+        Object.fromEntries(DIFFICULTY_CLASSES.map((c) => [c, pos])) as Record<
+          (typeof DIFFICULTY_CLASSES)[number],
+          typeof pos
+        >,
+      )
+      .strict(),
+    skill: z.object({ center: num, divisor: z.number().positive() }).strict(),
+    capital: z.object({ scale: pos, divisor: z.number().positive() }).strict(),
+    intelByLevel: z.tuple([num, num, num, num, num]),
+    hiddenResistance: z.object({ rigidityPerPoint: pos }).strict(),
+    volatility: z.object({ perPoint: pos, minShown: pos }).strict(),
+    personal: z
+      .object({
+        burnoutThreshold: pos,
+        burnoutPerPoint: pos,
+        healthThreshold: pos,
+        healthPerPoint: pos,
+      })
+      .strict(),
+    odds: z
+      .object({
+        words: z
+          .array(z.object({ min: z.number().min(0).max(1), key: z.string() }).strict())
+          .min(1),
+        bandWidthByLevel: z.tuple([num, num, num]),
+        pointError: pos,
+      })
+      .strict(),
+    flagModifiers: z.array(
+      z
+        .object({
+          /** Flag key pattern; `{x}` matches any single segment. */
+          flag: z.string(),
+          tags: z.array(z.string()).min(1),
+          value: num,
+          scaleByStrength: z.boolean().default(false),
+          label: z.string(),
+          /** Require the flag to name the check target among its subjects. */
+          requireTargetSubject: z.boolean().default(true),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
+export type ChecksDef = z.infer<typeof checksSchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Difficulty tiers (section 17)
+// ---------------------------------------------------------------------------------------------
+
+const tierSchema = z
+  .object({
+    startingObservation: z.number().int().min(0).max(4),
+    oddsLevelShift: z.number().int().min(0).max(2),
+    oddsLevelCap: z.number().int().min(0).max(4),
+    hiddenResistanceScale: pos,
+    volatilityScale: pos,
+    cascadeCoupling: pos,
+  })
+  .strict();
+export const difficultySchema = z
+  .object({
+    tiers: z
+      .object({
+        Observer: tierSchema,
+        Statesman: tierSchema,
+        Realpolitik: tierSchema,
+        Day50: tierSchema,
+      })
+      .strict(),
+  })
+  .strict();
+export type DifficultyDef = z.infer<typeof difficultySchema>;
+
+// ---------------------------------------------------------------------------------------------
 // Bundle
 // ---------------------------------------------------------------------------------------------
 
@@ -511,6 +868,11 @@ export const bundleDataSchema = z
     names: namesSchema,
     verbs: z.array(verbSchema),
     strings: z.record(z.string(), stringsSchema),
+    economy: economySchema,
+    shocks: z.array(shockSchema),
+    telemetry: telemetrySchema,
+    checks: checksSchema,
+    difficulty: difficultySchema,
   })
   .strict();
 export type ContentData = z.infer<typeof bundleDataSchema>;
@@ -522,7 +884,7 @@ export interface ContentBundle extends ContentData {
 }
 
 /** Bumped whenever content shapes change incompatibly. */
-export const CONTENT_SCHEMA_VERSION = 1;
+export const CONTENT_SCHEMA_VERSION = 2;
 
 export const TRAIT_NAMES = traitNames;
 export const SKILL_NAMES = skillNames;

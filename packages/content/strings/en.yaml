@@ -57,3 +57,10 @@ odds.word.likely: Likely
 odds.word.risky: Risky
 odds.word.longShot: Long shot
 odds.word.gamble: Gamble
+
+shock.commodity_swing: Commodity price swing
+shock.global_recession: Global recession
+shock.banking_crisis: Banking crisis
+shock.pandemic: Pandemic wave
+shock.natural_disaster: Natural disaster
+shock.grid_cyberattack: Cyberattack on the grid
