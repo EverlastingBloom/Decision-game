@@ -40,3 +40,63 @@ negotiation:
   # Rounds before a session must end in Accept or WalkAway (each round costs Attention).
   maxRounds: 6
   attentionPerRound: 1
+  # No party sits through more rounds than this, whatever maxRounds says, so talks always end.
+  patienceRounds: 12
+  # Closed sessions kept in state for the log and the post-mortem.
+  keepClosed: 10
+  # Media heat added each round; it raises every party's electoral risk.
+  heatPerRound: 1
+
+# Party utility U = sum(w_k * sat_k) * issueScale + O_office + L_ego - E_risk; a red line is -inf.
+utility:
+  issueScale: 10
+  # Distance on an axis at which a policy offer satisfies a party not at all (sat = 0);
+  # twice as far is sat = -1.
+  satSpan: 40
+  # O_office = weight * (portfolio share - Gamson share) * (1 + greed * corruption / 100)
+  office: { weight: 20, greed: 0.5 }
+  # L_ego: an ambitious leader wants a prestige post and to be seen winning.
+  ego:
+    weight: 4
+    prestige: [minister_foreign, minister_finance, minister_interior, minister_defense]
+    snub: 0.5
+  # E_risk: association with an unpopular or promise-breaking leader.
+  electoral: { approvalPivot: 50, approvalWeight: 4, perBreach: 1.5, heatWeight: 0.3 }
+  # Budget lines: left parties want more spending (ideal = -0.2 * economic axis, in percent).
+  budget: { idealPerEconomic: -0.2, span: 40 }
+  appointment: { own: 1, rival: -0.5, weight: 0.5 }
+  pardon: { own: 1, aversion: 0.6, weight: 0.5 }
+
+# reservation = outsideBase + outsidePower * Banzhaf + riskBase * (1 - trust/100)
+#               + riskParanoia * paranoia/100 +- pressure * clock
+reservation:
+  outsideBase: 2
+  outsidePower: 8
+  riskBase: 4
+  riskParanoia: 3
+  pressureWeak: 3
+  pressureStrong: 2
+
+ai:
+  # Counter = ideal + (offer - ideal) * concession * clock (clock = round / rounds).
+  concession: 0.6
+  # A party that cares this much more about one issue than another trades the second away.
+  logrollGap: 0.35
+  # A strong party this far below its reservation stalls while rounds remain.
+  stallMargin: 6
+
+bluff:
+  base: 50
+  effect: 3
+  calledCredibility: 15
+  calledSpread: 5
+  credibilityScale: 0.2
+
+threat:
+  base: 45
+  effect: 4
+  trustCost: 5
+  failedCredibility: 10
+
+# Utility per unit of sweetener value. Money is paid in capital; the rest go on the favor ledger.
+sweetener: { post: 4, money: 0.5, favor: 2, pardon: 3 }

@@ -1589,8 +1589,103 @@ export const coalitionSchema = z
         maxRounds: z.number().int().min(1),
         /** Attention each round costs the player. */
         attentionPerRound: z.number().int().min(0),
+        /** Hard cap on rounds any party sits through, whatever maxRounds says (termination). */
+        patienceRounds: z.number().int().min(1),
+        /** Closed sessions kept in state for the log and the post-mortem. */
+        keepClosed: z.number().int().min(0),
+        /** Media heat added each round; it raises electoral risk (time pressure). */
+        heatPerRound: nonNeg,
       })
       .strict(),
+    /** U = sum w_k sat_k * issueScale + O_office + L_ego - E_risk (section 9). */
+    utility: z
+      .object({
+        issueScale: nonNeg,
+        /** Distance on an axis (0..200) at which satisfaction reaches 0. */
+        satSpan: z.number().positive(),
+        office: z
+          .object({
+            /** Per unit of (portfolio share - Gamson share). */
+            weight: nonNeg,
+            /** Leader corruption (0..100) scales greed: weight * (1 + greed * corruption / 100). */
+            greed: nonNeg,
+          })
+          .strict(),
+        ego: z
+          .object({
+            weight: nonNeg,
+            /** Offices whose holder is "seen as a winner" (office ids without the prefix). */
+            prestige: z.array(z.string()),
+            /** Fraction of the weight lost when an ambitious leader gets no prestige post. */
+            snub: z.number().min(0).max(1),
+          })
+          .strict(),
+        electoral: z
+          .object({
+            approvalPivot: z.number().min(1).max(100),
+            approvalWeight: nonNeg,
+            perBreach: nonNeg,
+            heatWeight: nonNeg,
+          })
+          .strict(),
+        budget: z
+          .object({
+            /** A party's ideal change to a budget line = idealPerEconomic * economic axis. */
+            idealPerEconomic: z.number(),
+            span: z.number().positive(),
+          })
+          .strict(),
+        appointment: z.object({ own: z.number(), rival: z.number(), weight: nonNeg }).strict(),
+        pardon: z.object({ own: z.number(), aversion: nonNeg, weight: nonNeg }).strict(),
+      })
+      .strict(),
+    /** reservation = U_outside + riskPremium(trust, paranoia) +- time pressure (section 9). */
+    reservation: z
+      .object({
+        outsideBase: z.number(),
+        /** Times the party's Banzhaf index. */
+        outsidePower: nonNeg,
+        riskBase: nonNeg,
+        riskParanoia: nonNeg,
+        /** Parties with less power than seat share lower their reservation as the clock runs. */
+        pressureWeak: nonNeg,
+        /** Parties with more power than seat share raise it. */
+        pressureStrong: nonNeg,
+      })
+      .strict(),
+    ai: z
+      .object({
+        /** Counter = ideal + (offer - ideal) * concession * clock. */
+        concession: z.number().min(0).max(1),
+        /** Salience gap at which a party trades its low-weight issue for its high-weight one. */
+        logrollGap: z.number().min(0).max(1),
+        /** A strong party this far below its reservation stalls while rounds remain. */
+        stallMargin: nonNeg,
+      })
+      .strict(),
+    bluff: z
+      .object({
+        base: z.number().min(0).max(100),
+        /** Reservation drop for a believed bluff (half on a partial). */
+        effect: nonNeg,
+        calledCredibility: nonNeg,
+        /** Credibility lost with every other party at the table ("anyone who hears"). */
+        calledSpread: nonNeg,
+        /** Check modifier per point of credibility above or below 50. */
+        credibilityScale: nonNeg,
+      })
+      .strict(),
+    threat: z
+      .object({
+        base: z.number().min(0).max(100),
+        effect: nonNeg,
+        /** Trust a partner loses for being threatened, believed or not. */
+        trustCost: nonNeg,
+        failedCredibility: nonNeg,
+      })
+      .strict(),
+    /** Utility per unit of sweetener value; money also costs that much capital. */
+    sweetener: z.object({ post: nonNeg, money: nonNeg, favor: nonNeg, pardon: nonNeg }).strict(),
   })
   .strict();
 export type CoalitionDef = z.infer<typeof coalitionSchema>;

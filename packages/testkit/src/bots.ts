@@ -8,6 +8,7 @@ import {
   type Command,
   type DecisionId,
   type FoggedView,
+  type PartyId,
   type RngStream,
   type VerbId,
 } from '@mandate/core';
@@ -22,12 +23,16 @@ export interface Bot {
 const RANDOM_AGENDA_CHANCE = 0.7;
 /** Probability the random bot tries a verb in each Agenda and Negotiation phase (M4). */
 const RANDOM_VERB_CHANCE = 0.6;
+/** M5: chance to open talks in a Negotiation phase, and moves per phase at most. */
+const RANDOM_TALK_CHANCE = 0.4;
+const RANDOM_TALK_MOVES = 3;
 
 /** Uniformly random legal play. Deterministic for a given seed. */
 export function randomBot(seed: number): Bot {
   const rng: RngStream = detachedStream(seed, 'bot.random');
   let agendaDoneForTick = -1;
   const verbTriesForTick = new Map<string, true>();
+  const talkMoves = new Map<number, number>();
   return {
     name: 'random',
     choose(view: FoggedView): Command {
@@ -66,6 +71,49 @@ export function randomBot(seed: number): Bot {
             target: rng.pick(view.verbs.targets),
             params: {},
           };
+        }
+      }
+      // M5: open talks with a party or two, then make a few random moves (anything goes).
+      if (view.phase === 'Negotiation' && (talkMoves.get(view.tick) ?? 0) < RANDOM_TALK_MOVES) {
+        talkMoves.set(view.tick, (talkMoves.get(view.tick) ?? 0) + 1);
+        const open = view.negotiations.find((n) => n.status === 'open');
+        if (open && view.player.attention >= 1) {
+          const roll = rng.next();
+          const party = brand<PartyId>(rng.pick(open.parties));
+          if (roll < 0.05)
+            return { t: 'Negotiate', session: brand(open.id), offer: { t: 'WalkAway' } };
+          if (roll < 0.15)
+            return {
+              t: 'Negotiate',
+              session: brand(open.id),
+              offer: { t: 'Bluff', claim: 'We have other options', to: party },
+            };
+          if (roll < 0.25 && open.lastWord[party]?.move === 'Counter')
+            return { t: 'Negotiate', session: brand(open.id), offer: { t: 'Accept', from: party } };
+          const issue = rng.pick(open.issues);
+          const position =
+            issue.kind === 'portfolio'
+              ? rng.pick(open.parties)
+              : issue.kind === 'budget'
+                ? rng.int(41) - 20
+                : rng.int(201) - 100;
+          return {
+            t: 'Negotiate',
+            session: brand(open.id),
+            offer: { issue: issue.id, position, ...(rng.chance(0.5) ? { to: party } : {}) },
+          };
+        }
+        const mine = view.parties.find((p) => p.leader === view.player.actorId)?.id;
+        const busy = new Set(
+          view.negotiations.filter((n) => n.status === 'open').flatMap((n) => n.parties),
+        );
+        const free = view.parties.filter((p) => p.id !== mine && !busy.has(p.id) && p.seats > 0);
+        if (!open && free.length > 0 && rng.chance(RANDOM_TALK_CHANCE)) {
+          const parties = rng
+            .shuffle(free)
+            .slice(0, 1 + rng.int(2))
+            .map((p) => p.id);
+          return { t: 'OpenNegotiation', parties, purpose: 'deal' };
         }
       }
       if (view.phase === 'Agenda' && agendaDoneForTick !== view.tick) {

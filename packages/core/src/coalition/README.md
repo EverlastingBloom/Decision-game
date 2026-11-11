@@ -15,14 +15,20 @@
 - `state.ts`: `emptyCoalitionSys`, `calmLadder`, `seedSalience`, `LADDER_STEPS`.
 - `validate.ts`: coalition invariants (formateur is a member; trust and ladder cover exactly the partners; ladder steps, grievance, and ultimatum deadlines; clause severity and parties; credibility for every party; session rounds).
 
-**Next.** Negotiation sessions and party AI, clause compliance, the reaction ladder in motion, secret clauses, fragmentation, and real formation after elections (D-055).
+**Done (slice 3, D-058).**
+
+- `negotiation.ts`: `openSession`, `evaluateParty` (U and reservation with labelled terms), `partyRespond` (the party AI), `playerNegotiate` (player moves). Every session ends within `patienceRounds`.
+- `engine/view-coalition.ts`: fogged negotiation and red-line views.
+
+**Next.** Clause compliance, the reaction ladder in motion, secret clauses, fragmentation, and real formation after elections (D-055).
 
 **Inputs.** parties (seats, ideology, red lines), leader traits, `content/coalition` tunables
 
-**Outputs.** power indices, ranked formation options
+**Outputs.** power indices, ranked formation options, negotiation sessions and their outcomes
 
 **Invariants.**
 
 - Banzhaf golden fixture A=0.417, B=0.25, C=0.25, D=0.083.
 - Formation never lists a set below the majority or one containing a party its member refuses.
 - Pure and deterministic: party ids sorted, subsets walked in mask order.
+- Every negotiation session ends within min(maxRounds, patienceRounds) rounds, on Accept or WalkAway.

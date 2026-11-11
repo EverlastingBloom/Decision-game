@@ -803,17 +803,22 @@ export interface Issue {
 /** A number (axis position, budget change, 0/1) or an id (party, actor). */
 export type Position = number | string;
 
-/** SPEC union; every move also records its round and who made it. */
+/**
+ * SPEC union, extended: every move records its round, who made it, and the outcome of a check
+ * (bluffs and threats; null otherwise). A Package may be addressed (`to`; null = everyone),
+ * Sweetener and Bluff name the party they are aimed at, and parties may Stall.
+ */
 export type NegotiationMove = (
   | { t: 'Offer'; to: PartyId; issue: IssueId; position: Position }
   | { t: 'Counter'; from: PartyId; issue: IssueId; position: Position }
-  | { t: 'Package'; items: { issue: IssueId; position: Position }[] }
+  | { t: 'Package'; items: { issue: IssueId; position: Position }[]; to: PartyId | null }
   | { t: 'Threat'; verb: VerbId; target: PartyId }
-  | { t: 'Sweetener'; kind: 'post' | 'money' | 'favor' | 'pardon'; value: number }
+  | { t: 'Sweetener'; kind: 'post' | 'money' | 'favor' | 'pardon'; value: number; to: PartyId }
   | { t: 'WalkAway' }
   | { t: 'Accept' }
-  | { t: 'Bluff'; claim: string }
-) & { round: number; by: PartyId | 'player' };
+  | { t: 'Bluff'; claim: string; to: PartyId }
+  | { t: 'Stall' }
+) & { round: number; by: PartyId | 'player'; outcome: 'success' | 'partial' | 'failure' | null };
 
 export interface NegotiationSession {
   id: NegotiationId;

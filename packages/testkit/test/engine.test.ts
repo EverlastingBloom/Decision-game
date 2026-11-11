@@ -109,14 +109,15 @@ describe('command validation', () => {
     ).toBe('UnknownDecision');
   });
 
-  it('reports later-milestone commands as NotYetImplemented instead of silently ignoring them', () => {
+  it('validates negotiation commands by phase and session (M5) instead of ignoring them', () => {
     const w = buildWorld();
-    const r = w.engine.dispatch(w.state, {
-      t: 'Negotiate',
-      session: brand('negotiation:x'),
-      offer: { issue: 'x', position: 1 },
-    });
-    expect(r.errors[0]?.code).toBe('NotYetImplemented');
+    const offer = { issue: 'x', position: 1 };
+    const early = w.engine.dispatch(w.state, { t: 'Negotiate', session: brand('neg:x'), offer });
+    expect(early.errors[0]?.code).toBe('WrongPhase');
+    let s = w.engine.dispatch(w.state, { t: 'AdvancePhase' }).state;
+    s = w.engine.dispatch(s, { t: 'AdvancePhase' }).state;
+    const unknown = w.engine.dispatch(s, { t: 'Negotiate', session: brand('neg:x'), offer });
+    expect(unknown.errors[0]?.code).toBe('InvalidPayload');
   });
 
   it('disables Debug commands unless allowDebug is set, and rejects all commands after GameOver', () => {

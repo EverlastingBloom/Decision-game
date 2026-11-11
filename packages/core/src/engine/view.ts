@@ -4,6 +4,12 @@
  * Displayed noise is deterministic: `hash(target, metric, tick, level)`, never the live RNG,
  * so reopening a screen never re-rolls uncertainty. Hidden values are `null` (shown as "?").
  */
+import {
+  buildNegotiationsView,
+  redLinesView,
+  type NegotiationView,
+  type RedLineView,
+} from './view-coalition';
 import type { ContentBundle } from '@mandate/content/schema';
 import { hashToUnit } from '../hash';
 import type { ActorId, FactionId, PartyId } from '../state/ids';
@@ -71,6 +77,8 @@ export interface FoggedParty {
   leader: ActorId;
   /** Level >= 2 */
   cohesion: FoggedMetric;
+  /** M5: red lines; hidden ones read "?" until probed or hit. */
+  redLines: RedLineView[];
 }
 
 export interface FoggedFaction {
@@ -161,6 +169,8 @@ export interface FoggedView {
   plans: PlanView[];
   /** M4: the player's favor ledger. */
   favors: { owedBy: string; owedTo: string; weight: number; dueTick: number | null }[];
+  /** M5: negotiation sessions, open and recently closed. */
+  negotiations: NegotiationView[];
 }
 
 /** Noise scale (in party cohesion points) for the party cohesion readout. */
@@ -294,6 +304,7 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
       seats: p.seats,
       inGovernment: p.inGovernment,
       leader: p.leader,
+      redLines: redLinesView(p),
       cohesion:
         lvl >= 2
           ? fogMetric(p.cohesion, id, 'cohesion', s.tick, lvl, COHESION_NOISE_SCALE, noise)
@@ -415,6 +426,7 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
       weight: f.weight,
       dueTick: f.dueTick,
     })),
+    negotiations: buildNegotiationsView(s, content),
   };
 }
 

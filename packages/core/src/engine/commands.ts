@@ -2,8 +2,8 @@
  * Command surface (SPEC, section 3). The client sends commands; it never mutates state.
  * Shapes for later milestones are reserved here so the union stays stable.
  */
-import type { BillId, DecisionId, NegotiationId, VerbId } from '../state/ids';
-import type { ActorRef, AgendaItem, TargetRef } from '../state/types';
+import type { BillId, DecisionId, NegotiationId, PartyId, VerbId } from '../state/ids';
+import type { ActorRef, AgendaItem, IssueKind, TargetRef } from '../state/types';
 
 /** Verb parameters (section 6). Concrete per-verb params land in M4. */
 export type VerbParams = Record<string, number | string | boolean>;
@@ -45,10 +45,28 @@ export interface Plan {
 
 export type BillAction = 'introduce' | 'withdraw' | 'tieToConfidence' | 'sign' | 'veto';
 
-/** Negotiation offer (section 9). Full model lands in M5. */
-export interface Offer {
-  issue: string;
-  position: number | string;
+/**
+ * Negotiation move by the player (section 9). The SPEC shape `{ issue, position }` is an offer
+ * (to one party with `to`, else to everyone at the table); the other moves follow the SPEC
+ * `NegotiationMove` union. `Accept` adopts a party's last counter.
+ */
+export type Offer =
+  | { issue: string; position: number | string; to?: PartyId }
+  | { t: 'Package'; items: { issue: string; position: number | string }[]; to?: PartyId }
+  | { t: 'Threat'; verb: VerbId; target: PartyId }
+  | { t: 'Sweetener'; kind: 'post' | 'money' | 'favor' | 'pardon'; value: number; to: PartyId }
+  | { t: 'Bluff'; claim: string; to: PartyId }
+  | { t: 'Accept'; from: PartyId }
+  | { t: 'WalkAway' };
+
+/** Open a negotiation session (section 9). Formation opens its own sessions. */
+export interface OpenNegotiationArgs {
+  parties: PartyId[];
+  purpose: 'formation' | 'deal';
+  /** Issues on the table; default: the four policy axes (plus portfolios for formation). */
+  issues?: { kind: IssueKind; subject: string }[];
+  /** Default from content (6); the party AI still ends by `patienceRounds`. */
+  maxRounds?: number;
 }
 
 export type Command =
@@ -57,6 +75,7 @@ export type Command =
   | { t: 'CommitPlan'; plan: Plan }
   | { t: 'Propose'; billId: BillId; action: BillAction }
   | { t: 'Negotiate'; session: NegotiationId; offer: Offer }
+  | ({ t: 'OpenNegotiation' } & OpenNegotiationArgs)
   | { t: 'AdvancePhase' }
   | { t: 'ResolveDecision'; decisionId: DecisionId; optionId: string }
   | { t: 'Debug'; payload: unknown };

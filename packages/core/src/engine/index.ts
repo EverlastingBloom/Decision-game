@@ -4,6 +4,7 @@
  * subscribers, validates invariants (dev), and returns the new state plus events. On any
  * command error the original state is returned unchanged.
  */
+import { openSession, playerNegotiate } from '../coalition/negotiation';
 import type { ContentBundle } from '@mandate/content/schema';
 import { serializeSave } from '../save';
 import { cloneJson } from '../save/canonical';
@@ -249,12 +250,28 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
           ? commitPlan(ctx, cmd.plan, null)
           : err('WrongPhase', `plans are committed before Resolution (now ${draft.phase})`);
         break;
-      case 'Negotiate':
-        errors = err(
-          'NotYetImplemented',
-          `${cmd.t} arrives in a later milestone (see docs/DESIGN.md section 21)`,
-        );
+      case 'OpenNegotiation': {
+        if (draft.phase !== 'Agenda' && draft.phase !== 'Negotiation') {
+          errors = err('WrongPhase', `talks open in Agenda or Negotiation (now ${draft.phase})`);
+          break;
+        }
+        const { t: _t, ...args } = cmd;
+        const r = openSession(draft, content, emitter, args);
+        errors = r.ok ? [] : err(r.error.code, r.error.message);
         break;
+      }
+      case 'Negotiate': {
+        if (draft.phase !== 'Negotiation') {
+          errors = err(
+            'WrongPhase',
+            `negotiation moves happen in Negotiation (now ${draft.phase})`,
+          );
+          break;
+        }
+        const e = playerNegotiate(draft, content, emitter, cmd.session, cmd.offer);
+        errors = e ? err(e.code, e.message) : [];
+        break;
+      }
     }
 
     if (errors.length > 0) return { state, events: [], errors };

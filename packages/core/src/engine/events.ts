@@ -130,6 +130,17 @@ export interface EventDataMap {
   ContingencyFired: { planId: string; contingencyId: string; when: string };
   PlanAborted: { planId: string; refund: number; reason: string };
   PlanFinished: { planId: string };
+  // M5: coalition bargaining (section 9)
+  NegotiationOpened: { session: string; purpose: string; parties: string[]; issues: string[] };
+  NegotiationMove: {
+    session: string;
+    round: number;
+    by: string;
+    move: string;
+    outcome: string | null;
+  };
+  NegotiationConcluded: { session: string; status: string; accepted: string[]; rounds: number };
+  RedLineRevealed: { party: string; redLine: string; kind: string; session: string };
   // M2: checks (section 5, step 6). Carries the full breakdown for the "why" tooltip and post-mortem.
   CheckResolved: {
     checkId: string;
