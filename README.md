@@ -29,3 +29,12 @@ pnpm dev
 ```
 
 Requires Node 18.16+ (CI uses Node 20) and pnpm 9.
+
+The game ships as a Windows desktop executable (Tauri, D-053). `pnpm dev` opens the client in a
+browser for development only. To run or build the desktop game you also need Rust (via rustup)
+and the Visual Studio C++ Build Tools:
+
+```bash
+pnpm desktop:dev    # the game in a desktop window, with hot reload
+pnpm desktop:build  # Mandate.exe and an installer under packages/client/src-tauri/target/release
+```

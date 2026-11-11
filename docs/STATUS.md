@@ -1,59 +1,72 @@
 # Status
 
-**Date:** 2026-11-11 · **Milestone:** M3 gate passed (M0, M1, M2 done) · **Next:** M4 (Verbs and Actors)
+**Date:** 2026-11-12 · **Milestone:** M4 gate passed (M0 to M3 done) · **Next:** M5 (Coalition and Lawmaking)
 
 ## What is done
 
-**M3: Parliament and Voting**
+**M4: Verbs and Actors**
 
-- **Constitutions as data:** the full section 8 schema (head of state and government, chambers, electoral rules, confidence, veto, amendment, impeachment, emergency powers, courts, referendum, federalism, snap elections, procedure). Three presets: `parliamentary_republic` (Valdoria's default, D'Hondt 3%), `westminster_style` (first-past-the-post), `rhine_style` (Sainte-Lague 5%, constructive no-confidence). The constitution lives in state.
-- **Electoral systems** (pure, golden-tested): FPTP, D'Hondt, Sainte-Lague, largest remainder, MMP (compensating or keeping overhang), IRV, electoral college; threshold rules and veto overrides.
-- **Voter-bloc elections:** 14 blocs with ideology, size, turnout, and rural share; party utility from distance, appeal, incumbency vs the start of the run, leader oratory, regional and district lean, and election noise; softmax shares; strategic voting under plurality rules. The founding election at world generation uses the same model, with party appeal fitted to template popularity.
-- **Legislature:** 300 lightweight legislator records, reseated after each election (actors and seniority first); district assignment for district systems.
-- **Whip count and votes:** support score with archetype weights, five categories plus Buyable and Unknown (fogged by party observation), one draw per legislator, full roll call in `VoteHeld`.
-- **Procedure:** confidence votes, no-confidence and constructive no-confidence, bills through committee, debate, vote, executive action, and override, confidence-tied bills, opposition motions with a cycle of warning, snap elections with cooldowns, scheduled elections, government formation (placeholder until M5).
-- **First failure paths:** losing an election (`removed`) and losing a no-confidence vote (`noConfidence`). The random bot loses the first election in roughly one run in five.
-- **Commands and tools:** the SPEC `Propose` command (introduce, withdraw, tie to confidence); debug ops `draftBill`, `callSnapElection`, `tableNoConfidence`, `tableConfidence`.
-- **State v3** with a v2 → v3 migration, tested on a stored v2 fixture (the v1 fixture still migrates through the chain).
-- **Client:** a Parliament panel (constitution, electoral clock, seat bar, motions with the fogged whip count, last vote, bills).
+- **Verbs as data:** 25 verb files: the 12 core verbs, the 10 extended verbs, and the first three probes (Trial balloon, Sound out, Poll). Each declares targets, costs, a check, legal powers, all five outcome tiers, exposure, what the target remembers, and dossier signals. Removing a verb file removes it from the game and the UI.
+- **The Effect union** (26 effects, D-033), executed by one typed switch; every effect does something on every target kind.
+- **Generic fallback resolver:** every (verb, target kind) pair resolves in every tier (D-034). The linter and a full-matrix test check it.
+- **Pipeline:** validate, pay at queue time, check (contested checks roll the target's counter-pressure), effects, exposure and witnesses (target, press, rival intelligence, graph neighbours), events with a causal chain. Illegal-but-possible verbs are priced, never blocked (D-051).
+- **Executors (Y3 hooks):** dirty work by the player is done by the most willing staff member, who keeps a secret and a complicity memory (D-039).
+- **Synergies:** 22 rules, positive and negative (fatigue, backlash, a source hunt).
+- **Contested groups:** the player's side and NPCs on one target share one roll (D-036).
+- **Leverage:** persuading or pressuring a party now moves its members' votes (the whip `pressure` term, D-040).
+- **Plans:** step groups, `after` and delays, requirements, contingencies (once per cycle, discounted, with a rigidity penalty), Plan B tokens, abort refunds, and a condition language with `explain()` (D-041).
+- **Actors:** the loop (beliefs, goal triggers, role-filtered verb choice by utility, at most four NPC actions per cycle), a 64-entry memory ring with sticky betrayals and rescues, relations as derived caches, the relationship graph (`neighbors`, `shortestPath`, `ripple`), betrayals, a favor ledger, secrets for the corrupt and the foreign-funded, off-screen plots (at most three, rumors first), and advisors who distort by honesty and interest, with tells and the long con (D-037 to D-047).
+- **FAFO hooks:** the learning budget (an in-world honeymoon in cycles 1 and 2), cheap noisy probes that always leave a trace, irreversibility markers only. Y2 (`scars`, `comeback`) and Y9 (`informalInfluence`, `gatekeeper`) fields exist.
+- **Content:** 12 archetypes (Populist, Spymaster, Dove, Dynast added), verb engine and actor tables, 26 check modifiers reading M4 flags.
+- **State v4** with a v3 → v4 migration, tested on a stored v3 fixture (v1 and v2 fixtures still migrate through the chain).
+- **Client:** a placeholder Verb Panel (any verb, any target, cost, queue, outcomes, probe readings) and an Advice and Rumors panel. Verified in the desktop app's browser: Sound out on a party resolved and showed a fogged reading.
+- **Tools:** the random bot now tries verbs; a passive bot; `runNpcSeeds` (the M4 gate runner); scripts in `packages/testkit/scripts` to capture fixtures and measure NPC behavior.
 
-## Test results (actual output, 2026-11-11, Node 18.16, Windows 11)
+**Platform (D-053, D-054)**
 
-| Check               | Command                                           | Result                                                                                                                                                           |
-| ------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Typecheck           | `tsc --noEmit` in each package and `core/test`    | clean (verified per package, see D-032)                                                                                                                          |
-| Lint                | `pnpm lint`                                       | clean                                                                                                                                                            |
-| Format              | `pnpm format:check`                               | all files formatted                                                                                                                                              |
-| Content             | `pnpm content:lint`                               | 0 errors, 2 warnings (orphan flags, D-011)                                                                                                                       |
-| Tests               | `pnpm test`                                       | 19 files, 165 tests passed, 86 s wall                                                                                                                            |
-| Section 8 test 1    | `electoral.test.ts`                               | D'Hondt A4 B3 C1 D0, Sainte-Lague A3 B3 C1 D1, 10% threshold A4 B3 C1 D0, 5% unchanged, sums hold (property)                                                     |
-| Section 8 test 2    | `politics.test.ts`                                | constructive no-confidence fails with a 120-seat successor although 200 seats oppose the government; succeeds with a 200-seat successor                          |
-| Section 8 test 3    | `electoral.test.ts`                               | 30-case two-chamber 2/3 override table, cross-checked by an integer oracle                                                                                       |
-| Section 8 test 4    | `politics.test.ts`                                | whip preview identical and RNG-free; a vote draws exactly 300 times                                                                                              |
-| M3 gate             | `elections.test.ts`                               | 200 seeds × 3 constitutions: valid states; PR seat shares within 3 points of qualifying vote shares; thresholds respected; FPTP winner's bonus in > 95% of seeds |
-| M1 gate             | `m1-gate-1..4.test.ts`                            | 500 seeds × 20 cycles, 0 failures (runs that lose office end early, legitimately)                                                                                |
-| Soak                | `pnpm sim:soak --runs 500 --cycles 20`            | failures=0, replayMismatches=0, 166.5 s (~14 ms per cycle)                                                                                                       |
-| Golden replays      | `pnpm replay:verify`                              | 2/2 ok (hashes intentionally updated)                                                                                                                            |
-| Browser determinism | client page in the desktop app's Chromium browser | engine `9964979c85d39334`: identical to Node; first election ran at cycle 16                                                                                     |
-| Playwright          | `pnpm test:browser`                               | not run locally; runs in CI                                                                                                                                      |
+- The game ships as a Windows .exe, not a website. The Tauri v2 shell is scaffolded in `packages/client/src-tauri` with `pnpm desktop:dev` and `pnpm desktop:build`. `tauri info` reads the config and finds WebView2 and VS Build Tools 2022; Rust 1.99.1 is installed. The first `pnpm desktop:build` stopped at linking: the Visual Studio Build Tools install is incomplete (no MSVC x64 linker, no Windows SDK) and needs the Desktop development with C++ workload. Git Bash also shadows MSVC `link.exe` with its own `link`, so build from PowerShell or cmd.
+
+## Test results (actual output, 2026-11-12, Node 18.16, Windows 11)
+
+| Check            | Command                                        | Result                                                                                                                                                             |
+| ---------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Typecheck        | `tsc --noEmit` in each package and `core/test` | clean (verified per package)                                                                                                                                       |
+| Lint             | `pnpm lint`                                    | clean                                                                                                                                                              |
+| Format           | `pnpm format:check`                            | all files formatted                                                                                                                                                |
+| Content          | `pnpm content:lint`                            | 0 errors, 17 warnings (orphan flags until M6 sprouts, D-011)                                                                                                       |
+| Tests            | `pnpm test`                                    | 26 files, 197 tests passed, 199 s wall                                                                                                                             |
+| Section 6 test 1 | `verbs.test.ts`                                | all 25 verbs show all five tiers in 1,000 seeded resolutions at mid-range P                                                                                        |
+| Section 6 test 2 | `verbs.test.ts`                                | the contingency stays silent while its condition is false, fires once in the cycle it holds, at half capital and no Attention, with -6 rigidity                    |
+| Section 6 test 3 | `verbs.test.ts`                                | opposing verbs on one party: one `ContestedGroupResolved`, one `CheckResolved`, mirrored tiers                                                                     |
+| Section 6 test 4 | `verbs.test.ts`                                | content compiled without `pardon.yaml`: the catalog drops it, no code change                                                                                       |
+| Section 7 test 1 | `actors.test.ts`                               | an avenger acts against the slighter within 3 cycles on every tested seed and remembers it                                                                         |
+| Section 7 test 2 | `actors.test.ts`                               | dismissing an ally leaves a betrayal that ripples to their kin; 12 cycles later a hidden `memory:betrayal` term is in the R breakdown                              |
+| Section 7 test 3 | `actors.test.ts`                               | 200 seeds: honesty < 30 distorts at least 40% of items, honesty >= 70 below 5%                                                                                     |
+| Section 7 test 4 | `actors.test.ts`                               | `ripple` never revisits and attenuates with distance (30 seeds x 10 origins)                                                                                       |
+| Section 1A tests | `fafo.test.ts`                                 | 1: 25 verbs x 9 target kinds x 5 tiers non-empty; 2: no rubber-banding (5,000 draws); 4: probes in band with a trace; 7: learning budget caps cycle 1, not cycle 3 |
+| M4 gate          | `m4-gate-1..4.test.ts`                         | 100 seeds x 100 cycles, passive player, validated every dispatch: 0 failures, off-screen events in every run, betrayals in at least 40% (measured ~80%)            |
+| M1 gate          | `m1-gate-1..4.test.ts`                         | 500 seeds x 20 cycles with a verb-using random bot: 0 failures                                                                                                     |
+| Soak             | `pnpm sim:soak --runs 500 --cycles 20`         | failures=0, replayMismatches=0, 341.3 s (~34 ms per cycle with full validation and replay checks)                                                                  |
+| Golden replays   | `pnpm replay:verify`                           | 2/2 ok (hashes intentionally updated, D-050)                                                                                                                       |
+| Playwright       | `pnpm test:browser`                            | not run locally; runs in CI                                                                                                                                        |
 
 ## Risks and surprises
 
-- **The M2 typecheck claim was wrong.** Three test-only type errors shipped with M2 because `pnpm -s typecheck | tail` hid failures. Fixed, and verified per package now (D-032). CI on the M2 commits likely failed at typecheck.
-- **State size and speed.** Legislators more than doubled the state (52 KB → 137 KB). A cycle still costs ~14 ms, but cloning dominates; structural sharing may be needed before M6 adds scenarios.
-- **Placeholder government formation.** The largest party always governs with its nearest partners. Coalition bargaining (M5) will replace it, and with it the "removed if not largest" rule.
-- **First elections are dangerous.** About 20% of random-bot runs lose the first election. Expected for now (no campaigning tools yet), but it shapes early balance.
+- **Speed.** A cycle now costs ~17 ms without validation (~24 ms with), up from ~14 ms: the actor loop scores options for every motivated NPC. The M1 gate shards take ~150 s each locally (were ~70 s). CI runners with two cores may approach the 600 s per-test timeout; watch it.
+- **NPC behavior is coarse.** Bribery and persuasion dominate NPC choices, and NPC success rates are high (they pick likely moves). Fine for the gate; needs the M9 balance harness.
+- **The first NPC loop was unfair to the player** (friendly persuasion drained the player's capital; NPC "bribes" put debts on the player's ledger that later broke as promises the player never made). Fixed before the gate (D-045, D-046), but it shows how easily the world can punish the player for things they did not do; M7 playtesting should look for more of this.
+- **Bills have no clauses yet.** Legislate drafts a bill positioned by its author; clauses and the Law Workshop are M5.
 - **CI still unobserved** (private repo).
 
 ## Next three tasks
 
-1. M4 verb definition loader, the 12 core verbs plus extended verbs, the Effect union executor, exposure and witnesses, and the generic fallback resolver.
-2. Actor loop: goals, price and fears, memory ring with sticky entries, relationship graph and `ripple`, advisors with distortions and tells.
-3. Plans, the condition language, contingencies, Plan B tokens, contested groups, and 20 synergy rules.
+1. M5 coalition bargaining: formation, negotiation sessions with party AI, clause contracts, trust and the reaction ladder, secret clauses, the Banzhaf index (replaces the placeholder government formation).
+2. M5 lawmaking: the 25-clause library, amendments, judicial review, implementation fidelity, the budget bill, emergency decrees; Legislate and Negotiate become full verbs.
+3. The remaining two probes (Pilot program, Tabletop exercise) and the Y3 treatment options for executors.
 
 ## Questions for David
 
-1. Is losing the very first election about one time in five (with no campaigning tools yet) acceptable for now?
-2. Should Valdoria default to the proportional republic (coalitions likely) or Westminster (single-party majorities likely)?
-3. Should snap elections stay a head-of-government power in the default republic?
-4. Upgrade local Node to 20+ before M4?
+1. NPCs currently act about four times per cycle. Is that the right amount of off-screen noise, or should the world be quieter?
+2. Should the honeymoon (learning budget) line show in the Briefing at every difficulty, or only on Observer and Statesman?
+3. Is a promised post due in 8 cycles (2 years of game time) the right horizon before it counts as a broken promise?
+4. Upgrade local Node to 20+ before M5 (still pinned to Node 18 tooling)?

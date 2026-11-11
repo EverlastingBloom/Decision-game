@@ -7,14 +7,16 @@ Game-direction notes (design graph of choices and consequences) live in David's 
 ## Commands
 
 - pnpm install
-- pnpm test # unit + property + integration (+ the 500-seed M1 gate, ~70 s)
+- pnpm test # unit + property + integration (+ the M1 and M4 gates, ~3 min)
 - pnpm lint && pnpm typecheck
 - pnpm content:build && pnpm content:lint
 - pnpm sim:run --seed 42 --cycles 20 --bot random
 - pnpm sim:soak --runs 500 --cycles 40
 - pnpm replay:verify # golden replays in packages/testkit/replays
 - pnpm determinism:golden # regenerate after any content change
-- pnpm dev # client (http://localhost:5173)
+- pnpm dev # client in a browser, dev harness only (http://localhost:5173)
+- pnpm desktop:dev # the game in a desktop window (needs Rust)
+- pnpm desktop:build # release .exe + NSIS installer in packages/client/src-tauri/target/release
 
 ## Hard rules
 
@@ -27,12 +29,18 @@ Game-direction notes (design graph of choices and consequences) live in David's 
 - Log non-obvious decisions in docs/DECISIONS.md. Never remove // SPEC fields.
 - Definition of Done: tests added, CI green, determinism preserved, READMEs updated.
 
+## Platform
+
+- The shipped game is a Windows desktop .exe (Tauri over WebView2), not a website (D-053). `pnpm dev` in a browser is only the dev harness. The shell is in `packages/client/src-tauri` (D-054).
+- Client code must not assume a web host: saves go through `StorageAdapter`, never `localStorage`; no URL routing or tab behavior.
+
 ## Environment notes
 
 - Local Node is 18.16, so tooling is pinned to Node-18-compatible versions (Vite 5, Vitest 2, ESLint 9). CI runs Node 20.
 - Windows + Git Bash: prefer the file tools over heredocs for YAML containing apostrophes, and never put backticks inside double-quoted `node -e` strings (bash substitutes them).
+- Run `pnpm desktop:*` from PowerShell or cmd, not Git Bash: Git Bash's `/usr/bin/link` shadows MSVC `link.exe`. Rust lives in `%USERPROFILE%\.cargo\bin`.
 - Verify typecheck per package (`npx tsc --noEmit -p packages/<pkg>`); `pnpm -s typecheck | tail` hides failures.
 
 ## Current milestone
 
-M3 - Parliament and Voting (gate passed 2026-11-11). Next: M4 - Verbs and Actors.
+M4 - Verbs and Actors (gate passed 2026-11-12). Next: M5 - Coalition and Lawmaking.

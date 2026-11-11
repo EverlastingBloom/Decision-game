@@ -162,3 +162,103 @@ Introduced → Committee (a hostile speaker delays once) → Debate and vote →
 ## D-032 · CRI retune and a correction
 
 The discontent weight in CRI moved from 0.5 to 0.6 so discontent 80 pushes CRI above 60 on every seed (section 12), while baseline stays below 40. Correction to the M2 status: `pnpm -s typecheck` piped through `tail` hid the output of failing packages, and three test-only type errors in `economy.test.ts` shipped with M2. They are fixed, and typecheck is now verified per package.
+
+---
+
+## 2026-11-12 · M4 plan
+
+**Plan.** Content first (verb schema with legality, memory, probes; 25 verbs; the verb engine tunables and the fallback resolver; 22 synergies; actor engine tables; four archetypes to reach 12), then state v4 with a v3 → v4 migration, then `core/actors` (memory ring, derived relations, graph and `ripple`), `core/verbs` (targets, the Effect executor, exposure and executors, synergies, the pipeline, contested groups), `core/plans` (condition language, plans, contingencies, Plan B), engine wiring (ApplyVerb, CommitPlan, the actorMemory subscriber, phase hooks), the actor loop, advisors, and off-screen plots, then tests, the client Verb Panel, goldens, and docs.
+**Risks.** Spec breadth (two full sections plus FAFO hooks), the cost of an actor loop over 30 actors every cycle, and NPC behavior that is either inert or overwhelming.
+**Outcome.** Gate met; see `docs/STATUS.md`.
+
+## D-033 · The Effect union grows by eleven effects
+
+Section 6 lists the effects the union must contain "at least". M4 adds `adjustCapital`, `adjustPowerBase`, `addMemory`, `assignOffice`, `callElection`, `draftBill`, `delayItem`, `probe`, `audit`, `deploy`, and `delegateTask`, so the extended verbs (Appoint, Declare, Legislate, Delay, Audit, Deploy, Delegate) and the probes are data, not code paths. The union stays closed: the schema rejects anything else. `who` is now an enum (`target`, `actor`, `player`, `targetFaction`, `targetParty`, `targetLeader`).
+
+## D-034 · Every verb is legal on every target kind
+
+A verb's `targets` lists the kinds it has authored outcomes for. Every other kind goes to the generic fallback resolver (section 1A rule 2): effects from the verb's first two tags that define the tier, then the defaults in `verbengine.yaml`. Effects themselves fall back to the nearest systemic quantity when a body is missing (tension on a party becomes cohesion, on a region becomes unrest, on the public becomes national unrest), so no legal action resolves to nothing. Acceptance (FAFO 1) checks every pair in every tier; the linter checks the fallback defaults are non-empty.
+
+## D-035 · When verbs resolve
+
+The player's verbs queue from Briefing to Negotiation and pay their costs at queue time (section 6 step 2). In Resolution, `ApplyVerb` resolves at once, as a live response; with a Decision pending and spare Attention it earns the +3 improvisation bonus. NPCs choose their actions in Aftermath (section 7 loop) and those actions resolve in the next Resolution, through the same queue, so player and NPC verbs on one target can meet in a contested group. The player acts as the leader; others act for them only through Delegate or plan steps (cabinet and party members).
+
+## D-036 · Contested groups
+
+When the queue head's target also has queued verbs from the other side, every verb on that target forms one group. Sides are the player (and anyone acting for them) versus NPCs; NPC-only collisions resolve one by one. Each member's pressure score P comes from its normal check; P(player side) minus P(other side) gives one probability and one roll on a fork of `checks`. The player side gets the tier, the other side its mirror (success becomes failure, partial stays partial). One `CheckResolved` (kind `contested_group`) carries every member's P.
+
+## D-037 · Memory through events; relations as derived caches
+
+Systems never write memory directly. They emit `Witnessed` events, and the actorMemory subscriber records them, refreshes the relation cache, and adopts revenge goals (section 7 triggers). A relation field is `base + edge-table bonuses + sum(memory magnitude x per-kind weight) + a fading direct offset`, clamped to 0..100. Verb effects like `adjustRelation` write the offset (keeps 0.9 per cycle). The generator no longer hand-sets trust for rivals and kin; the edge table does it.
+
+## D-038 · Exposure, witnesses, and attribution
+
+Per observer: p(seen) = E/100 x (0.5 + strength/100), where E is the verb's exposure plus illegality, synergy, and tier shifts, minus the leader's poker face; p(attribute | seen) = 0.25 + 0.006 x strength. Face-to-face verbs (`targetAware`) are always attributed by the target. Observers: the target's leader (paranoia), the press (media freedom), rival intelligence (opposition leaders and the intelligence chief for NPC acts, intrigue), and up to three graph neighbours. A press attribution plants a visible `exposed:<verb>:<who>` fact; an unattributed sighting spreads a rumor. A traced illegal act costs institutional trust and approval. Exposure above the ripple threshold (30) spreads the target's reaction to its ties.
+
+## D-039 · Executors (Y3)
+
+A dirty or traceable verb by the player is carried out by the most willing member of staff (cabinet, the intelligence chief, party colleagues) unless `params.personal` is set. Willingness = 0.4 loyalty + 0.3 corruption + 0.2 ambition + 0.2 courage - 0.3 honesty + 0.2 (trust - 50). The executor's skill drives the check and the act is attributed to them; the chain reaches the player with probability 0.35. If nobody clears 45, the player does it personally with +15 exposure ("costs more"). Each executed act records a `Complicity`, a `complicity` memory, and a secret held by the executor and the player. Treatments (reward, scapegoat, ...) arrive with the Y3 feature proper.
+
+## D-040 · Leverage feeds the whip
+
+`shiftPosition` on an actor or party adds leverage (10 per amount, capped at 60, keeping 0.6 per cycle). The whip model's `pressure` term, wired at zero in M3 (D-028), now reads leverage on the legislator's party and linked actor (20 leverage = 1 unit). Persuading or pressuring a party before a vote moves its members.
+
+## D-041 · Plans, contingencies, and the condition language
+
+- A plan pays one Attention for each cycle in which it has steps to run (a step group); `budget.attention` caps how many. Capital is reserved at commit; steps draw on it. A finished plan refunds what is left; an aborted one refunds half.
+- A step runs when the steps in `after` have resolved and `delayCycles` have passed since; its `requires` conditions are checked then, and a step whose requirements fail is skipped (decided before the facts).
+- Contingencies are evaluated after every resolution step, after votes, and in Aftermath. A match fires once per cycle; its steps queue at half capital, no Attention, and -6 on their checks. A finished plan disarms its contingencies.
+- Plan B (section 6): a step marked `planB` that fails is retried once without Attention if a token is left (2 per term).
+- The condition language parses to an AST (no eval) with `and/or/not`, comparisons, `in [...]`, and bare-path truthiness over telemetry, derived indices, actors, parties, factions, bills, flags, votes, this cycle's events, plan steps, and rumors. `explain()` returns the evaluated tree.
+
+## D-042 · Learning budget (section 1A rule 4)
+
+The first use of each verb class (its `class`, defaulting to the category) by the player while tick <= 2 is capped: a critical failure becomes a failure and harmful magnitudes are halved. It depends only on the tick and the class, never on how the player is doing. The Briefing shows it as an in-world honeymoon line.
+
+## D-043 · Advisors
+
+Office holders listed in `actors.yaml` advise at each Briefing on a topic of their office. p(distort) = clamp((60 - honesty)/60) x 0.85, plus 0.02 with a concealed or office-seeking goal. The spin follows interest: self-enrichers recommend rewarding themselves, office seekers blame a rival, others understate trouble in their own portfolio (sometimes omitting it) or exaggerate elsewhere. Every distortion carries a tell (portrait, contradiction, cross-check); it surfaces with a chance set by the observation level. Following advice builds the advisor's trust; ignoring three in a row leaves a snub. A captured advisor (foreign influence >= 60, or blackmailed) may enter the long con: honest advice for 3 to 6 cycles, then one confident, harmful item. The view shows claims and surfaced tells only, never truth or spin. A gatekeeper (Y9 hook) can filter items; none is assigned yet.
+
+## D-044 · Off-screen plots
+
+At most three plots run at once (tunable). Each Aftermath a plot may start (35%) among the five most ambitious and powerful free actors: building a power base, an alliance with a party colleague, a general courting an opposition party, taking foreign money, or defecting to a stronger party. Plots advance one stage per cycle, spread rumors (50% per stage), and after three stages come to a head: their effect applies and a visible `plot:<kind>:<actor>` fact appears. Investigating an actor reveals their plots early. A defection is a betrayal of the party colleagues left behind.
+
+## D-045 · The actor loop
+
+Each active NPC updates its beliefs about the player and refreshes goal triggers (coup opportunity for ambitious generals when CRI >= 60, survival after a public scandal, keeping an office). It acts with probability 0.25 + ambition/200, scoring the role-allowed verbs for its top live goal against a few candidate targets: utility = weight x 20 x fit x p - 0.15 x capital - exposure risk + noise. Low-competence actors pick among their top three. The four highest utilities across all actors are queued; NPCs pay from their power base. Hostile verbs aim at the leader only when the actor is hostile; a friendly push on the leader buys the actor informal influence (Y9), not the leader's capital.
+
+## D-046 · The favor ledger
+
+`player.favors` records what the player is owed and what the player owes. Generous acts toward someone who is owed repay the debt first (`promiseKept`), except the act that created it. The player owes only what the player promised: an Appoint with no post becomes a promise due in 8 cycles; letting it lapse is a `promiseBroken` memory and lowers CRED's promise-keeping input. NPC favors to the leader stay in the NPC's relation; the leader never agreed to them.
+
+## D-047 · Secrets and Audit
+
+Actors with corruption >= 60 or foreign influence >= 40 start with a secret (evidence 20 to 70). `revealSecret` gives the secret to the performer; verbs tagged `leak` publish it (a scandal flag, power-base damage, an exposure memory). Audit on the statistics office, the bureaucracy, the executive, or the finance minister exposes cooked statistics: a visible `cooked_books` flag, a CRED statistical-honesty penalty, and the reporting bias stops (follow-up to D-022).
+
+## D-048 · Observer sandbox for NPC-only runs
+
+`EngineOptions.sandbox` keeps a run going through removal from office and past the run limit. It exists only for the M4 gate's NPC-only simulation and soak tooling; the game never sets it.
+
+## D-049 · Flag patterns span segments
+
+Actor and party ids contain a colon (`act:...`, `party:...`), so a `{x}` placeholder in a check-modifier pattern now matches one or more key segments. `requireActorSubject` lets reputation flags (`bluff_called`, `leaker_identified`, ...) apply to checks by the actor they name. 26 modifiers read flags planted by M4 verbs; the rest stay orphan warnings until M6 sprouts (D-011).
+
+## D-050 · State v4 and goldens
+
+`STATE_VERSION` is 4: `verbs`, `plans`, `actorSys` at the root; actors gain `mode`, `scars`, `comeback` (Y2 hooks), `informalInfluence`, `gatekeeper` (Y9 hooks), `ignoredAdvice`; relations gain `offsets`; secrets gain `revealedTick`; `TargetRef` gains `secret`; the memory kind `complicity` (Y3). The v3 → v4 migration seeds relations, rival goals, and secrets; fixture `packages/testkit/fixtures/save-v3.json` was captured from the M3 code. The random bot now tries verbs, and generation issues the first Briefing's advice. Goldens updated intentionally: engine probe `343f674c236092a1` (content `6985a740edeace1a`), replays seed 42 `cd62ad24deb466ba` and seed 7 `d95c3071c99b34bc`; the math/RNG probe `4427f4ffded9ce85` is unchanged.
+
+## D-051 · Legal powers
+
+`legality.rule` is one of `legal`, `headOfGovernment` (the holder of the head-of-government office), `cabinet` (an executive office holder; dismissing someone outside the executive is beyond it), `evidence` (a public scandal or revealed secret about the target; Arrest), or `never` (Bribe). An illegal use resolves anyway, costs institutional trust now and more if traced, and adds its `exposureBonus`.
+
+## D-052 · Twelve archetypes
+
+Populist, Spymaster, Dove, and Dynast join the eight M1 archetypes (section 7 asks for 12). The Valdoria cast now draws spymasters for the intelligence chief, populists and dynasts among party leaders and backbenchers, and doves among foreign ministers.
+
+## D-053 · The shipped game is a Windows .exe
+
+David confirmed (2026-11-12) that Mandate ships as a desktop executable, not a website. This answers open question 2 of the spec (default was "web build first"). The Vite web build stays as the development harness and the Playwright determinism target, and the client keeps the spec's split (`StorageAdapter` with a `TauriFs` implementation, file logs in the desktop build). Packaging uses Tauri as the stack table specifies; it wraps the same client in the system WebView2 (Chromium), so the browser determinism check still covers the shipped runtime. Nothing in `core` changes. Client work from M5 on avoids web-only assumptions (no reliance on URLs, browser tabs, or `localStorage` as the save store).
+
+## D-054 · Desktop shell layout
+
+The Tauri v2 shell lives in `packages/client/src-tauri` beside the Vite client it wraps. `pnpm desktop:build` builds content, then the client, then a release .exe and an NSIS installer (`src-tauri/target/release/bundle/nsis/`); `pnpm desktop:dev` opens the game in a desktop window with hot reload. The Rust side is a bare host (no commands, `core:default` permissions only); saves and file logs move to it through `StorageAdapter` when the spec's `TauriFs` adapter is built. The installer fetches WebView2 only on machines that lack it. The content security policy is unset for now because nothing loads from the network and PixiJS's shader path has not been tested under a strict policy; tighten it in the M11 packaging pass. The placeholder icon (a gold parliament on navy) comes from `packages/client/scripts/make-icon.mjs` and is replaced by final art later. The `tauri` and `tauri-build` crates follow the 2.x line; the CLI is pinned at 2.12.4.
