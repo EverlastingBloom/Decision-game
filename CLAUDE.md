@@ -34,4 +34,4 @@ Game-direction notes (design graph of choices and consequences) live in David's 
 
 ## Current milestone
 
-M1 - State and the Term Cycle (gate passed 2026-11-11). Next: M2 - Checks, Telemetry, Economy v1.
+M2 - Checks, Telemetry, Economy v1 (gate passed 2026-11-11). Next: M3 - Parliament and Voting.

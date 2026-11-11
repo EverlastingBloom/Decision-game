@@ -32,3 +32,21 @@ Not measurable yet: there is no failure path until M3 (elections, confidence) an
 ## Tuning history
 
 - 2026-11-11: initial values. Harness not yet meaningful.
+
+## M2 economy and checks
+
+Coefficients live in `packages/content/economy/economy.yaml` (with units in comments), indices in `telemetry/telemetry.yaml`, check tables in `checks/checks.yaml`.
+
+| Tunable                   | Value                                                 | Note                                                  |
+| ------------------------- | ----------------------------------------------------- | ----------------------------------------------------- |
+| r\* (`neutralRealRate`)   | 0.75 to 1.25                                          | below potential growth so neutral debt is near-stable |
+| template deficit          | 1 to 3%                                               | was 1.5 to 4%: neutral run spiralled                  |
+| `bonds.minPremium`        | 0.3                                                   | spread never negative                                 |
+| spiral warning            | debt/GDP > 80, yield > nominal growth for 6 sub-steps | cooldown 4 cycles                                     |
+| rollover failure          | yield ≥ 14%, after an earlier warning                 | telegraph rule                                        |
+| check `k`, `pMin`, `pMax` | 18, 0.03, 0.97                                        | section 5                                             |
+| intel by observation      | 0, 1.5, 3, 4.5, 6                                     | level 2 = +3 (worked example)                         |
+
+## Tuning history
+
+- 2026-11-11 (M2): first calibration with r* = 2% took neutral debt/GDP from 47% to 102% in 80 cycles. r* moved to ~1% and deficits trimmed: neutral now 47% → ~60%, inflation converges to target, approval steady.

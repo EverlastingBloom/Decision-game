@@ -74,3 +74,47 @@ The client page computes the determinism probe and a 10-cycle engine hash. Verif
 ## D-015 · Content layout and inventory
 
 YAML lives directly in `packages/content/{tunables,archetypes,constitutions,nations,names,verbs,strings}`; zod schemas in `packages/content/schema`. Eight archetypes ship (MVP target 6). Telemetry fog noise scales are content tunables (`fog.metricNoise`).
+
+---
+
+## 2026-11-11 · M2 plan
+
+**Plan.** Content tables first (economy coefficients, telemetry curves and index weights, check tables, difficulty tiers, shocks), then state v2 with a migration, then `core/telemetry`, `core/economy`, `core/checks`, engine wiring (Briefing runs the economy; debug ops), statistics fog in the view, tests, goldens.
+**Risks.** Calibrating a coupled model so neutral play is steady but policy still bites; fuzz runtime.
+**Outcome.** Gate met; see `docs/STATUS.md`.
+
+## D-016 · State v2 and a content-aware migration
+
+`STATE_VERSION` is 2. New fields: the economy model state (`realGdp`, `potentialGdp`, lags, `policy`, `anchors`, `shocks`, `spiral`, `history`), `WorldState.derived`, `world.volatility`, `bureaucracy.statsQuality`. Migrations now receive the content bundle (`Migration = (raw, content) => raw`) because recalibration needs coefficients; loading an old save without content throws. Fixture: `packages/testkit/fixtures/save-v1.json`, captured from the M1 code before the change.
+
+## D-017 · Policy levers are state, set by debug commands until clauses exist
+
+`nation.econ.policy` holds `playerRate`, `spendingPct`, `transfersPct`, `taxAdjust`, `regulation`, `devaluePending`, validated against `economy.policyRanges`. Until clauses and verbs (M4/M5) the only writer is the dev `Debug { op: 'setPolicy' }`. Tariffs, capital controls, and price controls are deferred to the clause library (M5).
+
+## D-018 · Calibration makes neutral policy a steady state
+
+At generation the model solves government spending from the sampled deficit, the risk-premium base from the sampled bond yield (floored at `minPremium`), and society anchors from sampled values. r* (0.75 to 1.25) sits below potential growth and the template deficit range is 1 to 3%, so neutral play drifts gently (debt/GDP about +10 points over 80 cycles) instead of spiralling. A first calibration with r* = 2 doubled debt under neutral play; fiscal pressure should come from choices.
+
+## D-019 · Model choices the spec leaves open
+
+- GDP is nominal (sector outputs grow by real growth plus inflation); `realGdp` and `potentialGdp` track the real side for the output gap.
+- Phillips and rate terms use quarterly coefficients spread over monthly sub-steps; FX pass-through applies when the depreciation happens.
+- A transmission lag (EMA of the policy rate) produces the "expected lags" of the sign tests.
+- Spiral warnings need debt/GDP above 80 and the yield above nominal growth for 6 sub-steps. A rollover failure is only possible after a warning in an earlier cycle (telegraph rule); at failure the engine plants the visible flag `rollover:shortfall` for the M6 bank-run scenario.
+- Society drift (approval, unrest, stability, gini, regions) pulls toward anchors shifted by EHI and UP.
+
+## D-020 · Checks: fork per check, volatility from the same fork, zero terms omitted
+
+`resolveCheck` forks the `checks` stream with `t|a|k|x|c|i` (tick, actor, kind, target, commandSeq, check id). The volatility term ±V and the roll both come from that fork, so the outcome depends only on stable inputs. Zero-valued modifiers are left out of the breakdown (the worked example lists exactly nine). Hidden resistance from traits is scaled by the difficulty tier. Odds bands always contain the true value (fog, not lies); lying belongs to advisors (M4/M8).
+
+## D-021 · Y7 wired: burnout and health modify the leader's checks
+
+Burnout above 60 costs 0.1 per point; health below 40 costs 0.1 per point (the latter is a design choice; Y7 only fixed the burnout rule). Applies only when the acting actor is the player.
+
+## D-022 · Statistics fog
+
+Official statistics (growth, inflation, unemployment, deficit, debt/GDP) are reported with a lag from the statistics agency's quality (0 to 2 cycles) and a hidden bias from a finance minister with honesty below 40 (flatter growth, lower unemployment). Market prices and polls are current. Truth surfacing and the CRED penalty arrive with Audit (M4) and independent sources (M8).
+
+## D-023 · Goldens updated intentionally for M2
+
+The economy now runs every Briefing, so state hashes changed: engine probe `424522c2c1f16630`, replays seed 42 `6f6dd5b20d101eaa` and seed 7 `61878039cc27690c`. The math/RNG probe (`4427f4ffded9ce85`) is unchanged. Browser hashes verified to match.
