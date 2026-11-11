@@ -5,3 +5,5 @@ docs/DESIGN.md
 packages/testkit/replays
 packages/core/test/golden
 packages/testkit/fixtures
+packages/client/src-tauri/target
+packages/client/src-tauri/gen

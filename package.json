@@ -24,6 +24,8 @@
     "determinism:golden": "tsx packages/cli/src/bin/determinism-golden.ts",
     "dev": "pnpm content:build && pnpm --filter @mandate/client dev",
     "build": "pnpm content:build && pnpm --filter @mandate/client build",
+    "desktop:dev": "pnpm content:build && pnpm --filter @mandate/client tauri dev",
+    "desktop:build": "pnpm content:build && pnpm --filter @mandate/client tauri build",
     "test:browser": "pnpm --filter @mandate/client test:browser",
     "ci": "pnpm typecheck && pnpm lint && pnpm content:build && pnpm content:lint && pnpm test && pnpm replay:verify"
   },

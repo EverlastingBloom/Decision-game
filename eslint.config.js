@@ -35,6 +35,8 @@ export default tseslint.config(
       'docs/**',
       'packages/client/playwright-report/**',
       'packages/client/test-results/**',
+      'packages/client/src-tauri/target/**',
+      'packages/client/src-tauri/gen/**',
     ],
   },
   js.configs.recommended,
