@@ -7,6 +7,7 @@
  * flag decay and purge, term boundaries, and a placeholder election; systems from later
  * milestones plug into the marked hooks.
  */
+import { lawUpkeep } from '../law';
 import { formationUpkeep } from '../coalition/government';
 import type { ContentBundle } from '@mandate/content/schema';
 import { economyCycle } from '../economy';
@@ -89,6 +90,9 @@ function enterBriefing(ctx: PhaseContext, cause: GameEvent): void {
     attention: s.player.attention,
     capitalsGained: gained,
   });
+  // M5: laws take effect first (section 11 update order: scheduled policy effects lead).
+  for (const ev of lawUpkeep(s, content))
+    emitter.emitFollowUp(cause, ev.kind, ev.data as never, { actors: [s.player.actorId] });
   // Economy v1 (M2): monthly sub-steps, central bank, bonds, shocks, derived indices.
   const econEvents = economyCycle(s, content, { shocks: ctx.shocks });
   const econRoot = emitter.emitFollowUp(cause, 'EconomyAdvanced', {

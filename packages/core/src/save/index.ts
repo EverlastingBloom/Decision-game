@@ -178,6 +178,14 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
         breaches: 0,
       }));
     }
+    for (const b of [...s.laws.pipeline, ...s.laws.enacted]) {
+      b.enactedTick ??= b.status === 'Enacted' ? b.stageEnteredTick : null;
+      b.fidelity ??= [];
+      b.reportedFidelity ??= [];
+      b.appliedEffects ??= [];
+      b.levers ??= {};
+      b.ruling ??= null;
+    }
     s.coalitionSys = emptyCoalitionSys(s.parties, content);
     const own = s.actors[s.player.actorId]?.partyId;
     s.coalitionSys.policy = seatWeightedIdeology(s.parties, c ? c.members : own ? [own] : []);

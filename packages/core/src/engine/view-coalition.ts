@@ -40,6 +40,44 @@ export interface NegotiationView {
   revealed: string[];
 }
 
+/** M5 law view: the Draft menu, and the statute book as the ministers report it. */
+export interface LawView {
+  catalog: {
+    id: string;
+    area: string;
+    label: string;
+    params: { name: string; min: number; max: number; step: number; default: number }[];
+  }[];
+  enacted: {
+    id: string;
+    title: string;
+    status: string;
+    enactedTick: number | null;
+    /** What the ministers report (may overstate); the true fidelity is never shown. */
+    reportedFidelity: number[];
+    ruling: string | null;
+  }[];
+}
+
+export function buildLawView(s: WorldState, content: ContentBundle): LawView {
+  return {
+    catalog: content.clauses.map((c) => ({
+      id: c.id,
+      area: c.area,
+      label: c.label,
+      params: c.params.map((p) => ({ ...p })),
+    })),
+    enacted: s.laws.enacted.map((b) => ({
+      id: b.id,
+      title: b.title,
+      status: b.status,
+      enactedTick: b.enactedTick,
+      reportedFidelity: [...b.reportedFidelity],
+      ruling: b.ruling,
+    })),
+  };
+}
+
 export function redLinesView(p: Party): RedLineView[] {
   return p.redLines.map((l) =>
     l.hidden

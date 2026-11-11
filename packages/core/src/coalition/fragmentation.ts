@@ -16,6 +16,7 @@ import { addMemory } from '../actors/memory';
 import type { Emitter } from '../engine/bus';
 import type { EventDataMap, GameEvent } from '../engine/events';
 import { clamp } from '../math';
+import { retargetSubject } from '../flags';
 import { rngStream } from '../rng';
 import type { ActorId, EventId, LegislatorId, PartyId } from '../state/ids';
 import { brand } from '../state/ids';
@@ -382,6 +383,7 @@ export function mergeParties(
     m.partyLines = lines;
     m.successor = m.successor.filter((p) => p !== from);
   }
+  retargetSubject(s.flags, from, into);
   for (const ses of s.coalitionSys.sessions) {
     ses.parties = ses.parties.filter((p) => p !== from);
     ses.accepted = ses.accepted.filter((p) => p !== from);

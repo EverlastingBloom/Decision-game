@@ -723,6 +723,18 @@ export interface Bill {
   stageEnteredTick: Tick;
   /** Committee delay: the bill cannot advance before this tick. */
   delayUntil: Tick | null;
+  /** Added (M5): when the law was enacted (null before). */
+  enactedTick: Tick | null;
+  /** Added (M5): implementation fidelity per clause (0..1), refreshed every Briefing. */
+  fidelity: number[];
+  /** Added (M5): what the minister reports for each clause (may overstate). */
+  reportedFidelity: number[];
+  /** Added (M5): effects already applied, as "clauseIndex:effectIndex". */
+  appliedEffects: string[];
+  /** Added (M5): persistent lever changes this law made (reverted on sunset or repeal). */
+  levers: Record<string, number>;
+  /** Added (M5): the court's ruling, if the bill was reviewed. */
+  ruling: 'upheld' | 'struck' | 'narrowed' | null;
 }
 export interface LawBook {
   enacted: Bill[];

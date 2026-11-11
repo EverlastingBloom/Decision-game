@@ -6,6 +6,8 @@
  * Functions mutate a state draft and return events for the engine to emit. A government that
  * falls in a way that removes the player is reported as `removed` so the engine can end the run.
  */
+import { retargetSubject } from '../flags';
+import { enactLaw, reviewBill, reviewable, type LawEvent } from '../law';
 import {
   bestGovernment,
   activeFormation,
@@ -75,7 +77,8 @@ export type PolEvent =
     }
   | { kind: 'SnapElectionCalled'; data: { electionTick: number } }
   | { kind: 'FormationStarted'; data: { formateur: string; deadline: number; options: string[][] } }
-  | { kind: 'BillStageChanged'; data: { billId: string; from: string; to: string } };
+  | { kind: 'BillStageChanged'; data: { billId: string; from: string; to: string } }
+  | LawEvent;
 
 export type Removal = 'noConfidence' | 'removed' | null;
 
@@ -322,9 +325,28 @@ export function draftBill(s: WorldState, args: DraftArgs): Bill {
     tiedToConfidence: false,
     stageEnteredTick: s.tick,
     delayUntil: null,
+    enactedTick: null,
+    fidelity: [],
+    reportedFidelity: [],
+    appliedEffects: [],
+    levers: {},
+    ruling: null,
   };
   s.laws.pipeline.push(bill);
   return bill;
+}
+
+/** Section 10: a bill about to become law first faces the court (if reviewable). */
+function toEnacted(s: WorldState, content: ContentBundle, b: Bill, events: PolEvent[]): void {
+  if (!reviewable(s, content, b)) {
+    setStage(s, b, 'Enacted', events);
+    return;
+  }
+  setStage(s, b, 'JudicialReview', events);
+  const { ruling, p } = reviewBill(s, content, b);
+  b.ruling = ruling;
+  events.push({ kind: 'JudicialRuling', data: { billId: b.id, ruling, p } });
+  setStage(s, b, ruling === 'struck' ? 'Killed' : 'Enacted', events);
 }
 
 function setStage(s: WorldState, b: Bill, to: BillStatus, events: PolEvent[]): void {
@@ -428,7 +450,8 @@ function advanceBill(s: WorldState, content: ContentBundle, b: Bill, events: Pol
         pos !== null &&
         b.position !== null &&
         ideologyDistance(pos, b.position) > content.politics.veto.distance;
-      setStage(s, b, vetoed ? 'Override' : 'Enacted', events);
+      if (vetoed) setStage(s, b, 'Override', events);
+      else toEnacted(s, content, b, events);
       return null;
     }
     case 'Override': {
@@ -442,7 +465,8 @@ function advanceBill(s: WorldState, content: ContentBundle, b: Bill, events: Pol
       s.politics.lastVote = record;
       events.push({ kind: 'VoteHeld', data: { record, rollCall } });
       const ok = overrideSucceeds(rule, [{ tally: record.tally, members: lowerChamber(s).size }]);
-      setStage(s, b, ok ? 'Enacted' : 'Killed', events);
+      if (ok) toEnacted(s, content, b, events);
+      else setStage(s, b, 'Killed', events);
       return null;
     }
     default:
@@ -456,12 +480,17 @@ export function proposeBill(s: WorldState, billId: BillId, action: string): stri
   if (!b) return `no bill ${billId} in the pipeline`;
   switch (action) {
     case 'introduce':
-      if (b.status !== 'Draft') return `bill ${billId} is not a draft`;
+      // Section 10 test 1: a killed bill stays killed for the rest of the cycle.
+      if (b.status === 'Killed' && b.stageEnteredTick >= s.tick)
+        return 'a killed bill cannot be re-introduced in the same cycle';
+      if (b.status !== 'Draft' && b.status !== 'Killed') return `bill ${billId} is not a draft`;
+      b.delayUntil = null;
       b.status = 'Introduced';
       b.stageEnteredTick = s.tick;
       b.stageHistory.push({ status: 'Introduced', tick: s.tick, event: null });
       return null;
     case 'withdraw':
+      retargetSubject(s.flags, billId, null);
       s.laws.pipeline = s.laws.pipeline.filter((x) => x.id !== billId);
       return null;
     case 'tieToConfidence':
@@ -501,14 +530,16 @@ export function processResolution(s: WorldState, content: ContentBundle): Proced
     if (removed) return { events, removed };
     if (s.politics.snapPending) break;
   }
-  // Enacted bills leave the pipeline; killed and withdrawn ones are dropped from it.
+  // Enacted bills leave the pipeline and take effect; killed ones stay on the books for a while
+  // (pruned at Briefing) so they can be re-introduced in a later cycle.
   for (const b of s.laws.pipeline)
     if (b.status === 'Enacted') {
       s.laws.enacted.push(b);
       // M5: enacted law moves government policy (what coalition policy clauses test).
       if (b.position) shiftPolicy(s.coalitionSys, b.position, content.coalition.policy.enactShift);
+      events.push(...enactLaw(s, content, b));
     }
-  s.laws.pipeline = s.laws.pipeline.filter((b) => b.status !== 'Enacted' && b.status !== 'Killed');
+  s.laws.pipeline = s.laws.pipeline.filter((b) => b.status !== 'Enacted');
   return { events, removed: null };
 }
 

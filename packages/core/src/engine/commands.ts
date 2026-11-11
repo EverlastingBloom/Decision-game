@@ -84,6 +84,18 @@ export type Command =
   | ({ t: 'OpenNegotiation' } & OpenNegotiationArgs)
   /** M5: expel a member of your own party (section 9 fragmentation). */
   | { t: 'Expel'; actor: ActorId }
+  /** M5: draft a bill from clauses (section 10); then `Propose` introduces it. */
+  | {
+      t: 'DraftBill';
+      clauses: {
+        def: string;
+        params?: Record<string, number>;
+        enforcementLevel?: 'lenient' | 'standard' | 'strict';
+        exemptions?: string[];
+      }[];
+      title?: string;
+      sunsetCycles?: number;
+    }
   | { t: 'AdvancePhase' }
   | { t: 'ResolveDecision'; decisionId: DecisionId; optionId: string }
   | { t: 'Debug'; payload: unknown };

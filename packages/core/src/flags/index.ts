@@ -76,6 +76,20 @@ export function plantFlag(
 }
 
 /** Flags in stable id order (determinism rule 4). */
+/**
+ * A subject leaves the world (a pruned bill, a merged party): flags that named it now name
+ * `to` instead, or simply drop it when `to` is null. Flags keep their keys and strength.
+ */
+export function retargetSubject(store: FlagStore, from: FlagSubject, to: FlagSubject | null): void {
+  for (const id of Object.keys(store.byId).sort()) {
+    const f = store.byId[id as FlagId];
+    if (!f || !f.subjects.includes(from)) continue;
+    const next = f.subjects.filter((x) => x !== from);
+    if (to !== null && !next.includes(to)) next.push(to);
+    f.subjects = next.sort();
+  }
+}
+
 export function flagsSorted(store: FlagStore): Flag[] {
   return Object.keys(store.byId)
     .sort((a, b) => flagSeq(a) - flagSeq(b))

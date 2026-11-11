@@ -7,6 +7,7 @@ import {
   detachedStream,
   type Command,
   type DecisionId,
+  type BillId,
   type FoggedView,
   type PartyId,
   type RngStream,
@@ -26,6 +27,8 @@ const RANDOM_VERB_CHANCE = 0.6;
 /** M5: chance to open talks in a Negotiation phase, and moves per phase at most. */
 const RANDOM_TALK_CHANCE = 0.4;
 const RANDOM_TALK_MOVES = 3;
+/** M5: chance to draft a bill from a random clause in an Agenda phase. */
+const RANDOM_DRAFT_CHANCE = 0.25;
 
 /** Uniformly random legal play. Deterministic for a given seed. */
 export function randomBot(seed: number): Bot {
@@ -33,6 +36,7 @@ export function randomBot(seed: number): Bot {
   let agendaDoneForTick = -1;
   const verbTriesForTick = new Map<string, true>();
   const talkMoves = new Map<number, number>();
+  let lawTriesForTick = -1;
   return {
     name: 'random',
     choose(view: FoggedView): Command {
@@ -124,6 +128,22 @@ export function randomBot(seed: number): Bot {
             .slice(0, 1 + rng.int(2))
             .map((p) => p.id);
           return { t: 'OpenNegotiation', parties, purpose: 'deal' };
+        }
+      }
+      // M5: introduce any draft, and now and then draft a bill from a random clause.
+      if (view.phase === 'Agenda' && lawTriesForTick !== view.tick) {
+        lawTriesForTick = view.tick;
+        const draftBill = view.legislature.bills.find((b) => b.status === 'Draft');
+        if (draftBill)
+          return { t: 'Propose', billId: brand<BillId>(draftBill.id), action: 'introduce' };
+        if (rng.chance(RANDOM_DRAFT_CHANCE) && view.laws.catalog.length > 0) {
+          const c = rng.pick(view.laws.catalog);
+          const params: Record<string, number> = {};
+          for (const p of c.params) {
+            const steps = Math.floor((p.max - p.min) / p.step);
+            params[p.name] = p.min + rng.int(steps + 1) * p.step;
+          }
+          return { t: 'DraftBill', clauses: [{ def: c.id, params }] };
         }
       }
       if (view.phase === 'Agenda' && agendaDoneForTick !== view.tick) {

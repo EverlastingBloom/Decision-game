@@ -166,6 +166,9 @@ export interface EventDataMap {
   PartiesMerged: { from: string; into: string; seats: number };
   FormationStarted: { formateur: string; deadline: number; options: string[][] };
   FormationFailed: { formateur: string; fallback: string };
+  JudicialRuling: { billId: string; ruling: string; p: number };
+  LawEnacted: { billId: string; fidelity: number[]; reported: number[] };
+  LawEffect: { billId: string; clause: string; metric: string; delta: number; hidden: boolean };
   // M2: checks (section 5, step 6). Carries the full breakdown for the "why" tooltip and post-mortem.
   CheckResolved: {
     checkId: string;

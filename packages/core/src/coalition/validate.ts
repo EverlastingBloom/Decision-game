@@ -56,6 +56,12 @@ export function validateCoalition(s: WorldState, bad: Bad): void {
     });
   }
 
+  // M5 law: fidelity and reports are fractions, one per clause once enacted.
+  for (const b of s.laws.enacted)
+    for (const f of [...b.fidelity, ...b.reportedFidelity])
+      if (!Number.isFinite(f) || f < 0 || f > 1)
+        bad('law', `laws.enacted.${b.id}.fidelity`, `fidelity ${f} outside 0..1`);
+
   const cs = s.coalitionSys;
   for (const [axis, v] of Object.entries(cs.policy))
     if (!Number.isFinite(v) || v < -100 || v > 100)

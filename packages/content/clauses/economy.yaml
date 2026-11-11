@@ -1,0 +1,161 @@
+# Clause library (section 10): energy, tax, finance, trade.
+# Effects are time-phased (at = cycles after enactment). Hidden effects are simulated, never
+# previewed. Deltas are expressions over the clause's parameters.
+
+- id: fuel_subsidy_cut
+  area: energy
+  label: Cut fuel subsidy
+  params: [{ name: cutPct, min: 5, max: 100, step: 5, default: 30 }]
+  tags: [tax, energy, regressive]
+  ideology: { economic: 35, social: 0, national: 0, authority: 0 }
+  winners: [treasury, urban_middle]
+  losers: [rural_poor, transport_sector]
+  enforcement: { cost: 0.1, compliance: 0.9 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: econ.deficit, delta: '-0.04 * cutPct' }
+    - { at: 0, metric: society.approval, delta: '-0.05 * cutPct', bloc: rural }
+    - { at: 1, metric: society.regions.rural.unrest, delta: '0.10 * cutPct', hidden: true }
+    - { at: 1, plantFlag: { key: 'subsidy_cut:rural_anger', strength: 0.6, visible: false } }
+    - { at: 2, metric: econ.inflation, delta: '0.03 * cutPct', hidden: true }
+    - {
+        at: 3,
+        chance: 0.35,
+        startScenario: populist_outsider_rise,
+        requires: 'flag:subsidy_cut:rural_anger > 0 and society.approval < 45',
+      }
+
+- id: carbon_tax
+  area: energy
+  label: Carbon tax
+  params: [{ name: rate, min: 5, max: 100, step: 5, default: 30 }]
+  tags: [tax, energy, environment]
+  ideology: { economic: -10, social: -30, national: -15, authority: 5 }
+  winners: [treasury, green_voters]
+  losers: [industry, energy, rural_poor]
+  enforcement: { cost: 0.15, compliance: 0.8 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: econ.deficit, delta: '-0.02 * rate' }
+    - { at: 0, metric: sector.energy.tax, delta: '0.05 * rate' }
+    - { at: 1, metric: econ.inflation, delta: '0.02 * rate', hidden: true }
+    - { at: 2, metric: society.approval, delta: '-0.03 * rate', bloc: rural }
+    - {
+        at: 4,
+        plantFlag: { key: 'carbon_tax:industry_flight', strength: 0.4, visible: false },
+        chance: 0.4,
+      }
+
+- id: nuclear_buildout
+  area: energy
+  label: Build nuclear plants
+  params: [{ name: plants, min: 1, max: 6, step: 1, default: 2 }]
+  tags: [energy, investment]
+  ideology: { economic: 10, social: 10, national: 20, authority: 15 }
+  winners: [industry, energy, construction]
+  losers: [green_voters, local_residents]
+  enforcement: { cost: 0.3, compliance: 0.95 }
+  constitutionalRisk: 10
+  effects:
+    - { at: 0, metric: policy.spendingPct, delta: '0.3 * plants' }
+    - { at: 0, metric: society.unrest, delta: '0.8 * plants', hidden: true }
+    - { at: 8, metric: sector.energy.subsidy, delta: '-0.5 * plants' }
+    - { at: 8, metric: econ.gdpGrowth, delta: '0.15 * plants', hidden: true }
+
+- id: income_tax_top_rate
+  area: tax
+  label: Top income tax rate
+  params: [{ name: change, min: -15, max: 15, step: 1, default: 5 }]
+  tags: [tax]
+  ideology: { economic: -30, social: 0, national: 0, authority: 0 }
+  winners: [treasury, low_income]
+  losers: [high_income, finance]
+  enforcement: { cost: 0.1, compliance: 0.75 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: policy.taxAdjust, delta: '0.25 * change' }
+    - { at: 1, metric: society.gini, delta: '-0.1 * change', hidden: true }
+    - {
+        at: 2,
+        plantFlag: { key: 'top_rate:capital_flight', strength: 0.4, visible: false },
+        chance: 0.3,
+        if: 'econ.bondYield > 8',
+      }
+
+- id: corporate_tax_cut
+  area: tax
+  label: Cut corporate tax
+  params: [{ name: cut, min: 1, max: 15, step: 1, default: 5 }]
+  tags: [tax]
+  ideology: { economic: 40, social: 0, national: 5, authority: 0 }
+  winners: [industry, finance, tech]
+  losers: [treasury, unions]
+  enforcement: { cost: 0, compliance: 1 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.taxAdjust, delta: '-0.3 * cut' }
+    - { at: 2, metric: econ.gdpGrowth, delta: '0.05 * cut', hidden: true }
+    - { at: 2, metric: society.gini, delta: '0.08 * cut', hidden: true }
+
+- id: wealth_tax
+  area: tax
+  label: Wealth tax
+  params: [{ name: rate, min: 1, max: 5, step: 1, default: 1 }]
+  tags: [tax, retroactivity]
+  ideology: { economic: -50, social: -5, national: 0, authority: 10 }
+  winners: [treasury, low_income]
+  losers: [high_income, finance, oligarchs]
+  enforcement: { cost: 0.2, compliance: 0.6 }
+  constitutionalRisk: 30
+  effects:
+    - { at: 0, metric: econ.deficit, delta: '-0.4 * rate' }
+    - { at: 1, metric: society.gini, delta: '-0.6 * rate', hidden: true }
+    - { at: 1, plantFlag: { key: 'wealth_tax:oligarch_anger', strength: 0.6, visible: false } }
+    - { at: 3, metric: econ.gdpGrowth, delta: '-0.1 * rate', hidden: true }
+
+- id: bank_capital_rules
+  area: finance
+  label: Bank capital rules
+  params: [{ name: tightening, min: 5, max: 50, step: 5, default: 20 }]
+  tags: [finance, regulation]
+  ideology: { economic: -15, social: 0, national: 0, authority: 10 }
+  winners: [depositors]
+  losers: [finance]
+  enforcement: { cost: 0.05, compliance: 0.85 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: policy.regulation, delta: '0.5 * tightening' }
+    - { at: 1, metric: econ.gdpGrowth, delta: '-0.01 * tightening', hidden: true }
+    - { at: 3, metric: econ.bankFragility, delta: '-0.3 * tightening', hidden: true }
+
+- id: tariff_increase
+  area: trade
+  label: Raise import tariffs
+  params: [{ name: tariff, min: 5, max: 50, step: 5, default: 15 }]
+  tags: [trade]
+  ideology: { economic: 10, social: 10, national: 40, authority: 5 }
+  winners: [industry, agriculture]
+  losers: [consumers, tech, finance]
+  enforcement: { cost: 0.05, compliance: 0.9 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: econ.deficit, delta: '-0.02 * tariff' }
+    - { at: 1, metric: econ.inflation, delta: '0.04 * tariff', hidden: true }
+    - { at: 2, metric: econ.tradeBalance, delta: '0.05 * tariff', hidden: true }
+    - { at: 3, plantFlag: { key: 'tariffs:trade_war', strength: 0.5, visible: false }, chance: 0.3 }
+
+- id: farm_subsidies
+  area: agriculture
+  label: Farm subsidies
+  params: [{ name: amount, min: 1, max: 10, step: 1, default: 3 }]
+  tags: [agriculture, spending]
+  ideology: { economic: -10, social: 15, national: 15, authority: 0 }
+  winners: [agriculture, rural_poor]
+  losers: [treasury]
+  enforcement: { cost: 0.05, compliance: 0.9 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: sector.agriculture.subsidy, delta: 'amount' }
+    - { at: 0, metric: policy.spendingPct, delta: '0.1 * amount' }
+    - { at: 0, metric: society.approval, delta: '0.4 * amount', bloc: rural }
+    - { at: 2, plantFlag: { key: 'farm_subsidies:dependency', strength: 0.3, visible: false } }

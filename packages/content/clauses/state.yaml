@@ -1,0 +1,122 @@
+# Clause library (section 10): security, rights, governance, defense.
+
+- id: police_powers
+  area: security
+  label: Expand police powers
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 2 }]
+  tags: [security, rights]
+  ideology: { economic: 0, social: 25, national: 20, authority: 45 }
+  winners: [police, security_voters]
+  losers: [civil_liberties, minorities]
+  enforcement: { cost: 0.1, compliance: 0.9 }
+  constitutionalRisk: 35
+  effects:
+    - { at: 0, metric: security.crime, delta: '-2 * scope' }
+    - { at: 1, metric: society.unrest, delta: '1.5 * scope', hidden: true }
+    - {
+        at: 2,
+        plantFlag: { key: 'police_powers:abuse', strength: 0.4, visible: false },
+        chance: 0.4,
+      }
+
+- id: surveillance_powers
+  area: security
+  label: Mass surveillance powers
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 1 }]
+  tags: [security, rights, delegation]
+  ideology: { economic: 0, social: 15, national: 25, authority: 55 }
+  winners: [intelligence_services]
+  losers: [civil_liberties, press]
+  enforcement: { cost: 0.15, compliance: 0.95 }
+  constitutionalRisk: 45
+  effects:
+    - { at: 0, metric: security.terrorThreat, delta: '-3 * scope' }
+    - { at: 1, metric: society.mediaFreedom, delta: '-2 * scope', hidden: true }
+    - {
+        at: 2,
+        plantFlag: { key: 'surveillance:leak_risk', strength: 0.5, visible: false },
+        chance: 0.3,
+      }
+
+- id: press_freedom_law
+  area: rights
+  label: Press freedom guarantees
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 2 }]
+  tags: [rights]
+  ideology: { economic: 0, social: -25, national: -10, authority: -40 }
+  winners: [press, civil_liberties]
+  losers: [government_secrecy]
+  enforcement: { cost: 0.02, compliance: 0.8 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: society.mediaFreedom, delta: '3 * scope' }
+    - { at: 2, metric: society.institutionalTrust, delta: '1 * scope', hidden: true }
+    - { at: 3, plantFlag: { key: 'press:emboldened', strength: 0.4, visible: false } }
+
+- id: protest_restrictions
+  area: rights
+  label: Restrict street protests
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 2 }]
+  tags: [security, rights]
+  ideology: { economic: 0, social: 20, national: 15, authority: 50 }
+  winners: [police, order_voters]
+  losers: [civil_liberties, students, unions]
+  enforcement: { cost: 0.05, compliance: 0.7 }
+  constitutionalRisk: 50
+  effects:
+    - { at: 0, metric: society.unrest, delta: '-2 * scope' }
+    - { at: 1, metric: society.institutionalTrust, delta: '-1.5 * scope', hidden: true }
+    - { at: 3, chance: 0.25, startScenario: mass_protest_wave, requires: 'society.unrest > 50' }
+
+- id: anti_corruption_agency
+  area: governance
+  label: Independent anti-corruption agency
+  params: [{ name: budget, min: 1, max: 5, step: 1, default: 2 }]
+  tags: [governance, delegation]
+  ideology: { economic: 0, social: -10, national: 0, authority: -10 }
+  winners: [reformers, institutional_trust]
+  losers: [corrupt_officials, oligarchs]
+  enforcement: { cost: 0.05, compliance: 0.75 }
+  constitutionalRisk: 15
+  effects:
+    - { at: 0, metric: policy.spendingPct, delta: '0.05 * budget' }
+    - { at: 2, metric: society.corruption, delta: '-2 * budget', hidden: true }
+    - {
+        at: 2,
+        plantFlag: { key: 'anticorruption:investigations_open', strength: 0.5, visible: true },
+      }
+    - {
+        at: 4,
+        chance: 0.3,
+        plantFlag: { key: 'anticorruption:close_to_home', strength: 0.6, visible: false },
+      }
+
+- id: decentralization
+  area: governance
+  label: Devolve powers to regions
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 1 }]
+  tags: [governance, federalism]
+  ideology: { economic: 0, social: -5, national: -25, authority: -20 }
+  winners: [regions, governors]
+  losers: [central_ministries]
+  enforcement: { cost: 0.05, compliance: 0.85 }
+  constitutionalRisk: 40
+  effects:
+    - { at: 0, metric: society.regions.all.separatism, delta: '-2 * scope' }
+    - { at: 2, metric: society.stability, delta: '1 * scope', hidden: true }
+    - { at: 4, plantFlag: { key: 'devolution:governors_ambitious', strength: 0.4, visible: false } }
+
+- id: defense_spending
+  area: defense
+  label: Raise defense spending
+  params: [{ name: raisePct, min: 0.1, max: 2, step: 0.1, default: 0.5 }]
+  tags: [defense, spending]
+  ideology: { economic: 5, social: 10, national: 40, authority: 25 }
+  winners: [military, arms_industry]
+  losers: [treasury, social_programs]
+  enforcement: { cost: 0, compliance: 1 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.spendingPct, delta: 'raisePct' }
+    - { at: 1, plantFlag: { key: 'military:courted', strength: 0.4, visible: false } }
+    - { at: 2, metric: security.terrorThreat, delta: '-2 * raisePct', hidden: true }

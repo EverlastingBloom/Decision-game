@@ -10,6 +10,7 @@ import {
   holdElection,
   mergeParties,
   playerParty,
+  plantFlag,
   poach,
   splitParty,
   validateState,
@@ -209,10 +210,25 @@ describe('mergers', () => {
       const [from, into] = opp as [PartyId, PartyId];
       const size = chamberSize(s);
       const seats = s.parties[from]!.seats + s.parties[into]!.seats;
+      plantFlag(
+        s.flags,
+        {
+          key: 'test:about_party',
+          subjects: [from],
+          strength: 0.5,
+          visible: false,
+          ttl: null,
+          halfLife: null,
+          source: null,
+        },
+        s.tick,
+        0.5,
+      );
       expect(mergeParties(s, null, null, from, into)).toBe(true);
       expect(s.parties[from]).toBeUndefined();
       expect(s.parties[into]!.seats).toBe(seats);
       expect(chamberSize(s)).toBe(size);
+      expect(s.flags.byId[s.flags.byKey['test:about_party']!]!.subjects).toEqual([into]);
       expect(s.coalitionSys.credibility[from]).toBeUndefined();
       for (const p of Object.values(s.parties))
         expect(p.redLines.some((l) => l.target === from)).toBe(false);

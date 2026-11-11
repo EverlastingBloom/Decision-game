@@ -72,6 +72,8 @@ export { foggedTelemetry, statisticsBias } from './engine/view';
 export * from './politics';
 // M5: coalition bargaining (section 9)
 export * from './coalition';
+// M5: lawmaking (section 10)
+export * from './law';
 // M4: verbs, actors, plans (sections 6 and 7)
 export * from './verbs/targets';
 export {

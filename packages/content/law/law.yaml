@@ -1,0 +1,32 @@
+# Lawmaking tunables (section 10).
+
+fidelity:
+  # f = clamp(compliance' * capacity' * (1 - corruptionLeak) * competence' + boost - lobbyDrag)
+  # Each primed factor is the raw value over its reference, capped at 1.2, so an ordinary
+  # bureaucracy and minister implement most of a law and a weak one much less.
+  referenceCompliance: 70
+  referenceCapacity: 70
+  referenceCompetence: 60
+  corruptionWeight: 0.5
+  lobbyWeight: 0.3
+  enforcementBoost: { lenient: -0.1, standard: 0, strict: 0.1 }
+  enforcementCost: { lenient: 0.5, standard: 1, strict: 1.5 }
+  # Ministers below this honesty overstate fidelity in their reports, up to maxOverstate.
+  honestyBelow: 40
+  maxOverstate: 0.35
+
+review:
+  # Bills below this constitutional risk are not reviewed (strong review, weak review).
+  minRisk: { strong: 10, weak: 40 }
+  # Until courts have members, the court sits at the centre.
+  courtIdeology: { economic: 0, social: 0, national: 0, authority: 0 }
+  gapWeight: 0.002
+  packedBonus: 0.3
+  narrowShare: 0.5
+  riskyTags: [rights, federalism, retroactivity, delegation]
+  perRiskyTag: 10
+
+# Killed bills stay on the books (and may be re-introduced after this cycle) for this long.
+killedRetention: 4
+# The most clauses one bill may carry.
+maxClauses: 6

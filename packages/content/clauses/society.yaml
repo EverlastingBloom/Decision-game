@@ -1,0 +1,148 @@
+# Clause library (section 10): welfare, labor, health, education, housing.
+
+- id: pension_increase
+  area: welfare
+  label: Raise pensions
+  params: [{ name: raisePct, min: 1, max: 20, step: 1, default: 5 }]
+  tags: [welfare, spending]
+  ideology: { economic: -25, social: 5, national: 5, authority: 0 }
+  winners: [pensioners]
+  losers: [treasury, young_workers]
+  enforcement: { cost: 0.02, compliance: 1 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.transfersPct, delta: '0.08 * raisePct' }
+    - { at: 0, metric: society.approval, delta: '0.15 * raisePct' }
+    - {
+        at: 4,
+        plantFlag: { key: 'pensions:unfunded', strength: 0.4, visible: false },
+        if: 'econ.debtToGdp > 80',
+      }
+
+- id: unemployment_benefit
+  area: welfare
+  label: Unemployment benefit
+  params: [{ name: weeks, min: 4, max: 52, step: 4, default: 26 }]
+  tags: [welfare, spending]
+  ideology: { economic: -30, social: -5, national: 0, authority: 0 }
+  winners: [unemployed, unions]
+  losers: [treasury, business]
+  enforcement: { cost: 0.05, compliance: 0.85 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.transfersPct, delta: '0.03 * weeks' }
+    - { at: 1, metric: society.unrest, delta: '-0.05 * weeks', hidden: true }
+    - { at: 2, metric: econ.unemployment, delta: '0.01 * weeks', hidden: true }
+
+- id: child_benefit
+  area: welfare
+  label: Child benefit
+  params: [{ name: amount, min: 1, max: 10, step: 1, default: 3 }]
+  tags: [welfare, spending, family]
+  ideology: { economic: -20, social: 15, national: 10, authority: 0 }
+  winners: [families]
+  losers: [treasury]
+  enforcement: { cost: 0.03, compliance: 0.95 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.transfersPct, delta: '0.1 * amount' }
+    - { at: 1, metric: society.gini, delta: '-0.15 * amount', hidden: true }
+    - { at: 0, metric: society.approval, delta: '0.3 * amount' }
+
+- id: minimum_wage
+  area: labor
+  label: Minimum wage
+  params: [{ name: raisePct, min: 1, max: 30, step: 1, default: 8 }]
+  tags: [labor]
+  ideology: { economic: -30, social: 0, national: 5, authority: 5 }
+  winners: [low_income, unions]
+  losers: [services, agriculture, small_business]
+  enforcement: { cost: 0.05, compliance: 0.7 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: society.approval, delta: '0.1 * raisePct', bloc: urban }
+    - { at: 1, metric: society.gini, delta: '-0.05 * raisePct', hidden: true }
+    - { at: 2, metric: econ.unemployment, delta: '0.04 * raisePct', hidden: true }
+    - { at: 2, metric: econ.inflation, delta: '0.02 * raisePct', hidden: true }
+
+- id: union_rights
+  area: labor
+  label: Strengthen union rights
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 2 }]
+  tags: [labor, rights]
+  ideology: { economic: -35, social: -10, national: 0, authority: -5 }
+  winners: [unions]
+  losers: [industry, business]
+  enforcement: { cost: 0.03, compliance: 0.8 }
+  constitutionalRisk: 15
+  effects:
+    - { at: 0, metric: society.unrest, delta: '-1.5 * scope' }
+    - { at: 2, metric: econ.gdpGrowth, delta: '-0.08 * scope', hidden: true }
+    - { at: 3, plantFlag: { key: 'unions:emboldened', strength: 0.5, visible: false } }
+
+- id: labor_flexibility
+  area: labor
+  label: Loosen hiring and firing rules
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 2 }]
+  tags: [labor]
+  ideology: { economic: 40, social: 0, national: 0, authority: 0 }
+  winners: [business, industry]
+  losers: [unions, workers]
+  enforcement: { cost: 0.02, compliance: 0.9 }
+  constitutionalRisk: 10
+  effects:
+    - { at: 0, metric: society.unrest, delta: '2.5 * scope' }
+    - { at: 1, plantFlag: { key: 'labor_reform:strike_threat', strength: 0.6, visible: false } }
+    - { at: 3, metric: econ.unemployment, delta: '-0.3 * scope', hidden: true }
+    - { at: 3, metric: society.gini, delta: '0.3 * scope', hidden: true }
+
+- id: public_health_expansion
+  area: health
+  label: Expand public health care
+  params: [{ name: coverage, min: 5, max: 50, step: 5, default: 15 }]
+  tags: [health, spending]
+  ideology: { economic: -30, social: -10, national: 0, authority: 5 }
+  winners: [patients, low_income]
+  losers: [treasury, private_insurers]
+  enforcement: { cost: 0.2, compliance: 0.85 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.spendingPct, delta: '0.04 * coverage' }
+    - { at: 1, metric: society.approval, delta: '0.08 * coverage' }
+    - { at: 4, metric: society.stability, delta: '0.05 * coverage', hidden: true }
+
+- id: tuition_free
+  area: education
+  label: Free university tuition
+  params: [{ name: share, min: 10, max: 100, step: 10, default: 50 }]
+  tags: [education, spending]
+  ideology: { economic: -25, social: -20, national: 0, authority: 0 }
+  winners: [students, families]
+  losers: [treasury]
+  enforcement: { cost: 0.1, compliance: 0.95 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.spendingPct, delta: '0.01 * share' }
+    - { at: 0, metric: society.approval, delta: '0.03 * share', bloc: urban }
+    - { at: 8, metric: econ.gdpGrowth, delta: '0.004 * share', hidden: true }
+
+- id: rent_control
+  area: housing
+  label: Rent control
+  params: [{ name: capPct, min: 1, max: 10, step: 1, default: 3 }]
+  tags: [housing, rights]
+  ideology: { economic: -35, social: -5, national: 0, authority: 10 }
+  winners: [tenants]
+  losers: [landlords, construction]
+  enforcement: { cost: 0.05, compliance: 0.65 }
+  constitutionalRisk: 20
+  effects:
+    - { at: 0, metric: society.approval, delta: '0.5 * capPct', bloc: urban }
+    - { at: 3, plantFlag: { key: 'rent_control:housing_shortage', strength: 0.5, visible: false } }
+    - {
+        at: 4,
+        metric: society.unrest,
+        delta: '0.6 * capPct',
+        hidden: true,
+        requires: 'flag:rent_control:housing_shortage > 0.3',
+      }

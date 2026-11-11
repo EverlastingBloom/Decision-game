@@ -4,6 +4,7 @@
  * subscribers, validates invariants (dev), and returns the new state plus events. On any
  * command error the original state is returned unchanged.
  */
+import { draftFromClauses } from '../law';
 import { openSession, playerNegotiate } from '../coalition/negotiation';
 import { expelMember } from '../coalition/fragmentation';
 import type { ContentBundle } from '@mandate/content/schema';
@@ -259,6 +260,27 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
         const { t: _t, ...args } = cmd;
         const r = openSession(draft, content, emitter, args);
         errors = r.ok ? [] : err(r.error.code, r.error.message);
+        break;
+      }
+      case 'DraftBill': {
+        if (!['Briefing', 'Agenda', 'Negotiation'].includes(draft.phase)) {
+          errors = err('WrongPhase', `bills are drafted before Resolution (now ${draft.phase})`);
+          break;
+        }
+        const r = draftFromClauses(draft, content, {
+          clauses: cmd.clauses,
+          ...(cmd.title !== undefined ? { title: cmd.title } : {}),
+          ...(cmd.sunsetCycles !== undefined ? { sunsetCycles: cmd.sunsetCycles } : {}),
+        });
+        if (typeof r === 'string') errors = err('InvalidPayload', r);
+        else {
+          errors = [];
+          emitter.emit(
+            'BillStageChanged',
+            { billId: r.id, from: 'none', to: 'Draft' },
+            { actors: [draft.player.actorId] },
+          );
+        }
         break;
       }
       case 'Expel': {

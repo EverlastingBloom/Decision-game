@@ -1821,6 +1821,147 @@ export const coalitionSchema = z
 export type CoalitionDef = z.infer<typeof coalitionSchema>;
 
 // ---------------------------------------------------------------------------------------------
+// Lawmaking (section 10): the clause library and law tunables
+// ---------------------------------------------------------------------------------------------
+
+export const POLICY_AREAS = [
+  'tax',
+  'energy',
+  'welfare',
+  'labor',
+  'health',
+  'education',
+  'security',
+  'rights',
+  'finance',
+  'trade',
+  'agriculture',
+  'housing',
+  'governance',
+  'defense',
+] as const;
+
+/**
+ * One time-phased effect of an enacted clause (section 10, long tail). `delta` is an arithmetic
+ * expression over the clause's parameters (numbers, + - * /, parentheses). Metrics:
+ * econ.<x>, society.<x>, security.<x> (one-shot deltas); econ.deficit (also moves the spending
+ * lever, so it lasts); policy.<lever> and sector.<id>.<subsidy|tax> (persistent while the law
+ * stands); society.regions.<rural|urban|all>.<unrest|separatism>.
+ */
+export const effectCurveSchema = z
+  .object({
+    at: z.number().int().min(0),
+    metric: z.string().optional(),
+    delta: z.string().optional(),
+    /** Scale an approval effect by this bloc group's share of the electorate. */
+    bloc: z.enum(['rural', 'urban']).optional(),
+    /** Simulated but never previewed. */
+    hidden: z.boolean().default(false),
+    plantFlag: z
+      .object({
+        key: z.string(),
+        strength: z.number().min(0).max(1),
+        visible: z.boolean(),
+      })
+      .strict()
+      .optional(),
+    chance: z.number().min(0).max(1).optional(),
+    /** Section 15 scenario to start (wired in M6; until then it plants a request flag). */
+    startScenario: z.string().optional(),
+    /** Condition language (section 6): the effect applies only if it holds. */
+    requires: z.string().optional(),
+    if: z.string().optional(),
+  })
+  .strict();
+export type EffectCurveDef = z.infer<typeof effectCurveSchema>;
+
+export const clauseDefSchema = z
+  .object({
+    id: z.string().regex(/^[a-z_]+$/),
+    area: z.enum(POLICY_AREAS),
+    label: z.string(),
+    params: z
+      .array(
+        z
+          .object({
+            name: z.string().regex(/^[a-zA-Z]+$/),
+            min: z.number(),
+            max: z.number(),
+            step: z.number().positive(),
+            default: z.number(),
+          })
+          .strict(),
+      )
+      .default([]),
+    /** rights, federalism, retroactivity, delegation raise constitutional risk. */
+    tags: z.array(z.string()),
+    ideology: ideologySchema,
+    winners: z.array(z.string()),
+    losers: z.array(z.string()),
+    enforcement: z
+      .object({
+        /** Spending lever cost (percent of GDP) at standard enforcement. */
+        cost: z.number().min(0),
+        /** Baseline compliance 0..1 of the people the clause regulates. */
+        compliance: z.number().min(0).max(1),
+      })
+      .strict(),
+    loopholes: z.array(z.object({ id: z.string(), label: z.string() }).strict()).default([]),
+    constitutionalRisk: z.number().min(0).max(100),
+    effects: z.array(effectCurveSchema).min(1),
+  })
+  .strict();
+export type ClauseDef = z.infer<typeof clauseDefSchema>;
+
+export const lawSchema = z
+  .object({
+    fidelity: z
+      .object({
+        /** Reference levels: at these, a factor counts as 1 (an ordinary bureaucracy). */
+        referenceCompliance: z.number().positive(),
+        referenceCapacity: z.number().positive(),
+        referenceCompetence: z.number().positive(),
+        /** corruptionLeak = society.corruption / 100 * this. */
+        corruptionWeight: z.number().min(0).max(1),
+        /** lobbyDrag = mean lobby power of losing sectors / 100 * this. */
+        lobbyWeight: z.number().min(0).max(1),
+        enforcementBoost: z
+          .object({ lenient: z.number(), standard: z.number(), strict: z.number() })
+          .strict(),
+        /** Enforcement cost multiplier by level. */
+        enforcementCost: z
+          .object({ lenient: z.number(), standard: z.number(), strict: z.number() })
+          .strict(),
+        /** A minister with honesty below this overstates fidelity in reports. */
+        honestyBelow: z.number().min(0).max(100),
+        /** Largest overstatement (fidelity points) by the least honest minister. */
+        maxOverstate: z.number().min(0).max(1),
+      })
+      .strict(),
+    review: z
+      .object({
+        /** Bills below this constitutional risk are not reviewed, by review strength. */
+        minRisk: z.object({ strong: z.number(), weak: z.number() }).strict(),
+        /** The court's ideology for the ideology gap term (until courts have members). */
+        courtIdeology: ideologySchema,
+        gapWeight: z.number().min(0),
+        packedBonus: z.number().min(0).max(1),
+        /** Chance a ruling against a multi-clause bill narrows it instead of striking it. */
+        narrowShare: z.number().min(0).max(1),
+        /** Risk added per distinct risky tag (rights, federalism, retroactivity, delegation). */
+        riskyTags: z.array(z.string()),
+        perRiskyTag: z.number().min(0),
+      })
+      .strict(),
+    /** Killed bills stay visible (and re-introducible after this cycle) for this long. */
+    killedRetention: z.number().int().min(1),
+    /** The most clauses one bill may carry. */
+    maxClauses: z.number().int().min(1),
+  })
+  .strict();
+export type LawDef = z.infer<typeof lawSchema>;
+
+// ---------------------------------------------------------------------------------------------
 // Bundle
 // ---------------------------------------------------------------------------------------------
 
@@ -1844,6 +1985,8 @@ export const bundleDataSchema = z
     difficulty: difficultySchema,
     politics: politicsSchema,
     coalition: coalitionSchema,
+    clauses: z.array(clauseDefSchema),
+    law: lawSchema,
   })
   .strict();
 export type ContentData = z.infer<typeof bundleDataSchema>;
@@ -1855,7 +1998,7 @@ export interface ContentBundle extends ContentData {
 }
 
 /** Bumped whenever content shapes change incompatibly. */
-export const CONTENT_SCHEMA_VERSION = 5;
+export const CONTENT_SCHEMA_VERSION = 6;
 
 export const TRAIT_NAMES = traitNames;
 export const SKILL_NAMES = skillNames;

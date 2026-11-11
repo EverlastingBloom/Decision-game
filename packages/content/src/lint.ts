@@ -64,9 +64,47 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
     ['constitutions', data.constitutions.map((c) => c.id)],
     ['nations', data.nations.map((n) => n.id)],
     ['verbs', data.verbs.map((v) => v.id)],
+    ['clauses', data.clauses.map((c) => c.id)],
   ];
   for (const [name, ids] of collections) {
     for (const d of dupes(ids)) err('duplicate-id', name, d, `duplicate id "${d}"`);
+  }
+
+  // M5 clause library (section 10): deltas read only the clause's parameters; metrics are
+  // from the supported vocabulary; every effect does something.
+  const METRIC =
+    /^(?:(?:econ|society|security)\.[a-zA-Z]+|policy\.(?:spendingPct|transfersPct|taxAdjust|regulation|playerRate)|sector\.(?:agriculture|industry|energy|tech|finance|services|public)\.(?:subsidy|tax)|society\.regions\.(?:rural|urban|all)\.(?:unrest|separatism))$/;
+  for (const c of data.clauses) {
+    const names = new Set(c.params.map((p) => p.name));
+    for (const p of c.params)
+      if (p.default < p.min || p.default > p.max)
+        err(
+          'clause-param',
+          `clauses/${c.id}`,
+          p.name,
+          `default ${p.default} outside ${p.min}..${p.max}`,
+        );
+    c.effects.forEach((e, i) => {
+      const path = `effects[${i}]`;
+      if (!e.metric && !e.plantFlag && !e.startScenario)
+        err(
+          'clause-effect',
+          `clauses/${c.id}`,
+          path,
+          'an effect needs a metric, a flag, or a scenario',
+        );
+      if ((e.metric === undefined) !== (e.delta === undefined))
+        err('clause-effect', `clauses/${c.id}`, path, 'metric and delta come together');
+      if (e.metric !== undefined && !METRIC.test(e.metric))
+        err('clause-metric', `clauses/${c.id}`, path, `unsupported metric "${e.metric}"`);
+      if (e.delta !== undefined) {
+        if (!/^[\d\s.+\-*/()A-Za-z_]+$/.test(e.delta))
+          err('clause-delta', `clauses/${c.id}`, path, `bad characters in "${e.delta}"`);
+        for (const id of e.delta.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? [])
+          if (!names.has(id))
+            err('clause-delta', `clauses/${c.id}`, path, `"${id}" is not a parameter of ${c.id}`);
+      }
+    });
   }
 
   const en = data.strings['en'];
