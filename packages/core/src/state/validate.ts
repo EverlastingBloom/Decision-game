@@ -1,0 +1,229 @@
+/**
+ * `validateState` (section 4 invariants). Called in tests and in dev builds after every dispatch.
+ * Returns a list of violations; `assertValidState` throws on the first batch.
+ */
+import { canonicalJson, CanonicalJsonError, findNonJson } from '../save/canonical';
+import type { ActorId, FactionId, FlagId, OfficeId, PartyId } from './ids';
+import type { WorldState } from './types';
+
+/** Tolerance for the debt identity (section 4, invariant 3). */
+export const DEBT_EPSILON = 1e-6;
+
+export interface Violation {
+  invariant: string;
+  path: string;
+  message: string;
+}
+
+export interface ValidateOptions {
+  /** Invariant 6: 'walk' (default) checks JSON-ness, which implies round-trip; 'full' re-serializes. */
+  roundTrip?: 'walk' | 'full';
+}
+
+export class InvariantError extends Error {
+  constructor(readonly violations: Violation[]) {
+    super(
+      `state invariants violated:\n${violations
+        .slice(0, 10)
+        .map((v) => `  [${v.invariant}] ${v.path}: ${v.message}`)
+        .join('\n')}`,
+    );
+    this.name = 'InvariantError';
+  }
+}
+
+function sortedKeys<T extends string>(r: Record<T, unknown>): T[] {
+  return (Object.keys(r) as T[]).sort();
+}
+
+export function validateState(s: WorldState, opts: ValidateOptions = {}): Violation[] {
+  const v: Violation[] = [];
+  const bad = (invariant: string, path: string, message: string): void => {
+    v.push({ invariant, path, message });
+  };
+  const actorExists = (id: ActorId): boolean => s.actors[id] !== undefined;
+
+  // 1. Actor references resolve; dead actors hold no office; office links are bidirectional.
+  if (!actorExists(s.player.actorId))
+    bad('refs', 'player.actorId', `unknown actor ${s.player.actorId}`);
+  for (const pid of sortedKeys(s.parties)) {
+    const p = s.parties[pid];
+    if (!p) continue;
+    if (!actorExists(p.leader)) bad('refs', `parties.${pid}.leader`, `unknown actor ${p.leader}`);
+  }
+  for (const fid of sortedKeys(s.factions)) {
+    const f = s.factions[fid];
+    if (f?.leader != null && !actorExists(f.leader))
+      bad('refs', `factions.${fid}.leader`, `unknown actor ${f.leader}`);
+    if (s.tension[fid] === undefined) bad('refs', `tension.${fid}`, 'faction has no tension meter');
+  }
+  for (const fid of sortedKeys(s.tension)) {
+    if (s.factions[fid as FactionId] === undefined)
+      bad('refs', `tension.${fid}`, 'tension meter for unknown faction');
+  }
+  for (const oid of sortedKeys(s.institutions.offices)) {
+    const o = s.institutions.offices[oid];
+    if (!o || o.holder === null) continue;
+    const holder = s.actors[o.holder];
+    if (!holder) bad('refs', `institutions.offices.${oid}.holder`, `unknown actor ${o.holder}`);
+    else {
+      if (!holder.alive || holder.status === 'dead')
+        bad('refs', `institutions.offices.${oid}`, `dead actor ${holder.id} holds office`);
+      if (holder.office !== oid)
+        bad(
+          'refs',
+          `institutions.offices.${oid}`,
+          `holder ${holder.id}.office is ${holder.office}`,
+        );
+    }
+  }
+  for (const aid of sortedKeys(s.actors)) {
+    const a = s.actors[aid];
+    if (!a) continue;
+    if (a.id !== aid) bad('refs', `actors.${aid}.id`, 'id does not match key');
+    if (a.partyId !== null && s.parties[a.partyId] === undefined)
+      bad('refs', `actors.${aid}.partyId`, `unknown party ${a.partyId}`);
+    if (a.factionId !== null && s.factions[a.factionId] === undefined)
+      bad('refs', `actors.${aid}.factionId`, `unknown faction ${a.factionId}`);
+    if (a.office !== null) {
+      const o = s.institutions.offices[a.office as OfficeId];
+      if (!o) bad('refs', `actors.${aid}.office`, `unknown office ${a.office}`);
+      else if (o.holder !== aid)
+        bad('refs', `actors.${aid}.office`, `office ${a.office} is held by ${o.holder}`);
+    }
+    if (a.status === 'dead' && a.alive) bad('refs', `actors.${aid}`, 'status dead but alive=true');
+    for (const other of sortedKeys(a.relations)) {
+      if (!actorExists(other as ActorId))
+        bad('refs', `actors.${aid}.relations.${other}`, 'unknown actor');
+    }
+    if (![0, 1, 2, 3, 4].includes(a.observation))
+      bad('range', `actors.${aid}.observation`, `invalid level ${a.observation}`);
+    if (a.goals.length > 4) bad('range', `actors.${aid}.goals`, 'more than 4 live goals');
+  }
+  for (const r of sortedKeys(s.nation.society.regions)) {
+    const g = s.nation.society.regions[r]?.governor;
+    if (g != null && !actorExists(g))
+      bad('refs', `nation.society.regions.${r}.governor`, `unknown actor ${g}`);
+  }
+  for (const c of s.nation.military.commanders)
+    if (!actorExists(c)) bad('refs', 'nation.military.commanders', `unknown actor ${c}`);
+
+  // 2. Seats sum to the legislature; coalition seats equal member seats.
+  const chamber = s.institutions.legislature.chambers[0];
+  let seatSum = 0;
+  for (const pid of sortedKeys(s.parties)) {
+    const seats = s.parties[pid]?.seats ?? 0;
+    if (seats < 0 || !Number.isInteger(seats))
+      bad('seats', `parties.${pid}.seats`, `invalid seats ${seats}`);
+    seatSum += seats;
+  }
+  if (chamber && seatSum !== chamber.size)
+    bad('seats', 'parties', `seats sum to ${seatSum}, legislature size is ${chamber.size}`);
+  if (s.coalition) {
+    let cs = 0;
+    for (const m of s.coalition.members) {
+      const p = s.parties[m as PartyId];
+      if (!p) bad('seats', 'coalition.members', `unknown party ${m}`);
+      else {
+        cs += p.seats;
+        if (!p.inGovernment)
+          bad('seats', `parties.${m}.inGovernment`, 'coalition member not marked inGovernment');
+      }
+    }
+    if (cs !== s.coalition.seats)
+      bad('seats', 'coalition.seats', `coalition seats ${s.coalition.seats} != member sum ${cs}`);
+  }
+
+  // 3. Debt identity; no negative output, population, or seats.
+  const econ = s.nation.econ;
+  if (econ.gdp <= 0) bad('econ', 'nation.econ.gdp', `non-positive GDP ${econ.gdp}`);
+  else if (Math.abs(econ.debtToGdp - (econ.debt / econ.gdp) * 100) > DEBT_EPSILON) {
+    bad(
+      'econ',
+      'nation.econ.debtToGdp',
+      `debtToGdp ${econ.debtToGdp} != debt/gdp*100 ${(econ.debt / econ.gdp) * 100}`,
+    );
+  }
+  if (s.nation.population < 0) bad('econ', 'nation.population', 'negative population');
+  for (const sid of sortedKeys(econ.sectors)) {
+    const out = econ.sectors[sid]?.output ?? 0;
+    if (out < 0) bad('econ', `nation.econ.sectors.${sid}.output`, `negative output ${out}`);
+  }
+  for (const r of sortedKeys(s.nation.society.regions)) {
+    if ((s.nation.society.regions[r]?.population ?? 0) < 0)
+      bad('econ', `nation.society.regions.${r}.population`, 'negative population');
+  }
+
+  // 4. Flag subjects resolve; expired flags were purged; key index is consistent.
+  for (const fid of sortedKeys(s.flags.byId)) {
+    const f = s.flags.byId[fid as FlagId];
+    if (!f) continue;
+    for (const subj of f.subjects) {
+      const known =
+        s.actors[subj as ActorId] !== undefined ||
+        s.factions[subj as FactionId] !== undefined ||
+        s.parties[subj as PartyId] !== undefined ||
+        subj === s.nation.id ||
+        s.world.nations[subj as keyof typeof s.world.nations] !== undefined ||
+        s.laws.pipeline.some((b) => b.id === subj) ||
+        s.laws.enacted.some((b) => b.id === subj);
+      if (!known) bad('flags', `flags.byId.${fid}.subjects`, `unresolved subject ${subj}`);
+    }
+    if (f.expiresTick !== null && f.expiresTick < s.tick)
+      bad(
+        'flags',
+        `flags.byId.${fid}`,
+        `expired at ${f.expiresTick} but not purged (tick ${s.tick})`,
+      );
+    if (s.flags.byKey[f.key] !== fid)
+      bad('flags', `flags.byKey.${f.key}`, 'key index does not point at flag');
+    if (f.strength < 0 || f.strength > 1)
+      bad('flags', `flags.byId.${fid}.strength`, `strength ${f.strength} outside [0,1]`);
+  }
+
+  // 5. Resources in range (Y6: every capital type, plus the derived SPEC accessors).
+  const pl = s.player;
+  for (const k of ['public', 'elite', 'donor', 'military', 'foreign'] as const) {
+    if (pl.capitals[k] < 0 || pl.capitals[k] > pl.capitalCaps[k])
+      bad(
+        'resources',
+        `player.capitals.${k}`,
+        `${pl.capitals[k]} outside [0, ${pl.capitalCaps[k]}]`,
+      );
+  }
+  if (pl.capital !== pl.capitals.public + pl.capitals.elite)
+    bad('resources', 'player.capital', 'derived capital out of sync with capitals');
+  if (pl.capitalCap !== pl.capitalCaps.public + pl.capitalCaps.elite)
+    bad('resources', 'player.capitalCap', 'derived capitalCap out of sync');
+  if (pl.capital < 0 || pl.capital > pl.capitalCap)
+    bad('resources', 'player.capital', `${pl.capital} outside [0, ${pl.capitalCap}]`);
+  if (pl.attention < 0 || pl.attention > pl.attentionMax)
+    bad('resources', 'player.attention', `${pl.attention} outside [0, ${pl.attentionMax}]`);
+
+  // Phase consistency.
+  if ((s.phase === 'GameOver') !== (s.gameOver !== null))
+    bad('phase', 'gameOver', 'gameOver record must exist exactly when phase is GameOver');
+  if (!Number.isInteger(s.tick) || s.tick < 1) bad('phase', 'tick', `invalid tick ${s.tick}`);
+
+  // 6. JSON-serializable, so it round-trips (no undefined, NaN, functions, classes).
+  //    The cheap walk is exact for plain JSON data; `roundTrip: 'full'` also re-serializes.
+  const nonJson = findNonJson(s);
+  if (nonJson) bad('roundtrip', nonJson.path, nonJson.message);
+  else if (opts.roundTrip === 'full') {
+    try {
+      const once = canonicalJson(s);
+      if (canonicalJson(JSON.parse(once)) !== once)
+        bad('roundtrip', '', 'canonical serialization does not round-trip');
+    } catch (e) {
+      if (e instanceof CanonicalJsonError) bad('roundtrip', e.path, e.message);
+      else throw e;
+    }
+  }
+
+  return v;
+}
+
+export function assertValidState(s: WorldState, opts: ValidateOptions = {}): void {
+  const v = validateState(s, opts);
+  if (v.length > 0) throw new InvariantError(v);
+}

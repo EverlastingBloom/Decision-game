@@ -1,0 +1,268 @@
+/**
+ * Fogged view (sections 3 and 14). The UI consumes only this projection, never WorldState.
+ *
+ * Displayed noise is deterministic: `hash(target, metric, tick, level)`, never the live RNG,
+ * so reopening a screen never re-rolls uncertainty. Hidden values are `null` (shown as "?").
+ */
+import type { ContentBundle } from '@mandate/content/schema';
+import { hashToUnit } from '../hash';
+import type { ActorId, FactionId, PartyId } from '../state/ids';
+import type {
+  ActorStatus,
+  AgendaItem,
+  Capitals,
+  DecisionOption,
+  FactionKind,
+  GameOverRecord,
+  Ideology,
+  ObservationLevel,
+  Phase,
+  TargetRef,
+} from '../state/types';
+import type { WorldState } from '../state/types';
+import { cycleInTerm, termOf } from './phases';
+
+export interface FoggedMetric {
+  /** Displayed value (null when unknown at this observation level). */
+  shown: number | null;
+  /** Half-width of the uncertainty band around `shown` (0 = exact). */
+  band: number;
+  level: ObservationLevel;
+}
+
+export interface FoggedActor {
+  id: ActorId;
+  name: string;
+  role: string;
+  office: string | null;
+  partyId: PartyId | null;
+  status: ActorStatus;
+  observation: ObservationLevel;
+  /** Level >= 1 */
+  factionId: FactionId | null;
+  /** Level >= 2: approximate ideology (rounded, with deterministic noise). */
+  ideology: Ideology | null;
+  /** Level >= 3: archetype; level 4 adds exact traits. */
+  archetype: string | null;
+  traits: Record<string, number> | null;
+}
+
+export interface FoggedParty {
+  id: PartyId;
+  name: string;
+  short: string;
+  seats: number;
+  inGovernment: boolean;
+  leader: ActorId;
+  /** Level >= 2 */
+  cohesion: FoggedMetric;
+}
+
+export interface FoggedFaction {
+  id: FactionId;
+  name: string;
+  kind: FactionKind;
+  /** Mood glyph at level >= 2, band at level >= 3 (section 17). */
+  tension: FoggedMetric;
+}
+
+export interface FoggedView {
+  tick: number;
+  phase: Phase;
+  term: number;
+  cycleInTerm: number;
+  player: {
+    actorId: ActorId;
+    attention: number;
+    attentionMax: number;
+    capitals: Capitals;
+    capitalCaps: Capitals;
+    capital: number;
+    capitalCap: number;
+    planBTokens: number;
+    agenda: AgendaItem[];
+  };
+  nation: { id: string; name: string; telemetry: Record<string, FoggedMetric> };
+  actors: FoggedActor[];
+  parties: FoggedParty[];
+  factions: FoggedFaction[];
+  legislature: { size: number; majority: number };
+  coalition: { members: PartyId[]; seats: number } | null;
+  visibleFlags: { key: string; strength: number }[];
+  pendingDecisions: {
+    id: string;
+    promptKey: string;
+    options: DecisionOption[];
+    actionsRemaining: number;
+  }[];
+  /** Targets the player may put on the agenda this cycle. */
+  agendaOptions: TargetRef[];
+  gameOver: GameOverRecord | null;
+}
+
+/** Noise scale (in party cohesion points) for the party cohesion readout. */
+const COHESION_NOISE_SCALE = 8;
+/** Noise scale (in tension points) for faction tension bands (section 17). */
+const TENSION_NOISE_SCALE = 15;
+/** Noise (in ideology points) applied before rounding approximate ideology to tens. */
+const IDEOLOGY_NOISE = 15;
+
+function readMetric(s: WorldState, path: string): number {
+  const [group, key] = path.split('.') as [string, string];
+  const src = group === 'econ' ? s.nation.econ : s.nation.society;
+  const v = (src as unknown as Record<string, unknown>)[key];
+  return typeof v === 'number' ? v : 0;
+}
+
+/** Deterministic fog: `true + noise(hash(target, metric, tick, level))`. */
+export function fogMetric(
+  trueValue: number,
+  targetId: string,
+  metric: string,
+  tick: number,
+  level: ObservationLevel,
+  scale: number,
+  noiseByLevel: readonly number[],
+): FoggedMetric {
+  const amp = scale * (noiseByLevel[level] ?? 1);
+  const u = hashToUnit(targetId, metric, tick, level) * 2 - 1;
+  const shown = Math.round((trueValue + u * amp) * 10) / 10;
+  return { shown, band: Math.round(amp * 10) / 10, level };
+}
+
+const HIDDEN: Omit<FoggedMetric, 'level'> = { shown: null, band: 0 };
+
+/** Project true state into what the player may see. Pure. */
+export function buildView(s: WorldState, content: ContentBundle): FoggedView {
+  const tun = content.tunables;
+  const noise = tun.fog.noiseByLevel;
+  const telLevel = tun.fog.playerTelemetryLevel as ObservationLevel;
+  const telemetry: Record<string, FoggedMetric> = {};
+  const scales = tun.fog.metricNoise;
+  for (const metric of Object.keys(scales).sort()) {
+    telemetry[metric] = fogMetric(
+      readMetric(s, metric),
+      s.nation.id,
+      metric,
+      s.tick,
+      telLevel,
+      scales[metric] ?? 1,
+      noise,
+    );
+  }
+
+  const actors: FoggedActor[] = (Object.keys(s.actors) as ActorId[]).sort().map((id) => {
+    const a = s.actors[id];
+    if (!a) throw new Error(`missing actor ${id}`);
+    const lvl = a.observation;
+    const approx = (axis: keyof Ideology): number =>
+      Math.round(
+        (a.ideology[axis] + (hashToUnit(id, axis, s.tick, lvl) * 2 - 1) * IDEOLOGY_NOISE) / 10,
+      ) * 10;
+    return {
+      id,
+      name: a.name,
+      role: a.role,
+      office: a.office,
+      partyId: a.partyId,
+      status: a.status,
+      observation: lvl,
+      factionId: lvl >= 1 ? a.factionId : null,
+      ideology:
+        lvl >= 2
+          ? {
+              economic: approx('economic'),
+              social: approx('social'),
+              national: approx('national'),
+              authority: approx('authority'),
+            }
+          : null,
+      archetype: lvl >= 3 ? a.archetype : null,
+      traits: lvl >= 4 ? { ...a.traits } : null,
+    };
+  });
+
+  const parties: FoggedParty[] = (Object.keys(s.parties) as PartyId[]).sort().map((id) => {
+    const p = s.parties[id];
+    if (!p) throw new Error(`missing party ${id}`);
+    const lvl = (s.info.observation[`party:${id}`]?.level ?? 0) as ObservationLevel;
+    return {
+      id,
+      name: p.name,
+      short: p.short,
+      seats: p.seats,
+      inGovernment: p.inGovernment,
+      leader: p.leader,
+      cohesion:
+        lvl >= 2
+          ? fogMetric(p.cohesion, id, 'cohesion', s.tick, lvl, COHESION_NOISE_SCALE, noise)
+          : { ...HIDDEN, level: lvl },
+    };
+  });
+
+  const factions: FoggedFaction[] = (Object.keys(s.factions) as FactionId[]).sort().map((id) => {
+    const f = s.factions[id];
+    if (!f) throw new Error(`missing faction ${id}`);
+    const lvl = (s.info.observation[`faction:${id}`]?.level ?? 0) as ObservationLevel;
+    const t = s.tension[id]?.value ?? 0;
+    return {
+      id,
+      name: f.name,
+      kind: f.kind,
+      tension:
+        lvl >= 2
+          ? fogMetric(t, id, 'tension', s.tick, lvl, TENSION_NOISE_SCALE, noise)
+          : { ...HIDDEN, level: lvl },
+    };
+  });
+
+  const agendaOptions: TargetRef[] = [
+    ...factions.map((f): TargetRef => ({ kind: 'faction', id: f.id })),
+    ...parties
+      .filter((p) => p.id !== s.actors[s.player.actorId]?.partyId)
+      .map((p): TargetRef => ({ kind: 'party', id: p.id })),
+  ];
+
+  const perTerm = tun.engine.cyclesPerTerm;
+  return {
+    tick: s.tick,
+    phase: s.phase,
+    term: termOf(s.tick, perTerm),
+    cycleInTerm: cycleInTerm(s.tick, perTerm),
+    player: {
+      actorId: s.player.actorId,
+      attention: s.player.attention,
+      attentionMax: s.player.attentionMax,
+      capitals: { ...s.player.capitals },
+      capitalCaps: { ...s.player.capitalCaps },
+      capital: s.player.capital,
+      capitalCap: s.player.capitalCap,
+      planBTokens: s.player.planBTokens,
+      agenda: s.player.agenda.map((a) => ({ ...a, target: { ...a.target } }) as AgendaItem),
+    },
+    nation: { id: s.nation.id, name: s.nation.name, telemetry },
+    actors,
+    parties,
+    factions,
+    legislature: {
+      size: s.institutions.legislature.chambers[0]?.size ?? 0,
+      majority: s.institutions.legislature.majority,
+    },
+    coalition: s.coalition ? { members: [...s.coalition.members], seats: s.coalition.seats } : null,
+    visibleFlags: Object.values(s.flags.byId)
+      .filter((f) => f.visible)
+      .sort((a, b) => (a.key < b.key ? -1 : 1))
+      .map((f) => ({ key: f.key, strength: Math.round(f.strength * 100) / 100 })),
+    pendingDecisions: s.pendingDecisions.map((d) => ({
+      id: d.id,
+      promptKey: d.promptKey,
+      options: d.options.map((o) => ({ ...o })),
+      actionsRemaining: d.actionsRemaining,
+    })),
+    agendaOptions,
+    gameOver: s.gameOver ? { ...s.gameOver } : null,
+  };
+}
+
+/** Capitals type re-export for client convenience. */
+export type { Capitals };

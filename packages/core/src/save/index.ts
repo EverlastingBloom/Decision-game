@@ -1,0 +1,259 @@
+/**
+ * Save, load, replay (section 19) plus the Y1 checkpoint hook and Y11 export shapes.
+ *
+ * Save file: canonical JSON of `{ version, contentHash, seed, state }`. Compression (gzip) and
+ * storage adapters live at the edges (cli / client), keeping core free of I/O.
+ * Replay file: `{ version, contentHash, setup, seed, commands[], checkpoints[], finalHash }`.
+ */
+import type { Command } from '../engine/commands';
+import type { GameEvent } from '../engine/events';
+import { STATE_VERSION, type NewGameSetup } from '../state/generate';
+import type { WorldState } from '../state/types';
+import { canonicalJson, hashJson } from './canonical';
+
+export { canonicalJson, cloneJson, hashJson, findNonJson, CanonicalJsonError } from './canonical';
+
+export interface SaveFile {
+  version: number;
+  contentHash: string;
+  seed: number;
+  state: WorldState;
+}
+
+/** Stable hash of a world state (determinism and golden replays). */
+export function stateHash(state: WorldState): string {
+  return hashJson(state);
+}
+
+export function serializeSave(state: WorldState, contentHash: string): string {
+  const save: SaveFile = { version: state.version, contentHash, seed: state.seed, state };
+  return canonicalJson(save);
+}
+
+/** A pure migration from version N to N+1. */
+export type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
+
+/**
+ * Migration chain keyed by source version. Empty at v1; every schema bump adds one entry and
+ * a test with a stored fixture of the old version (section 19).
+ */
+export const MIGRATIONS: Readonly<Record<number, Migration>> = {};
+
+export class SaveError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'SaveError';
+  }
+}
+
+export interface LoadOptions {
+  /** Content hash of the running build. Mismatch warns (dev) or refuses (release). */
+  expectedContentHash: string | null;
+  strictContent: boolean;
+}
+
+export interface LoadResult {
+  save: SaveFile;
+  warnings: string[];
+}
+
+export function deserializeSave(
+  text: string,
+  opts: LoadOptions = { expectedContentHash: null, strictContent: false },
+): LoadResult {
+  const raw = JSON.parse(text) as Record<string, unknown>;
+  const warnings: string[] = [];
+  let version = typeof raw['version'] === 'number' ? raw['version'] : NaN;
+  if (!Number.isInteger(version)) throw new SaveError('save has no integer version');
+  if (version > STATE_VERSION)
+    throw new SaveError(`save version ${version} is newer than this build (${STATE_VERSION})`);
+  let state = raw['state'] as Record<string, unknown>;
+  while (version < STATE_VERSION) {
+    const m = MIGRATIONS[version];
+    if (!m) throw new SaveError(`no migration from version ${version}`);
+    state = m(state);
+    version += 1;
+    state['version'] = version;
+  }
+  const contentHash = String(raw['contentHash'] ?? '');
+  if (opts.expectedContentHash !== null && contentHash !== opts.expectedContentHash) {
+    const msg = `save content hash ${contentHash} differs from build ${opts.expectedContentHash}`;
+    if (opts.strictContent) throw new SaveError(msg);
+    warnings.push(msg);
+  }
+  return {
+    save: {
+      version,
+      contentHash,
+      seed: Number(raw['seed']),
+      state: state as unknown as WorldState,
+    },
+    warnings,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Replay (section 19) with per-cycle checkpoints (Y1 hook)
+// ---------------------------------------------------------------------------------------------
+
+export interface ReplayCheckpoint {
+  tick: number;
+  /** Number of commands applied before this checkpoint. */
+  commandIndex: number;
+  hash: string;
+}
+
+export interface ReplayFile {
+  format: 'mandate-replay';
+  version: number;
+  contentHash: string;
+  setup: NewGameSetup;
+  seed: number;
+  commands: Command[];
+  /** Y1: a checkpoint at the start of every cycle (state hash; full snapshots are opt-in). */
+  checkpoints: ReplayCheckpoint[];
+  finalHash: string;
+}
+
+/** Minimal engine surface replay needs (avoids a cycle with engine/index). */
+export interface ReplayEngine {
+  init(setup: NewGameSetup): WorldState;
+  dispatch(
+    state: WorldState,
+    cmd: Command,
+  ): { state: WorldState; events: GameEvent[]; errors: { code: string; message: string }[] };
+  readonly content: { contentHash: string };
+}
+
+export interface ReplayRecorder {
+  readonly state: WorldState;
+  dispatch(cmd: Command): { events: GameEvent[]; errors: { code: string; message: string }[] };
+  finish(): ReplayFile;
+}
+
+/** Record a run: every accepted command is stored, rejected ones are not. */
+export function recordReplay(engine: ReplayEngine, setup: NewGameSetup): ReplayRecorder {
+  let state = engine.init(setup);
+  const commands: Command[] = [];
+  const checkpoints: ReplayCheckpoint[] = [
+    { tick: state.tick, commandIndex: 0, hash: stateHash(state) },
+  ];
+  return {
+    get state() {
+      return state;
+    },
+    dispatch(cmd: Command) {
+      const r = engine.dispatch(state, cmd);
+      if (r.errors.length === 0) {
+        commands.push(cmd);
+        const prevTick = state.tick;
+        state = r.state;
+        if (state.tick !== prevTick)
+          checkpoints.push({
+            tick: state.tick,
+            commandIndex: commands.length,
+            hash: stateHash(state),
+          });
+      }
+      return { events: r.events, errors: r.errors };
+    },
+    finish(): ReplayFile {
+      return {
+        format: 'mandate-replay',
+        version: state.version,
+        contentHash: engine.content.contentHash,
+        setup,
+        seed: setup.seed,
+        commands: commands.slice(),
+        checkpoints: checkpoints.slice(),
+        finalHash: stateHash(state),
+      };
+    },
+  };
+}
+
+export interface ReplayResult {
+  state: WorldState;
+  finalHash: string;
+  matches: boolean;
+  /** Index of the first checkpoint whose hash differs, or -1. */
+  firstDivergentCheckpoint: number;
+  rejectedCommand: number;
+}
+
+/** Re-run a replay from a fresh init and compare hashes. */
+export function playReplay(
+  engine: ReplayEngine,
+  replay: ReplayFile,
+  upToCommand: number = replay.commands.length,
+): ReplayResult {
+  let state = engine.init(replay.setup);
+  let cp = 0;
+  let firstDivergent = -1;
+  const checkCp = (index: number): void => {
+    const c = replay.checkpoints[cp];
+    if (c && c.commandIndex === index) {
+      if (firstDivergent < 0 && c.hash !== stateHash(state)) firstDivergent = cp;
+      cp += 1;
+    }
+  };
+  checkCp(0);
+  let rejected = -1;
+  for (let i = 0; i < upToCommand; i++) {
+    const cmd = replay.commands[i];
+    if (!cmd) break;
+    const r = engine.dispatch(state, cmd);
+    if (r.errors.length > 0) {
+      rejected = i;
+      break;
+    }
+    state = r.state;
+    checkCp(i + 1);
+  }
+  const finalHash = stateHash(state);
+  return {
+    state,
+    finalHash,
+    matches:
+      rejected < 0 &&
+      firstDivergent < 0 &&
+      (upToCommand < replay.commands.length || finalHash === replay.finalHash),
+    firstDivergentCheckpoint: firstDivergent,
+    rejectedCommand: rejected,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Event log (append-only NDJSON beside the save) and bounded in-memory window
+// ---------------------------------------------------------------------------------------------
+
+export function eventsToNdjson(events: readonly GameEvent[]): string {
+  return events.map((e) => canonicalJson(e)).join('\n') + (events.length > 0 ? '\n' : '');
+}
+
+/** Append to a bounded window (section 22: last 500 events in memory). Returns a new array. */
+export function appendWindow<T>(window: readonly T[], items: readonly T[], max: number): T[] {
+  const out = window.concat(items);
+  return out.length > max ? out.slice(out.length - max) : out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Y11 / X4: reserved shapes for run export and the Chronicle (full feature after M12)
+// ---------------------------------------------------------------------------------------------
+
+export interface ChronicleEntry {
+  tick: number;
+  headlineKey: string;
+  params: Record<string, string | number>;
+  causedBy: string | null;
+}
+
+export interface RunExport {
+  format: 'mandate-run';
+  version: number;
+  seedCode: string;
+  replay: ReplayFile;
+  chronicle: ChronicleEntry[];
+  summary: { cause: string | null; finalTick: number; terms: number };
+  finalHash: string;
+}
