@@ -46,6 +46,57 @@ function sparkline(series: readonly number[]): string {
     .join('');
 }
 
+/** Parliament summary: seats, the electoral clock, motions with the fogged whip count, the last vote. */
+function Parliament({ snap }: { snap: SessionSnapshot }) {
+  const L = snap.view.legislature;
+  const parties = [...snap.view.parties].sort((a, b) => b.seats - a.seats);
+  return (
+    <section class="panel" aria-label="Parliament">
+      <h3>
+        {t(`constitution.${L.constitutionId}`)} · {L.electoralSystem}
+      </h3>
+      <p>
+        Term {L.term} · next election cycle {L.nextElectionTick}
+        {L.electionCalled ? ' · election called' : ''} · majority {L.majority}/{L.size}
+      </p>
+      <div class="seatbar" role="img" aria-label="Seat shares">
+        {parties.map((p) => (
+          <span
+            key={p.id}
+            class={`seg c${p.short.length % 6}`}
+            style={{ flexGrow: Math.max(p.seats, 0.0001) }}
+            title={`${p.name}: ${p.seats}`}
+          >
+            {p.seats >= 20 ? p.short : ''}
+          </span>
+        ))}
+      </div>
+      {L.motions.map((m) => (
+        <p key={m.id}>
+          {t(`motion.${m.kind}`)} (vote cycle {m.voteTick}): yes {m.whip.counts.yes} · lean yes{' '}
+          {m.whip.counts.leanYes} · undecided {m.whip.counts.undecided} · lean no{' '}
+          {m.whip.counts.leanNo} · no {m.whip.counts.no} · ? {m.whip.counts.unknown}
+        </p>
+      ))}
+      {L.lastVote && (
+        <p class="fog">
+          Last vote ({t(`motion.${L.lastVote.kind}`)}): {L.lastVote.passed ? 'carried' : 'defeated'}{' '}
+          {L.lastVote.yes}–{L.lastVote.no}, {L.lastVote.abstain} absent
+        </p>
+      )}
+      {L.bills.length > 0 && (
+        <ul>
+          {L.bills.map((b) => (
+            <li key={b.id}>
+              {b.title}: {b.status}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function Terminal({ snap }: { snap: SessionSnapshot }) {
   const v = snap.view;
   const rows = Object.entries(v.nation.telemetry);
@@ -196,6 +247,7 @@ function App() {
       <div class="panels">
         <Terminal snap={snap} />
         <Player snap={snap} />
+        <Parliament snap={snap} />
         <Determinism />
       </div>
       <p class="log" aria-live="polite">

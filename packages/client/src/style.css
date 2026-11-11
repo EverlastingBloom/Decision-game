@@ -116,3 +116,33 @@ button:disabled {
   margin: 8px 0 0;
   color: var(--ink);
 }
+.seatbar {
+  display: flex;
+  height: 16px;
+  gap: 1px;
+  margin: 6px 0;
+}
+.seg {
+  font-size: 10px;
+  text-align: center;
+  color: var(--bg);
+  overflow: hidden;
+}
+.c0 {
+  background: #c89b3c;
+}
+.c1 {
+  background: #6f8fbf;
+}
+.c2 {
+  background: #b06c6c;
+}
+.c3 {
+  background: #7fa37a;
+}
+.c4 {
+  background: #a68cc4;
+}
+.c5 {
+  background: #c9c9c9;
+}
