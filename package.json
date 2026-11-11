@@ -1,0 +1,42 @@
+{
+  "name": "mandate",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Mandate (working title): a deterministic, single-player political-decision CRPG.",
+  "type": "module",
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=18.16"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "typecheck": "pnpm -r typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "content:build": "tsx packages/cli/src/bin/content-build.ts",
+    "content:lint": "tsx packages/cli/src/bin/content-lint.ts",
+    "sim:run": "tsx packages/cli/src/bin/sim-run.ts",
+    "sim:soak": "tsx packages/cli/src/bin/sim-soak.ts",
+    "replay:verify": "tsx packages/cli/src/bin/replay-verify.ts",
+    "replay:record": "tsx packages/cli/src/bin/replay-record.ts",
+    "determinism:golden": "tsx packages/cli/src/bin/determinism-golden.ts",
+    "dev": "pnpm content:build && pnpm --filter @mandate/client dev",
+    "build": "pnpm content:build && pnpm --filter @mandate/client build",
+    "test:browser": "pnpm --filter @mandate/client test:browser",
+    "ci": "pnpm typecheck && pnpm lint && pnpm content:build && pnpm content:lint && pnpm test && pnpm replay:verify"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.15.0",
+    "@types/node": "18.19.64",
+    "eslint": "9.15.0",
+    "fast-check": "3.23.1",
+    "globals": "15.12.0",
+    "prettier": "3.3.3",
+    "tsx": "4.19.2",
+    "typescript": "5.6.3",
+    "typescript-eslint": "8.15.0",
+    "vitest": "2.1.8"
+  }
+}

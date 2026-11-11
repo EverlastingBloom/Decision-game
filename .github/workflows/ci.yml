@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 3 * * *' # nightly soak (section 19, step 7)
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Content build and lint
+        run: pnpm content:build && pnpm content:lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Lint (import boundaries, banned globals)
+        run: pnpm lint
+      - name: Format
+        run: pnpm format:check
+      - name: Unit, property, integration, M1 gate
+        run: pnpm test
+      - name: Golden replays
+        run: pnpm replay:verify
+      - name: Determinism (same seed twice -> same hash)
+        run: |
+          a=$(pnpm -s sim:run --seed 42 --cycles 20 | tail -1)
+          b=$(pnpm -s sim:run --seed 42 --cycles 20 | tail -1)
+          echo "$a"; echo "$b"; test "$a" = "$b"
+
+  browser:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm content:build
+      - run: pnpm --filter @mandate/client exec playwright install --with-deps chromium
+      - name: Browser determinism + keyboard-only cycle
+        run: pnpm test:browser
+        env:
+          CI: 'true'
+
+  soak:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm sim:soak --runs 2000 --cycles 40
