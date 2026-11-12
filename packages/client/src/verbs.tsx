@@ -200,7 +200,7 @@ export function VerbLog({ snap }: { snap: SessionSnapshot }) {
                 <span class="grow">
                   <strong>{label(r.verb)}</strong> → {targetName(v, r.target)}
                 </span>
-                <span class={`tag tier-${r.tier}`}>{t(`tier.${r.tier}`)}</span>
+                <span class="tag">{t(`tier.${r.tier}`)}</span>
               </li>
             ))}
           </ul>

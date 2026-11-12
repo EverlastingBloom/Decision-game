@@ -7,6 +7,7 @@
  * sprouts exist in M6; see DECISIONS.md), every verb defines all five outcome tiers (schema).
  */
 import type { ContentData, EffectDef } from '../schema/index';
+import { lintUiLabels } from './ui-lint';
 
 const TIER_NAMES = [
   'critical_success',
@@ -500,6 +501,9 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
         'losers',
         'a clause with no losers and no enforcement cost is purely good',
       );
+
+  // M7 FAFO UI lint (section 1A): no value-judging labels.
+  errors.push(...lintUiLabels(data));
 
   return { errors, warnings };
 }

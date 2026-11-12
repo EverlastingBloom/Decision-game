@@ -373,3 +373,14 @@ Continuing the UI work toward section 18's MUSTs (client only; core and the view
 - **Hemicycle hover** reads out the party under the pointer (name, seats, side) and opens it on click.
 
 Deferred: seat-level member cards (seats are not mapped to individual members in the view), the "Buyable" whip state, fogged odds in the drawer, colourblind patterns for party colours, and the Pixi scenes.
+
+## D-077 · The FAFO UI lint (M7)
+
+Section 1A places "UI lint for no value-judging labels" in M7: the UI must not label any option as recommended, best, or optimal, and must not colour options as good or bad. `content/src/ui-lint.ts` has two pure halves.
+
+- **Labels (`fafo-label`, run by `lintContent`).** Every string under the UI prefixes (`ui.`, `verb.`, `plans.`, `law.`, `talks.`, `decisions.`, `formation.`, `coalition.`, `category.`, `tier.`, `error.`, `param.`, `target.`) is checked. So is every decision option label, every verb label, and every clause label. None may contain a value-judging word (recommended, best, optimal, ideal, correct, wise, smart, foolish, mistake, good or bad idea or choice, safe choice, risky, and the like). In-world speech is exempt: advisors, rumors, the papers, and event text may have opinions, because characters judge and lie, and weighing them is the game.
+- **Client source (`fafo-ui`, run by `pnpm content:lint` over `packages/client/src`).** CSS selectors and `class` attributes may not use good/bad class names (good, bad, positive, negative, danger, success, failure, recommended, optimal, best, safe, risky, correct, wrong, wise). String literals may not contain value-judging words. Comments and dotted string keys (such as `advice.recommend`, which names in-world speech) are ignored.
+
+`fafo-ui.test.ts` checks that the shipped strings, verbs, clauses, and client pass. It also checks that planted defects fail: a recommending UI label, a "best" decision option, an "optimal" verb, good/bad CSS and class names, and a judging literal. An advisor's opinion passes. The outcome-tier class on the action log (`tier-success` and the like) was removed; outcome words stay as text.
+
+With this, M7's scope is complete. The gate remains David's playtest of a full term with the Post-Mortem; the UI feedback so far is in D-074 to D-076.
