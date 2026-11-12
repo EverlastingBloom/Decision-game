@@ -358,3 +358,18 @@ The M7 scope is in place in the placeholder client. Leader's Desk, Briefing and 
 - **Inbox.** Decisions list their options as full-width choices and say that the first option stands if none is chosen (D-070). Headlines are in the serif.
 
 Raw ids no longer reach the screen. Offices, parameters, issue kinds, target kinds, domains, and plan states read from strings, with a humanized fallback. FAFO holds: nothing is coloured or labelled as good or bad, and descriptions define figures without explaining mechanics.
+
+## D-076 · Round 3: target-first play, the tray, settings, the Cabinet
+
+Continuing the UI work toward section 18's MUSTs (client only; core and the view are untouched).
+
+- **Target drawer.** Selecting a target anywhere opens a side drawer: a seat or legend entry in the hemicycle, a party name, an advisor, a person, or a faction. It shows who they are as far as you know: role, party, faction, status, how well you know them, type, traits and leanings once observed. It then lists every action whose target kinds include them, grouped by category with costs, each with Queue. Esc or the backdrop closes it. Anything is reachable in three clicks. Nothing is ranked or recommended (section 1A).
+- **Action tray.** The top bar always shows what is queued for Resolution and its total Attention and capital. Clicking it opens Actions.
+- **Cabinet scene.** This is a new scene (hotkey 4) with a search box. It shows the cabinet table, the other office holders, faction moods, and everyone else grouped by party. Each person has a procedural 10 x 10 pixel portrait seeded from the name. Its sharpness follows observation (section 18): level 0 is a silhouette with "?", level 1 is blurred, level 2 is soft, and level 3 and up are crisp. Four pips and a word say how well you know them. This is a placeholder until the portrait generator and art pass.
+- **Faction moods.** A glyph and a word (calm, restless, angry, furious) from the fogged tension reading, or "?" when unreadable, so colour never carries meaning alone. They appear in Briefing and the Cabinet.
+- **Settings** replace the CRT button: interface size 100 to 200% (CSS zoom), high contrast, reduce motion (defaults to the system setting), and CRT. The old `mandate.crt` preference migrates. The dialog lists the keys.
+- **Keys.** 1 to 7 switch scenes and are shown in rail tooltips. Esc closes the drawer or settings. Space and Enter still advance, ignored in text fields.
+- **Readable refusals.** A refused command shows a sentence from strings, not the engine's English message. Wrong-phase refusals get one line per command (for example "Talks open in Agenda and Negotiation."). The toast closes itself after six seconds or on ✕. Negotiation shows the talks rule up front when talks are shut in the current phase, a public rule of the chamber.
+- **Hemicycle hover** reads out the party under the pointer (name, seats, side) and opens it on click.
+
+Deferred: seat-level member cards (seats are not mapped to individual members in the view), the "Buyable" whip state, fogged odds in the drawer, colourblind patterns for party colours, and the Pixi scenes.

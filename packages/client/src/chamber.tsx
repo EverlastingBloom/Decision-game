@@ -3,10 +3,11 @@
  * motions with the whip count as the player sees it, the last vote, and the coalition's
  * standing. Display only; whip states are drawn as patterns, not good/bad colours.
  */
-import { useState } from 'preact/hooks';
+import { useContext, useState } from 'preact/hooks';
 import type { FoggedView } from '@mandate/core';
+import { UiCtx } from './context';
 import { t, type SessionSnapshot } from './session';
-import { Empty, Hemicycle, humanize, PartyDot, partyColours, seatGroups } from './ui';
+import { Empty, Hemicycle, humanize, PartyDot, partyColours, refFor, seatGroups } from './ui';
 
 const WHIP = ['yes', 'leanYes', 'undecided', 'leanNo', 'no', 'unknown'] as const;
 
@@ -16,6 +17,7 @@ function partyShort(v: FoggedView, id: string): string {
 
 /** The hemicycle with its legend; hovering a party (dot or legend) highlights its members. */
 export function Chamber({ snap, compact }: { snap: SessionSnapshot; compact?: boolean }) {
+  const ui = useContext(UiCtx);
   const v = snap.view;
   const L = v.legislature;
   const colours = partyColours(v);
@@ -31,8 +33,19 @@ export function Chamber({ snap, compact }: { snap: SessionSnapshot; compact?: bo
         majority={L.majority}
         focus={focus}
         onFocus={setFocus}
+        onPick={(id) => ui.select(refFor(v, 'party', id))}
         caption={`${t('ui.desk.government')} ${gov} / ${L.size}`}
       />
+      <p class="chamber-hover" aria-live="polite">
+        {focus
+          ? (() => {
+              const p = v.parties.find((x) => x.id === focus);
+              return p
+                ? `${p.name} · ${p.seats} ${t('ui.desk.seats')} · ${p.inGovernment ? t('ui.gov') : t('ui.opp')} · ${t('ui.chamber.click')}`
+                : '';
+            })()
+          : t('ui.chamber.hint')}
+      </p>
       <p class="chamber-sum">
         <strong>{t('ui.desk.government')}</strong> {gov} {t('ui.desk.seats')} ·{' '}
         {margin >= 0
@@ -48,8 +61,15 @@ export function Chamber({ snap, compact }: { snap: SessionSnapshot; compact?: bo
               class={focus && focus !== g.id ? 'dim' : ''}
               onMouseEnter={() => setFocus(g.id)}
             >
-              <PartyDot colour={g.colour} />
-              <span class="lg-name">{compact ? g.label : (p?.name ?? g.label)}</span>
+              <button
+                class="lg-btn"
+                onClick={() => ui.select(refFor(v, 'party', g.id))}
+                onFocus={() => setFocus(g.id)}
+                onBlur={() => setFocus(null)}
+              >
+                <PartyDot colour={g.colour} />
+                <span class="lg-name">{compact ? g.label : (p?.name ?? g.label)}</span>
+              </button>
               {g.government && <span class="tag gov">{t('ui.gov')}</span>}
               <span class="lg-seats">{g.seats}</span>
             </li>
@@ -62,6 +82,7 @@ export function Chamber({ snap, compact }: { snap: SessionSnapshot; compact?: bo
 
 /** One card per party: who they are, seats, voting power, red lines, how they stand with you. */
 export function PartyRoster({ snap }: { snap: SessionSnapshot }) {
+  const ui = useContext(UiCtx);
   const v = snap.view;
   const colours = partyColours(v);
   const c = v.coalitionDetail;
@@ -85,7 +106,11 @@ export function PartyRoster({ snap }: { snap: SessionSnapshot }) {
               <header>
                 <span class="party-tag">{p.short}</span>
                 <div>
-                  <h4>{p.name}</h4>
+                  <h4>
+                    <button class="link" onClick={() => ui.select(refFor(v, 'party', p.id))}>
+                      {p.name}
+                    </button>
+                  </h4>
                   <p class="note">
                     {leader ? `${t('ui.leader')}: ${leader.name}` : ''}
                     {leader?.id === v.player.actorId ? ` (${t('ui.you')})` : ''}

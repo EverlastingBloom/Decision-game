@@ -3,7 +3,9 @@
  * trend, what the figure means), the morning papers as a front page, advisors as memos, and
  * rumors heard. Shows only what the FoggedView carries; nothing is marked good or bad.
  */
+import { useContext } from 'preact/hooks';
 import type { FoggedMetric, FoggedView } from '@mandate/core';
+import { UiCtx } from './context';
 import { t, type SessionSnapshot } from './session';
 import {
   Delta,
@@ -11,6 +13,7 @@ import {
   initials,
   metricLabel,
   officeName,
+  refFor,
   Sparkline,
   targetKeyName,
   targetName,
@@ -140,6 +143,7 @@ export function FrontPage({ snap, compact }: { snap: SessionSnapshot; compact?: 
 
 /** Advisors as memos: who says it, what they claim, what they suggest, any tell you noticed. */
 export function AdviceMemos({ snap }: { snap: SessionSnapshot }) {
+  const ui = useContext(UiCtx);
   const v = snap.view;
   return (
     <section class="block" aria-label={t('advice.title')}>
@@ -161,7 +165,9 @@ export function AdviceMemos({ snap }: { snap: SessionSnapshot }) {
                 </div>
                 <div>
                   <p class="memo-from">
-                    <strong>{name}</strong>
+                    <button class="link" onClick={() => ui.select(refFor(v, 'actor', a.advisor))}>
+                      <strong>{name}</strong>
+                    </button>
                     {who?.office && <span class="note"> · {officeName(who.office)}</span>}
                   </p>
                   <p class="memo-claim">

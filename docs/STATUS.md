@@ -5,7 +5,7 @@
 ## M7: Vertical Slice (D-073)
 
 - **Built:** the morning papers, decision interrupts, a basic Plan Board, and the text Post-Mortem join the M1 to M5 panels; the keyboard-only cycle works (verified in the desktop app browser, no console errors).
-- **Playtest round 1 (D-074):** first feedback was that the UI looked bad; the game screen was redesigned (pixel theme with bundled OFL fonts, scene rail, two-row top bar with phase stepper and resources, inbox column, scene mood colours, optional CRT overlay). Round 2 (D-075): the desk, briefing, parliament, negotiation, law workshop, and actions were rebuilt for readability (a hemicycle with a dot per member, metric cards, a newspaper front page, party cards, guided choosers). Playtest resumes on the new screen.
+- **Playtest round 1 (D-074):** first feedback was that the UI looked bad; the game screen was redesigned (pixel theme with bundled OFL fonts, scene rail, two-row top bar with phase stepper and resources, inbox column, scene mood colours, optional CRT overlay). Round 2 (D-075): the desk, briefing, parliament, negotiation, law workshop, and actions were rebuilt for readability (a hemicycle with a dot per member, metric cards, a newspaper front page, party cards, guided choosers). Round 3 (D-076): target drawer (select anyone, see what you know, queue an action), an always-visible action tray, a Cabinet scene with observation-sharpened portraits, faction moods, settings (size, contrast, motion, CRT), scene hotkeys, and readable refusal messages. Playtest resumes on the new screen.
 - **Gate (human):** David plays a full term in the browser client (`pnpm dev`), reads the Post-Mortem, and writes feedback into `docs/DECISIONS.md` before M8 begins.
 
 ## M6: Flags, Scenarios, Systemic Events (plan: D-067)

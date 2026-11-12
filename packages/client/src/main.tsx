@@ -6,23 +6,52 @@
  */
 import { render } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { computeDeterminismProbe, engineProbeHash, GAME_TITLE, type Command } from '@mandate/core';
+import {
+  computeDeterminismProbe,
+  engineProbeHash,
+  GAME_TITLE,
+  type Command,
+  type CommandError,
+  type TargetRef,
+} from '@mandate/core';
 import { AdviceMemos, FrontPage, MetricGrid, Rumors } from './briefing';
 import { Chamber, CoalitionStanding, LastVote, Motions, PartyRoster } from './chamber';
 import { TalksPanel } from './coalition';
+import { UiCtx, type UiActions } from './context';
+import { ActionTray, TargetDrawer } from './drawer';
 import { PixelIcon } from './icons';
 import { LawPanel } from './law';
+import { CabinetScene, FactionMoods } from './people';
 import { content, GameSession, t, type SessionSnapshot } from './session';
+import { SettingsDialog, useSettings } from './settings';
 import { DecisionsPanel, NewsPanel, PlanBoard, PostMortemPanel } from './slice';
 import { Delta, Sparkline, tf } from './ui';
 import { VerbLog, VerbPanel } from './verbs';
 import './style.css';
 
 const GUIDE_KEY = 'mandate.guideDismissed';
-const CRT_KEY = 'mandate.crt';
 const PHASES = ['Briefing', 'Agenda', 'Negotiation', 'Resolution', 'Aftermath'] as const;
-const SCENES = ['desk', 'briefing', 'parliament', 'negotiation', 'laws', 'actions'] as const;
+const SCENES = [
+  'desk',
+  'briefing',
+  'parliament',
+  'cabinet',
+  'negotiation',
+  'laws',
+  'actions',
+] as const;
 type Scene = (typeof SCENES)[number];
+/** Phases in which talks can open (a public rule of the chamber, shown so clicks never bounce). */
+const TALK_PHASES = ['Agenda', 'Negotiation'];
+/** How long an error note stays up, in milliseconds. */
+const TOAST_MS = 6000;
+
+/** A readable sentence for a refused command; phase rules get one line per command. */
+function errorText(cmd: Command, e: CommandError): string {
+  if (e.code === 'WrongPhase')
+    return tf(`error.WrongPhase.${cmd.t}`, tf('error.WrongPhase', e.message));
+  return tf(`error.${e.code}`, e.message);
+}
 
 function readFlag(key: string): boolean {
   try {
@@ -47,14 +76,12 @@ function TopBar({
   snap,
   onAdvance,
   onGuide,
-  crt,
-  onCrt,
+  onSettings,
 }: {
   snap: SessionSnapshot;
   onAdvance: () => void;
   onGuide: () => void;
-  crt: boolean;
-  onCrt: () => void;
+  onSettings: () => void;
 }) {
   const v = snap.view;
   const p = v.player;
@@ -102,18 +129,19 @@ function TopBar({
         ))}
       </div>
       <div class="top-actions">
+        <ActionTray snap={snap} />
         <button onClick={onGuide}>{t('ui.guide')}</button>
-        <button onClick={onCrt} aria-pressed={crt}>
-          {t('ui.crt')}
+        <button onClick={onSettings} title={t('ui.settings')} aria-label={t('ui.settings')}>
+          ⚙
         </button>
         <button
           class="primary advance"
           onClick={onAdvance}
           disabled={v.phase === 'GameOver'}
-          title={t('ui.advance.hint')}
+          title={`${t('ui.advance')} (${t('ui.advance.hint')})`}
         >
           {t('ui.advance')}
-          <kbd>␣</kbd>
+          <kbd>{t('ui.key.space')}</kbd>
         </button>
       </div>
     </header>
@@ -131,12 +159,13 @@ function Rail({
 }) {
   return (
     <nav class="rail" aria-label={t('ui.scene.desk')}>
-      {SCENES.map((s) => (
+      {SCENES.map((s, i) => (
         <button
           key={s}
           aria-current={scene === s ? 'page' : undefined}
           onClick={() => onScene(s)}
-          title={t(`ui.scene.${s}`)}
+          title={`${t(`ui.scene.${s}`)} (${i + 1})`}
+          aria-keyshortcuts={String(i + 1)}
         >
           <PixelIcon name={s} />
           {t(`ui.scene.${s}`)}
@@ -259,6 +288,7 @@ function SceneView({
           </div>
           <MetricGrid v={snap.view} group="econ" />
           <MetricGrid v={snap.view} group="society" />
+          <FactionMoods snap={snap} />
           <div class="two-col">
             <FrontPage snap={snap} />
             <div class="stack">
@@ -268,6 +298,8 @@ function SceneView({
           </div>
         </>
       );
+    case 'cabinet':
+      return <CabinetScene snap={snap} />;
     case 'parliament':
       return (
         <>
@@ -295,6 +327,12 @@ function SceneView({
             <h2>{t('ui.scene.negotiation')}</h2>
             <p>{t('ui.talks.hint')}</p>
           </div>
+          {!TALK_PHASES.includes(snap.view.phase) &&
+            !snap.view.negotiations.some((n) => n.status === 'open') && (
+              <p class="notice">
+                {t('ui.talks.closedNow').replace('{phase}', t(`phase.${snap.view.phase}`))}
+              </p>
+            )}
           <div class="two-col wide-left">
             <div class="stack">
               <TalksPanel snap={snap} send={send} />
@@ -372,23 +410,69 @@ function App() {
   const [snap, setSnap] = useState<SessionSnapshot>(() => session.snapshot());
   const [scene, setScene] = useState<Scene>('desk');
   const [guide, setGuide] = useState(() => !readFlag(GUIDE_KEY));
-  const [crt, setCrt] = useState(() => readFlag(CRT_KEY));
-  const send = (c: Command): void => setSnap(session.send(c));
-  const advance = (): void => setSnap(session.send({ t: 'AdvancePhase' }));
+  const [settings, setSettings] = useSettings();
+  const [showSettings, setShowSettings] = useState(false);
+  const [target, setTarget] = useState<TargetRef | null>(null);
+  const [toast, setToast] = useState<{ text: string; n: number } | null>(null);
+  const toastN = useRef(0);
+
+  const take = (cmd: Command, next: SessionSnapshot): void => {
+    setSnap(next);
+    if (next.lastErrors.length > 0) {
+      toastN.current += 1;
+      setToast({
+        text: next.lastErrors.map((e) => errorText(cmd, e)).join(' '),
+        n: toastN.current,
+      });
+    } else setToast(null);
+  };
+  const send = (c: Command): void => take(c, session.send(c));
+  const advance = (): void => take({ t: 'AdvancePhase' }, session.send({ t: 'AdvancePhase' }));
 
   useEffect(() => {
-    document.documentElement.classList.toggle('crt', crt);
-  }, [crt]);
+    if (!toast) return;
+    const id = setTimeout(() => setToast((cur) => (cur?.n === toast.n ? null : cur)), TOAST_MS);
+    return () => clearTimeout(id);
+  }, [toast]);
 
-  // A ref (not effect deps) so key presses right after closing the guide are never dropped.
-  const guideOpen = useRef(guide);
-  guideOpen.current = guide;
+  const ui: UiActions = {
+    select: (tg) => setTarget(tg),
+    go: (s) => {
+      if ((SCENES as readonly string[]).includes(s)) {
+        setScene(s as Scene);
+        setTarget(null);
+      }
+    },
+  };
+
+  // Refs (not effect deps) so key presses right after closing a dialog are never dropped.
+  const modal = useRef(false);
+  modal.current = guide || showSettings;
+  const drawerOpen = useRef(false);
+  drawerOpen.current = target !== null;
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (guideOpen.current) return;
-      if (e.key !== ' ' && e.key !== 'Enter') return;
+      if (e.key === 'Escape') {
+        if (drawerOpen.current) setTarget(null);
+        else setShowSettings(false);
+        return;
+      }
+      if (modal.current) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'BUTTON' || tag === 'SELECT' || tag === 'INPUT' || tag === 'SUMMARY') return;
+      if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const n = Number(e.key);
+      if (Number.isInteger(n) && n >= 1 && n <= SCENES.length) {
+        const s = SCENES[n - 1];
+        if (s) {
+          e.preventDefault();
+          setScene(s);
+          setTarget(null);
+        }
+        return;
+      }
+      if (e.key !== ' ' && e.key !== 'Enter') return;
+      if (tag === 'BUTTON' || tag === 'SUMMARY') return;
       e.preventDefault();
       advance();
     };
@@ -398,59 +482,73 @@ function App() {
 
   const closeGuide = (): void => {
     writeFlag(GUIDE_KEY, true);
-    guideOpen.current = false;
+    modal.current = showSettings;
     setGuide(false);
   };
 
   const v = snap.view;
   return (
-    <div class="app" data-scene={scene}>
-      <TopBar
-        snap={snap}
-        onAdvance={advance}
-        onGuide={() => setGuide(true)}
-        crt={crt}
-        onCrt={() => {
-          writeFlag(CRT_KEY, !crt);
-          setCrt(!crt);
-        }}
-      />
-      <div class="body">
-        <Rail scene={scene} onScene={setScene} pending={v.pendingDecisions.length} />
-        <main class="scene">
-          <SceneView scene={scene} snap={snap} send={send} onScene={setScene} />
-        </main>
-        <aside class="inbox" aria-label={t('ui.inbox')}>
-          {v.pendingDecisions.length > 0 ? (
-            <DecisionsPanel snap={snap} send={send} />
-          ) : (
-            <section class="block">
-              <h3>{t('ui.inbox')}</h3>
-              <p class="note">{t('ui.nothingWaiting')}</p>
-            </section>
-          )}
-          <NewsPanel snap={snap} limit={6} />
-          <Build />
-        </aside>
-      </div>
-      {snap.lastErrors.length > 0 && (
-        <div class="toast" role="alert">
-          {snap.lastErrors.map((e) => e.message).join('; ')}
+    <UiCtx.Provider value={ui}>
+      <div class="app" data-scene={scene}>
+        <TopBar
+          snap={snap}
+          onAdvance={advance}
+          onGuide={() => setGuide(true)}
+          onSettings={() => setShowSettings(true)}
+        />
+        <div class="body">
+          <Rail scene={scene} onScene={setScene} pending={v.pendingDecisions.length} />
+          <main class="scene">
+            <SceneView scene={scene} snap={snap} send={send} onScene={setScene} />
+          </main>
+          <aside class="inbox" aria-label={t('ui.inbox')}>
+            {v.pendingDecisions.length > 0 ? (
+              <DecisionsPanel snap={snap} send={send} />
+            ) : (
+              <section class="block">
+                <h3>{t('ui.inbox')}</h3>
+                <p class="note">{t('ui.nothingWaiting')}</p>
+              </section>
+            )}
+            <NewsPanel snap={snap} limit={6} />
+            <Build />
+          </aside>
         </div>
-      )}
-      {v.postMortem && (
-        <div class="overlay" role="dialog" aria-modal="true" aria-label={t('postmortem.panel')}>
-          <div class="overlay-card wide">
-            <h2>{t('ui.gameover.title')}</h2>
-            <PostMortemPanel snap={snap} />
-            <p class="note" style={{ marginTop: '12px' }}>
-              {t('ui.gameover.newRun')}
-            </p>
+        {target && (
+          <>
+            <div class="scrim" onClick={() => setTarget(null)} aria-hidden="true" />
+            <TargetDrawer snap={snap} target={target} send={send} onClose={() => setTarget(null)} />
+          </>
+        )}
+        {toast && (
+          <div class="toast" role="alert">
+            <span>{toast.text}</span>
+            <button class="close" onClick={() => setToast(null)} aria-label={t('ui.close')}>
+              ✕
+            </button>
           </div>
-        </div>
-      )}
-      {guide && <BriefGuide onClose={closeGuide} />}
-    </div>
+        )}
+        {showSettings && (
+          <SettingsDialog
+            settings={settings}
+            onChange={setSettings}
+            onClose={() => setShowSettings(false)}
+          />
+        )}
+        {v.postMortem && (
+          <div class="overlay" role="dialog" aria-modal="true" aria-label={t('postmortem.panel')}>
+            <div class="overlay-card wide">
+              <h2>{t('ui.gameover.title')}</h2>
+              <PostMortemPanel snap={snap} />
+              <p class="note" style={{ marginTop: '12px' }}>
+                {t('ui.gameover.newRun')}
+              </p>
+            </div>
+          </div>
+        )}
+        {guide && <BriefGuide onClose={closeGuide} />}
+      </div>
+    </UiCtx.Provider>
   );
 }
 

@@ -64,6 +64,14 @@ export function officeName(office: string): string {
   return tf(`office.${id}`, humanize(id));
 }
 
+/** The target as the verb engine knows it, or a display-only stand-in when it is not a target. */
+export function refFor(v: FoggedView, kind: string, id: string): TargetRef {
+  return (
+    v.verbs.targets.find((x) => x.kind === kind && String(x.id) === id) ??
+    ({ kind, id } as unknown as TargetRef)
+  );
+}
+
 export function targetName(view: FoggedView, tg: TargetRef | null): string {
   if (tg === null) return '?';
   const id = String(tg.id);
@@ -173,6 +181,7 @@ export function Hemicycle({
   majority,
   focus,
   onFocus,
+  onPick,
   caption,
 }: {
   groups: SeatGroup[];
@@ -180,6 +189,7 @@ export function Hemicycle({
   majority: number;
   focus?: string | null;
   onFocus?: (id: string | null) => void;
+  onPick?: (id: string) => void;
   caption?: string;
 }) {
   const pts = seatPositions(size);
@@ -215,6 +225,8 @@ export function Hemicycle({
             stroke-width={s.g ? 0 : 0.6}
             opacity={focus && s.g?.id !== focus ? 0.22 : 1}
             onMouseEnter={() => s.g && onFocus?.(s.g.id)}
+            onClick={() => s.g && onPick?.(s.g.id)}
+            style={s.g && onPick ? { cursor: 'pointer' } : undefined}
           />
         ))}
         <text class="hemi-big" x="0" y="-6" text-anchor="middle">
