@@ -33,6 +33,7 @@ Game-direction notes (design graph of choices and consequences) live in David's 
 
 - The shipped game is a Windows desktop .exe (Tauri over WebView2), not a website (D-053). `pnpm dev` in a browser is only the dev harness. The shell is in `packages/client/src-tauri` (D-054).
 - Client code must not assume a web host: saves go through `StorageAdapter`, never `localStorage`; no URL routing or tab behavior.
+- The .exe builds and runs (D-086). WebView2 draws classic scrollbars that take layout width, so check UI changes in the .exe (`pnpm desktop:dev`), not only the dev browser.
 
 ## Environment notes
 

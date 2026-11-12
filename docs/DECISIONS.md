@@ -601,3 +601,15 @@ The cross-reference hooks are done too: the Lab Notebook and Hypothesis Board, `
 - **Cross-run Field Manual persistence:** M9, with the legend prior and the profile store.
 
 **M8 is done.** Next: M9, Adaptive Opposition and Difficulty.
+
+## D-086 · First Windows build: the game runs as a desktop .exe
+
+The port from the browser harness to the shipped desktop format is done (D-053, D-054). Once the Visual Studio Build Tools install had the Desktop development with C++ workload (MSVC 14.44 x64 tools and the Windows 11 SDK 10.0.26100), `pnpm desktop:build` built in about 3 minutes on the first run: `mandate.exe` (4.2 MB, release profile with LTO, size-optimised, stripped, no console window) and the NSIS installer `Mandate_0.1.0_x64-setup.exe` (2.3 MB, fetches WebView2 only where it is missing). The Rust side stays a bare host; the whole client, simulation core included, runs inside WebView2 unchanged, so determinism and every test still apply to the shipped runtime.
+
+**Smoke test.** The release .exe opens a 1280x800 window titled Mandate, starts a game (Valdoria, Term 1, Cycle 1, Briefing) and renders the full layout at 150% Windows display scaling (top bar, phase stepper, resources, scene rail, Briefing cards, inbox) using about 27 MB of memory for the host process.
+
+**Desktop-only difference found and fixed.** WebView2 draws classic scrollbars that take layout width, unlike the overlay scrollbars of the dev browser. The scene rail's vertical scrollbar pushed its labels wider than the 84 px column and added a horizontal scrollbar. The rail now hides horizontal overflow (the narrow layout, where the rail is a bottom bar, keeps horizontal scrolling), and every scrollbar is thin and drawn in the palette (`scrollbar-width: thin`, `scrollbar-color: var(--line-2) transparent`). UI checks from now on should include the .exe, or a browser with classic scrollbars, not only the dev browser.
+
+**Settings storage.** The client keeps only UI preferences (text size, contrast, motion, CRT) in `localStorage`. WebView2 keeps that in the app's own profile (`%LOCALAPPDATA%\com.mandate.game`), so it survives restarts in the .exe. There is no save game yet; when there is, it goes through `StorageAdapter` with the `TauriFs` implementation (D-053), never `localStorage`.
+
+**Left for the M11 packaging pass:** code signing (the unsigned installer triggers SmartScreen), a strict content security policy, final icon art, and splitting the 547 kB main chunk (a Vite warning, harmless for a local app).

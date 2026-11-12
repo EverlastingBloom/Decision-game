@@ -1,6 +1,6 @@
 # Status
 
-**Date:** 2026-11-12 · **Milestone:** M8 Information Warfare done (M0 to M8 done) · **Next:** M9 Adaptive Opposition and Difficulty
+**Date:** 2026-11-12 · **Milestone:** M8 Information Warfare done (M0 to M8 done); the Windows .exe builds and runs (D-086) · **Next:** M9 Adaptive Opposition and Difficulty
 
 ## M8: Information Warfare (plan: D-079) · done (D-085)
 
@@ -63,7 +63,8 @@
 
 **Platform (D-053, D-054)**
 
-- The game ships as a Windows .exe, not a website. The Tauri v2 shell is scaffolded in `packages/client/src-tauri` with `pnpm desktop:dev` and `pnpm desktop:build`. `tauri info` reads the config and finds WebView2 and VS Build Tools 2022; Rust 1.99.1 is installed. The first `pnpm desktop:build` stopped at linking: the Visual Studio Build Tools install is incomplete (no MSVC x64 linker, no Windows SDK) and needs the Desktop development with C++ workload. Git Bash also shadows MSVC `link.exe` with its own `link`, so build from PowerShell or cmd.
+- The game ships as a Windows .exe, not a website. The Tauri v2 shell is in `packages/client/src-tauri` with `pnpm desktop:dev` and `pnpm desktop:build` (Rust 1.99.1, VS Build Tools 2022 with the C++ workload, WebView2). Build from PowerShell or cmd: Git Bash shadows MSVC `link.exe` with its own `link`.
+- **Desktop port done (D-086, 2026-11-12):** `pnpm desktop:build` produces `target/release/mandate.exe` (4.2 MB) and `bundle/nsis/Mandate_0.1.0_x64-setup.exe` (2.3 MB). The .exe opens the game window and renders the full layout at 150% display scaling. WebView2's classic scrollbars made the scene rail overflow sideways; fixed with thin, palette-coloured scrollbars and no horizontal overflow on the rail. Signing, a strict CSP, and final icon art wait for M11.
 
 ## Test results (actual output, 2026-11-12, Node 18.16, Windows 11)
 

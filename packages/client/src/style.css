@@ -70,6 +70,14 @@ body {
   background: var(--void);
   color: var(--ink);
 }
+/* WebView2 (the shipped .exe) draws classic scrollbars that take layout width, unlike the
+   overlay bars of some dev browsers; keep them thin and in the palette (D-086). */
+html {
+  scrollbar-color: var(--line-2) transparent;
+}
+* {
+  scrollbar-width: thin;
+}
 #app {
   height: 100%;
 }
@@ -465,6 +473,7 @@ input[type='range'] {
   padding: 12px 8px;
   background: var(--panel);
   border-right: 2px solid var(--line);
+  overflow-x: hidden;
   overflow-y: auto;
 }
 .rail button {
@@ -1560,6 +1569,8 @@ details.build code {
     border-top: 2px solid var(--line);
     position: sticky;
     bottom: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
   }
   .rail button {
     padding: 6px 2px;

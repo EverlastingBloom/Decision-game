@@ -32,9 +32,15 @@ Requires Node 18.16+ (CI uses Node 20) and pnpm 9.
 
 The game ships as a Windows desktop executable (Tauri, D-053). `pnpm dev` opens the client in a
 browser for development only. To run or build the desktop game you also need Rust (via rustup)
-and the Visual Studio C++ Build Tools:
+and Visual Studio Build Tools 2022 with the "Desktop development with C++" workload (MSVC x64
+tools and a Windows 10/11 SDK). Run these from PowerShell or cmd, not Git Bash (its `link` shadows
+the MSVC linker):
 
 ```bash
 pnpm desktop:dev    # the game in a desktop window, with hot reload
-pnpm desktop:build  # Mandate.exe and an installer under packages/client/src-tauri/target/release
+pnpm desktop:build  # release build, ~3 min the first time
 ```
+
+The build writes `packages/client/src-tauri/target/release/mandate.exe` (portable, needs WebView2,
+which Windows 11 ships with) and the installer
+`packages/client/src-tauri/target/release/bundle/nsis/Mandate_0.1.0_x64-setup.exe`.
