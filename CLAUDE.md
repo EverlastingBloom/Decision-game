@@ -4,6 +4,8 @@ Source of truth: docs/DESIGN.md (the full spec). Read the relevant section befor
 Game-direction notes (design graph of choices and consequences) live in David's Obsidian vault
 (`Obsidian/Game`); the spec in this repo wins on any conflict.
 
+Art, characters, logo, and 3D pixel art assets: the creative role and its rules are in `art/CLAUDE.md`.
+
 ## Commands
 
 - pnpm install

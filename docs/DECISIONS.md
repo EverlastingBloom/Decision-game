@@ -753,3 +753,15 @@ David's playtest of the first .exe (D-086): it still felt like a website ported 
   - section 16 test 1: an always-Deploy bot pushes the army's force belief over 45 within 8 cycles, and `officers_demand_autonomy` reaches 1.6× (≥ 1.5). A five-verb rotation, each verb checked as resolved, keeps every multiplier below 1.2×.
   - test 3 at Ruthless: adversarial content stacks every counter four times with huge channels and an every-check modifier, with every view at its extreme and full confidence. Every event factor stays ≤ 2.2, every check's A total ≥ −12, and NPC bonuses ≤ 10. Real play with all views at their extremes keeps every resolved check's A terms within −12, and counter terms do appear.
   - one-shot telegraphs, labelled check terms on matching verbs only, NPC bonuses for members only with the trigger respected, and the dial (Naive inert; Observant 1.3× where Ruthless gives 1.6×; Observant capped at 1.5×).
+
+## D-091 · Logo and app icon: the Ballot
+
+The placeholder icon (a flat amber capitol) was replaced. Three directions were drawn as 3D pixel art and compared on a design canvas: A Oculus (a capitol whose dome has an eye), B Seal (a wax seal with a gold M), C Ballot (a ballot box with a marked slip half in the slot). David chose **C, Ballot**: the mandate a player is handed, with its contents only half seen.
+
+**Emblem.** A navy ballot box modelled in voxels and rendered in 2:1 isometric, 8 px per voxel, one key light from the top-left, a rim light on exposed top edges, contact shadow, and a 1 px dark outline (never pure black). A paper slip stands in the slot with a red X on it and a folded corner; a gold lock plate is on the front. **Wordmark:** MANDATE in heavy block capitals, paper fronts with a navy extrusion. Lockups keep one pixel scale; nothing is resampled.
+
+**Icons.** Isometric detail turns to mush below about 100 px, so the small icons show the same box front-on (a front face with depth going up-right) and are drawn natively at 16, 24 and 32 px. 48, 64 and 128 are exact 2x or 4x copies, and 256 is the emblem at 2x. `icon.ico` is written by hand with all seven sizes as PNG frames, so Windows picks a sharp size and never blurs one. `pnpm tauri icon` is **not** used, because it would resample everything from the 1024 px image. `app-icon.png` (1024) is the emblem at 10x. **Gotcha:** Cargo does not rerun the build script when only the icon files change, so the first rebuild kept the old icon in the .exe. Touch `src-tauri/build.rs` before rebuilding after an icon change.
+
+**Source.** `art/scripts/logo-ballot.cjs` (plus the shared `art/scripts/pixel.cjs`) regenerates everything; `--install` writes the Tauri files. The concept script and renders are kept in `art/scripts/logo-concepts.cjs` and `art/src/logo/concepts/`. The art rules for this work are in `art/CLAUDE.md`.
+
+**Not done, for later:** a title-screen lockup in the client (it waits for a title screen), an installer banner and sidebar image for NSIS, and the final 32-colour `content/art/palette.json` (the logo's colours are the first candidates).
