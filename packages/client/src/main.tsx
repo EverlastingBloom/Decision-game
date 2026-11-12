@@ -7,13 +7,15 @@
 import { render } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { computeDeterminismProbe, engineProbeHash, GAME_TITLE, type Command } from '@mandate/core';
-import { CoalitionPanel, TalksPanel } from './coalition';
-import { mountDesk } from './desk';
+import { AdviceMemos, FrontPage, MetricGrid, Rumors } from './briefing';
+import { Chamber, CoalitionStanding, LastVote, Motions, PartyRoster } from './chamber';
+import { TalksPanel } from './coalition';
 import { PixelIcon } from './icons';
 import { LawPanel } from './law';
 import { content, GameSession, t, type SessionSnapshot } from './session';
 import { DecisionsPanel, NewsPanel, PlanBoard, PostMortemPanel } from './slice';
-import { Advice, VerbPanel } from './verbs';
+import { Delta, Sparkline, tf } from './ui';
+import { VerbLog, VerbPanel } from './verbs';
 import './style.css';
 
 const GUIDE_KEY = 'mandate.guideDismissed';
@@ -149,212 +151,88 @@ function Rail({
 // Scenes
 // ---------------------------------------------------------------------------------------------
 
+const GLANCE = ['society.approval', 'society.stability', 'econ.gdpGrowth', 'econ.unemployment'];
+
 function DeskScene({ snap, onScene }: { snap: SessionSnapshot; onScene: (s: Scene) => void }) {
   const v = snap.view;
-  const host = useRef<HTMLDivElement>(null);
-  const desk = useRef<{ setPhase(l: string): void; destroy(): void } | null>(null);
-  const reduceMotion =
-    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  useEffect(() => {
-    let alive = true;
-    if (host.current)
-      void mountDesk(host.current, reduceMotion).then((d) => {
-        if (alive) desk.current = d;
-        else d.destroy();
-      });
-    return () => {
-      alive = false;
-      desk.current?.destroy();
-      desk.current = null;
-    };
-  }, []);
-  useEffect(() => {
-    desk.current?.setPhase(`${t(`phase.${v.phase}`)}  ${v.tick}`);
-  }, [v.phase, v.tick]);
   const tele = v.nation.telemetry;
-  const shown = (k: string): string => {
-    const m = tele[k as keyof typeof tele];
-    return m && m.shown !== null ? String(Math.round(m.shown)) : '?';
-  };
-  const gov = v.parties.filter((p) => p.inGovernment);
-  const govSeats = gov.reduce((n, p) => n + p.seats, 0);
   const headline = v.news[0];
+  const untilElection = v.legislature.nextElectionTick - v.tick;
+  const pending = v.pendingDecisions.length;
   return (
     <>
       <div class="scene-head">
         <h2>{t('ui.desk.title')}</h2>
         <p>{t('ui.desk.hint')}</p>
       </div>
-      <div class="desk-stage" ref={host} />
-      <div class="glance">
-        <div class="stat">
-          <div class="k">{t('ui.desk.approval')}</div>
-          <div class="v">{shown('society.approval')}</div>
-        </div>
-        <div class="stat">
-          <div class="k">{t('ui.desk.stability')}</div>
-          <div class="v">{shown('society.stability')}</div>
-        </div>
-        <div class="stat">
-          <div class="k">{t('ui.desk.government')}</div>
-          <div class="v">{govSeats}</div>
-          <div class="s">
-            {gov.map((p) => p.short).join(' + ')} · {t('ui.majority')} {v.legislature.majority}
-          </div>
-        </div>
-        <div class="stat">
-          <div class="k">{t('ui.desk.election')}</div>
-          <div class="v">{v.legislature.nextElectionTick}</div>
-          <div class="s">{t('ui.desk.cycle')}</div>
+      <div class="desk-grid">
+        <section class="block chamber-block" aria-label={t('ui.chamber')}>
+          <h3>{t('ui.chamber')}</h3>
+          <Chamber snap={snap} />
+        </section>
+        <div class="stack">
+          <section class="block" aria-label={t('ui.desk.today')}>
+            <h3>{t('ui.desk.today')}</h3>
+            {pending > 0 && (
+              <button
+                class="callout"
+                onClick={() => document.querySelector<HTMLElement>('.inbox .choice')?.focus()}
+              >
+                {t('ui.desk.pending').replace('{n}', String(pending))}
+              </button>
+            )}
+            <p class="headline">{headline ? t(headline.labelKey) : t('news.empty')}</p>
+            <dl class="facts">
+              <div>
+                <dt>{t('ui.attention')}</dt>
+                <dd class="mono">
+                  {v.player.attention}/{v.player.attentionMax}
+                </dd>
+              </div>
+              <div>
+                <dt>{t('ui.desk.election')}</dt>
+                <dd class="mono">
+                  {untilElection > 0
+                    ? t('ui.inCycles').replace('{n}', String(untilElection))
+                    : t('ui.vote.now')}
+                </dd>
+              </div>
+            </dl>
+          </section>
+          <section class="block" aria-label={t('ui.desk.glance')}>
+            <h3>{t('ui.desk.glance')}</h3>
+            <div class="glance">
+              {GLANCE.map((k) => {
+                const m = tele[k];
+                if (!m) return null;
+                return (
+                  <div class="stat" key={k}>
+                    <div class="k">{t(`metric.${k}`)}</div>
+                    <div class="v">
+                      {m.shown === null ? '?' : Math.round(m.shown * 10) / 10}
+                      <span class="unit">{tf(`metric.${k}.unit`, '')}</span>
+                    </div>
+                    <Delta series={m.series} />
+                    <Sparkline series={m.series} label={t(`metric.${k}`)} />
+                  </div>
+                );
+              })}
+            </div>
+          </section>
         </div>
       </div>
-      <section class="card" aria-label={t('ui.desk.headline')}>
-        <h3>{t('ui.desk.headline')}</h3>
-        <p class="headline">{headline ? t(headline.labelKey) : t('news.empty')}</p>
-        <div class="desk-objects" style={{ marginTop: '12px' }}>
-          <button onClick={() => onScene('briefing')}>{t('ui.scene.briefing')}</button>
-          <button onClick={() => onScene('parliament')}>{t('ui.scene.parliament')}</button>
-          <button onClick={() => onScene('negotiation')}>{t('ui.scene.negotiation')}</button>
-          <button onClick={() => onScene('laws')}>{t('ui.scene.laws')}</button>
-          <button onClick={() => onScene('actions')}>{t('ui.scene.actions')}</button>
-        </div>
-      </section>
-    </>
-  );
-}
-
-const SPARK = '▁▂▃▄▅▆▇█';
-function sparkline(series: readonly number[]): string {
-  if (series.length < 2) return '';
-  const lo = Math.min(...series);
-  const hi = Math.max(...series);
-  const span = hi - lo || 1;
-  return series
-    .map((x) => SPARK[Math.min(SPARK.length - 1, Math.floor(((x - lo) / span) * SPARK.length))])
-    .join('');
-}
-
-/** The telemetry terminal, grouped (section 18). `~` marks noise; late figures are marked. */
-function Terminal({ snap }: { snap: SessionSnapshot }) {
-  const v = snap.view;
-  const rows = Object.entries(v.nation.telemetry);
-  const groups: [string, typeof rows][] = [
-    ['ui.economy', rows.filter(([k]) => k.startsWith('econ.'))],
-    ['ui.society', rows.filter(([k]) => k.startsWith('society.'))],
-  ];
-  return (
-    <section class="panel terminal" aria-label="Telemetry terminal">
-      {groups.map(([label, list]) => (
-        <div key={label}>
-          <h3>{t(label)}</h3>
-          <table>
-            <tbody>
-              {list.map(([k, m]) => (
-                <tr key={k}>
-                  <td class="name">{t(`metric.${k}`)}</td>
-                  <td class="num">{m.shown === null ? '?' : m.shown}</td>
-                  <td class="band">{m.band > 0 ? `~${m.band}` : ''}</td>
-                  <td class="spark" aria-hidden="true">
-                    {sparkline(m.series)}
-                  </td>
-                  <td class="lagged">{m.lag > 0 ? t('ui.lag') : ''}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ))}
-      {v.nation.shocks.length > 0 && (
-        <p class="note" aria-live="polite">
-          {v.nation.shocks.map((sh) => t(sh.labelKey)).join(' · ')}
-        </p>
-      )}
-    </section>
-  );
-}
-
-function ParliamentPanel({ snap }: { snap: SessionSnapshot }) {
-  const L = snap.view.legislature;
-  const parties = [...snap.view.parties].sort((a, b) => b.seats - a.seats);
-  const total = Math.max(1, L.size);
-  const W = ['yes', 'leanYes', 'undecided', 'leanNo', 'no', 'unknown'] as const;
-  return (
-    <section class="panel" aria-label="Parliament">
-      <h3>{t(`constitution.${L.constitutionId}`)}</h3>
-      <p class="note">
-        {t('ui.term')} {L.term} · {t('ui.desk.election')} {t('ui.desk.cycle')} {L.nextElectionTick}
-        {L.electionCalled ? ` · ${t('ui.electionCalled')}` : ''} · {t('ui.majority')} {L.majority}/
-        {L.size}
-      </p>
-      <div class="seatbar" role="img" aria-label={t('ui.seats')}>
-        {parties.map((p) => (
-          <span
-            key={p.id}
-            class={`seg c${p.short.length % 6}`}
-            style={{ flexGrow: Math.max(p.seats, 0.0001) }}
-            title={`${p.name}: ${p.seats}`}
-          >
-            {p.seats >= 20 ? p.short : ''}
-          </span>
+      <nav class="go-grid" aria-label={t('ui.desk.where')}>
+        {SCENES.filter((s) => s !== 'desk').map((s) => (
+          <button key={s} class="go" onClick={() => onScene(s)}>
+            <PixelIcon name={s} />
+            <span>
+              <strong>{t(`ui.scene.${s}`)}</strong>
+              <span class="note">{t(`ui.go.${s}`)}</span>
+            </span>
+          </button>
         ))}
-      </div>
-      <div class="majority-tick" aria-hidden="true">
-        <span style={{ left: `${(100 * L.majority) / total}%` }} />
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>{t('coalition.party')}</th>
-            <th>{t('ui.seats')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {parties.map((p) => (
-            <tr key={p.id}>
-              <td>
-                <span class={`chip c${p.short.length % 6}`} style={{ color: 'var(--void)' }}>
-                  {p.short}
-                </span>
-                {p.name}
-                {p.inGovernment ? ' ★' : ''}
-              </td>
-              <td class="num">{p.seats}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {L.motions.length > 0 && <h4>{t('ui.motions')}</h4>}
-      {L.motions.map((m) => {
-        const c = m.whip.counts as Record<string, number>;
-        const sum = W.reduce((n, k) => n + (c[k] ?? 0), 0) || 1;
-        return (
-          <div key={m.id}>
-            <p>
-              {t(`motion.${m.kind}`)} · {t('ui.voteCycle')} {m.voteTick}
-            </p>
-            <div class="whip" role="img" aria-label={t(`motion.${m.kind}`)}>
-              {W.map((k) => (
-                <span key={k} class={`w-${k}`} style={{ width: `${(100 * (c[k] ?? 0)) / sum}%` }} />
-              ))}
-            </div>
-            <div class="legend">
-              {W.map((k) => (
-                <span key={k}>
-                  {t(`ui.whip.${k}`)} {c[k] ?? 0}
-                </span>
-              ))}
-            </div>
-          </div>
-        );
-      })}
-      {L.lastVote && (
-        <p class="note" style={{ marginTop: '10px' }}>
-          {t('ui.lastVote')} ({t(`motion.${L.lastVote.kind}`)}):{' '}
-          {L.lastVote.passed ? t('ui.carried') : t('ui.defeated')} {L.lastVote.yes}–{L.lastVote.no},{' '}
-          {L.lastVote.abstain} {t('ui.absent')}
-        </p>
-      )}
-    </section>
+      </nav>
+    </>
   );
 }
 
@@ -375,12 +253,17 @@ function SceneView({
     case 'briefing':
       return (
         <>
-          <h2>{t('ui.scene.briefing')}</h2>
-          <div class="grid-2">
-            <Terminal snap={snap} />
-            <div style={{ display: 'grid', gap: '16px' }}>
-              <NewsPanel snap={snap} />
-              <Advice snap={snap} />
+          <div class="scene-head">
+            <h2>{t('ui.scene.briefing')}</h2>
+            <p>{t('ui.brief.hint')}</p>
+          </div>
+          <MetricGrid v={snap.view} group="econ" />
+          <MetricGrid v={snap.view} group="society" />
+          <div class="two-col">
+            <FrontPage snap={snap} />
+            <div class="stack">
+              <AdviceMemos snap={snap} />
+              <Rumors snap={snap} />
             </div>
           </div>
         </>
@@ -388,36 +271,60 @@ function SceneView({
     case 'parliament':
       return (
         <>
-          <h2>{t('ui.scene.parliament')}</h2>
-          <div class="grid-2">
-            <ParliamentPanel snap={snap} />
-            <CoalitionPanel snap={snap} />
+          <div class="scene-head">
+            <h2>{t('ui.scene.parliament')}</h2>
+            <p>{t(`constitution.${snap.view.legislature.constitutionId}`)}</p>
           </div>
+          <div class="two-col wide-left">
+            <section class="block chamber-block" aria-label={t('ui.chamber')}>
+              <h3>{t('ui.chamber')}</h3>
+              <Chamber snap={snap} />
+            </section>
+            <div class="stack">
+              <Motions snap={snap} />
+              <LastVote snap={snap} />
+            </div>
+          </div>
+          <PartyRoster snap={snap} />
         </>
       );
     case 'negotiation':
       return (
         <>
-          <h2>{t('ui.scene.negotiation')}</h2>
-          <div class="grid-2">
-            <TalksPanel snap={snap} send={send} />
-            <CoalitionPanel snap={snap} />
+          <div class="scene-head">
+            <h2>{t('ui.scene.negotiation')}</h2>
+            <p>{t('ui.talks.hint')}</p>
+          </div>
+          <div class="two-col wide-left">
+            <div class="stack">
+              <TalksPanel snap={snap} send={send} />
+            </div>
+            <CoalitionStanding snap={snap} />
           </div>
         </>
       );
     case 'laws':
       return (
         <>
-          <h2>{t('ui.scene.laws')}</h2>
+          <div class="scene-head">
+            <h2>{t('ui.scene.laws')}</h2>
+            <p>{t('ui.law.hint')}</p>
+          </div>
           <LawPanel snap={snap} send={send} />
         </>
       );
     case 'actions':
       return (
         <>
-          <h2>{t('ui.scene.actions')}</h2>
-          <div class="grid-2">
-            <VerbPanel snap={snap} send={send} />
+          <div class="scene-head">
+            <h2>{t('ui.scene.actions')}</h2>
+            <p>{t('ui.act.hint')}</p>
+          </div>
+          <VerbPanel snap={snap} send={send} />
+          <div class="two-col">
+            <div class="stack">
+              <VerbLog snap={snap} />
+            </div>
             <PlanBoard snap={snap} send={send} />
           </div>
         </>
@@ -517,7 +424,7 @@ function App() {
           {v.pendingDecisions.length > 0 ? (
             <DecisionsPanel snap={snap} send={send} />
           ) : (
-            <section class="card">
+            <section class="block">
               <h3>{t('ui.inbox')}</h3>
               <p class="note">{t('ui.nothingWaiting')}</p>
             </section>
