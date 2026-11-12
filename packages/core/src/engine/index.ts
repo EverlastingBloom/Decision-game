@@ -14,6 +14,7 @@ import { verifyReport } from '../info';
 import { respondToRumor } from '../info/rumors';
 import { pressAction } from '../info/press';
 import { handleSecret } from '../info/secrets';
+import { confirmHypothesis, dropHypothesis, pinHypothesis } from '../info/knowledge';
 import { emitTemplate } from '../flags/templates';
 import type { ContentBundle } from '@mandate/content/schema';
 import { serializeSave } from '../save';
@@ -29,6 +30,7 @@ import { proposeBill } from '../politics/procedure';
 import { handleDebug } from './debug';
 import { advancePhase, type PhaseContext } from './phases';
 import { buildView, type FoggedView } from './view';
+import { previewOdds, type OddsPreview } from './odds-preview';
 import { onWitnessed } from '../actors/upkeep';
 import { commitPlan } from '../plans';
 import { queueVerb, resolveOne } from '../verbs/pipeline';
@@ -47,6 +49,8 @@ export interface Engine {
   init(setup: NewGameSetup): WorldState;
   dispatch(state: WorldState, cmd: Command): DispatchResult;
   view(state: WorldState, observer: 'player'): FoggedView;
+  /** M8: fogged odds for a verb the player is considering (never changes the state). */
+  odds(state: WorldState, verb: string, target: TargetRef): OddsPreview | null;
   serialize(state: WorldState): string;
   readonly content: ContentBundle;
 }
@@ -232,6 +236,21 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
       case 'ResolveDecision':
         errors = handleResolveDecision(ctx, cmd.decisionId, cmd.optionId);
         break;
+      case 'PinHypothesis': {
+        const msg = pinHypothesis(draft, content, cmd.verb, cmd.archetype, cmd.expect);
+        errors = msg === null ? [] : err('InvalidPayload', msg);
+        break;
+      }
+      case 'DropHypothesis': {
+        const msg = dropHypothesis(draft, cmd.id);
+        errors = msg === null ? [] : err('InvalidPayload', msg);
+        break;
+      }
+      case 'ConfirmHypothesis': {
+        const msg = confirmHypothesis(draft, content, cmd.id, emitter);
+        errors = msg === null ? [] : err('InvalidPayload', msg);
+        break;
+      }
       case 'HandleSecret': {
         if (!QUEUE_PHASES.has(draft.phase)) {
           errors = err('WrongPhase', `secrets are handled before Resolution (now ${draft.phase})`);
@@ -490,6 +509,7 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
     },
     dispatch,
     view: (state) => buildView(state, content),
+    odds: (state, verb, target) => previewOdds(state, content, verb, target),
     serialize: (state) => serializeSave(state, content.contentHash),
   };
 }

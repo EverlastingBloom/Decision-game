@@ -252,3 +252,15 @@
   delay: { min: 0, max: 1 }
   emit: [{ event: whispers_of_cover_up, subject: '{x}' }]
   cooldown: 6
+- id: pilot_region_resents
+  when: { all: [{ flag: { key: 'pilot_region:{x}' } }] }
+  chance: { base: 0.15, modifiers: [{ flag: 'pilot_region:{x}', perStrength: 0.5 }] }
+  delay: { min: 1, max: 2 }
+  emit: [{ event: test_region_grumbles, subject: '{x}' }]
+  cooldown: 6
+- id: exercise_plans_get_out
+  when: { all: [{ flag: { key: 'plans_leaked:{x}' } }] }
+  chance: { base: 0.3, modifiers: [{ flag: 'plans_leaked:{x}', perStrength: 0.5 }] }
+  delay: { min: 0, max: 1 }
+  emit: [{ event: exercise_plans_leak, subject: '{x}' }]
+  cooldown: 6

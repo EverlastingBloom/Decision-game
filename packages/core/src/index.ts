@@ -144,5 +144,8 @@ export type { VerbsView, AdviceView, PlanView, VerbCatalogEntry } from './engine
 export type { IntelView } from './engine/view-intel';
 export type { RumorView } from './engine/view-verbs';
 export type { PressView } from './engine/view-press';
+export type { KnowledgeView } from './engine/view-knowledge';
+export type { OddsPreview } from './engine/odds-preview';
+export { truthOverlay, type TruthOverlay } from './engine/view-truth';
 export { attentionShares, storyImpact, toneOf, injectStory } from './info/press';
 export { combineBelief } from './info';

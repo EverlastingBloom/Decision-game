@@ -513,3 +513,30 @@ With this, M7's scope is complete. The gate remains David's playtest of a full t
 - **Deferred.** Y5 "drip versus dump" for the player's own releases waits for the release-scheduling UI. Buying silence (paying a holder) is covered by the existing Reward and Bribe verbs.
 - **Tests.** `secrets.test.ts` (9): leak drivers, burial holding leaks down, scandal versus rumor, cover-up (flag and the Y5 multiplier), pre-empt damage, discredit both ways, the ledger, and attribution by poker face.
 - **Goldens updated intentionally.** Engine probe `07564775e727c94f` (content `843f51c3515f1d88`); replays seed 42 `cd040f18c1e1b0c2` and seed 7 `3323eea7c316f939`.
+
+## D-084 · M8 slice 5: Lab Notebook, Hypothesis Board, Field Manual v1, probes, fogged odds
+
+`core/src/info/knowledge.ts`, `engine/view-knowledge.ts`, `engine/view-truth.ts`, `engine/odds-preview.ts`; two new probe verbs in `content/verbs/`.
+
+- **Lab Notebook** (section 1A rule 6). Each player verb that resolves writes a line to `info.notebook`, capped at 300: the verb, the target kind, the target's type only if the player knew them at level 3 or more at the time, the observation level, and the outcome tier the player saw. The view groups it into tallies (verb × known type: tries, worked, failed, mixed) and the 12 latest lines. Counts only, never a rule.
+- **Hypothesis Board** (rule 7). `PinHypothesis {verb, archetype | null, expect: works | fails}`, `DropHypothesis`, and `ConfirmHypothesis`, at most 8 pinned at once.
+  - Matching notebook lines attach as supporting or contradicting. Partial outcomes, and lines whose target type was unknown, count as unrelated.
+  - The view shows only the three tallies and whether confirmation is allowed. Nothing says true or false.
+  - Confirmation needs 5 supporting lines and no contradicting ones. It writes a Field Manual note.
+- **Field Manual v1** (`player.knowledge`, section 17). Notes are written only after the player witnessed something:
+
+  - a known type acting (`archetype:<id>`);
+  - a scenario that ran its course after its warnings (`scenario:<id>`);
+  - a sprout chain that completed in front of them (`sprout:<id>`, shown with the event it produced);
+  - a lie seen through (`tell:<kind>`: the tell surfaced and the advice was not taken);
+  - a confirmed hypothesis.
+
+  Each note keeps `seenCount` and `lastRun`. The 12 archetype notes are written from the archetype trait ranges, so they describe what play will bear out. Notes change visibility only. Cross-run persistence waits for the profile store (M9, with the legend prior); notes live in the run for now.
+
+- **Probes 4 and 5** (all five by M8). **Pilot program** (regions): a reaction reading with a wide band, and the region may resent being the test case (`pilot_region` → sprout `pilot_region_resents`). **Tabletop exercise** (institutions; costs donor capital): a wide position reading, and the plans may leak (`plans_leaked` → `exercise_plans_get_out`). Results arrive at once, not late: a reporting delay for probes needs the scheduled-reading channel and is left for M11 tuning.
+- **Fogged odds.** `engine.odds(state, verb, target)` prepares the verb on a copy and returns the section 5 display at the target's observation level, after the tier's shift and cap: a word at 0, a band at 1 and 2, a point at 3, exact at 4. It also returns the modifier lines with hidden ones as "?". The noise is hashed, so asking twice gives the same answer.
+- **Truth overlay** (`truthOverlay`, dev only). Shown versus true telemetry, report truth and planting, source reliability and ownership, rumor truth and strength, story heat and valence, secret holders. The release client never calls it.
+- **Section 14 test 4** passes: `view()` is byte-identical twice at one tick and differs at the next.
+- **Negative zero, again.** The save round-trip test found `-0` in bloc opinion and headline tone. Both now add `+ 0` at the source (as in D-071). A scan of 120 random-bot runs finds none left.
+- **Tests.** `knowledge.test.ts` (11). The M4 test that pinned three probes now expects five.
+- **Goldens updated intentionally.** Engine probe `73111a674cd58565` (content `9bf0c8e27fbf4780`); replays seed 42 `7592481eb7b2e904` and seed 7 `5b380cf863e406c3`. The random bot's seed-7 run now ends at cycle 32 (game over) rather than running 40 cycles, now that probes and press effects shift its approval path.

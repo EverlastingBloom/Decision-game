@@ -37,6 +37,7 @@ import { foggedWhipCount, type FoggedWhipCount } from '../politics/whip';
 import { electoralCycle } from './phases';
 import { buildIntelView, type IntelView } from './view-intel';
 import { buildPressView, type PressView } from './view-press';
+import { buildKnowledgeView, type KnowledgeView } from './view-knowledge';
 import {
   buildAdviceView,
   buildPlansView,
@@ -209,6 +210,8 @@ export interface FoggedView {
   intel: IntelView;
   /** M8: front pages, outlets, crowding, and bloc moods (section 14, Y5). */
   press: PressView;
+  /** M8: Lab Notebook tallies, the Hypothesis Board, and Field Manual notes (section 1A). */
+  knowledge: KnowledgeView;
 }
 
 /** News items the briefing shows. */
@@ -486,6 +489,7 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
     postMortem: s.gameOver ? buildPostMortem(s, content) : null,
     intel: buildIntelView(s, content),
     press: buildPressView(s, content),
+    knowledge: buildKnowledgeView(s, content),
     news: [...s.butterfly.events.history]
       .reverse()
       .slice(0, NEWS_ITEMS)

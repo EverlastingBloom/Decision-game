@@ -157,7 +157,7 @@ export function toneOf(
     o.pressure +
     (o.frameBias[story.domain] ?? 0) -
     neglect;
-  return roundTo(clamp(tone, -1, 1), 3);
+  return roundTo(clamp(tone, -1, 1), 3) + 0;
 }
 
 function outletsSorted(s: WorldState): PressOutlet[] {
@@ -221,7 +221,7 @@ export function pressUpkeep(
     const story = top[0];
     if (lead && story) {
       const push = story.valence >= 0 ? -P.frontPage.spinTone : P.frontPage.spinTone;
-      lead.tone = roundTo(clamp(lead.tone + push, -1, 1), 3);
+      lead.tone = roundTo(clamp(lead.tone + push, -1, 1), 3) + 0;
       lead.spun = true;
     }
   }
@@ -240,7 +240,7 @@ export function pressUpkeep(
       }
     }
     const prev = s.info.opinion[b.id] ?? 0;
-    s.info.opinion[b.id] = roundTo(prev * (1 - P.framing.moodFade) + mood, 3);
+    s.info.opinion[b.id] = roundTo(prev * (1 - P.framing.moodFade) + mood, 3) + 0;
     national += (b.size / 100) * mood;
   }
   const soc = s.nation.society;

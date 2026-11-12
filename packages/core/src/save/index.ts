@@ -218,6 +218,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     s.info.opinion ??= {};
     s.info.pressActionTick ??= s.tick;
     s.info.leakLog ??= [];
+    s.info.notebook ??= [];
+    s.info.hypotheses ??= [];
     for (const sec of s.info.secrets) {
       sec.heldSince ??= s.tick;
       sec.buriedUntil ??= null;

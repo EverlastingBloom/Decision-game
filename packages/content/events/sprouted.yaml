@@ -226,3 +226,14 @@
   severity: medium
   labelKey: event.controlled_disclosure
   valence: -0.2
+# M8: probe side-effects (section 1A: every probe has a catch).
+- id: test_region_grumbles
+  domain: society
+  severity: low
+  labelKey: event.test_region_grumbles
+  effects: [{ metric: { path: society.unrest, delta: 1 } }]
+- id: exercise_plans_leak
+  domain: security
+  severity: low
+  labelKey: event.exercise_plans_leak
+  effects: [{ metric: { path: society.institutionalTrust, delta: -1 } }]

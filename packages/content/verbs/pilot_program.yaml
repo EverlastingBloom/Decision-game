@@ -1,0 +1,31 @@
+# Pilot program (probe, section 1A): try a policy in one region first. Readings come back
+# noisy, and the region may resent being the test case.
+id: pilot_program
+category: probe
+label: Pilot program
+tags: [probe, information, lawmaking]
+targets: [region]
+cost: { attention: 1, capital: 4 }
+check:
+  kind: simple
+  base: 50
+  skill: administration
+difficultyClass: ZAYIN
+probe: true
+outcomes:
+  critical_success:
+    - { effect: probe, measure: reaction, accuracy: 6 }
+  success:
+    - { effect: probe, measure: reaction, accuracy: 10 }
+    - { effect: plantFlag, key: 'pilot_region:{target}', visible: false, strength: 0.2 }
+  partial:
+    - { effect: probe, measure: reaction, accuracy: 15 }
+    - { effect: plantFlag, key: 'pilot_region:{target}', visible: false, strength: 0.3 }
+  failure:
+    - { effect: probe, measure: reaction, accuracy: 20 }
+    - { effect: plantFlag, key: 'pilot_region:{target}', visible: false, strength: 0.4 }
+  critical_failure:
+    - { effect: probe, measure: reaction, accuracy: 25 }
+    - { effect: plantFlag, key: 'pilot_region:{target}', visible: true, strength: 0.6 }
+exposure: { base: 15, tracedBy: [press] }
+dossierSignals: { speed: 1, delegation: 1 }

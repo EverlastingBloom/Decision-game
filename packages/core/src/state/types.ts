@@ -1155,6 +1155,34 @@ export interface InfoState {
   pressActionTick: Tick;
   /** Added (M8): ticks of recent leaks (whistleblower streak). */
   leakLog: Tick[];
+  /** Added (M8, section 1A): every player action and the outcome the player saw. */
+  notebook: NotebookEntry[];
+  /** Added (M8, section 1A): beliefs the player pinned to test against the notebook. */
+  hypotheses: Hypothesis[];
+}
+
+/** A Lab Notebook line: what was tried, on what kind of target, and what the player saw. */
+export interface NotebookEntry {
+  seq: number;
+  tick: Tick;
+  verb: string;
+  targetKind: string;
+  /** The target's type, if the player knew it at the time (else null). */
+  archetype: string | null;
+  /** How well the player knew the target then (0..4). */
+  level: number;
+  tier: string;
+}
+
+/** A pinned belief, e.g. "bribes fail on zealots". The game never says whether it is true. */
+export interface Hypothesis {
+  id: string;
+  verb: string;
+  /** null: any target type. */
+  archetype: string | null;
+  expect: 'works' | 'fails';
+  pinnedTick: Tick;
+  confirmedTick: Tick | null;
 }
 
 // ---------------------------------------------------------------------------------------------

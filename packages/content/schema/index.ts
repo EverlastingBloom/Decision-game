@@ -2612,6 +2612,19 @@ export const infoSchema = z
           .strict(),
       })
       .strict(),
+    /** The Lab Notebook, Hypothesis Board, and Field Manual (section 1A, M8). */
+    knowledge: z
+      .object({
+        /** Notebook entries kept per run. */
+        notebookKeep: z.number().int().min(1),
+        /** Hypotheses pinned at once. */
+        maxPinned: z.number().int().min(1),
+        /** Consistent observations needed before the player may confirm a hypothesis. */
+        confirmAfter: z.number().int().min(1),
+        /** Observation level at which an actor's type counts as known in the notebook. */
+        archetypeLevel: z.number().int().min(0).max(4),
+      })
+      .strict(),
     /** Your own leaks are traced against your poker face (section 14, for the M9 dossier). */
     attribution: z.object({ traceBase: z.number().min(0).max(1) }).strict(),
     overreaction: z

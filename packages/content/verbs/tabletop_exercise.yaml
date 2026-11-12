@@ -1,0 +1,29 @@
+# Tabletop exercise (probe, section 1A): rehearse a crisis response with an institution. The
+# band of outcomes is wide, it costs money, and the plans may leak.
+id: tabletop_exercise
+category: probe
+label: Tabletop exercise
+tags: [probe, information]
+targets: [institution]
+cost: { attention: 1, capital: 2, capitals: { donor: 3 } }
+check:
+  kind: simple
+  base: 50
+  skill: military
+difficultyClass: ZAYIN
+probe: true
+outcomes:
+  critical_success:
+    - { effect: probe, measure: position, accuracy: 10 }
+  success:
+    - { effect: probe, measure: position, accuracy: 15 }
+  partial:
+    - { effect: probe, measure: position, accuracy: 20 }
+  failure:
+    - { effect: probe, measure: position, accuracy: 25 }
+    - { effect: plantFlag, key: 'plans_leaked:{actor}', visible: false, strength: 0.3 }
+  critical_failure:
+    - { effect: probe, measure: position, accuracy: 30 }
+    - { effect: plantFlag, key: 'plans_leaked:{actor}', visible: true, strength: 0.6 }
+exposure: { base: 20, tracedBy: [press, rival_intel] }
+dossierSignals: { speed: 1, delegation: 1 }

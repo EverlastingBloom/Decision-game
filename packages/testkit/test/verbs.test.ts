@@ -130,7 +130,7 @@ function playerItem(s: WorldState, verb: string, target: TargetRef, seq = 9000):
 }
 
 describe('verb content (section 6)', () => {
-  it('ships the 12 core verbs, the 10 extended verbs, and the first three probes', () => {
+  it('ships the 12 core verbs, the 10 extended verbs, and all five probes (M8)', () => {
     const ids = content.verbs.map((v) => v.id).sort();
     const core = [
       'persuade',
@@ -158,9 +158,10 @@ describe('verb content (section 6)', () => {
       'arrest',
       'audit',
     ];
-    for (const v of [...core, ...extended, 'trial_balloon', 'sound_out', 'poll'])
+    const probes = ['trial_balloon', 'sound_out', 'poll', 'pilot_program', 'tabletop_exercise'];
+    for (const v of [...core, ...extended, ...probes])
       expect(ids).toContain(v);
-    expect(content.verbs.filter((v) => v.probe)).toHaveLength(3);
+    expect(content.verbs.filter((v) => v.probe)).toHaveLength(5);
     expect(content.synergies.length).toBeGreaterThanOrEqual(20);
     expect(content.synergies.some((r) => (r.effect.checkModifier?.value ?? 0) < 0)).toBe(true);
   });

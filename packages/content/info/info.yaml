@@ -168,6 +168,15 @@ handling:
   bury: { attention: 1, elite: 6, cycles: 4, hold: 0.25, coverUp: 1.8, pressAccess: -0.2 }
   discredit: { attention: 1, elite: 4, heatCut: 0.5, backfireEvidence: 70 }
 
+# The Lab Notebook, Hypothesis Board, and Field Manual (section 1A): counts, never rules.
+knowledge:
+  notebookKeep: 300
+  maxPinned: 8
+  # A hypothesis needs this many consistent observations before you may confirm it.
+  confirmAfter: 5
+  # An actor's type is recorded in the notebook once you know them this well (section 14 level 3).
+  archetypeLevel: 3
+
 attribution:
   # Chance your own leak is traced back to you = traceBase * (1 - pokerFace / 100) * 2.
   traceBase: 0.5

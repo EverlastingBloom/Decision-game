@@ -23,6 +23,8 @@ export interface EventDataMap {
   SecretLeaked: { secretId: string; scandal: boolean };
   SecretHandled: { secretId: string; action: string };
   LeakTraced: { verb: string };
+  HypothesisConfirmed: { id: string };
+  ManualNoteAdded: { id: string };
   AgendaSet: { items: AgendaItem[]; attentionSpent: number };
   ResolutionStarted: { queued: number };
   AftermathApplied: { flagsDecayed: number };

@@ -30,6 +30,7 @@ import { decayObservation, issueReports } from '../info';
 import { rumorUpkeep, seedRumors } from '../info/rumors';
 import { pressUpkeep } from '../info/press';
 import { leakUpkeep } from '../info/secrets';
+import { manualUpkeep } from '../info/knowledge';
 import { runActorLoop } from '../actors/loop';
 import { actorUpkeep, advancePlots } from '../actors/upkeep';
 import { evaluateContingencies } from '../plans';
@@ -186,6 +187,8 @@ function enterAftermath(ctx: PhaseContext, cause: GameEvent): void {
   leakUpkeep(s, content, emitter, cause);
   // M8: the papers print what this cycle was about; blocs read their papers (section 14, Y5).
   pressUpkeep(s, content, emitter, cause);
+  // M8: the Field Manual notes what you witnessed this cycle (section 17).
+  manualUpkeep(s, content, emitter, cause);
   // M8: what you have not refreshed goes stale (section 14).
   decayObservation(s, content, emitter, cause);
   // Opposition behaviour (M3): table no-confidence when the government looks weak.
