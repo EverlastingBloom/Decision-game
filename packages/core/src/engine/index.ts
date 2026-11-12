@@ -10,6 +10,7 @@ import { giveSpeech, resolveAmendment } from '../law/amendments';
 import { draftFromClauses } from '../law';
 import { openSession, playerNegotiate } from '../coalition/negotiation';
 import { expelMember } from '../coalition/fragmentation';
+import { verifyReport } from '../info';
 import type { ContentBundle } from '@mandate/content/schema';
 import { serializeSave } from '../save';
 import { cloneJson } from '../save/canonical';
@@ -227,6 +228,24 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
       case 'ResolveDecision':
         errors = handleResolveDecision(ctx, cmd.decisionId, cmd.optionId);
         break;
+      case 'VerifyReport': {
+        const cost = content.info.verification.attention;
+        if (!QUEUE_PHASES.has(draft.phase)) {
+          errors = err('WrongPhase', `reports are checked before Resolution (now ${draft.phase})`);
+          break;
+        }
+        if (draft.player.attention < cost) {
+          errors = err('InsufficientAttention', `a cross-check needs ${cost} Attention`);
+          break;
+        }
+        const msg = verifyReport(draft, content, cmd.reportId, emitter);
+        if (msg !== null) errors = err('InvalidPayload', msg);
+        else {
+          draft.player.attention -= cost;
+          errors = [];
+        }
+        break;
+      }
       case 'Debug':
         errors = options.allowDebug
           ? handleDebug(ctx, cmd.payload)

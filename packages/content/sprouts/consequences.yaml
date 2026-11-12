@@ -233,3 +233,10 @@
   chance: { base: 0.5 }
   emit: [{ event: repeal_backlash }]
   cooldown: 6
+# --- M8: information warfare -----------------------------------------------------------------
+- id: overreaction_comes_out
+  when: { all: [{ flag: { key: 'overreaction:{x}' } }] }
+  chance: { base: 0.35, modifiers: [{ flag: 'overreaction:{x}', perStrength: 0.4 }] }
+  delay: { min: 0, max: 2 }
+  emit: [{ event: wrongly_accused, subject: '{x}' }]
+  cooldown: 6

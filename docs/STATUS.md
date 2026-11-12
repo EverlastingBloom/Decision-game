@@ -2,6 +2,10 @@
 
 **Date:** 2026-11-12 · **Milestone:** M8 Information Warfare in progress (M0 to M7 done; M7 gate passed, D-078)
 
+## M8: Information Warfare (plan: D-079)
+
+- **Slice 1 done:** observation decay with floors; seven intel sources with hidden reliability, ownership, and independence groups; 1 to 3 reports per Briefing on plots, defection, coups, bank stress, and secrets, some planted; beliefs in log-odds with the circular-reporting discount; `VerifyReport` cross-checks; overreaction to unchecked planted intel; state v7 with a v6 migration (D-080). Section 14 tests 1 and 2 pass (`info.test.ts`, 10 tests).
+
 ## M7: Vertical Slice (D-073) · gate passed (D-078)
 
 - **Built:** the morning papers, decision interrupts, a basic Plan Board, and the text Post-Mortem join the M1 to M5 panels; the keyboard-only cycle works (verified in the desktop app browser, no console errors).

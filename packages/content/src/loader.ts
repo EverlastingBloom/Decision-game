@@ -31,6 +31,7 @@ import {
   sproutSchema,
   scenarioDefSchema,
   butterflySchema,
+  infoSchema,
   verbEngineSchema,
   synergySchema,
   actorEngineSchema,
@@ -134,6 +135,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
   const sprouts = load('sprouts', sproutSchema, true);
   const scenarios = load('scenarios', scenarioDefSchema, true);
   const butterfly = load('butterfly', butterflySchema, false);
+  const info = load('info', infoSchema, false);
   const singles: [string, unknown[]][] = [
     ['economy', economy],
     ['telemetry', telemetry],
@@ -145,6 +147,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     ['coalition', coalition],
     ['law', law],
     ['butterfly', butterfly],
+    ['info', info],
   ];
   for (const [folder, items] of singles) {
     if (items.length !== 1)
@@ -215,6 +218,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     sprouts,
     scenarios,
     butterfly: butterfly[0],
+    info: info[0],
   };
   const parsed = bundleDataSchema.safeParse(candidate);
   if (!parsed.success)

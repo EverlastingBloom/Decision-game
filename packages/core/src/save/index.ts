@@ -17,6 +17,7 @@ import {
 import type { Command } from '../engine/commands';
 import type { GameEvent } from '../engine/events';
 import { STATE_VERSION, type NewGameSetup } from '../state/generate';
+import { seedInfo } from '../info';
 import type { ContentBundle } from '@mandate/content/schema';
 import { calibrateEconomy } from '../economy';
 import { generateBlocs, majorityOf, seatLegislators } from '../politics/elections';
@@ -202,6 +203,17 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   5: (raw) => {
     const s = raw as unknown as WorldState;
     s.butterfly = emptyButterfly();
+    return s as unknown as Record<string, unknown>;
+  },
+  /** v6 -> v7 (M8): intel sources, report fields, observation floors, the info id counter. */
+  6: (raw, content) => {
+    const s = raw as unknown as WorldState;
+    s.info.nextSeq ??= 0;
+    for (const r of s.info.reports) {
+      r.verified ??= false;
+      r.checkOf ??= null;
+    }
+    seedInfo(s, content);
     return s as unknown as Record<string, unknown>;
   },
 };

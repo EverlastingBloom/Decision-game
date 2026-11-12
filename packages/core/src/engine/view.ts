@@ -35,6 +35,7 @@ import type { WorldState } from '../state/types';
 import { laggedValue, statsLag } from '../economy';
 import { foggedWhipCount, type FoggedWhipCount } from '../politics/whip';
 import { electoralCycle } from './phases';
+import { buildIntelView, type IntelView } from './view-intel';
 import {
   buildAdviceView,
   buildPlansView,
@@ -202,6 +203,8 @@ export interface FoggedView {
   postMortem: PostMortem | null;
   /** M5: a government being formed (the player's party leads it), with starting sets. */
   formation: { formateur: string; deadline: number; options: string[][] } | null;
+  /** M8: intel reports, beliefs, and sources as the player sees them (section 14). */
+  intel: IntelView;
 }
 
 /** News items the briefing shows. */
@@ -477,6 +480,7 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
     negotiations: buildNegotiationsView(s, content),
     laws: buildLawView(s, content),
     postMortem: s.gameOver ? buildPostMortem(s, content) : null,
+    intel: buildIntelView(s, content),
     news: [...s.butterfly.events.history]
       .reverse()
       .slice(0, NEWS_ITEMS)

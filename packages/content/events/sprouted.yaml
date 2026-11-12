@@ -192,3 +192,11 @@
   severity: low
   labelKey: event.repeal_backlash
   effects: [{ metric: { path: society.approval, delta: -2 } }]
+# M8: acting on planted intelligence (section 14 test 2).
+- id: wrongly_accused
+  domain: politics
+  severity: medium
+  labelKey: event.wrongly_accused
+  effects:
+    - { metric: { path: society.institutionalTrust, delta: -2 } }
+    - { metric: { path: society.stability, delta: -1 } }

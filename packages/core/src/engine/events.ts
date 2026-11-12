@@ -11,6 +11,11 @@ export interface EventDataMap {
   CycleStarted: { term: number; cycleInTerm: number };
   ResourcesRefilled: { attention: number; capitalsGained: Record<string, number> };
   BriefingIssued: { reports: number };
+  /** M8 (section 14): intel. Truth is never in the payload. */
+  IntelReported: { reportId: string; topic: string; subject: string };
+  ReportVerified: { reportId: string; checkId: string; agree: boolean };
+  ObservationFaded: { target: string; level: number };
+  Overreaction: { reportId: string; verb: string; subject: string };
   AgendaSet: { items: AgendaItem[]; attentionSpent: number };
   ResolutionStarted: { queued: number };
   AftermathApplied: { flagsDecayed: number };

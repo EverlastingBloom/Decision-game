@@ -1,0 +1,109 @@
+# Information warfare (section 14) tunables. The player never sees the truth: sources file
+# reports, some wrong, some planted, and the game forms beliefs in log-odds space.
+
+observation:
+  # A level drops one step after this many cycles without a refresh (never below its start).
+  dropAfter: 4
+
+# Intel sources. True reliability is drawn per run from the range and hidden from the player,
+# who keeps an estimate that cross-checks move. Sources in one `group` share an upstream, so two
+# of them agreeing is not corroboration (the circular reporting trap).
+sources:
+  - id: eastern_network
+    kind: spy
+    labelKey: source.eastern_network
+    group: eastern_network
+    reliability: [0.55, 0.85]
+    compromiseChance: 0.25
+    weight: 2
+  - id: interior_ministry
+    kind: ministry
+    labelKey: source.interior_ministry
+    group: interior_ministry
+    reliability: [0.6, 0.8]
+    compromiseChance: 0.1
+    weight: 2
+  - id: courier_newsroom
+    kind: journalist
+    labelKey: source.courier_newsroom
+    group: courier_newsroom
+    reliability: [0.5, 0.75]
+    compromiseChance: 0.15
+    weight: 1.5
+  # Quotes the eastern network's people without saying so: same upstream.
+  - id: herald_crime_desk
+    kind: journalist
+    labelKey: source.herald_crime_desk
+    group: eastern_network
+    reliability: [0.5, 0.75]
+    compromiseChance: 0.1
+    weight: 1.5
+  - id: chief_of_staff_office
+    kind: advisor
+    labelKey: source.chief_of_staff_office
+    group: chief_of_staff_office
+    reliability: [0.55, 0.8]
+    compromiseChance: 0.15
+    weight: 1
+  - id: allied_liaison
+    kind: foreignAgency
+    labelKey: source.allied_liaison
+    group: allied_liaison
+    reliability: [0.6, 0.85]
+    compromiseChance: 0.3
+    weight: 1
+  - id: public_records
+    kind: publicData
+    labelKey: source.public_records
+    group: public_records
+    reliability: [0.85, 0.95]
+    compromiseChance: 0
+    weight: 1
+
+reports:
+  perBriefing: { min: 1, max: 3 }
+  # Cycles a report counts toward a belief.
+  ttl: 6
+  # Chance a report is about something that currently holds, when something does.
+  truthBias: 0.55
+  # Belief that a claim holds before any report.
+  prior: 0.3
+  # A later report from the same group counts for (1 - overlap) of a fresh one.
+  overlap: 0.85
+  # A compromised source plants a false report this often instead of filing an honest one.
+  plantChance: 0.35
+  # Sources state a confidence within this much of their real reliability.
+  statedSpread: 0.15
+  keep: 40
+
+topics:
+  - { id: plot, subjects: officeHolders, labelKey: intel.claim.plot, plantable: true }
+  - { id: defection, subjects: partners, labelKey: intel.claim.defection, plantable: true }
+  - id: coup
+    subjects: nation
+    labelKey: intel.claim.coup
+    plantable: true
+    scenario: military_coup
+  - id: bankStress
+    subjects: nation
+    labelKey: intel.claim.bankStress
+    plantable: false
+    scenario: bank_run
+    flag: 'rollover:shortfall'
+  - { id: secret, subjects: officeHolders, labelKey: intel.claim.secret, plantable: false }
+
+verification:
+  # Attention a cross-check costs.
+  attention: 1
+  # The player's starting estimate of every source.
+  estimateStart: 0.5
+  # One cross-check moves the estimate this far toward agreement or away.
+  estimateStep: 0.1
+
+# Acting against the subject of a planted report before checking it is an overreaction.
+overreaction:
+  verbs: [arrest, dismiss, isolate, pressure, deploy, investigate]
+  # Cycles after the report during which acting on it counts.
+  window: 3
+  strength: 1
+  halfLife: 6

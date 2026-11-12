@@ -120,6 +120,8 @@ export type Command =
   | { t: 'Speech'; billId: BillId; tone: 'technical' | 'emotional' | 'partisan' | 'conciliatory' }
   | { t: 'AdvancePhase' }
   | { t: 'ResolveDecision'; decisionId: DecisionId; optionId: string }
+  /** M8: cross-check an intel report with an independent source (costs Attention). */
+  | { t: 'VerifyReport'; reportId: string }
   | { t: 'Debug'; payload: unknown };
 
 export type CommandErrorCode =

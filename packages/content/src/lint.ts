@@ -502,6 +502,31 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
         'a clause with no losers and no enforcement cost is purely good',
       );
 
+  // M8 information warfare (section 14): sources, topics, and the overreaction verbs.
+  for (const d of dupes(data.info.sources.map((x) => x.id)))
+    err('duplicate-id', 'info', `sources.${d}`, `duplicate source "${d}"`);
+  for (const d of dupes(data.info.topics.map((x) => x.id)))
+    err('duplicate-id', 'info', `topics.${d}`, `duplicate topic "${d}"`);
+  data.info.sources.forEach((x, i) => {
+    needString('info', `sources.${i}.labelKey`, x.labelKey);
+    const [lo, hi] = x.reliability;
+    if (!(lo > 0 && hi < 1 && lo <= hi))
+      err('range', 'info', `sources.${i}.reliability`, 'reliability must lie inside (0, 1)');
+  });
+  if (new Set(data.info.sources.map((x) => x.group)).size < 2)
+    err('structure', 'info', 'sources', 'cross-checks need at least two independence groups');
+  data.info.topics.forEach((x, i) => {
+    needString('info', `topics.${i}.labelKey`, `${x.labelKey}.yes`);
+    needString('info', `topics.${i}.labelKey`, `${x.labelKey}.no`);
+    if (x.scenario !== undefined && !data.scenarios.some((sc) => sc.id === x.scenario))
+      err('dangling-ref', 'info', `topics.${i}.scenario`, `unknown scenario "${x.scenario}"`);
+  });
+  for (const v of data.info.overreaction.verbs)
+    if (!data.verbs.some((x) => x.id === v))
+      err('dangling-ref', 'info', 'overreaction.verbs', `unknown verb "${v}"`);
+  if (data.info.reports.perBriefing.min > data.info.reports.perBriefing.max)
+    err('range', 'info', 'reports.perBriefing', 'min exceeds max');
+
   // M7 FAFO UI lint (section 1A): no value-judging labels.
   errors.push(...lintUiLabels(data));
 

@@ -26,6 +26,7 @@ import {
 import type { GameOverRecord, Phase, WorldState } from '../state/types';
 import type { Emitter } from './bus';
 import { issueAdvice, maybeStartLongCon, reviewAdvice } from '../actors/advisors';
+import { decayObservation, issueReports } from '../info';
 import { runActorLoop } from '../actors/loop';
 import { actorUpkeep, advancePlots } from '../actors/upkeep';
 import { evaluateContingencies } from '../plans';
@@ -131,8 +132,9 @@ function enterBriefing(ctx: PhaseContext, cause: GameEvent): void {
   // M4: synergy history window; advisors read the fresh numbers and give advice.
   pruneHistory(s, content);
   issueAdvice(ctx, cause);
-  // Hooks: systemic events (M6), intel reports (M8).
-  emitter.emitFollowUp(cause, 'BriefingIssued', { reports: 0 });
+  // M8: intel sources file this cycle's reports (section 14).
+  const reports = issueReports(s, content, emitter, cause);
+  emitter.emitFollowUp(cause, 'BriefingIssued', { reports });
 }
 
 /** Aftermath: long-tail effects, flag decay and purge, actor memory, world AI (later milestones). */
@@ -174,6 +176,8 @@ function enterAftermath(ctx: PhaseContext, cause: GameEvent): void {
     enterGameOver(ctx, sc.removed, sc.event ?? cause);
     return;
   }
+  // M8: what you have not refreshed goes stale (section 14).
+  decayObservation(s, content, emitter, cause);
   // Opposition behaviour (M3): table no-confidence when the government looks weak.
   emitPolitics(ctx, cause, maybeTableOpposition(s, content));
   emitter.emitFollowUp(cause, 'AftermathApplied', { flagsDecayed: decaying });

@@ -141,3 +141,5 @@ export {
 } from './plans';
 export { drainQueue, runVerbResolution } from './engine/resolution';
 export type { VerbsView, AdviceView, PlanView, VerbCatalogEntry } from './engine/view-verbs';
+export type { IntelView } from './engine/view-intel';
+export { combineBelief } from './info';

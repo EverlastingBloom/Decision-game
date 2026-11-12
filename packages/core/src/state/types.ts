@@ -1023,6 +1023,14 @@ export interface Source {
   compromisedBy: FactionId | NationId | null;
   independenceGroup: string;
   cost: number;
+  /** Added (M8): display name key. */
+  labelKey: string;
+  /** Added (M8): the player's estimate of reliability (moved by cross-checks). */
+  estimate: number;
+  /** Added (M8): cross-checks that agreed and disagreed with this source. */
+  checks: { agree: number; disagree: number };
+  /** Added (M8): checked at least once (unlocks the shared-origin hint, section 14). */
+  audited: boolean;
 }
 export interface IntelReport {
   id: string;
@@ -1032,6 +1040,10 @@ export interface IntelReport {
   freshness: Tick;
   isTrue: boolean | null;
   planted: boolean;
+  /** Added (M8): the player cross-checked this report. */
+  verified: boolean;
+  /** Added (M8): the report this one was filed to check (null for ordinary reports). */
+  checkOf: string | null;
 }
 export interface Rumor {
   id: string;
@@ -1071,6 +1083,8 @@ export interface ObservationRecord {
   level: ObservationLevel;
   staleness: number;
   lastRefreshTick: Tick;
+  /** Added (M8): what is known without effort (decay never goes below it). */
+  floor: ObservationLevel;
 }
 export interface InfoState {
   sources: Record<SourceId, Source>;
@@ -1081,6 +1095,8 @@ export interface InfoState {
   /** Keyed by `targetKey(TargetRef)`, e.g. "actor:act:ilsa". */
   observation: Record<string, ObservationRecord>;
   playerPokerFace: number;
+  /** Added (M8): id counter for reports and other info records. */
+  nextSeq: number;
 }
 
 // ---------------------------------------------------------------------------------------------

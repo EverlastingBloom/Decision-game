@@ -2374,6 +2374,113 @@ export const butterflySchema = z
 export type ButterflyDef = z.infer<typeof butterflySchema>;
 
 // ---------------------------------------------------------------------------------------------
+// Information warfare (section 14, M8)
+// ---------------------------------------------------------------------------------------------
+
+/** Claims a report can make; each topic has a truth reader in core/src/info. */
+export const INTEL_TOPICS = ['plot', 'defection', 'coup', 'bankStress', 'secret'] as const;
+/** Who a topic can be about. */
+export const INTEL_SUBJECTS = ['officeHolders', 'partners', 'nation'] as const;
+
+const rangeSchema = z.tuple([z.number(), z.number()]);
+
+export const infoSchema = z
+  .object({
+    observation: z
+      .object({
+        /** Cycles without a refresh before a level drops one step (never below its start). */
+        dropAfter: z.number().int().min(1),
+      })
+      .strict(),
+    sources: z
+      .array(
+        z
+          .object({
+            id: z.string().regex(/^[a-z_]+$/),
+            kind: z.enum([
+              'spy',
+              'ministry',
+              'journalist',
+              'advisor',
+              'foreignAgency',
+              'publicData',
+            ]),
+            labelKey: z.string(),
+            /** Sources in one group share an upstream: not corroboration (circular reporting). */
+            group: z.string(),
+            /** True reliability is drawn from this range per run (hidden from the player). */
+            reliability: rangeSchema,
+            /** Chance per run that a rival owns this source and can plant reports through it. */
+            compromiseChance: z.number().min(0).max(1),
+            /** Relative chance this source files a given report. */
+            weight: z.number().positive(),
+          })
+          .strict(),
+      )
+      .min(2),
+    reports: z
+      .object({
+        /** Reports filed per Briefing. */
+        perBriefing: z
+          .object({ min: z.number().int().min(0), max: z.number().int().min(1) })
+          .strict(),
+        /** Cycles a report counts toward a belief. */
+        ttl: z.number().int().min(1),
+        /** Chance a report is about a claim that currently holds, when one exists. */
+        truthBias: z.number().min(0).max(1),
+        /** Prior belief that a claim holds, before any report. */
+        prior: z.number().gt(0).lt(1),
+        /** Weight a later report from the same independence group loses (section 14). */
+        overlap: z.number().min(0).max(1),
+        /** Chance a compromised source plants a false report instead of filing an honest one. */
+        plantChance: z.number().min(0).max(1),
+        /** Stated confidence = reliability +/- this much (sources oversell or undersell). */
+        statedSpread: z.number().min(0).max(1),
+        /** Reports kept in state. */
+        keep: z.number().int().min(1),
+      })
+      .strict(),
+    topics: z
+      .array(
+        z
+          .object({
+            id: z.enum(INTEL_TOPICS),
+            subjects: z.enum(INTEL_SUBJECTS),
+            labelKey: z.string(),
+            /** Planted reports use this topic (a false "yes" aimed at an overreaction). */
+            plantable: z.boolean(),
+            /** The claim holds while this scenario runs (coup, bankStress). */
+            scenario: z.string().optional(),
+            /** ...or while this flag is planted. */
+            flag: z.string().optional(),
+          })
+          .strict(),
+      )
+      .min(1),
+    verification: z
+      .object({
+        attention: z.number().int().min(0),
+        /** The player's starting estimate of every source's reliability. */
+        estimateStart: z.number().min(0).max(1),
+        /** How far one cross-check moves the estimate. */
+        estimateStep: z.number().min(0).max(1),
+      })
+      .strict(),
+    overreaction: z
+      .object({
+        /** Verbs that count as acting against a report's subject. */
+        verbs: z.array(z.string()).min(1),
+        /** Cycles after a planted report during which acting on it counts. */
+        window: z.number().int().min(1),
+        strength: z.number().min(0).max(1),
+        halfLife: z.number().int().min(1),
+      })
+      .strict(),
+  })
+  .strict();
+export type InfoDef = z.infer<typeof infoSchema>;
+
+// ---------------------------------------------------------------------------------------------
 // Bundle
 // ---------------------------------------------------------------------------------------------
 
@@ -2403,6 +2510,7 @@ export const bundleDataSchema = z
     sprouts: z.array(sproutSchema),
     scenarios: z.array(scenarioDefSchema),
     butterfly: butterflySchema,
+    info: infoSchema,
   })
   .strict();
 export type ContentData = z.infer<typeof bundleDataSchema>;
@@ -2414,7 +2522,7 @@ export interface ContentBundle extends ContentData {
 }
 
 /** Bumped whenever content shapes change incompatibly. */
-export const CONTENT_SCHEMA_VERSION = 7;
+export const CONTENT_SCHEMA_VERSION = 8;
 
 export const TRAIT_NAMES = traitNames;
 export const SKILL_NAMES = skillNames;

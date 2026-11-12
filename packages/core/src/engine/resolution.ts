@@ -14,12 +14,16 @@ import {
   type VerbCtx,
 } from '../verbs/pipeline';
 import { targetKey } from '../verbs/targets';
+import { overreactionAfterVerb } from '../info';
 
 /** Guard against runaway delegation chains within one Resolution. */
 const MAX_RESOLUTIONS = 200;
 
 function afterResolved(ctx: VerbCtx, parent: GameEvent, resolved: readonly Resolved[]): void {
-  for (const r of resolved) onStepResolved(ctx, r.item, r.tier, parent);
+  for (const r of resolved) {
+    onStepResolved(ctx, r.item, r.tier, parent);
+    overreactionAfterVerb(ctx.state, ctx.content, r.item, ctx.emitter, parent);
+  }
   if (resolved.some((r) => r.item.planId !== null)) schedulePlans(ctx, parent);
   evaluateContingencies(ctx, parent);
 }

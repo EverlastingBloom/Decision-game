@@ -160,6 +160,12 @@ export function setObservationOf(s: WorldState, t: TargetRef, level: number): Ob
   if (t.kind === 'actor') {
     const a = s.actors[t.id];
     if (a) a.observation = lv;
+    const rec = s.info.observation[`actor:${t.id}`];
+    if (rec) {
+      rec.level = lv;
+      rec.staleness = 0;
+      rec.lastRefreshTick = s.tick;
+    }
     return lv;
   }
   const key = targetKey(t);
@@ -168,7 +174,7 @@ export function setObservationOf(s: WorldState, t: TargetRef, level: number): Ob
     rec.level = lv;
     rec.lastRefreshTick = s.tick;
     rec.staleness = 0;
-  } else s.info.observation[key] = { level: lv, staleness: 0, lastRefreshTick: s.tick };
+  } else s.info.observation[key] = { level: lv, staleness: 0, lastRefreshTick: s.tick, floor: 0 };
   return lv;
 }
 

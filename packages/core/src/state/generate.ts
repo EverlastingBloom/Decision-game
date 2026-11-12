@@ -23,6 +23,7 @@ import { zeroFields } from '../actors/memory';
 import { seedRedLines } from '../coalition/redlines';
 import { emptyCoalitionSys, seedSalience } from '../coalition/state';
 import { emptyButterfly } from '../flags/sprouts';
+import { seedInfo } from '../info';
 import { computeDerived, initialDerived } from '../telemetry';
 import { clamp } from '../math';
 import { createRngState, rngStream, type RngStream } from '../rng';
@@ -62,7 +63,7 @@ import type {
 } from './types';
 
 /** Save schema version for WorldState (bump + migration on every shape change, section 19). */
-export const STATE_VERSION = 6;
+export const STATE_VERSION = 7;
 
 export interface NewGameSetup {
   seed: number;
@@ -643,6 +644,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       level: Math.max(0, startObs - 1) as Actor['observation'],
       staleness: 0,
       lastRefreshTick: 1,
+      floor: Math.max(0, startObs - 1) as Actor['observation'],
     };
   }
   for (const pid of partyIds) {
@@ -650,6 +652,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       level: startObs as Actor['observation'],
       staleness: 0,
       lastRefreshTick: 1,
+      floor: startObs as Actor['observation'],
     };
   }
 
@@ -838,6 +841,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       outlets: {},
       observation,
       playerPokerFace: 50,
+      nextSeq: 0,
     },
     dossier: { truth: dossierTruth, views: {}, public: emptyView() },
     tension,
@@ -880,6 +884,8 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
   };
   // M4: relations from the edge table, rivalry goals, secrets, informal influence.
   seedActors(state, content);
+  // M8: intel sources and the observation records decay reads (section 14).
+  seedInfo(state, content);
   applyGovernment(state, founded, 1, content);
   seatLegislators(state, content, founding);
   calibrateEconomy(state, content, Math.round(sample(wg, e.bankFragility)));
