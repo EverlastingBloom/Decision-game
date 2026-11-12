@@ -1,0 +1,6 @@
+# The Butterfly System (section 15) tunables.
+sprouts:
+  # Most variable bindings a rule considers per cycle (one per matching flag, capped).
+  maxBindings: 8
+  # Fired sprouts kept for the post-mortem's causal graph.
+  historySize: 120

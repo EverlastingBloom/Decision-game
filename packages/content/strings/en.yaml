@@ -273,3 +273,38 @@ stage.Repealed: repealed
 stage.Amended: amended
 stage.Withdrawn: withdrawn
 stage.Killed: defeated
+
+# Event templates (M6, section 15). What the player reads; no numbers, no verdicts.
+event.whispers_of_cover_up: People are asking what the auditors were not allowed to see.
+event.martyr_rally: Crowds gather in the name of those who were hurt.
+event.exile_campaign: A voice from abroad is telling the world its version of events.
+event.officials_grumble: Officials grumble about who is giving the orders now.
+event.blackmail_fallout: The blackmail story will not go away.
+event.arrest_backlash: An arrest has turned into a cause.
+event.press_digs_deeper: Reporters are pulling at a thread.
+event.rivals_test_resolve: Someone is testing whether you meant what you said.
+event.news_cycle_fatigue: The public is tired of hearing from the government.
+event.occupation_unrest: Resistance grows where the troops are stationed.
+event.bureaucratic_slowdown: Paperwork piles up and decisions stall.
+event.industry_relocation: Plants announce moves to cheaper places.
+event.capital_flight: Money is quietly leaving the country.
+event.oligarchs_mobilize: The country's richest families have found a cause.
+event.farm_lobby_demands: The farm lobby wants more.
+event.pension_gap_report: An actuarial report on pensions makes uncomfortable reading.
+event.strike_wave: Strikes spread from one sector to the next.
+event.general_strike_threat: Union leaders talk about a general strike.
+event.housing_queue: Queues for flats grow longer.
+event.police_abuse_exposed: Footage of police abuse is going around.
+event.surveillance_leak: Documents about the surveillance program have leaked.
+event.investigative_wave: A wave of investigative reporting begins.
+event.corruption_probe_progress: The anti-corruption agency names its first targets.
+event.probe_reaches_cabinet: The anti-corruption probe has reached the cabinet.
+event.governor_power_grab: A governor claims powers that were never devolved.
+event.officers_expect_more: Officers are asking what comes next for them.
+event.trade_retaliation: Trading partners answer with tariffs of their own.
+event.rural_blockades: Farmers block the roads into the capital.
+event.leak_fallout: The leaked side deal dominates the news.
+event.budget_impasse: Investors ask how the country will pay its bills.
+event.decree_normalized: Ruling by decree is starting to look ordinary.
+event.deficit_surprise: The deficit is larger than the government said.
+event.repeal_backlash: Supporters of the repealed law take to the streets.

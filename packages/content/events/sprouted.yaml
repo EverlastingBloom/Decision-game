@@ -1,0 +1,194 @@
+# Event templates (section 15). Sprouts emit them; the systemic generator (M6 slice 3) draws
+# the ones with a `generator` block. `warning: true` marks a telegraph artifact (a rumor, a
+# report anomaly, an advisor slip, a newspaper item). Labels live in strings/en.yaml.
+
+# --- from verb consequences ---------------------------------------------------------------
+- id: whispers_of_cover_up
+  domain: media
+  severity: low
+  labelKey: event.whispers_of_cover_up
+  warning: true
+  effects: [{ metric: { path: society.institutionalTrust, delta: -1 } }]
+- id: martyr_rally
+  domain: society
+  severity: medium
+  labelKey: event.martyr_rally
+  effects: [{ metric: { path: society.unrest, delta: 4 } }]
+- id: exile_campaign
+  domain: foreign
+  severity: low
+  labelKey: event.exile_campaign
+  effects: [{ metric: { path: society.approval, delta: -1 } }]
+- id: officials_grumble
+  domain: politics
+  severity: low
+  labelKey: event.officials_grumble
+  effects: [{ metric: { path: society.institutionalTrust, delta: -0.5 } }]
+- id: blackmail_fallout
+  domain: politics
+  severity: medium
+  labelKey: event.blackmail_fallout
+  effects: [{ metric: { path: society.approval, delta: -2 } }]
+- id: arrest_backlash
+  domain: security
+  severity: medium
+  labelKey: event.arrest_backlash
+  effects:
+    - { metric: { path: society.unrest, delta: 3 } }
+    - { metric: { path: society.institutionalTrust, delta: -1 } }
+- id: press_digs_deeper
+  domain: media
+  severity: low
+  labelKey: event.press_digs_deeper
+  warning: true
+  effects: [{ metric: { path: society.approval, delta: -0.5 } }]
+- id: rivals_test_resolve
+  domain: politics
+  severity: low
+  labelKey: event.rivals_test_resolve
+  effects: [{ metric: { path: society.approval, delta: -1 } }]
+- id: news_cycle_fatigue
+  domain: media
+  severity: low
+  labelKey: event.news_cycle_fatigue
+  effects: [{ metric: { path: society.approval, delta: -0.5 } }]
+- id: occupation_unrest
+  domain: security
+  severity: high
+  labelKey: event.occupation_unrest
+  effects: [{ metric: { path: society.unrest, delta: 5 } }]
+- id: bureaucratic_slowdown
+  domain: economy
+  severity: low
+  labelKey: event.bureaucratic_slowdown
+  effects: [{ metric: { path: econ.gdpGrowth, delta: -0.1 } }]
+
+# --- from law consequences ----------------------------------------------------------------
+- id: industry_relocation
+  domain: economy
+  severity: medium
+  labelKey: event.industry_relocation
+  effects: [{ metric: { path: econ.gdpGrowth, delta: -0.3 } }]
+- id: capital_flight
+  domain: economy
+  severity: medium
+  labelKey: event.capital_flight
+  warning: true
+  effects: [{ metric: { path: econ.currency, delta: -2 } }]
+- id: oligarchs_mobilize
+  domain: media
+  severity: medium
+  labelKey: event.oligarchs_mobilize
+  effects: [{ metric: { path: society.approval, delta: -2 } }]
+- id: farm_lobby_demands
+  domain: politics
+  severity: low
+  labelKey: event.farm_lobby_demands
+  effects: [{ metric: { path: econ.deficit, delta: 0.1 } }]
+- id: pension_gap_report
+  domain: economy
+  severity: medium
+  labelKey: event.pension_gap_report
+  warning: true
+  effects: [{ metric: { path: econ.bondYield, delta: 0.2 } }]
+- id: strike_wave
+  domain: society
+  severity: medium
+  labelKey: event.strike_wave
+  effects:
+    - { metric: { path: society.unrest, delta: 3 } }
+    - { metric: { path: econ.gdpGrowth, delta: -0.2 } }
+- id: general_strike_threat
+  domain: society
+  severity: high
+  labelKey: event.general_strike_threat
+  warning: true
+  effects: [{ metric: { path: society.unrest, delta: 4 } }]
+- id: housing_queue
+  domain: society
+  severity: low
+  labelKey: event.housing_queue
+  effects: [{ metric: { path: society.unrest, delta: 1 } }]
+- id: police_abuse_exposed
+  domain: security
+  severity: medium
+  labelKey: event.police_abuse_exposed
+  effects:
+    - { metric: { path: society.unrest, delta: 3 } }
+    - { metric: { path: society.institutionalTrust, delta: -1 } }
+- id: surveillance_leak
+  domain: media
+  severity: high
+  labelKey: event.surveillance_leak
+  effects:
+    - { metric: { path: society.institutionalTrust, delta: -3 } }
+    - { metric: { path: society.mediaFreedom, delta: 1 } }
+- id: investigative_wave
+  domain: media
+  severity: low
+  labelKey: event.investigative_wave
+  warning: true
+  effects: [{ metric: { path: society.approval, delta: -1 } }]
+- id: corruption_probe_progress
+  domain: politics
+  severity: low
+  labelKey: event.corruption_probe_progress
+  effects: [{ metric: { path: society.corruption, delta: -1 } }]
+- id: probe_reaches_cabinet
+  domain: politics
+  severity: high
+  labelKey: event.probe_reaches_cabinet
+  effects: [{ metric: { path: society.approval, delta: -4 } }]
+- id: governor_power_grab
+  domain: politics
+  severity: medium
+  labelKey: event.governor_power_grab
+  effects: [{ metric: { path: society.stability, delta: -1 } }]
+- id: officers_expect_more
+  domain: security
+  severity: low
+  labelKey: event.officers_expect_more
+  warning: true
+  effects: [{ metric: { path: society.stability, delta: -0.5 } }]
+- id: trade_retaliation
+  domain: foreign
+  severity: medium
+  labelKey: event.trade_retaliation
+  effects:
+    - { metric: { path: econ.tradeBalance, delta: -1 } }
+    - { metric: { path: econ.gdpGrowth, delta: -0.2 } }
+- id: rural_blockades
+  domain: society
+  severity: medium
+  labelKey: event.rural_blockades
+  warning: true
+  effects: [{ metric: { path: society.unrest, delta: 2 } }]
+
+# --- from coalition and budget consequences -----------------------------------------------
+- id: leak_fallout
+  domain: politics
+  severity: medium
+  labelKey: event.leak_fallout
+  effects: [{ metric: { path: society.approval, delta: -2 } }]
+- id: budget_impasse
+  domain: economy
+  severity: medium
+  labelKey: event.budget_impasse
+  warning: true
+  effects: [{ metric: { path: econ.bondYield, delta: 0.3 } }]
+- id: decree_normalized
+  domain: politics
+  severity: low
+  labelKey: event.decree_normalized
+  effects: [{ metric: { path: society.institutionalTrust, delta: -1 } }]
+- id: deficit_surprise
+  domain: economy
+  severity: medium
+  labelKey: event.deficit_surprise
+  warning: true
+  effects: [{ metric: { path: econ.bondYield, delta: 0.4 } }]
+- id: repeal_backlash
+  domain: society
+  severity: low
+  labelKey: event.repeal_backlash
+  effects: [{ metric: { path: society.approval, delta: -2 } }]

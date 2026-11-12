@@ -324,10 +324,52 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
     if ((data.verbEngine.fallback.default[tier] ?? []).length === 0)
       err('fafo-coverage', 'verbengine', `fallback.default.${tier}`, 'fallback tier is empty');
 
-  // Orphan flags: planted but never read. Readers (sprouts, check modifiers) arrive in M6.
-  // One warning per (file, flag family).
+  // M6 (section 15): sprouts and events must point at things that exist.
+  const templateIds = new Set(data.events.map((e) => e.id));
+  for (const d of dupes(data.events.map((e) => e.id)))
+    err('duplicate-id', 'events', d, `duplicate event "${d}"`);
+  for (const d of dupes(data.sprouts.map((x) => x.id)))
+    err('duplicate-id', 'sprouts', d, `duplicate sprout "${d}"`);
+  for (const e of data.events) needString(`events/${e.id}`, 'labelKey', e.labelKey);
+  for (const sp of data.sprouts)
+    sp.emit.forEach((em, i) => {
+      if ('event' in em && !templateIds.has(em.event))
+        err(
+          'dangling-ref',
+          `sprouts/${sp.id}`,
+          `emit.${i}`,
+          `unknown event template "${em.event}"`,
+        );
+    });
+
+  // Orphan flags: planted but never read. Readers are check modifiers, sprout conditions and
+  // chance modifiers, and condition strings (`flag:key`). One warning per (file, flag family).
   const readFamilies = new Set<string>(data.checks.flagModifiers.map((m) => flagFamily(m.flag)));
+  const conditionFlags = (text: string): void => {
+    for (const m of text.matchAll(/flag:([A-Za-z0-9_:{}]+)/g))
+      if (m[1]) readFamilies.add(flagFamily(m[1]));
+  };
+  for (const sp of data.sprouts) {
+    for (const c of sp.when.all) {
+      if ('flag' in c) readFamilies.add(flagFamily(c.flag.key));
+      if ('condition' in c) conditionFlags(c.condition);
+    }
+    for (const m of sp.chance.modifiers) if ('flag' in m) readFamilies.add(flagFamily(m.flag));
+  }
+  for (const c of data.clauses)
+    for (const e of c.effects) {
+      if (e.requires) conditionFlags(e.requires);
+      if (e.if) conditionFlags(e.if);
+    }
   const planted: [string, string][] = [];
+  for (const c of data.clauses)
+    for (const e of c.effects) if (e.plantFlag) planted.push([`clauses/${c.id}`, e.plantFlag.key]);
+  for (const sp of data.sprouts)
+    for (const em of sp.emit)
+      if ('plantFlag' in em) planted.push([`sprouts/${sp.id}`, em.plantFlag.key]);
+  for (const ev of data.events)
+    for (const ef of ev.effects)
+      if ('plantFlag' in ef) planted.push([`events/${ev.id}`, ef.plantFlag.key]);
   for (const [file, effects] of effectSources)
     for (const e of effects) if (e.effect === 'plantFlag') planted.push([file, e.key]);
   for (const syn of data.synergies)

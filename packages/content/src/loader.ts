@@ -27,6 +27,9 @@ import {
   coalitionSchema,
   clauseDefSchema,
   lawSchema,
+  eventTemplateSchema,
+  sproutSchema,
+  butterflySchema,
   verbEngineSchema,
   synergySchema,
   actorEngineSchema,
@@ -126,6 +129,9 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
   const coalition = load('coalition', coalitionSchema, false);
   const clauses = load('clauses', clauseDefSchema, true);
   const law = load('law', lawSchema, false);
+  const events = load('events', eventTemplateSchema, true);
+  const sprouts = load('sprouts', sproutSchema, true);
+  const butterfly = load('butterfly', butterflySchema, false);
   const singles: [string, unknown[]][] = [
     ['economy', economy],
     ['telemetry', telemetry],
@@ -136,6 +142,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     ['actors', actorEngine],
     ['coalition', coalition],
     ['law', law],
+    ['butterfly', butterfly],
   ];
   for (const [folder, items] of singles) {
     if (items.length !== 1)
@@ -202,6 +209,9 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     coalition: coalition[0],
     clauses,
     law: law[0],
+    events,
+    sprouts,
+    butterfly: butterfly[0],
   };
   const parsed = bundleDataSchema.safeParse(candidate);
   if (!parsed.success)

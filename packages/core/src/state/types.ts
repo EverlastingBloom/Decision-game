@@ -97,6 +97,62 @@ export interface WorldState {
   actorSys: ActorSystemState;
   /** Added (M5): negotiation sessions, formation, credibility (section 9). */
   coalitionSys: CoalitionSystemState;
+  /** Added (M6): sprouts, scenarios, systemic events (section 15). */
+  butterfly: ButterflyState;
+}
+
+/** A labelled contribution to a probability (section 15 "everything traceable"). */
+export interface ProbabilityTerm {
+  source: string;
+  value: number;
+}
+
+/** A sprout that fired (kept for the post-mortem's causal graph). */
+export interface SproutRecord {
+  tick: Tick;
+  sprout: string;
+  binding: Record<string, string>;
+  p: number;
+  breakdown: ProbabilityTerm[];
+  /** Tick the emission is (or was) due. */
+  dueTick: Tick;
+  emitted: boolean;
+  event: EventId | null;
+}
+
+/** A running scenario (section 15 framework). */
+export interface ScenarioInstance {
+  id: string;
+  def: string;
+  state: string;
+  roles: Record<string, string>;
+  startedTick: Tick;
+  stateSince: Tick;
+  history: { state: string; tick: Tick; p: number; breakdown: ProbabilityTerm[] }[];
+  /** Tripwire warnings emitted so far, and when the last one was. */
+  warnings: number;
+  lastWarningTick: Tick | null;
+  /** Terminal outcome id once the scenario has ended. */
+  outcome: string | null;
+}
+
+export interface OpenSystemicEvent {
+  id: string;
+  template: string;
+  domain: string;
+  severity: 'low' | 'medium' | 'high';
+  tick: Tick;
+  subject: string | null;
+}
+
+export interface ButterflyState {
+  sprouts: { cooldowns: Record<string, Tick>; history: SproutRecord[] };
+  scenarios: ScenarioInstance[];
+  events: {
+    open: OpenSystemicEvent[];
+    history: { tick: Tick; template: string; domain: string }[];
+  };
+  nextSeq: number;
 }
 
 export interface GameOverRecord {

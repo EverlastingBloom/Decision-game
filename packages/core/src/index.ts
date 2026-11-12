@@ -75,6 +75,9 @@ export * from './coalition';
 // M5: lawmaking (section 10)
 export * from './law';
 export * from './law/special';
+// M6: the butterfly system (section 15)
+export * from './flags/sprouts';
+export * from './flags/templates';
 // M4: verbs, actors, plans (sections 6 and 7)
 export * from './verbs/targets';
 export {

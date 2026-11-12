@@ -1,0 +1,235 @@
+# Sprout rules (section 15): planted flags make these more likely to fire. Each reads a flag
+# that verbs, clauses, coalition contracts, or the budget plant, so no flag is an orphan.
+# `{x}` binds the flag's subject so emissions can name it.
+
+# --- verb consequences -----------------------------------------------------------------------
+- id: stonewalled_audit_rumors
+  when: { all: [{ flag: { key: 'audit_stonewalled:{x}' } }] }
+  chance: { base: 0.2, modifiers: [{ flag: 'audit_stonewalled:{x}', perStrength: 0.4 }] }
+  delay: { min: 0, max: 1 }
+  emit: [{ event: whispers_of_cover_up, subject: '{x}' }]
+  cooldown: 6
+- id: bloodshed_becomes_a_cause
+  when: { all: [{ flag: { key: 'bloodshed:{x}' } }] }
+  chance: { base: 0.3, modifiers: [{ flag: 'bloodshed:{x}', perStrength: 0.5 }] }
+  delay: { min: 0, max: 1 }
+  emit: [{ event: martyr_rally, subject: '{x}' }]
+  cooldown: 6
+- id: martyrs_remembered
+  when: { all: [{ flag: { key: 'martyr:{x}' } }] }
+  chance:
+    base: 0.15
+    modifiers:
+      - { flag: 'martyr:{x}', perStrength: 0.4 }
+      - { metric: society.unrest, gt: 50, add: 0.15 }
+  emit: [{ event: martyr_rally, subject: '{x}' }]
+  cooldown: 8
+- id: exile_speaks_out
+  when: { all: [{ flag: { key: 'fled_abroad:{x}' } }] }
+  chance: { base: 0.25, modifiers: [{ flag: 'fled_abroad:{x}', perStrength: 0.3 }] }
+  delay: { min: 1, max: 3 }
+  emit: [{ event: exile_campaign, subject: '{x}' }]
+  cooldown: 8
+- id: bad_appointment_grumbling
+  when: { all: [{ flag: { key: 'bad_appointment:{x}' } }] }
+  chance: { base: 0.25 }
+  emit: [{ event: officials_grumble, subject: '{x}' }]
+  cooldown: 6
+- id: red_tape_slows_things
+  when: { all: [{ flag: { key: 'red_tape:{x}' } }] }
+  chance: { base: 0.2, modifiers: [{ flag: 'red_tape:{x}', perStrength: 0.3 }] }
+  emit: [{ event: bureaucratic_slowdown, subject: '{x}' }]
+  cooldown: 6
+- id: blackmail_comes_out
+  when: { all: [{ flag: { key: 'blackmail_exposed:{x}' } }] }
+  chance: { base: 0.35, modifiers: [{ flag: 'blackmail_exposed:{x}', perStrength: 0.4 }] }
+  emit: [{ event: blackmail_fallout, subject: '{x}' }]
+  cooldown: 8
+- id: botched_arrest_backlash
+  when: { all: [{ flag: { key: 'botched_arrest:{x}' } }] }
+  chance: { base: 0.35 }
+  emit: [{ event: arrest_backlash, subject: '{x}' }]
+  cooldown: 6
+- id: coercion_backlash
+  when: { all: [{ flag: { key: 'coerced:{x}' } }] }
+  chance:
+    base: 0.1
+    modifiers:
+      - { flag: 'coerced:{x}', perStrength: 0.3 }
+      - { actor: '{x}', trait: courage, pivot: 50, per: 0.3 }
+  emit: [{ event: arrest_backlash, subject: '{x}' }]
+  cooldown: 8
+- id: buried_story_resurfaces
+  when: { all: [{ flag: { key: buried_story } }] }
+  chance:
+    base: 0.1
+    modifiers: [{ metric: society.mediaFreedom, gt: 60, add: 0.15 }]
+  delay: { min: 1, max: 3 }
+  emit: [{ event: press_digs_deeper }]
+  cooldown: 8
+- id: leaked_draft_coverage
+  when: { all: [{ flag: { key: 'drafting_leaked:{x}' } }] }
+  chance: { base: 0.3 }
+  emit: [{ event: press_digs_deeper, subject: '{x}' }]
+  cooldown: 6
+- id: leaked_poll_coverage
+  when: { all: [{ flag: { key: 'poll_leaked:{x}' } }] }
+  chance: { base: 0.3 }
+  emit: [{ event: press_digs_deeper, subject: '{x}' }]
+  cooldown: 6
+- id: trial_balloon_noticed
+  when: { all: [{ flag: { key: 'floated_idea:{x}' } }] }
+  chance: { base: 0.15 }
+  emit: [{ event: press_digs_deeper, subject: '{x}' }]
+  cooldown: 6
+- id: doubted_bluff_tested
+  when: { all: [{ flag: { key: 'doubts_bluff:{x}' } }] }
+  chance: { base: 0.2, modifiers: [{ flag: 'doubts_bluff:{x}', perStrength: 0.4 }] }
+  emit: [{ event: rivals_test_resolve, subject: '{x}' }]
+  cooldown: 6
+- id: fishing_noticed
+  when: { all: [{ flag: { key: 'fishing_for:{x}' } }] }
+  chance: { base: 0.15 }
+  emit: [{ event: rivals_test_resolve, subject: '{x}' }]
+  cooldown: 6
+- id: odd_move_puzzles
+  when: { all: [{ flag: { key: 'odd_move:{x}' } }] }
+  chance: { base: 0.15 }
+  emit: [{ event: rivals_test_resolve, subject: '{x}' }]
+  cooldown: 6
+- id: news_cycle_backfires
+  when: { all: [{ flag: { key: news_cycle_owned } }] }
+  chance: { base: 0.1, modifiers: [{ flag: news_cycle_owned, perStrength: 0.3 }] }
+  emit: [{ event: news_cycle_fatigue }]
+  cooldown: 4
+- id: occupation_resisted
+  when: { all: [{ flag: { key: 'occupied:{x}' } }] }
+  chance: { base: 0.3, modifiers: [{ metric: society.unrest, gt: 40, add: 0.2 }] }
+  emit: [{ event: occupation_unrest, subject: '{x}' }]
+  cooldown: 4
+
+# --- law consequences ------------------------------------------------------------------------
+- id: rural_anger_boils_over
+  when: { all: [{ flag: { key: 'subsidy_cut:rural_anger' } }] }
+  chance:
+    base: 0.15
+    modifiers:
+      - { flag: 'subsidy_cut:rural_anger', perStrength: 0.3 }
+      - { metric: society.approval, lt: 45, add: 0.15 }
+  emit: [{ event: rural_blockades }]
+  cooldown: 4
+- id: industry_flees_carbon_tax
+  when: { all: [{ flag: { key: 'carbon_tax:industry_flight' } }] }
+  chance: { base: 0.3 }
+  delay: { min: 1, max: 2 }
+  emit: [{ event: industry_relocation }]
+  cooldown: 8
+- id: capital_flees_top_rate
+  when: { all: [{ flag: { key: 'top_rate:capital_flight' } }] }
+  chance: { base: 0.3 }
+  emit: [{ event: capital_flight }]
+  cooldown: 8
+- id: oligarchs_fight_wealth_tax
+  when: { all: [{ flag: { key: 'wealth_tax:oligarch_anger' } }] }
+  chance: { base: 0.3, modifiers: [{ flag: 'wealth_tax:oligarch_anger', perStrength: 0.3 }] }
+  emit: [{ event: oligarchs_mobilize }]
+  cooldown: 8
+- id: farm_lobby_grows
+  when: { all: [{ flag: { key: 'farm_subsidies:dependency' } }] }
+  chance: { base: 0.2 }
+  emit: [{ event: farm_lobby_demands }]
+  cooldown: 8
+- id: pension_gap_surfaces
+  when: { all: [{ flag: { key: 'pensions:unfunded' } }] }
+  chance: { base: 0.25 }
+  emit: [{ event: pension_gap_report }]
+  cooldown: 8
+- id: emboldened_unions_strike
+  when: { all: [{ flag: { key: 'unions:emboldened' } }] }
+  chance: { base: 0.2, modifiers: [{ metric: econ.inflation, gt: 6, add: 0.2 }] }
+  emit: [{ event: strike_wave }]
+  cooldown: 6
+- id: labor_reform_strike_threat
+  when: { all: [{ flag: { key: 'labor_reform:strike_threat' } }] }
+  chance: { base: 0.35 }
+  emit: [{ event: general_strike_threat }]
+  cooldown: 6
+- id: housing_shortage_queues
+  when: { all: [{ flag: { key: 'rent_control:housing_shortage' } }] }
+  chance: { base: 0.2 }
+  emit: [{ event: housing_queue }]
+  cooldown: 6
+- id: police_abuse_exposed
+  when: { all: [{ flag: { key: 'police_powers:abuse' } }] }
+  chance: { base: 0.2, modifiers: [{ metric: society.mediaFreedom, gt: 55, add: 0.2 }] }
+  emit: [{ event: police_abuse_exposed }]
+  cooldown: 6
+- id: surveillance_program_leaks
+  when: { all: [{ flag: { key: 'surveillance:leak_risk' } }] }
+  chance: { base: 0.15, modifiers: [{ metric: society.mediaFreedom, gt: 55, add: 0.15 }] }
+  delay: { min: 1, max: 3 }
+  emit: [{ event: surveillance_leak }]
+  cooldown: 10
+- id: emboldened_press_investigates
+  when: { all: [{ flag: { key: 'press:emboldened' } }] }
+  chance: { base: 0.25 }
+  emit: [{ event: investigative_wave }]
+  cooldown: 6
+- id: anticorruption_probe_moves
+  when: { all: [{ flag: { key: 'anticorruption:investigations_open' } }] }
+  chance: { base: 0.3 }
+  emit: [{ event: corruption_probe_progress }]
+  cooldown: 4
+- id: anticorruption_close_to_home
+  when: { all: [{ flag: { key: 'anticorruption:close_to_home' } }] }
+  chance: { base: 0.4 }
+  delay: { min: 1, max: 2 }
+  emit: [{ event: probe_reaches_cabinet }]
+  cooldown: 10
+- id: governors_reach_for_power
+  when: { all: [{ flag: { key: 'devolution:governors_ambitious' } }] }
+  chance: { base: 0.2 }
+  emit: [{ event: governor_power_grab }]
+  cooldown: 8
+- id: courted_officers_expect_more
+  when: { all: [{ flag: { key: 'military:courted' } }] }
+  chance: { base: 0.2, modifiers: [{ metric: derived.cri, gt: 50, add: 0.2 }] }
+  emit: [{ event: officers_expect_more }]
+  cooldown: 6
+- id: tariffs_bring_retaliation
+  when: { all: [{ flag: { key: 'tariffs:trade_war' } }] }
+  chance: { base: 0.4 }
+  emit: [{ event: trade_retaliation }]
+  cooldown: 8
+
+# --- coalition and budget consequences ------------------------------------------------------
+- id: leaked_side_deal_fallout
+  when: { all: [{ flag: { key: ScandalLeak } }] }
+  chance: { base: 0.4 }
+  emit: [{ event: leak_fallout }]
+  cooldown: 6
+- id: failed_budget_rattles_markets
+  when: { all: [{ flag: { key: budget_failed } }] }
+  chance: { base: 0.4 }
+  emit: [{ event: budget_impasse }]
+  cooldown: 4
+- id: decrees_become_normal
+  when: { all: [{ flag: { key: emergency_powers } }] }
+  chance: { base: 0.15, modifiers: [{ flag: emergency_powers, perStrength: 0.4 }] }
+  emit: [{ event: decree_normalized }]
+  cooldown: 4
+- id: rosy_forecast_unravels
+  when: { all: [{ flag: { key: optimistic_forecast } }] }
+  chance:
+    base: 0.1
+    modifiers:
+      - { flag: optimistic_forecast, perStrength: 0.4 }
+      - { metric: econ.deficit, gt: 4, add: 0.2 }
+  delay: { min: 1, max: 3 }
+  emit: [{ event: deficit_surprise }]
+  cooldown: 8
+- id: repeal_angers_supporters
+  when: { all: [{ flag: { key: repealed_popular_law } }] }
+  chance: { base: 0.5 }
+  emit: [{ event: repeal_backlash }]
+  cooldown: 6

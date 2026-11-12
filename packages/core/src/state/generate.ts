@@ -22,6 +22,7 @@ import { emptyActorSys, emptyPlanState, emptyVerbState, seedActors } from '../ac
 import { zeroFields } from '../actors/memory';
 import { seedRedLines } from '../coalition/redlines';
 import { emptyCoalitionSys, seedSalience } from '../coalition/state';
+import { emptyButterfly } from '../flags/sprouts';
 import { computeDerived, initialDerived } from '../telemetry';
 import { clamp } from '../math';
 import { createRngState, rngStream, type RngStream } from '../rng';
@@ -61,7 +62,7 @@ import type {
 } from './types';
 
 /** Save schema version for WorldState (bump + migration on every shape change, section 19). */
-export const STATE_VERSION = 5;
+export const STATE_VERSION = 6;
 
 export interface NewGameSetup {
   seed: number;
@@ -875,6 +876,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
     plans: emptyPlanState(),
     actorSys: emptyActorSys(),
     coalitionSys: emptyCoalitionSys(parties, content),
+    butterfly: emptyButterfly(),
   };
   // M4: relations from the edge table, rivalry goals, secrets, informal influence.
   seedActors(state, content);

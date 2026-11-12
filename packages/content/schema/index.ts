@@ -2062,6 +2062,191 @@ export const lawSchema = z
 export type LawDef = z.infer<typeof lawSchema>;
 
 // ---------------------------------------------------------------------------------------------
+// The Butterfly System (section 15): event templates and sprout rules
+// ---------------------------------------------------------------------------------------------
+
+export const EVENT_DOMAINS = [
+  'economy',
+  'security',
+  'politics',
+  'society',
+  'foreign',
+  'media',
+] as const;
+
+/** One-shot metric change (econ.*, society.*, security.*), clamped to the economy ranges. */
+const metricDeltaSchema = z
+  .object({ path: z.string().regex(/^(econ|society|security)\.[a-zA-Z]+$/), delta: z.number() })
+  .strict();
+const flagPlantSchema = z
+  .object({
+    key: z.string(),
+    strength: z.number().min(0).max(1),
+    visible: z.boolean(),
+    halfLife: z.number().positive().nullable().default(8),
+  })
+  .strict();
+const templateEffectSchema = z.union([
+  z.object({ metric: metricDeltaSchema }).strict(),
+  z.object({ plantFlag: flagPlantSchema }).strict(),
+]);
+
+/**
+ * An event template: what happens when a sprout emits it or the systemic generator draws it.
+ * `warning` templates are telegraph artifacts (rumors, report anomalies, advisor slips).
+ */
+export const eventTemplateSchema = z
+  .object({
+    id: z.string().regex(/^[a-z_]+$/),
+    domain: z.enum(EVENT_DOMAINS),
+    severity: z.enum(['low', 'medium', 'high']),
+    labelKey: z.string(),
+    warning: z.boolean().default(false),
+    effects: z.array(templateEffectSchema).default([]),
+    /** Systemic generator (section 15): drawn from the state, not a script (M6 slice 3). */
+    generator: z
+      .object({
+        weight: z.number().min(0),
+        requires: z.string().optional(),
+        /** Weight multipliers: factor applies when the condition holds. */
+        multipliers: z
+          .array(z.object({ when: z.string(), factor: z.number().min(0) }).strict())
+          .default([]),
+        /** An interrupt event opens a decision (section 3). */
+        interrupt: z
+          .object({
+            promptKey: z.string(),
+            options: z
+              .array(
+                z
+                  .object({
+                    id: z.string().regex(/^[a-z_]+$/),
+                    labelKey: z.string(),
+                    irreversible: z.boolean().default(false),
+                    effects: z.array(templateEffectSchema).default([]),
+                  })
+                  .strict(),
+              )
+              .min(2),
+          })
+          .strict()
+          .optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+export type EventTemplateDef = z.infer<typeof eventTemplateSchema>;
+
+/** A sprout condition. `{var}` segments in flag keys bind variables used by later conditions. */
+const sproutCondSchema = z.union([
+  z
+    .object({
+      flag: z
+        .object({ key: z.string(), minStrength: z.number().min(0).max(1).default(0.05) })
+        .strict(),
+    })
+    .strict(),
+  z
+    .object({
+      actor: z
+        .object({
+          id: z.string(),
+          trait: z.string(),
+          gte: z.number().optional(),
+          lte: z.number().optional(),
+        })
+        .strict(),
+    })
+    .strict(),
+  z
+    .object({
+      metric: z
+        .object({ path: z.string(), gte: z.number().optional(), lte: z.number().optional() })
+        .strict(),
+    })
+    .strict(),
+  z
+    .object({
+      scenario: z
+        .object({
+          id: z.string(),
+          state: z.array(z.string()).optional(),
+          involves: z.string().optional(),
+        })
+        .strict(),
+    })
+    .strict(),
+  /** Any condition in the section 6 language (`society.unrest > 50 and ...`). */
+  z.object({ condition: z.string() }).strict(),
+]);
+
+const chanceModifierSchema = z.union([
+  /** Adds perStrength x the flag's strength. */
+  z.object({ flag: z.string(), perStrength: z.number() }).strict(),
+  /** Adds `add` when the metric is past the bound. */
+  z
+    .object({
+      metric: z.string(),
+      gt: z.number().optional(),
+      lt: z.number().optional(),
+      add: z.number(),
+    })
+    .strict(),
+  /** Adds per x (trait - pivot) / 100 for a bound actor. */
+  z.object({ actor: z.string(), trait: z.string(), pivot: z.number(), per: z.number() }).strict(),
+]);
+
+const sproutEmitSchema = z.union([
+  z.object({ event: z.string(), subject: z.string().optional() }).strict(),
+  z.object({ plantFlag: flagPlantSchema }).strict(),
+  z.object({ metric: metricDeltaSchema }).strict(),
+  z
+    .object({
+      startScenario: z
+        .object({ id: z.string(), roles: z.record(z.string(), z.string()).default({}) })
+        .strict(),
+    })
+    .strict(),
+]);
+
+export const sproutSchema = z
+  .object({
+    id: z.string().regex(/^[a-z_]+$/),
+    when: z.object({ all: z.array(sproutCondSchema).min(1) }).strict(),
+    chance: z
+      .object({
+        base: z.number().min(0).max(1),
+        modifiers: z.array(chanceModifierSchema).default([]),
+      })
+      .strict(),
+    delay: z
+      .object({ min: z.number().int().min(0), max: z.number().int().min(0) })
+      .strict()
+      .default({ min: 0, max: 0 }),
+    emit: z.array(sproutEmitSchema).min(1),
+    /** Cycles before the same rule may fire again for the same bindings. */
+    cooldown: z.number().int().min(0),
+  })
+  .strict();
+export type SproutDef = z.infer<typeof sproutSchema>;
+
+/** Butterfly-system tunables. */
+export const butterflySchema = z
+  .object({
+    sprouts: z
+      .object({
+        /** Most variable bindings considered per rule per cycle (bounds the work). */
+        maxBindings: z.number().int().min(1),
+        /** Fired-sprout records kept for the post-mortem. */
+        historySize: z.number().int().min(1),
+      })
+      .strict(),
+  })
+  .strict();
+export type ButterflyDef = z.infer<typeof butterflySchema>;
+
+// ---------------------------------------------------------------------------------------------
 // Bundle
 // ---------------------------------------------------------------------------------------------
 
@@ -2087,6 +2272,9 @@ export const bundleDataSchema = z
     coalition: coalitionSchema,
     clauses: z.array(clauseDefSchema),
     law: lawSchema,
+    events: z.array(eventTemplateSchema),
+    sprouts: z.array(sproutSchema),
+    butterfly: butterflySchema,
   })
   .strict();
 export type ContentData = z.infer<typeof bundleDataSchema>;
@@ -2098,7 +2286,7 @@ export interface ContentBundle extends ContentData {
 }
 
 /** Bumped whenever content shapes change incompatibly. */
-export const CONTENT_SCHEMA_VERSION = 6;
+export const CONTENT_SCHEMA_VERSION = 7;
 
 export const TRAIT_NAMES = traitNames;
 export const SKILL_NAMES = skillNames;

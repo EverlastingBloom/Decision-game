@@ -61,7 +61,20 @@ describe('content pipeline', () => {
     expect(verbSchema.safeParse(verb).success).toBe(true);
   });
 
-  it('warns about orphan flags until sprouts exist (promoted to an error in M6)', () => {
-    expect(compileContent().warnings.some((w) => w.rule === 'orphan-flag')).toBe(true);
+  it('has no orphan flags, and flags a planted flag nothing reads (section 15 rule 3)', () => {
+    expect(compileContent().warnings.filter((w) => w.rule === 'orphan-flag')).toEqual([]);
+    const d = data();
+    const clause = d.clauses[0]!;
+    clause.effects.push({
+      at: 1,
+      plantFlag: { key: 'nobody:reads_this', strength: 0.5, visible: false },
+      hidden: false,
+    });
+    const r = lintContent(d);
+    expect(
+      [...r.errors, ...r.warnings].some(
+        (w) => w.rule === 'orphan-flag' && w.message.includes('nobody:reads_this'),
+      ),
+    ).toBe(true);
   });
 });

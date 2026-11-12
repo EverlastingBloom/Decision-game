@@ -1,6 +1,11 @@
 # Status
 
-**Date:** 2026-11-12 · **Milestone:** M5 gate passed (M0 to M4 done) · **Next:** M6 (Flags, Scenarios, Systemic Events)
+**Date:** 2026-11-12 · **Milestone:** M6 in progress (M0 to M5 done) · **Next:** M6 slice 2 (scenario framework)
+
+## M6 in progress (plan: D-067)
+
+- **Slice 1 done:** sprout rules with variable binding, labelled probability breakdowns, delays, cooldowns, and post-hoc reveals; 33 event templates and 40 sprouts that read every flag M4 and M5 content plants (content lint: 0 orphan warnings); state v6 with a v5 → v6 migration (D-068); `sprouts.test.ts` (7 tests).
+- **Next:** the scenario framework and the first four scenarios.
 
 ## M5: Coalition and Lawmaking (plan: D-055)
 

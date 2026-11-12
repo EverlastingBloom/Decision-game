@@ -7,6 +7,7 @@
  */
 import { emptyActorSys, emptyPlanState, emptyVerbState, seedActors } from '../actors/seed';
 import { seedRedLines } from '../coalition/redlines';
+import { emptyButterfly } from '../flags/sprouts';
 import {
   calmLadder,
   emptyCoalitionSys,
@@ -195,6 +196,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     s.coalitionSys = emptyCoalitionSys(s.parties, content);
     const own = s.actors[s.player.actorId]?.partyId;
     s.coalitionSys.policy = seatWeightedIdeology(s.parties, c ? c.members : own ? [own] : []);
+    return s as unknown as Record<string, unknown>;
+  },
+  /** v5 -> v6 (M6): the butterfly root (sprouts, scenarios, systemic events). */
+  5: (raw) => {
+    const s = raw as unknown as WorldState;
+    s.butterfly = emptyButterfly();
     return s as unknown as Record<string, unknown>;
   },
 };

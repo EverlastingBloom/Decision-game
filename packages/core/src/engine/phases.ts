@@ -7,6 +7,7 @@
  * flag decay and purge, term boundaries, and a placeholder election; systems from later
  * milestones plug into the marked hooks.
  */
+import { sproutUpkeep } from '../flags/sprouts';
 import { budgetUpkeep, sunsetUpkeep } from '../law/special';
 import { lawUpkeep } from '../law';
 import { formationUpkeep } from '../coalition/government';
@@ -161,6 +162,8 @@ function enterAftermath(ctx: PhaseContext, cause: GameEvent): void {
   formationUpkeep(s, content, emitter, cause);
   coalitionUpkeep(s, content, emitter, cause);
   fragmentationUpkeep(s, content, emitter, cause);
+  // M6: the butterfly system. Planted flags sprout into events (section 15).
+  sproutUpkeep(s, content, emitter, cause);
   // Opposition behaviour (M3): table no-confidence when the government looks weak.
   emitPolitics(ctx, cause, maybeTableOpposition(s, content));
   emitter.emitFollowUp(cause, 'AftermathApplied', { flagsDecayed: decaying });

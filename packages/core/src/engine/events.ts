@@ -172,6 +172,25 @@ export interface EventDataMap {
   AmendmentProposed: { billId: string; amendment: string; by: string; kind: string };
   AmendmentResolved: { billId: string; amendment: string; accepted: boolean };
   SpeechGiven: { billId: string; speaker: string; tone: string; tier: string; support: number };
+  // M6: the butterfly system (section 15)
+  SproutFired: {
+    sprout: string;
+    binding: Record<string, string>;
+    p: number;
+    breakdown: { source: string; value: number }[];
+    dueTick: number;
+  };
+  SystemicEvent: {
+    template: string;
+    domain: string;
+    severity: string;
+    subject: string | null;
+    warning: boolean;
+    /** How clearly the player sees it, 0..1, from observation of the subject. */
+    clarity: number;
+    source: string;
+  };
+  FlagRevealed: { key: string; by: string };
   // M2: checks (section 5, step 6). Carries the full breakdown for the "why" tooltip and post-mortem.
   CheckResolved: {
     checkId: string;
