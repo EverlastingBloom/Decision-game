@@ -613,3 +613,81 @@ The port from the browser harness to the shipped desktop format is done (D-053, 
 **Settings storage.** The client keeps only UI preferences (text size, contrast, motion, CRT) in `localStorage`. WebView2 keeps that in the app's own profile (`%LOCALAPPDATA%\com.mandate.game`), so it survives restarts in the .exe. There is no save game yet; when there is, it goes through `StorageAdapter` with the `TauriFs` implementation (D-053), never `localStorage`.
 
 **Left for the M11 packaging pass:** code signing (the unsigned installer triggers SmartScreen), a strict content security policy, final icon art, and splitting the 547 kB main chunk (a Vite warning, harmless for a local app).
+
+## D-087 · M9 plan: Adaptive Opposition and Difficulty
+
+**Scope (section 21).**
+
+- **Section 16:**
+  - the dossier per observer, the 10 axes, and the sequence model;
+  - counters (8, then 28) through three capped channels;
+  - bait events and rival theory of mind;
+  - deception tools: poker face, feint, proxy, breaking pattern, counterintelligence, decoys;
+  - the What They Think screen and the Habit Meter.
+- **Section 17:**
+  - difficulty tiers in full;
+  - tension meters and thresholds;
+  - escalating quotas and the punishment ladder;
+  - permanent losses;
+  - anti-save-scum forking;
+  - the cross-run `KnowledgeBase` and the legend prior;
+  - the full Post-Mortem screen.
+
+**Gate:** all section 16 and 17 acceptance tests; the balance harness prints survival rates per tier and bot, within or near the targets, with gaps documented in `docs/BALANCE.md`.
+
+**What exists.**
+
+- `DossierState` shapes (M0).
+- `dossierSignals` on every verb (small integers per axis).
+- The witness model, which emits `WitnessReport` per observer: unseen, rumor, or attributed, and whether it was traced to the player.
+- `TensionMeter` with neglect bookkeeping.
+- Difficulty tiers covering observation, odds, hidden resistance, volatility, and cascade coupling.
+- The section 17 fork key for checks: tick, actor, kind, target, `commandSeq`, check id (M1).
+- `KnowledgeBase` in the player state, with M8 notes.
+- The post-mortem data (M6).
+
+**A deviation, logged now.** The section 16 examples include `metricModifier` (bond markets) and `negotiationTerm` channels. The MUST rule and CLAUDE.md allow three channels only: event weights, NPC action utility, and check modifiers, all capped. Counters use those three. The bond-market example becomes an event-weight counter on a bond sell-off template, and the partner example a check modifier on negotiation checks.
+
+**Slices.**
+
+1. **Dossier core** (`core/src/dossier/`).
+   - Views for actors, factions, parties, outlets, foreign nations, the market, and the public.
+   - The truth profile updates on every player act. Views update only from what each observer witnessed: attributed and traced acts at high clarity, rumors at low clarity, unseen ones not at all.
+   - The section 16 update rule, with α scaled by observer intelligence, the adaptation dial, and confidence.
+   - Decay with a half-life of about 6 cycles.
+   - The sequence model: situation classes × action classes, Laplace smoothing, 0.9 count decay, the predictability score feeding its axis, and the top-3 playbook.
+   - Tests 2 (witness) and 4 (decay).
+2. **Counters** (`content/counters/`, 8 first).
+   - Eligibility by observer belief, confidence, and means.
+   - Event weights in the generator, NPC utility bonuses in the actor loop, and an `A_adapt` check modifier, each capped by tier and scaled by the dial.
+   - Every effect is written to breakdowns and modifier lists with the counter's label.
+   - Telegraph hints through the press.
+   - Tests 1 (the habit bot) and 3 (caps).
+3. **Rivals and deception.**
+   - Out of Character: the predicted probability under 10% in a rival's view means the counter misfires, the player gets a surprise bonus, and `rival_misread` lowers that rival's confidence.
+   - Feint (fake signals to chosen observers; a `liar` signal if exposed).
+   - Proxies absorb signals unless traced.
+   - Counterintelligence reveals who holds a view of you and how accurate it is.
+   - Decoys feed the sequence model.
+   - Poker face training.
+   - Bait templates: at most 1 per N cycles by tier, only past a confidence threshold, with a visible tell and a non-habitual alternative, severity capped by tier, and a label in the post-mortem.
+   - Test 5.
+4. **Difficulty.**
+   - The full tier table: advisor honesty, rumor false rate, quota growth, intel cost scale, Habit Meter visibility, save policy, curiosity prompts, and the Day 50 start.
+   - The tension model ΔT with thresholds at 40, 60, 80, and 100, and breakpoints by faction kind.
+   - Quotas per term and the punishment ladder.
+   - Successors for permanent losses.
+   - Tests 17.1 to 17.3.
+5. **Persistence and the Post-Mortem.**
+   - Run end writes the `KnowledgeBase`: the final profile, counter notes, runs completed. A new game accepts it, observers start from the legend prior, and the client stores it through a `StorageAdapter`.
+   - Post-Mortem data: habits that killed you, what you did not know (true odds at pivotal moments, planted intel, secret goals), and knowledge unlocked.
+   - Counters grow to 28.
+   - Test 17.4.
+6. **Client.** What They Think, the Habit Meter (visibility by tier), the Out of Character tag on actions, the full Post-Mortem screen, the new-game difficulty choice, and a dev Dossier Inspector.
+7. **Bots and balance.**
+   - Bots: Heuristic Competent, Habitual, and Oracle, alongside Random.
+   - `pnpm sim:adapt` (how fast each observer learns, which counters fire).
+   - The balance harness (survival by tier and bot) and `docs/BALANCE.md`.
+   - Gate review.
+
+**State.** One bump to v8 for the milestone, with the migration extended slice by slice. `CONTENT_SCHEMA_VERSION` 9.
