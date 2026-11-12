@@ -36,6 +36,7 @@ import { laggedValue, statsLag } from '../economy';
 import { foggedWhipCount, type FoggedWhipCount } from '../politics/whip';
 import { electoralCycle } from './phases';
 import { buildIntelView, type IntelView } from './view-intel';
+import { buildPressView, type PressView } from './view-press';
 import {
   buildAdviceView,
   buildPlansView,
@@ -206,6 +207,8 @@ export interface FoggedView {
   formation: { formateur: string; deadline: number; options: string[][] } | null;
   /** M8: intel reports, beliefs, and sources as the player sees them (section 14). */
   intel: IntelView;
+  /** M8: front pages, outlets, crowding, and bloc moods (section 14, Y5). */
+  press: PressView;
 }
 
 /** News items the briefing shows. */
@@ -482,6 +485,7 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
     laws: buildLawView(s, content),
     postMortem: s.gameOver ? buildPostMortem(s, content) : null,
     intel: buildIntelView(s, content),
+    press: buildPressView(s, content),
     news: [...s.butterfly.events.history]
       .reverse()
       .slice(0, NEWS_ITEMS)

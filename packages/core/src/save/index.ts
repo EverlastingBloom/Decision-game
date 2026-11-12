@@ -213,6 +213,11 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       r.verified ??= false;
       r.checkOf ??= null;
     }
+    s.info.attention ??= [];
+    s.info.frontPages ??= [];
+    s.info.opinion ??= {};
+    s.info.pressActionTick ??= s.tick;
+    for (const o of Object.values(s.info.outlets)) o.pressure ??= 0;
     for (const r of s.info.rumors) {
       r.denials ??= 0;
       r.originKnown ??= false;

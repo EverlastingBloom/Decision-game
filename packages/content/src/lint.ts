@@ -524,6 +524,27 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
   for (const v of data.info.overreaction.verbs)
     if (!data.verbs.some((x) => x.id === v))
       err('dangling-ref', 'info', 'overreaction.verbs', `unknown verb "${v}"`);
+  // M8 press (section 14, Y5).
+  const PR = data.press;
+  for (const d of dupes(PR.outlets.map((x) => x.id)))
+    err('duplicate-id', 'press', `outlets.${d}`, `duplicate outlet "${d}"`);
+  const factionKinds = new Set(data.nations.flatMap((n) => n.factions.map((f) => f.kind)));
+  PR.outlets.forEach((o, i) => {
+    needString('press', `outlets.${i}.labelKey`, o.labelKey);
+    if (
+      o.owner.startsWith('faction:') &&
+      !factionKinds.has(o.owner.slice('faction:'.length) as never)
+    )
+      err('dangling-ref', 'press', `outlets.${i}.owner`, `no nation has a faction "${o.owner}"`);
+  });
+  const circulation = PR.outlets.reduce((n, o) => n + o.circulation, 0);
+  if (Math.abs(circulation - 1) > 0.01)
+    err('range', 'press', 'outlets', `circulation must sum to 1 (is ${circulation})`);
+  if (!data.events.some((e) => e.id === PR.actions.pressConference.template))
+    err('dangling-ref', 'press', 'actions.pressConference.template', 'unknown event template');
+  for (const t of ['hostile', 'neutral', 'friendly'])
+    needString('press', 'headline', `headline.kicker.${t}`);
+
   const R = data.info.rumors;
   R.seeds.forEach((x, i) => needString('info', `rumors.seeds.${i}.topic`, `rumor.${x.topic}`));
   R.selfFulfilling.forEach((x, i) => {

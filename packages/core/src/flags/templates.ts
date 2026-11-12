@@ -9,6 +9,7 @@ import { clamp } from '../math';
 import type { ActorId, EventId, PartyId } from '../state/ids';
 import type { FlagSubject, WorldState } from '../state/types';
 import { readMetric, writeMetric } from '../telemetry';
+import { injectStory } from '../info/press';
 import { plantFlag } from './index';
 
 export type TemplateEffect = NonNullable<EventTemplateDef['effects']>[number];
@@ -115,6 +116,8 @@ export function emitTemplate(
       ? [subject as FlagSubject]
       : [];
   applyEffects(s, content, t.effects, binding, subjects, ev?.id ?? null);
+  // M8 (Y5): every event becomes a story competing for attention.
+  injectStory(s, content, t, subject, ev?.id ?? null);
   s.butterfly.events.history = [
     ...s.butterfly.events.history,
     { tick: s.tick, template: t.id, domain: t.domain },

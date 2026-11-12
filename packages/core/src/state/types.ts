@@ -1076,14 +1076,48 @@ export interface Secret {
 }
 export interface PressOutlet {
   id: OutletId;
+  /** The name's string key (M8). */
   name: string;
-  owner: ActorId | FactionId;
+  /** M8: `independent`, `state`, or a faction id. */
+  owner: string;
   ideology: Ideology;
   circulation: number;
   independence: number;
   access: number;
   credibility: number;
   frameBias: Record<string, number>;
+  /** Added (M8): pressure from threats, pushing tone (fades each cycle). */
+  pressure: number;
+}
+
+/** A live story in the news cycle (Y5): heat, novelty, and how it reads for the government. */
+export interface Story {
+  id: string;
+  template: string;
+  domain: string;
+  severity: 'low' | 'medium' | 'high';
+  subject: string | null;
+  heat: number;
+  novelty: number;
+  /** -1..1: how the facts read for the government (hidden). */
+  valence: number;
+  bornTick: Tick;
+  eventId: EventId | null;
+  /** Kept off the front page by the government (slice 4). */
+  buried: boolean;
+  /** Surfaced after a burial: its impact carries the cover-up multiplier (slice 4). */
+  coverUp: boolean;
+}
+
+/** What each outlet led with at an Aftermath. */
+export interface FrontPage {
+  tick: Tick;
+  /** Total heat that cycle (the player sees only a coarse band). */
+  crowding: number;
+  pages: {
+    outlet: OutletId;
+    stories: { storyId: string; template: string; tone: number; spun: boolean }[];
+  }[];
 }
 export interface ObservationRecord {
   level: ObservationLevel;
@@ -1103,6 +1137,14 @@ export interface InfoState {
   playerPokerFace: number;
   /** Added (M8): id counter for reports and other info records. */
   nextSeq: number;
+  /** Added (M8, Y5): live stories competing for attention. */
+  attention: Story[];
+  /** Added (M8): recent front pages, newest last. */
+  frontPages: FrontPage[];
+  /** Added (M8): each voter bloc's framed mood (fades), from the stories it reads. */
+  opinion: Record<string, number>;
+  /** Added (M8): the last cycle the government did anything with the press. */
+  pressActionTick: Tick;
 }
 
 // ---------------------------------------------------------------------------------------------

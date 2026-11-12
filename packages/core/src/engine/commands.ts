@@ -124,6 +124,18 @@ export type Command =
   | { t: 'VerifyReport'; reportId: string }
   /** M8: answer a rumor (section 14 player tools). */
   | { t: 'RespondRumor'; rumorId: string; action: 'deny' | 'counter' | 'investigate' | 'leakTruth' }
+  /** M8: deal with the press (section 14 press actions, Y5 feeding the news cycle). */
+  | {
+      t: 'PressAction';
+      outletId: string;
+      action:
+        | 'grantAccess'
+        | 'denyAccess'
+        | 'exclusive'
+        | 'threaten'
+        | 'regulate'
+        | 'pressConference';
+    }
   | { t: 'Debug'; payload: unknown };
 
 export type CommandErrorCode =

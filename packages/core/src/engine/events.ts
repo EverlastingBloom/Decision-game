@@ -18,6 +18,8 @@ export interface EventDataMap {
   Overreaction: { reportId: string; verb: string; subject: string };
   RumorFulfilled: { rumorId: string; rule: string; scenario: string };
   RumorAnswered: { rumorId: string; action: string; outcome: string };
+  FrontPagePrinted: { stories: number; approvalShift: number };
+  PressActionTaken: { outlet: string; action: string };
   AgendaSet: { items: AgendaItem[]; attentionSpent: number };
   ResolutionStarted: { queued: number };
   AftermathApplied: { flagsDecayed: number };

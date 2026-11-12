@@ -2103,6 +2103,8 @@ export const eventTemplateSchema = z
     labelKey: z.string(),
     warning: z.boolean().default(false),
     effects: z.array(templateEffectSchema).default([]),
+    /** M8: how the story reads for the government when its effects do not say (-1..1). */
+    valence: z.number().min(-1).max(1).optional(),
     /** Systemic generator (section 15): drawn from the state, not a script (M6 slice 3). */
     generator: z
       .object({
@@ -2565,6 +2567,122 @@ export const infoSchema = z
   .strict();
 export type InfoDef = z.infer<typeof infoSchema>;
 
+/** The press (section 14) and the news-cycle attention economy (Y5). */
+export const pressSchema = z
+  .object({
+    outlets: z
+      .array(
+        z
+          .object({
+            id: z.string().regex(/^[a-z_]+$/),
+            labelKey: z.string(),
+            /** independent, state, or a faction kind (`faction:oligarchs`). */
+            owner: z.string().regex(/^(independent|state|faction:[a-z_]+)$/),
+            ideology: ideologySchema,
+            /** Share of readers, 0..1. */
+            circulation: z.number().min(0).max(1),
+            independence: z.number().min(0).max(1),
+            credibility: z.number().min(0).max(1),
+            /** Starting access to the government, 0..1. */
+            access: z.number().min(0).max(1),
+            /** Standing slant per event domain, -1..1 (negative is harder on the government). */
+            frameBias: z.record(z.string(), z.number().min(-1).max(1)).default({}),
+          })
+          .strict(),
+      )
+      .min(3)
+      .max(6),
+    attention: z
+      .object({
+        /** Heat half-life in cycles, by event domain. */
+        halfLife: z.record(z.string(), z.number().positive()),
+        /** share = heat^gamma / sum(heat^gamma). */
+        gamma: z.number().positive(),
+        /** impact = base * min(1, k * share * novelty). */
+        k: z.number().positive(),
+        /** Heat a story starts with, by severity. */
+        injectBySeverity: z
+          .object({ low: z.number(), medium: z.number(), high: z.number() })
+          .strict(),
+        /** Approval points a story moves at full share and unanimous tone, by severity. */
+        impactBySeverity: z
+          .object({ low: z.number(), medium: z.number(), high: z.number() })
+          .strict(),
+        /** Each earlier story on the same topic and subject in the window multiplies novelty. */
+        repeatNovelty: z.number().min(0).max(1),
+        noveltyWindow: z.number().int().min(1),
+        /** Stories below this heat drop off the agenda. */
+        floorHeat: z.number().min(0),
+        keep: z.number().int().min(1),
+        /** "Front page crowding" bands for the coarse meter (total heat thresholds). */
+        crowdingBands: z.array(z.number()).min(1),
+      })
+      .strict(),
+    framing: z
+      .object({
+        /** tone = fact * valence + owner + fit + access + frameBias - neglect, clamped to -1..1. */
+        factWeight: z.number(),
+        ownerWeight: z.number(),
+        fitWeight: z.number(),
+        accessWeight: z.number(),
+        /** Valence of a story: weighted metric effects of its template (positive helps you). */
+        valence: z.record(z.string(), z.number()),
+        /** Cycles without any press action before outlets fill the silence themselves. */
+        neglectCycles: z.number().int().min(1),
+        neglectPenalty: z.number().min(0).max(1),
+        /** A bloc's framed mood fades by this share each cycle. */
+        moodFade: z.number().min(0).max(1),
+      })
+      .strict(),
+    frontPage: z
+      .object({
+        /** Stories per page (lead plus subs). */
+        stories: z.number().int().min(1),
+        /** Every Aftermath one headline is spun or misreported. */
+        spinTone: z.number().min(0).max(2),
+        /** The spin hint shows when the owner faction is known at this level... */
+        hintLevel: z.number().int().min(0).max(4),
+        /** ...or when your access to the outlet is at least this. */
+        hintAccess: z.number().min(0).max(1),
+        /** Front pages kept. */
+        keep: z.number().int().min(1),
+      })
+      .strict(),
+    actions: z
+      .object({
+        grantAccess: z.object({ attention: z.number().int(), delta: z.number() }).strict(),
+        denyAccess: z.object({ attention: z.number().int(), delta: z.number() }).strict(),
+        exclusive: z
+          .object({ attention: z.number().int(), delta: z.number(), others: z.number() })
+          .strict(),
+        threaten: z
+          .object({
+            attention: z.number().int(),
+            elite: z.number(),
+            /** Pressure pushes a pliant outlet's tone your way for a while... */
+            pressure: z.number(),
+            pressureFade: z.number().min(0).max(1),
+            /** ...but an independent one (above this) turns on you instead. */
+            defiantAbove: z.number().min(0).max(1),
+            mediaFreedom: z.number(),
+          })
+          .strict(),
+        regulate: z
+          .object({
+            attention: z.number().int(),
+            elite: z.number(),
+            mediaFreedom: z.number(),
+            independence: z.number(),
+            foreignTrust: z.number(),
+          })
+          .strict(),
+        pressConference: z.object({ attention: z.number().int(), template: z.string() }).strict(),
+      })
+      .strict(),
+  })
+  .strict();
+export type PressDef = z.infer<typeof pressSchema>;
+
 // ---------------------------------------------------------------------------------------------
 // Bundle
 // ---------------------------------------------------------------------------------------------
@@ -2596,6 +2714,7 @@ export const bundleDataSchema = z
     scenarios: z.array(scenarioDefSchema),
     butterfly: butterflySchema,
     info: infoSchema,
+    press: pressSchema,
   })
   .strict();
 export type ContentData = z.infer<typeof bundleDataSchema>;

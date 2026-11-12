@@ -208,3 +208,9 @@
   effects:
     - { metric: { path: society.approval, delta: -2 } }
     - { metric: { path: society.institutionalTrust, delta: -1 } }
+# M8: the government's own story, fed into the news cycle by a press conference (Y5).
+- id: government_briefing
+  domain: politics
+  severity: low
+  labelKey: event.government_briefing
+  valence: 0.6

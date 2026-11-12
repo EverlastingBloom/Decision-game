@@ -14,6 +14,7 @@ import { getFlag, plantFlag } from '../flags';
 import { clamp, detExp, detLn, roundTo } from '../math';
 import { rngStream, type RngStream } from '../rng';
 import { brand, type SourceId } from '../state/ids';
+import { seedPress } from './press';
 import type {
   IntelReport,
   LadderStep,
@@ -88,6 +89,7 @@ export function seedInfo(s: WorldState, content: ContentBundle): void {
   syncActorRecords(s);
   for (const rec of Object.values(s.info.observation)) rec.floor ??= rec.level;
   s.info.nextSeq ??= 0;
+  if (Object.keys(s.info.outlets).length === 0) seedPress(s, content);
 }
 
 /** Keep one record per actor; actor levels live on the actor, records track staleness. */

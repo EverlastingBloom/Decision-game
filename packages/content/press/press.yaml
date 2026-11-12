@@ -1,0 +1,104 @@
+# The press (section 14) and the news-cycle attention economy (Y5).
+# Same fact, different headline: tone depends on who owns the paper, how close its politics
+# are to the government's, how much access you give it, and its standing slant per topic.
+
+outlets:
+  - id: courier
+    labelKey: outlet.courier
+    owner: independent
+    ideology: { economic: 10, social: 25, national: -15, authority: -25 }
+    circulation: 0.35
+    independence: 0.8
+    credibility: 0.75
+    access: 0.5
+    frameBias: { politics: -0.1 }
+  - id: herald
+    labelKey: outlet.herald
+    owner: 'faction:oligarchs'
+    ideology: { economic: 45, social: -30, national: 35, authority: 25 }
+    circulation: 0.3
+    independence: 0.3
+    credibility: 0.45
+    access: 0.4
+    frameBias: { security: -0.2, society: -0.15 }
+  - id: gazette
+    labelKey: outlet.gazette
+    owner: state
+    ideology: { economic: 0, social: 0, national: 20, authority: 30 }
+    circulation: 0.2
+    independence: 0.15
+    credibility: 0.5
+    access: 0.8
+    frameBias: { economy: 0.15 }
+  - id: workers_voice
+    labelKey: outlet.workers_voice
+    owner: 'faction:unions'
+    ideology: { economic: -50, social: 15, national: -5, authority: -15 }
+    circulation: 0.15
+    independence: 0.5
+    credibility: 0.6
+    access: 0.4
+    frameBias: { economy: -0.2 }
+
+attention:
+  # Heat half-life in cycles by domain: scandals linger, security scares burn fast.
+  halfLife: { economy: 2, politics: 2.5, security: 1.5, society: 2, media: 1.5, foreign: 1.5 }
+  gamma: 1.5
+  k: 2.5
+  injectBySeverity: { low: 1, medium: 2.5, high: 6 }
+  impactBySeverity: { low: 0.4, medium: 1, high: 2.5 }
+  # The third story about the same minister lands softer than the first.
+  repeatNovelty: 0.6
+  noveltyWindow: 6
+  floorHeat: 0.15
+  keep: 20
+  # Total heat thresholds for the coarse "front page crowding" meter.
+  crowdingBands: [2, 5, 9]
+
+framing:
+  factWeight: 0.6
+  ownerWeight: 0.5
+  fitWeight: 0.3
+  accessWeight: 0.4
+  # How a story's effects read for the government (used for tone, never shown).
+  valence:
+    society.approval: 1
+    society.stability: 0.8
+    society.institutionalTrust: 0.6
+    society.unrest: -0.8
+    society.corruption: -0.6
+    econ.gdpGrowth: 1.5
+    econ.unemployment: -1.5
+    econ.inflation: -1
+  # Ignore the press for this long and they write the story without you.
+  neglectCycles: 3
+  neglectPenalty: 0.15
+  moodFade: 0.3
+
+frontPage:
+  stories: 3
+  # One headline each Aftermath is spun: its tone pushed this far from what the facts say.
+  spinTone: 0.8
+  hintLevel: 3
+  hintAccess: 0.7
+  keep: 3
+
+actions:
+  grantAccess: { attention: 1, delta: 0.2 }
+  denyAccess: { attention: 0, delta: -0.3 }
+  exclusive: { attention: 1, delta: 0.3, others: -0.1 }
+  threaten:
+    attention: 1
+    elite: 4
+    pressure: 0.4
+    pressureFade: 0.35
+    defiantAbove: 0.6
+    mediaFreedom: -1
+  regulate:
+    attention: 1
+    elite: 8
+    mediaFreedom: -4
+    independence: -0.05
+    foreignTrust: -2
+  # A press conference feeds a story of your own into the cycle (Y5 "feed" and counter-programme).
+  pressConference: { attention: 1, template: government_briefing }

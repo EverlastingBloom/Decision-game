@@ -12,6 +12,8 @@ import { openSession, playerNegotiate } from '../coalition/negotiation';
 import { expelMember } from '../coalition/fragmentation';
 import { verifyReport } from '../info';
 import { respondToRumor } from '../info/rumors';
+import { pressAction } from '../info/press';
+import { emitTemplate } from '../flags/templates';
 import type { ContentBundle } from '@mandate/content/schema';
 import { serializeSave } from '../save';
 import { cloneJson } from '../save/canonical';
@@ -229,6 +231,24 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
       case 'ResolveDecision':
         errors = handleResolveDecision(ctx, cmd.decisionId, cmd.optionId);
         break;
+      case 'PressAction': {
+        if (!QUEUE_PHASES.has(draft.phase)) {
+          errors = err('WrongPhase', `the press is handled before Resolution (now ${draft.phase})`);
+          break;
+        }
+        const msg = pressAction(draft, content, cmd.outletId, cmd.action, emitter, (id) => {
+          emitTemplate(draft, content, emitter, null, id, null, 'press');
+        });
+        errors =
+          msg === null
+            ? []
+            : msg.startsWith('not enough Attention')
+              ? err('InsufficientAttention', msg)
+              : msg.startsWith('not enough capital')
+                ? err('InsufficientCapital', msg)
+                : err('InvalidPayload', msg);
+        break;
+      }
       case 'RespondRumor': {
         if (!QUEUE_PHASES.has(draft.phase)) {
           errors = err('WrongPhase', `rumors are answered before Resolution (now ${draft.phase})`);

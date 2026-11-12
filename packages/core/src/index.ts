@@ -143,4 +143,6 @@ export { drainQueue, runVerbResolution } from './engine/resolution';
 export type { VerbsView, AdviceView, PlanView, VerbCatalogEntry } from './engine/view-verbs';
 export type { IntelView } from './engine/view-intel';
 export type { RumorView } from './engine/view-verbs';
+export type { PressView } from './engine/view-press';
+export { attentionShares, storyImpact, toneOf, injectStory } from './info/press';
 export { combineBelief } from './info';

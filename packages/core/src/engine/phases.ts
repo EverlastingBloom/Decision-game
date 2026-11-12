@@ -28,6 +28,7 @@ import type { Emitter } from './bus';
 import { issueAdvice, maybeStartLongCon, reviewAdvice } from '../actors/advisors';
 import { decayObservation, issueReports } from '../info';
 import { rumorUpkeep, seedRumors } from '../info/rumors';
+import { pressUpkeep } from '../info/press';
 import { runActorLoop } from '../actors/loop';
 import { actorUpkeep, advancePlots } from '../actors/upkeep';
 import { evaluateContingencies } from '../plans';
@@ -180,6 +181,8 @@ function enterAftermath(ctx: PhaseContext, cause: GameEvent): void {
     enterGameOver(ctx, sc.removed, sc.event ?? cause);
     return;
   }
+  // M8: the papers print what this cycle was about; blocs read their papers (section 14, Y5).
+  pressUpkeep(s, content, emitter, cause);
   // M8: what you have not refreshed goes stale (section 14).
   decayObservation(s, content, emitter, cause);
   // Opposition behaviour (M3): table no-confidence when the government looks weak.

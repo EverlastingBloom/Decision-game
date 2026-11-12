@@ -471,3 +471,29 @@ With this, M7's scope is complete. The gate remains David's playtest of a full t
 - **View.** Spread is shown in four bands (whispers, spreading, widespread, everywhere), with the origin once found and the drift mark. Truth and strength are never shown.
 - **Tests.** `rumors.test.ts` (10): rise and fade, false dying no later than true, test 3 over 500 runs, nothing below threshold, seeding, drift within the party, deny both ways, find the source and counter, and fog.
 - **Goldens updated intentionally.** Engine probe `af4a4137b1920920` (content `9c9df83d162c73df`); replays seed 42 `95f2842186499393` and seed 7 `ced4354e014c9ddb`.
+
+## D-082 · M8 slice 3: the press and the attention economy (Y5)
+
+`core/src/info/press.ts`, `engine/view-press.ts`; content in `content/press/press.yaml`, a new single content type (schema `pressSchema`).
+
+- **Outlets.** There are four: the Courier (independent, liberal centre), the Herald (an oligarch-owned tabloid on the populist right), the State Gazette, and the Workers' Voice (union-owned). Each has ideology, circulation (sums to 1), independence, credibility, starting access, and a standing slant by domain. An owner named by faction kind resolves to this run's faction. The lint checks owners, strings, circulation, and the press-conference template.
+- **Stories (Y5 state, `info.attention`).** Every event a template emits, systemic or sprouted, becomes a story: heat by severity (1, 2.5, 6); novelty = 0.6^(earlier stories with the same template and subject within 6 cycles); and a hidden valence. Valence is the template's authored `valence` (a new optional field) or its metric effects weighted by `framing.valence`, squashed to −1..1. Shares = heat^1.5 / Σ heat^1.5, conserved. Impact = base(severity) × min(1, 2.5 × share × novelty). Heat decays by domain half-life after printing, and stories below 0.15 leave the agenda (20 kept).
+- **Framing.** tone = 0.6 · valence + 0.5 · ownerStance · (1 − independence) + 0.3 · (fit − 0.5) · 2 + 0.4 · (access − 0.5) · 2 + pressure + frameBias[domain] − neglect, clamped to −1..1.
+  - Owner stance: the state paper leans your way as media freedom falls; a faction's paper sours as that faction's tension rises; independents carry no owner stance.
+  - Fit: ideological closeness to the government's policy.
+  - Neglect: 0.15 once you have not dealt with the press for more than 3 cycles ("they write the story without you").
+  - The same fact gets different tones from different outlets, so you can win the facts and lose the story.
+- **Front pages (Aftermath).** Each outlet prints the three hottest unburied stories with its own tone. One headline per cycle is spun: the lead of an outlet chosen with weight (1 − credibility) is pushed 0.8 against what the facts say. The spin hint shows only when the owner faction is known at level 3 or more, or your access to that paper is 0.7 or more. Three front pages are kept. Headlines are the event sentence plus a tone kicker from strings.
+- **Opinion.** Each voter bloc reads a media diet: outlet weight ∝ circulation × ideological closeness to the bloc, normalised. Its framed mood moves by Σ diet × tone × impact over the printed stories and fades 30% a cycle. National approval moves by Σ bloc size × mood change. Blocs carry no approval of their own yet; per-bloc approval in elections is left for M9 and M11 balance. The view shows each bloc's mood as souring, steady, or warming.
+- **Press actions** (`PressAction`, before Resolution):
+  - **Give access** (+0.2) and **shut them out** (−0.3).
+  - **An exclusive:** +0.3 for one paper, −0.1 for the rest.
+  - **Lean on them:** a pliant paper (independence 0.6 or less) gets +0.4 pressure, fading 35% a cycle. An independent one turns on you instead: −0.4 pressure and −0.2 access. Either way media freedom drops 1.
+  - **Regulate:** media freedom −4, every outlet's independence −0.05, every foreign nation's trust −2.
+  - **Hold a press conference:** feeds the government's own story into the cycle (Y5 "feed" and counter-programming).
+  - Any action ends the silence that drives the neglect penalty.
+  - Buying an outlet through an oligarch is left to M10 and M11.
+- **Fog.** The view carries outlets (owner, access in four bands), the latest front page in tone bands with earned spin hints, a four-step crowding meter (never heat), bloc moods in bands, and cycles of silence. Valence, heat, and shares are never shown.
+- **Y5 acceptance in this slice.** Shares sum to 1. The same scandal has less impact on a crowded day. Repeats lose novelty and impact. Deterministic. Burials surfacing with `cover_up` come in slice 4.
+- **Tests.** `press.test.ts` (11).
+- **Goldens updated intentionally.** Engine probe `d1ead273f6492a51` (content `38710ac24c6e1ce0`); replays seed 42 `0d5e617a640949f3` and seed 7 `e1e952aa2997f407`.
