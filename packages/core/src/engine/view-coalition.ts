@@ -4,6 +4,7 @@
  * reservations never do (the confidence meter arrives with the client panel).
  */
 import type { ContentBundle } from '@mandate/content/schema';
+import { canCourtPartners } from '../coalition/government';
 import { banzhafIndex } from '../coalition/power';
 import type { PartyId } from '../state/ids';
 import type { Party, WorldState } from '../state/types';
@@ -84,6 +85,8 @@ export interface CoalitionView {
   /** Banzhaf power per party (public arithmetic on public seats). */
   power: Record<string, number>;
   formateur: string | null;
+  /** The government lost its majority: the player may court new partners. */
+  canCourt: boolean;
   partners: {
     party: string;
     /** Rung on the reaction ladder (the player hears complaints and warnings). */
@@ -114,6 +117,7 @@ export function buildCoalitionView(s: WorldState, content: ContentBundle): Coali
   return {
     power,
     formateur: c?.formateur ?? null,
+    canCourt: canCourtPartners(s),
     partners: c
       ? (Object.keys(c.ladder) as PartyId[]).sort().map((p) => {
           const tr = c.trust[p] ?? 0;

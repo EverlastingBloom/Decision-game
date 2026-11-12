@@ -43,4 +43,4 @@ Game-direction notes (design graph of choices and consequences) live in David's 
 
 ## Current milestone
 
-M4 - Verbs and Actors (gate passed 2026-11-12). Next: M5 - Coalition and Lawmaking.
+M5 - Coalition and Lawmaking (gate passed 2026-11-12). Next: M6 - Flags, Scenarios, Systemic Events.

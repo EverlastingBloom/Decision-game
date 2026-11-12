@@ -13,7 +13,7 @@
  * sits through more than `patienceRounds`, so every session ends (section 9 test 5).
  * Pure and deterministic: parties answer in sorted order; bluffs and threats are seeded checks.
  */
-import { concludeFormation } from './government';
+import { canCourtPartners, concludeFormation } from './government';
 import { clausesFromAgreement } from './compliance';
 import type { ContentBundle } from '@mandate/content/schema';
 import { checkIdFor, resolveCheck, type CheckResult } from '../checks';
@@ -377,8 +377,10 @@ export function openSession(
   }
   if (args.purpose === 'formation') {
     const f = s.coalitionSys.formation;
-    if (!f || f.formateur !== own)
-      return bad('formation talks need a government formation led by your party');
+    if ((!f || f.formateur !== own) && !canCourtPartners(s))
+      return bad(
+        'formation talks need a formation led by your party, or a government that lost its majority',
+      );
   }
   const maxRounds = args.maxRounds ?? content.coalition.negotiation.maxRounds;
   if (!Number.isInteger(maxRounds) || maxRounds < 1) return bad('maxRounds must be >= 1');
@@ -723,8 +725,7 @@ function close(
   // M5 slice 4: what partners agreed to becomes clauses, tested every cycle; a formation deal
   // forms the government first (slice 6).
   if (status === 'agreed') {
-    if (ses.purpose === 'formation' && s.coalitionSys.formation)
-      concludeFormation(s, content, emitter, ses);
+    if (ses.purpose === 'formation') concludeFormation(s, content, emitter, ses);
     else clausesFromAgreement(s, content, emitter, ses);
   }
 }

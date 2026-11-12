@@ -19,6 +19,7 @@ import {
 } from '@mandate/core';
 
 export * from './bots';
+export * from './m5gate';
 
 let cached: ContentBundle | null = null;
 

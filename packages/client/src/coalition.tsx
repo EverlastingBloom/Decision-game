@@ -135,7 +135,17 @@ export function TalksPanel({ snap, send }: { snap: SessionSnapshot; send: (c: Co
           }
         >
           {t('talks.open')}
-        </button>
+        </button>{' '}
+        {v.coalitionDetail.canCourt && (
+          <button
+            onClick={() =>
+              withParty &&
+              send({ t: 'OpenNegotiation', parties: [withParty as PartyId], purpose: 'formation' })
+            }
+          >
+            {t('talks.invite')}
+          </button>
+        )}
       </section>
     );
   }

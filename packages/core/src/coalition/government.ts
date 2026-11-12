@@ -138,18 +138,43 @@ function emitFormed(
 }
 
 /** An agreed formation session forms the government; the agreement becomes clauses. */
+/**
+ * Mid-term rebuilding (section 9 kingmaker: "replace it by courting another partner"): a
+ * government led by the player's party that has lost its majority may court new partners.
+ */
+export function canCourtPartners(s: WorldState): boolean {
+  if (s.coalitionSys.formation) return false;
+  const own = s.actors[s.player.actorId]?.partyId;
+  if (!own || !s.parties[own]?.inGovernment) return false;
+  if (s.coalition && s.coalition.formateur !== own) return false;
+  const seats = (Object.keys(s.parties) as PartyId[])
+    .filter((p) => s.parties[p]?.inGovernment)
+    .reduce((n, p) => n + (s.parties[p]?.seats ?? 0), 0);
+  return seats < s.institutions.legislature.majority;
+}
+
+/**
+ * An agreed formation session forms the government (after an election) or widens it (a
+ * minority government rebuilding mid-term). The agreement becomes clauses either way.
+ */
 export function concludeFormation(
   s: WorldState,
   content: ContentBundle,
   emitter: Emitter | null,
   ses: NegotiationSession,
 ): Government | null {
+  if (ses.purpose !== 'formation' || ses.status !== 'agreed') return null;
   const f = s.coalitionSys.formation;
-  if (!f || ses.purpose !== 'formation' || ses.status !== 'agreed') return null;
-  const members = [...new Set([f.formateur, ...ses.accepted])].sort();
+  const own = s.actors[s.player.actorId]?.partyId;
+  const formateur = f?.formateur ?? s.coalition?.formateur ?? own;
+  if (!formateur) return null;
+  const base = f
+    ? [f.formateur]
+    : (Object.keys(s.parties) as PartyId[]).filter((p) => s.parties[p]?.inGovernment);
+  const members = [...new Set([formateur, ...base, ...ses.accepted])].sort();
   if (partnerVeto(s.parties, members)) return null;
   const gov: Government = {
-    formateur: f.formateur,
+    formateur,
     members,
     seats: members.reduce((n, p) => n + (s.parties[p]?.seats ?? 0), 0),
   };

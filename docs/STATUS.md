@@ -1,8 +1,8 @@
 # Status
 
-**Date:** 2026-11-12 · **Milestone:** M5 in progress (M0 to M4 done) · **Next:** M5 slice 9 (gate playthrough)
+**Date:** 2026-11-12 · **Milestone:** M5 gate passed (M0 to M4 done) · **Next:** M6 (Flags, Scenarios, Systemic Events)
 
-## M5 in progress (plan: D-055)
+## M5: Coalition and Lawmaking (plan: D-055)
 
 - **Slice 1 done:** `content/coalition` tunables; party red lines (authored policy lines, generated partner lines, some hidden); the exact Banzhaf index and kingmaker ratio; the formation enumerator and scoring (D-056). Section 9 acceptance tests 1 and 2 pass (`coalition.test.ts`, 7 tests). Goldens updated intentionally.
 - **Slice 2 done:** state v5 (party salience and origin, clause contract fields, formateur and reaction ladder, the `coalitionSys` root with negotiation sessions and credibility) with a v4 → v5 migration tested on a stored v4 fixture; coalition invariants in `validateState` (D-057).
@@ -14,7 +14,7 @@
 - **Slice 7b done:** committee amendments from the people around a bill (softening, pork, carve-out, poison pill, sunset) with the `Amend` command, intensity-weighted bill positions, debate speeches (`Speech`) and the opposition reply (D-064); `amendments.test.ts` (7 tests).
 - **Slice 7c done:** the annual budget (forecasts, `SetBudget`, fallbacks), emergency decrees (`Decree`), sunsets, repeal (`Repeal`) (D-065); `special-bills.test.ts` (9 tests). Section 10 is complete in the simulation.
 - **Slice 8 done:** placeholder client panels: Coalition (Banzhaf power, red lines with "?", partners on the ladder, trust as a word, promises in force), Bargaining table (formation options, offers, secret offers, taking counters, bluffs, walking out), Law workshop (draft or decree from clauses, amendments, speeches, budget lines, statute book with reported delivery, repeal). Verified in the desktop app browser: drafting, introducing, talks, and committee amendments all work, no console errors.
-- **Next:** slice 9, the M5 gate playthrough (passes a budget, loses a partner, rebuilds a coalition), the full test run, and the M5 docs pass. Then M6.
+- **Slice 9 done (gate):** minority governments can court new partners mid-term (D-066). The M5 gate playthrough passes a budget, loses a partner over broken promises, and rebuilds a majority on 10 of 11 eligible seeds (`m5-gate.test.ts`).
 
 ## What is done (M4)
 
@@ -42,45 +42,40 @@
 
 ## Test results (actual output, 2026-11-12, Node 18.16, Windows 11)
 
-| Check            | Command                                        | Result                                                                                                                                                             |
-| ---------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Typecheck        | `tsc --noEmit` in each package and `core/test` | clean (verified per package)                                                                                                                                       |
-| Lint             | `pnpm lint`                                    | clean                                                                                                                                                              |
-| Format           | `pnpm format:check`                            | all files formatted                                                                                                                                                |
-| Content          | `pnpm content:lint`                            | 0 errors, 17 warnings (orphan flags until M6 sprouts, D-011)                                                                                                       |
-| Tests            | `pnpm test`                                    | 26 files, 197 tests passed, 199 s wall                                                                                                                             |
-| Section 6 test 1 | `verbs.test.ts`                                | all 25 verbs show all five tiers in 1,000 seeded resolutions at mid-range P                                                                                        |
-| Section 6 test 2 | `verbs.test.ts`                                | the contingency stays silent while its condition is false, fires once in the cycle it holds, at half capital and no Attention, with -6 rigidity                    |
-| Section 6 test 3 | `verbs.test.ts`                                | opposing verbs on one party: one `ContestedGroupResolved`, one `CheckResolved`, mirrored tiers                                                                     |
-| Section 6 test 4 | `verbs.test.ts`                                | content compiled without `pardon.yaml`: the catalog drops it, no code change                                                                                       |
-| Section 7 test 1 | `actors.test.ts`                               | an avenger acts against the slighter within 3 cycles on every tested seed and remembers it                                                                         |
-| Section 7 test 2 | `actors.test.ts`                               | dismissing an ally leaves a betrayal that ripples to their kin; 12 cycles later a hidden `memory:betrayal` term is in the R breakdown                              |
-| Section 7 test 3 | `actors.test.ts`                               | 200 seeds: honesty < 30 distorts at least 40% of items, honesty >= 70 below 5%                                                                                     |
-| Section 7 test 4 | `actors.test.ts`                               | `ripple` never revisits and attenuates with distance (30 seeds x 10 origins)                                                                                       |
-| Section 1A tests | `fafo.test.ts`                                 | 1: 25 verbs x 9 target kinds x 5 tiers non-empty; 2: no rubber-banding (5,000 draws); 4: probes in band with a trace; 7: learning budget caps cycle 1, not cycle 3 |
-| M4 gate          | `m4-gate-1..4.test.ts`                         | 100 seeds x 100 cycles, passive player, validated every dispatch: 0 failures, off-screen events in every run, betrayals in at least 40% (measured ~80%)            |
-| M1 gate          | `m1-gate-1..4.test.ts`                         | 500 seeds x 20 cycles with a verb-using random bot: 0 failures                                                                                                     |
-| Soak             | `pnpm sim:soak --runs 500 --cycles 20`         | failures=0, replayMismatches=0, 341.3 s (~34 ms per cycle with full validation and replay checks)                                                                  |
-| Golden replays   | `pnpm replay:verify`                           | 2/2 ok (hashes intentionally updated, D-050)                                                                                                                       |
-| Playwright       | `pnpm test:browser`                            | not run locally; runs in CI                                                                                                                                        |
+| Check                   | Command                                                          | Result                                                                                                                                                                                                                                                                       |
+| ----------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Typecheck               | `tsc --noEmit` per package                                       | clean                                                                                                                                                                                                                                                                        |
+| Lint / format           | `pnpm lint`, `pnpm format:check`                                 | clean                                                                                                                                                                                                                                                                        |
+| Content                 | `pnpm content:lint`                                              | 0 errors, 17 warnings (orphan flags; they become errors in M6)                                                                                                                                                                                                               |
+| Tests                   | `pnpm test`                                                      | 35 files, 278 tests passed, 131 s wall                                                                                                                                                                                                                                       |
+| Section 9 tests 1 to 5  | `coalition`, `compliance`, `negotiation`                         | Banzhaf fixture exact; formation never breaks a mutual red line (300 seeds); a severity 8 breach costs >= 20 trust and starts at a public warning; a leak hits every excluded partner and plants `ScandalLeak`; talks always end (unlimited rounds, 30 seeds x 3 strategies) |
+| Section 10 tests 1 to 4 | `law`                                                            | killed bills wait a cycle; `fuel_subsidy_cut` at 40 matches the documented +0 and +1 effects with a hidden flag; strike rate within 0.035 of p over 2,000 rulings; f = 0.5 halves the effect and a dishonest minister overstates                                             |
+| Slice tests             | `fragmentation`, `formation-flow`, `amendments`, `special-bills` | splits, poaching, mergers, expulsion; caretaker formation and fallbacks; amendments and speeches; budget, decrees, sunsets, repeal                                                                                                                                           |
+| M5 gate                 | `m5-gate.test.ts`                                                | budget passed, partner lost, majority rebuilt on 10 of 11 eligible seeds; deterministic                                                                                                                                                                                      |
+| M4 gate                 | `m4-gate-1..4`                                                   | 100 seeds x 100 cycles NPC-only: 0 failures                                                                                                                                                                                                                                  |
+| M1 gate                 | `m1-gate-1..4`                                                   | 500 seeds x 20 cycles with a bot that negotiates, drafts, amends, and speaks: 0 failures                                                                                                                                                                                     |
+| Golden replays          | `pnpm replay:verify`                                             | 2/2 ok (seed 42 `5b074979a31e21f9`, seed 7 `e8335d8cda3157b7`)                                                                                                                                                                                                               |
+| Client                  | desktop app browser                                              | coalition, bargaining table, and law workshop panels render; drafting, talks, and amendments work; no console errors                                                                                                                                                         |
+| Desktop .exe            | `pnpm desktop:build`                                             | not built: VS Build Tools need the C++ workload (parked by David)                                                                                                                                                                                                            |
 
 ## Risks and surprises
 
-- **Speed.** A cycle now costs ~17 ms without validation (~24 ms with), up from ~14 ms: the actor loop scores options for every motivated NPC. The M1 gate shards take ~150 s each locally (were ~70 s). CI runners with two cores may approach the 600 s per-test timeout; watch it.
-- **NPC behavior is coarse.** Bribery and persuasion dominate NPC choices, and NPC success rates are high (they pick likely moves). Fine for the gate; needs the M9 balance harness.
-- **The first NPC loop was unfair to the player** (friendly persuasion drained the player's capital; NPC "bribes" put debts on the player's ledger that later broke as promises the player never made). Fixed before the gate (D-045, D-046), but it shows how easily the world can punish the player for things they did not do; M7 playtesting should look for more of this.
-- **Bills have no clauses yet.** Legislate drafts a bill positioned by its author; clauses and the Law Workshop are M5.
+- **Balance is untested.** Many M5 weights are first guesses (D-058 to D-065). Parties were far too easy to please until the satisfaction span went from 100 to 40, and the gate shows a bot that only takes counters and hands out favors can still rebuild a majority. M9 balancing should look hard at negotiation.
+- **One slip does not end a coalition; patterns do.** A single broken policy promise peaks at a public warning and cools off. Intended, but worth a playtest check in M7.
+- **Law effects lean on fidelity normalization** (D-062). The spec formula taken raw makes laws about 15% effective; the reference levels are a design call to confirm.
+- **Speed.** The full suite takes about 130 s locally; the gate shards dominate.
 - **CI still unobserved** (private repo).
 
 ## Next three tasks
 
-1. M5 coalition bargaining: formation, negotiation sessions with party AI, clause contracts, trust and the reaction ladder, secret clauses, the Banzhaf index (replaces the placeholder government formation).
-2. M5 lawmaking: the 25-clause library, amendments, judicial review, implementation fidelity, the budget bill, emergency decrees; Legislate and Negotiate become full verbs.
-3. The remaining two probes (Pilot program, Tabletop exercise) and the Y3 treatment options for executors.
+1. M6 slice 1: sprout rules (content `sprouts/`), the sprout engine with delays, cooldowns, and probability breakdowns, per-key flag half-lives, and the orphan-flag rule as an error.
+2. M6 slice 2: the scenario framework (state machines with roles, tripwires, transitions, player outs, outcomes) and its first scenarios (military coup on a lite military state, coalition betrayal, bank run, the outsider rise the fuel subsidy cut requests).
+3. M6 slice 3: the systemic event generator, the cascade tracker and post-mortem data, the full content linter, and the M6 gate (golden chain, counterfactual, telegraph over 1,000 runs, 2,000-run soak).
 
 ## Questions for David
 
 1. NPCs currently act about four times per cycle. Is that the right amount of off-screen noise, or should the world be quieter?
 2. Should the honeymoon (learning budget) line show in the Briefing at every difficulty, or only on Observer and Statesman?
 3. Is a promised post due in 8 cycles (2 years of game time) the right horizon before it counts as a broken promise?
-4. Upgrade local Node to 20+ before M5 (still pinned to Node 18 tooling)?
+4. Upgrade local Node to 20+ (still pinned to Node 18 tooling)?
+5. M5 defaults to confirm: a failed budget rolls over (could be shutdown or a fall); after a missed formation deadline a grand coalition forms (could be minority or a new election); a party with no named member besides its leader cannot split.
