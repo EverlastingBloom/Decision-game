@@ -49,3 +49,21 @@ sequence:
     public: state
     secret: person
   playbookSize: 3
+
+# The army carries out force, so it always knows; other institutions likewise.
+institutionalWitness:
+  - { tags: [force], factionKind: military }
+  - { tags: [coercive], factionKind: military }
+
+# Caps by adaptation setting (section 16 fairness table): the most a counter can take off one
+# check, the highest an event weight can be pushed, the most utility a counter adds to an NPC's
+# choice (CLAUDE.md: every channel is capped; not in the section 16 table), and how often a bait
+# may appear.
+caps:
+  Naive: { adapt: 0, eventWeight: 1.0, npcBonus: 0, baitEvery: null }
+  Observant: { adapt: 6, eventWeight: 1.5, npcBonus: 5, baitEvery: 5 }
+  Ruthless: { adapt: 12, eventWeight: 2.2, npcBonus: 10, baitEvery: 3 }
+  Paranoid: { adapt: 18, eventWeight: 3.0, npcBonus: 15, baitEvery: 2 }
+
+# Counter firings kept for the post-mortem ("the opposition stalled because you rush bills").
+firedKeep: 60

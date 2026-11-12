@@ -13,6 +13,7 @@
  *   score 1 - H(P)/log K that feeds the `predictability` axis, and a top-3 playbook.
  */
 import type { ContentBundle } from '@mandate/content/schema';
+import type { Emitter } from '../engine/bus';
 import type { GameEvent } from '../engine/events';
 import { clamp, detLn, detPow, roundTo } from '../math';
 import { evaluate, parseCondition } from '../plans/condition';
@@ -25,6 +26,7 @@ import type {
   SequenceModel,
   WorldState,
 } from '../state/types';
+import { counterUpkeep, noteCheckFirings } from './counters';
 
 /** The ten behavioural axes (section 16), in a fixed order. */
 const AXIS_IDS: readonly AxisId[] = [
@@ -202,6 +204,13 @@ function witnessesOf(
   const see = (key: string, clarity: number): void => {
     if (clarity > (out.get(key) ?? 0)) out.set(key, clarity);
   };
+  // Some acts are carried out by an institution, so it always knows (the army sends the troops).
+  const def = content.verbs.find((v) => v.id === item.verb);
+  for (const w of content.dossier.institutionalWitness)
+    if (def && w.tags.some((t) => def.tags.includes(t)))
+      for (const f of Object.keys(s.factions).sort())
+        if (s.factions[f as keyof typeof s.factions]?.kind === w.factionKind)
+          see(`faction:${f}`, C.attributed);
   for (const e of events) {
     if (e.kind !== 'WitnessReport' || e.data.seq !== item.seq) continue;
     const d = e.data;
@@ -256,10 +265,23 @@ export function dossierAfterVerb(
   count(s.dossier.truthSequences, situation, action, 1);
   for (const [key, clarity] of witnessesOf(s, content, item, events))
     learn(s, content, key, signals, clarity, situation, action);
+  // Counters whose A_adapt terms were in this act's check (for the post-mortem).
+  const checkId = `verb:${item.seq}`;
+  for (const e of events)
+    if (e.kind === 'CheckResolved' && e.data.checkId === checkId)
+      noteCheckFirings(s, content, checkId, e.data.modifiers);
 }
 
-/** Aftermath: views fade, pattern memory decays, predictability and playbooks refresh. */
-export function dossierUpkeep(s: WorldState, content: ContentBundle): void {
+/**
+ * Aftermath: views fade, pattern memory decays, predictability and playbooks refresh, then
+ * counters switch on and off (telegraphs go out through `emitter` when one is given).
+ */
+export function dossierUpkeep(
+  s: WorldState,
+  content: ContentBundle,
+  emitter: Emitter | null = null,
+  cause: GameEvent | null = null,
+): void {
   const D = content.dossier;
   const keep = detPow(0.5, 1 / D.decayHalfLife);
   const all: DossierView[] = [
@@ -289,6 +311,7 @@ export function dossierUpkeep(s: WorldState, content: ContentBundle): void {
   decaySequences(s.dossier.truthSequences, D.sequence.decay);
   s.dossier.truth.axes.predictability =
     roundTo(predictability(content, s.dossier.truthSequences) * 200 - 100, 3) + 0;
+  counterUpkeep(s, content, emitter, cause);
 }
 
 function decaySequences(seq: SequenceModel, factor: number): void {

@@ -190,8 +190,9 @@ function enterAftermath(ctx: PhaseContext, cause: GameEvent): void {
   pressUpkeep(s, content, emitter, cause);
   // M8: the Field Manual notes what you witnessed this cycle (section 17).
   manualUpkeep(s, content, emitter, cause);
-  // M9: the world's views of you fade a little; pattern memory decays (section 16).
-  dossierUpkeep(s, content);
+  // M9: the world's views of you fade a little; pattern memory decays; counters switch on and
+  // off by what each observer now believes (section 16).
+  dossierUpkeep(s, content, emitter, cause);
   // M8: what you have not refreshed goes stale (section 14).
   decayObservation(s, content, emitter, cause);
   // Opposition behaviour (M3): table no-confidence when the government looks weak.

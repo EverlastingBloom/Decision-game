@@ -156,6 +156,16 @@ export {
   predictability,
   situationOf,
 } from './dossier';
+export {
+  adaptTerms,
+  counterUpkeep,
+  eventWeightFactor,
+  npcBonus,
+  observerKeys,
+  viewQualifies,
+  type AdaptTerm,
+  type CounterTerm,
+} from './dossier/counters';
 export type { OddsPreview } from './engine/odds-preview';
 export { truthOverlay, type TruthOverlay } from './engine/view-truth';
 export { attentionShares, storyImpact, toneOf, injectStory } from './info/press';

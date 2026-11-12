@@ -68,6 +68,11 @@ export interface CheckInputs {
   /** Adaptive dossier penalty A_adapt (section 16), already capped by the caller. */
   adapt: number;
   /**
+   * Labelled A_adapt terms from active counters (M9, section 16), already capped by the
+   * caller (`dossier/counters.ts` adaptTerms). Values are negative.
+   */
+  adaptTerms?: { source: string; label: string; value: number }[];
+  /**
    * Further labelled modifiers the caller computed (target traits, grudges, synergies, plan
    * rigidity, contest counter-pressure). Added as given; zero values are omitted.
    */
@@ -239,6 +244,14 @@ export function collectModifiers(
     value: -Math.abs(inputs.adapt),
     visibleToPlayer: false,
   });
+  for (const t of inputs.adaptTerms ?? [])
+    push(out, {
+      term: 'A',
+      source: t.source,
+      label: t.label,
+      value: -Math.abs(t.value),
+      visibleToPlayer: false,
+    });
   // Y7: the leader's health and burnout
   if (spec.actor === s.player.actorId) {
     const P = C.personal;

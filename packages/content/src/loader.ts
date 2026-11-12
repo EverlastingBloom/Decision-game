@@ -34,6 +34,7 @@ import {
   infoSchema,
   pressSchema,
   dossierSchema,
+  counterSchema,
   verbEngineSchema,
   synergySchema,
   actorEngineSchema,
@@ -140,6 +141,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
   const info = load('info', infoSchema, false);
   const press = load('press', pressSchema, false);
   const dossier = load('dossier', dossierSchema, false);
+  const counters = load('counters', counterSchema, true);
   const singles: [string, unknown[]][] = [
     ['economy', economy],
     ['telemetry', telemetry],
@@ -227,6 +229,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     info: info[0],
     press: press[0],
     dossier: dossier[0],
+    counters,
   };
   const parsed = bundleDataSchema.safeParse(candidate);
   if (!parsed.success)

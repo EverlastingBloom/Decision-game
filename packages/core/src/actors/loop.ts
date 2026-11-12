@@ -5,11 +5,13 @@
  *   3. score goals; take the top goal whose preconditions hold
  *   4. choose an action from the same verb set the player has, filtered by role:
  *      utility = expectedGain * successChance - cost - riskOfExposure * exposurePenalty + noise
- *      (low competence picks randomly among the top choices)
+ *      (low competence picks randomly among the top choices); active counters (section 16) add
+ *      their verbs to the options of the observer's own people, with a capped utility bonus
  *   5. act: the choice is queued and resolves through the same pipeline in the next Resolution
  *   6. remember: the pipeline writes memories when it resolves
  */
 import type { ContentBundle } from '@mandate/content/schema';
+import { counterVerbsFor, noteFired, npcBonus, type CounterTerm } from '../dossier/counters';
 import { clamp } from '../math';
 import { rngStream } from '../rng';
 import type { ActorId, FactionId, PartyId } from '../state/ids';
@@ -125,6 +127,8 @@ export interface Intent {
   verb: string;
   target: TargetRef;
   utility: number;
+  /** Counters whose bonus is in `utility` (M9, section 16). */
+  counters?: CounterTerm[];
 }
 
 /** Score an actor's options for its top live goal. Pure except for fork draws. */
@@ -134,7 +138,10 @@ export function chooseIntent(s: WorldState, content: ContentBundle, a: Actor): I
   if (!allowed || allowed.length === 0) return null;
   const goal = a.goals.find((g) => goalLive(s, a, g));
   if (!goal) return null;
-  const verbs = (A.goals.actions[goal.kind] ?? []).filter((v) => allowed.includes(v));
+  const goalVerbs = A.goals.actions[goal.kind] ?? [];
+  // Counters the actor's party or faction has switched on bring their verbs along.
+  const extraVerbs = counterVerbsFor(s, content, a.id).filter((v) => !goalVerbs.includes(v));
+  const verbs = [...goalVerbs, ...extraVerbs].filter((v) => allowed.includes(v));
   const targets = goalTargets(s, a, goal).filter((t) => targetExists(s, t));
   const fork = rngStream(s.rng, 'actors').fork(`t${s.tick}|${a.id}`);
   const L = A.loop;
@@ -143,6 +150,7 @@ export function chooseIntent(s: WorldState, content: ContentBundle, a: Actor): I
     const def = verbDef(content, verb);
     if (!def) return;
     for (const target of targets) {
+      if (extraVerbs.includes(verb) && !def.targets.includes(target.kind)) continue;
       // Hostile verbs aimed at the player only when the actor is hostile; friendly ones otherwise.
       const isPlayer = target.kind === 'actor' && target.id === s.player.actorId;
       const hostile = def.tags.includes('hostile') || def.tags.includes('coercive');
@@ -173,8 +181,16 @@ export function chooseIntent(s: WorldState, content: ContentBundle, a: Actor): I
       const noise =
         (fork.next() * 2 - 1) *
         (a.traits.ambition * L.noise.ambition + a.traits.courage * L.noise.courage);
-      const utility = gain * p - def.cost.capital * L.costPerCapital - risk + noise;
-      options.push({ actor: a.id, goal: goal.kind, verb, target, utility: round2(utility) });
+      const adapt = npcBonus(s, content, a.id, verb, target);
+      const utility = gain * p - def.cost.capital * L.costPerCapital - risk + noise + adapt.bonus;
+      options.push({
+        actor: a.id,
+        goal: goal.kind,
+        verb,
+        target,
+        utility: round2(utility),
+        ...(adapt.terms.length > 0 ? { counters: adapt.terms } : {}),
+      });
     }
   });
   if (options.length === 0) return null;
@@ -304,6 +320,14 @@ export function runActorLoop(ctx: VerbCtx, parent: GameEvent): void {
       side: 'npc',
     });
     if (!r.ok) continue;
+    for (const c of it.counters ?? [])
+      noteFired(s, content, {
+        tick: s.tick,
+        counter: c.counter,
+        channel: 'npcAction',
+        detail: `${it.actor}|${it.verb}`,
+        value: c.value,
+      });
     emitAt(
       ctx,
       parent,

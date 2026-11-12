@@ -2822,9 +2822,92 @@ export const dossierSchema = z
         playbookSize: z.number().int().min(1),
       })
       .strict(),
+    /** Who sees what by the nature of the act: the army carries out force, so it always knows. */
+    institutionalWitness: z
+      .array(z.object({ tags: z.array(z.string()).min(1), factionKind: z.string() }).strict())
+      .default([]),
+    /** Caps by adaptation setting (section 16 fairness table). */
+    caps: z.record(
+      z.enum(['Naive', 'Observant', 'Ruthless', 'Paranoid']),
+      z
+        .object({
+          /** Most total A_adapt on one check (points, positive). */
+          adapt: z.number().min(0),
+          /** Highest event-weight multiplier. */
+          eventWeight: z.number().min(1),
+          /** Most total utility counters add to one NPC option (CLAUDE.md: all channels capped). */
+          npcBonus: z.number().min(0),
+          /** A bait at most once per this many cycles (null: no baits). */
+          baitEvery: z.number().int().min(1).nullable(),
+        })
+        .strict(),
+    ),
+    /** Counter firings kept for the post-mortem. */
+    firedKeep: z.number().int().min(1),
   })
   .strict();
 export type DossierDef = z.infer<typeof dossierSchema>;
+
+/** Who holds the view a counter reads (section 16 `observer`). */
+const counterObserverSchema = z.union([
+  z.object({ kind: z.literal('faction'), factionKind: z.string() }).strict(),
+  z.object({ kind: z.literal('party'), role: z.enum(['opposition', 'partner', 'any']) }).strict(),
+  z.object({ kind: z.literal('outlet') }).strict(),
+  z.object({ kind: z.literal('nation') }).strict(),
+  z.object({ kind: z.literal('market') }).strict(),
+  z.object({ kind: z.literal('public') }).strict(),
+]);
+
+const counterChannelSchema = z.union([
+  /** Channel 1: systemic-event template weights (section 15), capped by tier. */
+  z
+    .object({ type: z.literal('eventWeight'), template: z.string(), multiplier: z.number().min(1) })
+    .strict(),
+  /** Channel 2: utility bonus on the observer's people choosing this verb (section 7). */
+  z
+    .object({
+      type: z.literal('npcAction'),
+      verb: z.string(),
+      utilityBonus: z.number().min(0),
+      /** Only against the player (and their party), or against anyone. */
+      target: z.enum(['player', 'any']).default('player'),
+      /** Only while this condition holds (section 16 `trigger`, e.g. 'society.unrest > 50'). */
+      trigger: z.string().optional(),
+    })
+    .strict(),
+  /** Channel 3: a negative A_adapt term on the player's matching checks (section 5), capped. */
+  z
+    .object({
+      type: z.literal('checkModifier'),
+      /** Player checks with any of these tags (a verb's tags, or a coalition check's)... */
+      tags: z.array(z.string()).default([]),
+      /** ...or of these kinds (verb ids; both empty: every player check). */
+      verbs: z.array(z.string()).default([]),
+      value: z.number().max(0),
+    })
+    .strict(),
+]);
+
+/** A counter (section 16, `content/counters/`): a pre-authored reaction to a believed habit. */
+export const counterSchema = z
+  .object({
+    id: z.string().regex(/^[a-z_]+$/),
+    labelKey: z.string(),
+    observer: counterObserverSchema,
+    when: z
+      .object({
+        axis: z.enum(AXIS_IDS),
+        gte: z.number().optional(),
+        lte: z.number().optional(),
+        minConfidence: z.number().min(0).max(1).default(0.3),
+      })
+      .strict(),
+    channels: z.array(counterChannelSchema).min(1),
+    /** A hint through the press when the counter first activates (section 16 fairness 2). */
+    telegraph: z.object({ template: z.string() }).strict().optional(),
+  })
+  .strict();
+export type CounterDef = z.infer<typeof counterSchema>;
 
 // ---------------------------------------------------------------------------------------------
 // Bundle
@@ -2859,6 +2942,7 @@ export const bundleDataSchema = z
     info: infoSchema,
     press: pressSchema,
     dossier: dossierSchema,
+    counters: z.array(counterSchema),
   })
   .strict();
 export type ContentData = z.infer<typeof bundleDataSchema>;

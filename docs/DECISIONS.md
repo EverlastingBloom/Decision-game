@@ -729,3 +729,27 @@ David's playtest of the first .exe (D-086): it still felt like a website ported 
   - The playbook is the top 3 (situation, action) predictions.
 - **Content.** The pressure verb's `forceReflex` signal, which named no axis, is now `force`. The linter rejects unknown axes and checks that every target kind has a group.
 - **Tests.** `dossier.test.ts` (8): section 16 test 2 (unseen never teaches the press; a rumor teaches less, with less confidence), proxies and tracing, institutional memory, the Naive dial, test 4 (decay), predictability and the playbook, and the v7 migration.
+
+## D-090 · M9 slice 2: counters through three capped channels
+
+`core/src/dossier/counters.ts`; content in `content/counters/counters.yaml` (8 counters) and `content/events/counters.yaml` (3 counter templates and 8 telegraph templates). State v8 is unchanged in number; the v7 → v8 migration now also adds `dossier.counters`.
+
+- **Activation.** Each Aftermath, after the views decay, a counter is active while at least one of its observer's views holds the belief (`when`: an axis bound and `minConfidence`). Observers:
+  - a faction kind (`faction:<id>` for every faction of that kind);
+  - a party role: opposition (not in government), partner (in government, not the player's party), or any;
+  - every outlet, every nation, the market, or the public view.
+  - The qualifying views are stored on the active counter; their parties' and factions' people carry out its NPC actions.
+  - Naive (dial 0) never activates anything.
+- **Telegraphs.** A counter that switches on emits its telegraph template once (`SystemicEvent`, source `counter:<id>`). That makes it a press story, so it reaches the next front pages (fairness rule 2). A counter that lapses and comes back telegraphs again. **Deviation:** the spec's `clarity_min` on telegraphs is not modelled. The press attention economy decides how loudly the hint is heard.
+- **Channels** (three only; each scaled by the dial and capped by the adaptation setting):
+  1. **Event weights.** The product over counters of 1 + (m − 1) × dial, capped at `caps.eventWeight` (1.0, 1.5, 2.2, 3.0). `eventCandidates` returns the factor and the labelled counters behind it, and a drawn template logs a firing.
+  2. **NPC utility.** The sum of bonus × dial, capped at `caps.npcBonus` (0, 5, 10, 15). It goes only to members of a qualifying observer and only aimed at the player or their party (unless `target: any`), with an optional `trigger` condition (spec example `unrest>50`). A counter's verb joins the member's options when their role allows it and the target kind fits. **Addition:** the `npcBonus` cap is not in the section 16 table. CLAUDE.md requires every channel to be capped.
+  3. **Check modifiers.** Labelled `A` terms (source `counter:<id>`, the counter's label, hidden like other A terms) on the player's matching checks: verb checks in the pipeline and coalition bluff and threat checks. Matching is by spec tag or kind; an empty filter matches every check. The total of |value| × dial is scaled down together to `caps.adapt` (0, 6, 12, 18). Each term is rounded toward zero so the total can never creep over the cap. The old single `adapt` number stays for callers and tests that pass one.
+- **Firing log.** `dossier.counters.fired` keeps the last 60 firings: tick, counter, channel, detail, value. They come from drawn templates, queued NPC intents, and resolved checks whose breakdown held a counter term. Probes and odds previews never log.
+- **Witnessing.** The `institutionalWitness` rules are now wired: a player act with a `force` or `coercive` tag is always seen by every military faction at attributed clarity, because the army carries it out. This is what lets the army read a deploy habit (test 1).
+- **Content changes.** `partners_demand_guarantees` matches the tags `negotiate`, `concede`, and `persuade`, so coalition negotiation checks count too. The army's `pressure` bonus applies only while unrest is above 50. Strings for all 11 templates and 8 counter labels were added. The linter checks counter references (templates drawn by the generator, verbs, tags that some verb carries, label strings, an axis bound) and that institutional-witness tags exist.
+- **Goldens.** The determinism probe and both golden replays were regenerated. The random bot's command lists changed this time: counters change which events and decisions it sees, and it chooses from the view.
+- **Tests.** `counters.test.ts` (8):
+  - section 16 test 1: an always-Deploy bot pushes the army's force belief over 45 within 8 cycles, and `officers_demand_autonomy` reaches 1.6× (≥ 1.5). A five-verb rotation, each verb checked as resolved, keeps every multiplier below 1.2×.
+  - test 3 at Ruthless: adversarial content stacks every counter four times with huge channels and an every-check modifier, with every view at its extreme and full confidence. Every event factor stays ≤ 2.2, every check's A total ≥ −12, and NPC bonuses ≤ 10. Real play with all views at their extremes keeps every resolved check's A terms within −12, and counter terms do appear.
+  - one-shot telegraphs, labelled check terms on matching verbs only, NPC bonuses for members only with the trigger respected, and the dial (Naive inert; Observant 1.3× where Ruthless gives 1.6×; Observant capped at 1.5×).

@@ -19,6 +19,7 @@ import type { ContentBundle } from '@mandate/content/schema';
 import { checkIdFor, resolveCheck, type CheckResult } from '../checks';
 import type { Emitter } from '../engine/bus';
 import type { OpenNegotiationArgs, Offer } from '../engine/commands';
+import { adaptTerms, noteCheckFirings } from '../dossier/counters';
 import { plantFlag } from '../flags';
 import { clamp } from '../math';
 import { playerParty } from '../politics/procedure';
@@ -669,6 +670,8 @@ function check(
       observation: observationOf(s, ref),
       extraResistance: [],
       adapt: 0,
+      // M9: partners who think you break deals make you pay for it (section 16).
+      adaptTerms: adaptTerms(s, content, `negotiation.${kind}`, [kind, 'negotiate']),
       extra: [
         {
           term: 'R',
@@ -698,6 +701,7 @@ function check(
     },
     { actors: [s.player.actorId, target] },
   );
+  noteCheckFirings(s, content, r.spec.id, r.modifiers);
   return r;
 }
 

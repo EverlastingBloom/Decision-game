@@ -1,0 +1,68 @@
+# Events the adaptive opposition leans on (section 16). The generator draws them like any other;
+# counters only change their weight. Telegraph templates are the press noticing a habit.
+
+- id: officers_demand_autonomy
+  domain: security
+  severity: medium
+  labelKey: event.officers_demand_autonomy
+  effects: [{ metric: { path: society.stability, delta: -1 } }]
+  generator:
+    weight: 0.4
+    multipliers: [{ when: 'society.unrest > 50', factor: 1.5 }]
+- id: bond_vigilantes
+  domain: economy
+  severity: medium
+  labelKey: event.bond_vigilantes
+  effects: [{ metric: { path: econ.bondYield, delta: 0.4 } }]
+  generator:
+    weight: 0.3
+    multipliers: [{ when: 'econ.deficit > 4', factor: 1.5 }]
+- id: opposition_files_delays
+  domain: politics
+  severity: low
+  labelKey: event.opposition_files_delays
+  effects: [{ metric: { path: society.institutionalTrust, delta: -0.5 } }]
+  generator:
+    weight: 0.3
+
+# Telegraphs: the press says out loud what the observers have started to believe.
+- id: analysts_force_reflex
+  domain: media
+  severity: low
+  labelKey: event.analysts_force_reflex
+  valence: -0.2
+- id: analysts_rushed_bills
+  domain: media
+  severity: low
+  labelKey: event.analysts_rushed_bills
+  valence: -0.1
+- id: analysts_spending_habit
+  domain: media
+  severity: low
+  labelKey: event.analysts_spending_habit
+  valence: -0.2
+- id: analysts_broken_promises
+  domain: media
+  severity: low
+  labelKey: event.analysts_broken_promises
+  valence: -0.3
+- id: analysts_dirty_hands
+  domain: media
+  severity: low
+  labelKey: event.analysts_dirty_hands
+  valence: -0.3
+- id: analysts_austerity_line
+  domain: media
+  severity: low
+  labelKey: event.analysts_austerity_line
+  valence: -0.1
+- id: analysts_open_wallet
+  domain: media
+  severity: low
+  labelKey: event.analysts_open_wallet
+  valence: -0.2
+- id: analysts_predictable
+  domain: media
+  severity: low
+  labelKey: event.analysts_predictable
+  valence: -0.1

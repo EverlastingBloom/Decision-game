@@ -881,3 +881,24 @@ ui.hypo.confirmed: 'confirmed'
 ui.manual.title: 'Field manual'
 ui.manual.empty: 'Notes appear here once you have seen things for yourself.'
 ui.odds: 'Odds:'
+
+# M9 adaptive opposition (section 16): what the world does once it thinks it knows you
+event.officers_demand_autonomy: Senior officers ask for a freer hand in how the army is run.
+event.bond_vigilantes: Bond traders sell, betting the spending will not stop.
+event.opposition_files_delays: The opposition files a stack of procedural motions.
+event.analysts_force_reflex: Analysts say the leader reaches for the army first.
+event.analysts_rushed_bills: Commentators note how often bills arrive at the last minute.
+event.analysts_spending_habit: Market columns ask who will pay for all this.
+event.analysts_broken_promises: Partners are heard asking whether a deal with the leader holds.
+event.analysts_dirty_hands: Reporters compare notes on favors and quiet payments.
+event.analysts_austerity_line: Union papers warn members to expect the next cut.
+event.analysts_open_wallet: Business lobbyists talk about how easily the government pays.
+event.analysts_predictable: A columnist writes that the leader is easy to read.
+counter.price_in_the_army: The army expects you to send it in
+counter.stall_the_last_minute_bills: They stall because you rush bills
+counter.bond_markets_price_in_the_pattern: Markets price in your spending
+counter.partners_demand_guarantees: Partners want guarantees after broken deals
+counter.press_digs_deeper: The press digs where it found dirt before
+counter.unions_brace_for_cuts: The unions are braced for your cuts
+counter.oligarchs_raise_their_price: They know you pay, so the price went up
+counter.rivals_read_the_playbook: They saw this move coming

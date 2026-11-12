@@ -1226,6 +1226,33 @@ export interface DossierState {
   public: DossierView;
   /** Added (M9): the player's true pattern memory (for the Habit Meter and the post-mortem). */
   truthSequences: SequenceModel;
+  /** Added (M9 slice 2): counters the world has switched on, and what they did. */
+  counters: CounterState;
+}
+
+/** A counter some observer's belief has switched on (section 16). */
+export interface ActiveCounter {
+  /** Tick it switched on (its telegraph went out then). */
+  since: Tick;
+  /** The observer views that qualify (their members carry out its NPC actions). */
+  observers: string[];
+}
+
+/** One time a counter changed something: a weight drawn, an NPC move, a check. */
+export interface CounterFiring {
+  tick: Tick;
+  counter: string;
+  channel: 'eventWeight' | 'npcAction' | 'checkModifier';
+  /** The template drawn, `actor|verb`, or the check id. */
+  detail: string;
+  /** The multiplier, utility bonus, or check points it contributed. */
+  value: number;
+}
+
+export interface CounterState {
+  active: Record<string, ActiveCounter>;
+  /** Most recent last, kept to `dossier.firedKeep` (for the post-mortem). */
+  fired: CounterFiring[];
 }
 
 export interface TensionMeter {

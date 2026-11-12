@@ -564,6 +564,48 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
   ])
     if (groups[kind] === undefined)
       err('structure', 'dossier', 'sequence.targetGroups', `no target group for "${kind}"`);
+  data.dossier.institutionalWitness.forEach((w, i) => {
+    if (!data.verbs.some((v) => w.tags.some((t) => v.tags.includes(t))))
+      err(
+        'dangling-ref',
+        'dossier',
+        `institutionalWitness.${i}.tags`,
+        'no verb carries these tags',
+      );
+  });
+
+  // M9 counters (section 16): real templates, verbs, and tags; three channels only (schema).
+  const eventIds = new Set(data.events.map((e) => e.id));
+  for (const d of dupes(data.counters.map((c) => c.id)))
+    err('duplicate-id', `counters/${d}`, 'id', `duplicate counter id "${d}"`);
+  for (const c of data.counters) {
+    const file = `counters/${c.id}`;
+    needString(file, 'labelKey', c.labelKey);
+    if (c.when.gte === undefined && c.when.lte === undefined)
+      err('structure', file, 'when', 'a counter needs gte or lte on its axis');
+    if (c.telegraph && !eventIds.has(c.telegraph.template))
+      err('dangling-ref', file, 'telegraph.template', `unknown event "${c.telegraph.template}"`);
+    c.channels.forEach((ch, i) => {
+      const path = `channels.${i}`;
+      if (ch.type === 'eventWeight' && !eventIds.has(ch.template))
+        err('dangling-ref', file, `${path}.template`, `unknown event "${ch.template}"`);
+      if (ch.type === 'eventWeight' && !data.events.find((e) => e.id === ch.template)?.generator)
+        err(
+          'structure',
+          file,
+          `${path}.template`,
+          `"${ch.template}" is never drawn by the generator`,
+        );
+      if (ch.type === 'npcAction' && !verbIds.has(ch.verb))
+        err('dangling-ref', file, `${path}.verb`, `unknown verb "${ch.verb}"`);
+      if (ch.type === 'checkModifier') {
+        for (const v of ch.verbs)
+          if (!verbIds.has(v)) err('dangling-ref', file, `${path}.verbs`, `unknown verb "${v}"`);
+        for (const t of ch.tags)
+          if (!verbTags.has(t)) err('dangling-ref', file, `${path}.tags`, `no verb has tag "${t}"`);
+      }
+    });
+  }
 
   // M8 secrets and leaks.
   for (const [path, id] of [

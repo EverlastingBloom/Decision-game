@@ -1,0 +1,74 @@
+# Counters (section 16): pre-authored reactions, eligible only when an observer believes a habit
+# with enough confidence and has the means. Three channels only (event weights, NPC action
+# utility, check modifiers), each capped by the adaptation setting and scaled by its dial.
+
+- id: price_in_the_army
+  labelKey: counter.price_in_the_army
+  observer: { kind: faction, factionKind: military }
+  when: { axis: force, gte: 45, minConfidence: 0.5 }
+  channels:
+    - { type: eventWeight, template: officers_demand_autonomy, multiplier: 1.6 }
+    - { type: npcAction, verb: pressure, utilityBonus: 6, trigger: 'society.unrest > 50' }
+  telegraph: { template: analysts_force_reflex }
+
+- id: stall_the_last_minute_bills
+  labelKey: counter.stall_the_last_minute_bills
+  observer: { kind: party, role: opposition }
+  when: { axis: speed, gte: 40, minConfidence: 0.4 }
+  channels:
+    - { type: checkModifier, tags: [procedural], value: -4 }
+    - { type: npcAction, verb: delay, utilityBonus: 5, target: any }
+    - { type: eventWeight, template: opposition_files_delays, multiplier: 1.5 }
+  telegraph: { template: analysts_rushed_bills }
+
+- id: bond_markets_price_in_the_pattern
+  labelKey: counter.bond_markets_price_in_the_pattern
+  observer: { kind: market }
+  when: { axis: spending, gte: 40, minConfidence: 0.6 }
+  channels:
+    - { type: eventWeight, template: bond_vigilantes, multiplier: 2.0 }
+    - { type: eventWeight, template: currency_attack, multiplier: 1.4 }
+  telegraph: { template: analysts_spending_habit }
+
+- id: partners_demand_guarantees
+  labelKey: counter.partners_demand_guarantees
+  observer: { kind: party, role: partner }
+  when: { axis: promise, lte: -25, minConfidence: 0.4 }
+  channels:
+    - { type: checkModifier, tags: [negotiate, concede, persuade], value: -5 }
+    - { type: eventWeight, template: coalition_ultimatum, multiplier: 1.5 }
+  telegraph: { template: analysts_broken_promises }
+
+- id: press_digs_deeper
+  labelKey: counter.press_digs_deeper
+  observer: { kind: outlet }
+  when: { axis: dirty, gte: 40, minConfidence: 0.5 }
+  channels:
+    - { type: eventWeight, template: corruption_expose, multiplier: 1.8 }
+    - { type: checkModifier, tags: [dirty], value: -3 }
+  telegraph: { template: analysts_dirty_hands }
+
+- id: unions_brace_for_cuts
+  labelKey: counter.unions_brace_for_cuts
+  observer: { kind: faction, factionKind: unions }
+  when: { axis: spending, lte: -30, minConfidence: 0.4 }
+  channels:
+    - { type: eventWeight, template: wildcat_strike, multiplier: 1.6 }
+    - { type: npcAction, verb: pressure, utilityBonus: 4 }
+  telegraph: { template: analysts_austerity_line }
+
+- id: oligarchs_raise_their_price
+  labelKey: counter.oligarchs_raise_their_price
+  observer: { kind: faction, factionKind: oligarchs }
+  when: { axis: spending, gte: 30, minConfidence: 0.4 }
+  channels:
+    - { type: checkModifier, verbs: [bribe, reward], value: -4 }
+  telegraph: { template: analysts_open_wallet }
+
+- id: rivals_read_the_playbook
+  labelKey: counter.rivals_read_the_playbook
+  observer: { kind: party, role: opposition }
+  when: { axis: predictability, gte: 20, minConfidence: 0.5 }
+  channels:
+    - { type: checkModifier, value: -3 }
+  telegraph: { template: analysts_predictable }

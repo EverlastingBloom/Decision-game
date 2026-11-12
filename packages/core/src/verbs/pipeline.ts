@@ -25,6 +25,7 @@ import {
   type CheckSpec,
   type DifficultyClass,
 } from '../checks';
+import { adaptTerms } from '../dossier/counters';
 import { plantFlag } from '../flags';
 import { clamp } from '../math';
 import { rngStream } from '../rng';
@@ -391,6 +392,8 @@ export function prepareVerb(
     observation: item.side === 'player' ? observationOf(s, item.target) : NPC_OBSERVATION,
     extraResistance: [],
     adapt: 0,
+    // M9: counters the world has switched on against the player's habits (section 16).
+    adaptTerms: item.side === 'player' ? adaptTerms(s, content, spec.kind, spec.tags) : [],
     extra: extra.filter((m) => m.source !== 'legality'),
   };
   return {

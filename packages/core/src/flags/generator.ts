@@ -6,11 +6,14 @@
  * a pileup limit on high-severity events still open. Interrupt events open a decision; an
  * unanswered one takes its first option when Resolution begins. Draws come from the 'events'
  * stream forked by tick, so they never depend on anything else that happened this cycle.
- * Adaptive bias from the shadow dossier (section 16) arrives with M8.
+ * Adaptive bias (M9, section 16): active counters multiply their templates' weights, capped by
+ * the adaptation setting; each candidate lists the counters behind its weight, and a drawn
+ * template logs them as firings.
  */
 import type { ContentBundle, EventTemplateDef } from '@mandate/content/schema';
 import type { Emitter } from '../engine/bus';
 import type { GameEvent } from '../engine/events';
+import { eventWeightFactor, noteFired, type CounterTerm } from '../dossier/counters';
 import { clamp } from '../math';
 import { evaluate, parseCondition } from '../plans/condition';
 import { rngStream } from '../rng';
@@ -26,6 +29,10 @@ function holds(s: WorldState, text: string): boolean {
 export interface Candidate {
   template: EventTemplateDef;
   weight: number;
+  /** The capped adaptive multiplier already in `weight` (1 when no counter is behind it). */
+  adaptive: number;
+  /** The counters behind `adaptive`, with their labels (section 16 breakdown rule). */
+  counters: CounterTerm[];
 }
 
 /** Candidates with their weights for this state (labelled by template id, for tests and UI). */
@@ -37,7 +44,9 @@ export function eventCandidates(s: WorldState, content: ContentBundle): Candidat
     if (g.requires && !holds(s, g.requires)) continue;
     let w = g.weight;
     for (const m of g.multipliers) if (holds(s, m.when)) w *= m.factor;
-    if (w > 0) out.push({ template: t, weight: w });
+    const { factor, terms } = eventWeightFactor(s, content, t.id);
+    w *= factor;
+    if (w > 0) out.push({ template: t, weight: w, adaptive: factor, counters: terms });
   }
   return out;
 }
@@ -90,6 +99,14 @@ export function generatorUpkeep(
       c.template.domain === t.domain ? { ...c, weight: c.weight * G.diversityPenalty } : c,
     );
     const e = emitTemplate(s, content, emitter, cause, t.id, null, 'generator');
+    for (const c of pick.counters)
+      noteFired(s, content, {
+        tick: s.tick,
+        counter: c.counter,
+        channel: 'eventWeight',
+        detail: t.id,
+        value: c.value,
+      });
     ev.open.push({
       id: `ev:sys:${s.butterfly.nextSeq++}`,
       template: t.id,
