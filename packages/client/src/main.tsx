@@ -4,7 +4,7 @@
  * (Desk, Briefing, Parliament, Negotiation, Law workshop, Actions), the active scene, and an
  * inbox (decisions, the papers). The post-mortem takes over the screen when the run ends.
  */
-import { render } from 'preact';
+import { render, type ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   computeDeterminismProbe,
@@ -106,17 +106,20 @@ function writeFlag(key: string, on: boolean): void {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Top bar
+// The HUD shell (D-092): a stage that is always there (the chamber), a ribbon on top, a dock at
+// the bottom, event cards on the right, and every other scene as a window over the stage.
 // ---------------------------------------------------------------------------------------------
 
-function TopBar({
+function HudTop({
   snap,
-  onAdvance,
+  feedCount,
+  onFeed,
   onGuide,
   onSettings,
 }: {
   snap: SessionSnapshot;
-  onAdvance: () => void;
+  feedCount: number;
+  onFeed: () => void;
   onGuide: () => void;
   onSettings: () => void;
 }) {
@@ -124,22 +127,23 @@ function TopBar({
   const p = v.player;
   const at = PHASES.indexOf(v.phase as (typeof PHASES)[number]);
   return (
-    <header class="topbar" aria-label={t('ui.status')}>
-      <div class="brand">
+    <header class="hud-top" aria-label={t('ui.status')}>
+      <div class="hud-brand">
         <h1>{GAME_TITLE}</h1>
         <span class="where">
           {v.nation.name} · {t('ui.term')} {v.term} · {t('ui.cycle')} {v.cycleInTerm} ·{' '}
           {t(`phase.${v.phase}`)}
         </span>
       </div>
-      <ol class="stepper" aria-label={t(`phase.${v.phase}`)}>
+      <ol class="phase-track" aria-label={t(`phase.${v.phase}`)}>
         {PHASES.map((ph, i) => (
           <li key={ph} class={i === at ? 'now' : i < at ? 'done' : ''}>
-            {t(`phase.${ph}`)}
+            <span class="node" aria-hidden="true" />
+            <span class="ph">{t(`phase.${ph}`)}</span>
           </li>
         ))}
       </ol>
-      <div class="resources">
+      <div class="hud-res">
         <div class="res" title={`${t('ui.attention')} ${p.attention}/${p.attentionMax}`}>
           <span class="lbl">{t('ui.attention')}</span>
           <div
@@ -165,140 +169,144 @@ function TopBar({
           </div>
         ))}
       </div>
-      <div class="top-actions">
+      <div class="hud-actions">
         <ActionTray snap={snap} />
+        <button class="feed-toggle" onClick={onFeed} aria-label={t('ui.inbox')}>
+          {t('ui.inbox')}
+          {feedCount > 0 && <span class="badge">{feedCount}</span>}
+        </button>
         <button onClick={onGuide}>{t('ui.guide')}</button>
         <button onClick={onSettings} title={t('ui.settings')} aria-label={t('ui.settings')}>
           ⚙
-        </button>
-        <button
-          class="primary advance"
-          onClick={onAdvance}
-          disabled={v.phase === 'GameOver'}
-          title={`${t('ui.advance')} (${t('ui.advance.hint')})`}
-        >
-          {t('ui.advance')}
-          <kbd>{t('ui.key.space')}</kbd>
         </button>
       </div>
     </header>
   );
 }
 
-function Rail({
+function Dock({
+  snap,
   scene,
   onScene,
-  pending,
+  onAdvance,
 }: {
+  snap: SessionSnapshot;
   scene: Scene;
   onScene: (s: Scene) => void;
-  pending: number;
+  onAdvance: () => void;
 }) {
+  const v = snap.view;
+  const pending = v.pendingDecisions.length;
+  const at = PHASES.indexOf(v.phase as (typeof PHASES)[number]);
+  const next = at >= 0 ? PHASES[(at + 1) % PHASES.length] : undefined;
   return (
-    <nav class="rail" aria-label={t('ui.scene.desk')}>
-      {SCENES.map((s, i) => (
-        <button
-          key={s}
-          aria-current={scene === s ? 'page' : undefined}
-          onClick={() => onScene(s)}
-          title={`${t(`ui.scene.${s}`)} (${hotkey(i)})`}
-          aria-keyshortcuts={hotkey(i)}
-        >
-          <PixelIcon name={s} />
-          {t(`ui.scene.${s}`)}
-          {s === 'desk' && pending > 0 && <span class="badge">{pending}</span>}
-        </button>
-      ))}
-    </nav>
+    <footer class="dock-bar">
+      <nav class="dock" aria-label={t('ui.desk.where')}>
+        {SCENES.map((s, i) => (
+          <button
+            key={s}
+            class="dock-btn"
+            aria-current={scene === s ? 'page' : undefined}
+            onClick={() => onScene(scene === s && s !== 'desk' ? 'desk' : s)}
+            title={`${t(`ui.scene.${s}`)} (${hotkey(i)})${s === 'desk' ? '' : ` · ${t(`ui.go.${s}`)}`}`}
+            aria-keyshortcuts={hotkey(i)}
+          >
+            <PixelIcon name={s} />
+            <span class="dock-lbl">{t(`ui.scene.${s}`)}</span>
+            <span class="dock-key" aria-hidden="true">
+              {hotkey(i)}
+            </span>
+            {s === 'desk' && pending > 0 && <span class="badge">{pending}</span>}
+          </button>
+        ))}
+      </nav>
+      <button
+        class="end-phase"
+        onClick={onAdvance}
+        disabled={v.phase === 'GameOver'}
+        title={`${t('ui.advance')} (${t('ui.advance.hint')})`}
+      >
+        <span class="ep-main">{t('ui.advance')}</span>
+        {next && <span class="ep-next">{`→ ${t(`phase.${next}`)}`}</span>}
+        <kbd>{t('ui.key.space')}</kbd>
+      </button>
+    </footer>
   );
 }
 
 // ---------------------------------------------------------------------------------------------
-// Scenes
+// The stage: the chamber, always in view, with a few readouts around it
 // ---------------------------------------------------------------------------------------------
 
 const GLANCE = ['society.approval', 'society.stability', 'econ.gdpGrowth', 'econ.unemployment'];
 
-function DeskScene({ snap, onScene }: { snap: SessionSnapshot; onScene: (s: Scene) => void }) {
+function Stage({ snap, dim }: { snap: SessionSnapshot; dim: boolean }) {
   const v = snap.view;
   const tele = v.nation.telemetry;
-  const headline = v.news[0];
   const untilElection = v.legislature.nextElectionTick - v.tick;
-  const pending = v.pendingDecisions.length;
   return (
-    <>
-      <div class="scene-head">
-        <h2>{t('ui.desk.title')}</h2>
-        <p>{t('ui.desk.hint')}</p>
-      </div>
-      <div class="desk-grid">
-        <section class="block chamber-block" aria-label={t('ui.chamber')}>
-          <h3>{t('ui.chamber')}</h3>
-          <Chamber snap={snap} />
-        </section>
-        <div class="stack">
-          <section class="block" aria-label={t('ui.desk.today')}>
-            <h3>{t('ui.desk.today')}</h3>
-            {pending > 0 && (
-              <button
-                class="callout"
-                onClick={() => document.querySelector<HTMLElement>('.inbox .choice')?.focus()}
-              >
-                {t('ui.desk.pending').replace('{n}', String(pending))}
-              </button>
-            )}
-            <p class="headline">{headline ? t(headline.labelKey) : t('news.empty')}</p>
-            <dl class="facts">
-              <div>
-                <dt>{t('ui.attention')}</dt>
-                <dd class="mono">
-                  {v.player.attention}/{v.player.attentionMax}
-                </dd>
+    <div class={`stage${dim ? ' dim' : ''}`} aria-hidden={dim ? 'true' : undefined}>
+      <div class="stage-sky" aria-hidden="true" />
+      <div class="stage-floor" aria-hidden="true" />
+      <section class="stage-chamber" aria-label={t('ui.chamber')}>
+        <p class="stage-title">{t('ui.chamber')}</p>
+        <Chamber snap={snap} />
+      </section>
+      <aside class="stage-gauges" aria-label={t('ui.desk.glance')}>
+        {GLANCE.map((k) => {
+          const m = tele[k];
+          if (!m) return null;
+          return (
+            <div class="gauge" key={k}>
+              <div class="k">{t(`metric.${k}`)}</div>
+              <div class="v">
+                {m.shown === null ? '?' : Math.round(m.shown * 10) / 10}
+                <span class="unit">{tf(`metric.${k}.unit`, '')}</span>
+                <Delta series={m.series} />
               </div>
-              <div>
-                <dt>{t('ui.desk.election')}</dt>
-                <dd class="mono">
-                  {untilElection > 0
-                    ? t('ui.inCycles').replace('{n}', String(untilElection))
-                    : t('ui.vote.now')}
-                </dd>
-              </div>
-            </dl>
-          </section>
-          <section class="block" aria-label={t('ui.desk.glance')}>
-            <h3>{t('ui.desk.glance')}</h3>
-            <div class="glance">
-              {GLANCE.map((k) => {
-                const m = tele[k];
-                if (!m) return null;
-                return (
-                  <div class="stat" key={k}>
-                    <div class="k">{t(`metric.${k}`)}</div>
-                    <div class="v">
-                      {m.shown === null ? '?' : Math.round(m.shown * 10) / 10}
-                      <span class="unit">{tf(`metric.${k}.unit`, '')}</span>
-                    </div>
-                    <Delta series={m.series} />
-                    <Sparkline series={m.series} label={t(`metric.${k}`)} />
-                  </div>
-                );
-              })}
+              <Sparkline series={m.series} label={t(`metric.${k}`)} />
             </div>
-          </section>
+          );
+        })}
+        <div class="gauge election">
+          <div class="k">{t('ui.desk.election')}</div>
+          <div class="v small">
+            {untilElection > 0
+              ? t('ui.inCycles').replace('{n}', String(untilElection))
+              : t('ui.vote.now')}
+          </div>
         </div>
-      </div>
-      <nav class="go-grid" aria-label={t('ui.desk.where')}>
-        {SCENES.filter((s) => s !== 'desk').map((s) => (
-          <button key={s} class="go" onClick={() => onScene(s)}>
-            <PixelIcon name={s} />
-            <span>
-              <strong>{t(`ui.scene.${s}`)}</strong>
-              <span class="note">{t(`ui.go.${s}`)}</span>
-            </span>
-          </button>
-        ))}
-      </nav>
-    </>
+      </aside>
+    </div>
+  );
+}
+
+/** A scene as a framed window over the stage. */
+function SceneWindow({
+  scene,
+  onClose,
+  children,
+}: {
+  scene: Scene;
+  onClose: () => void;
+  children: ComponentChildren;
+}) {
+  return (
+    <section class="window" aria-label={t(`ui.scene.${scene}`)} key={scene}>
+      <header class="window-head">
+        <PixelIcon name={scene} />
+        <h2>{t(`ui.scene.${scene}`)}</h2>
+        <button
+          class="close"
+          onClick={onClose}
+          aria-label={t('ui.close')}
+          title={`${t('ui.close')} (Esc)`}
+        >
+          ✕
+        </button>
+      </header>
+      <div class="window-body scene">{children}</div>
+    </section>
   );
 }
 
@@ -306,16 +314,14 @@ function SceneView({
   scene,
   snap,
   send,
-  onScene,
 }: {
   scene: Scene;
   snap: SessionSnapshot;
   send: (c: Command) => void;
-  onScene: (s: Scene) => void;
 }) {
   switch (scene) {
     case 'desk':
-      return <DeskScene snap={snap} onScene={onScene} />;
+      return null;
     case 'briefing':
       return (
         <>
@@ -350,15 +356,9 @@ function SceneView({
             <h2>{t('ui.scene.parliament')}</h2>
             <p>{t(`constitution.${snap.view.legislature.constitutionId}`)}</p>
           </div>
-          <div class="two-col wide-left">
-            <section class="block chamber-block" aria-label={t('ui.chamber')}>
-              <h3>{t('ui.chamber')}</h3>
-              <Chamber snap={snap} />
-            </section>
-            <div class="stack">
-              <Motions snap={snap} />
-              <LastVote snap={snap} />
-            </div>
+          <div class="two-col">
+            <Motions snap={snap} />
+            <LastVote snap={snap} />
           </div>
           <PartyRoster snap={snap} />
         </>
@@ -456,6 +456,7 @@ function App() {
   const [settings, setSettings] = useSettings();
   const [showSettings, setShowSettings] = useState(false);
   const [target, setTarget] = useState<TargetRef | null>(null);
+  const [feedOpen, setFeedOpen] = useState(false);
   const [toast, setToast] = useState<{ text: string; n: number } | null>(null);
   const [wheel, setWheel] = useState<{ target: TargetRef; at: { x: number; y: number } } | null>(
     null,
@@ -521,12 +522,18 @@ function App() {
   drawerOpen.current = target !== null;
   const wheelOpen = useRef(false);
   wheelOpen.current = wheel !== null;
+  const settingsOpen = useRef(false);
+  settingsOpen.current = showSettings;
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
         if (wheelOpen.current) setWheel(null);
         else if (drawerOpen.current) setTarget(null);
-        else setShowSettings(false);
+        else if (settingsOpen.current) setShowSettings(false);
+        else if (!modal.current) {
+          setScene('desk');
+          setFeedOpen(false);
+        }
         return;
       }
       if (modal.current || wheelOpen.current) return;
@@ -538,7 +545,7 @@ function App() {
         const s = SCENES[at];
         if (s) {
           e.preventDefault();
-          setScene(s);
+          setScene((cur) => (cur === s && s !== 'desk' ? 'desk' : s));
           setTarget(null);
         }
         return;
@@ -574,31 +581,36 @@ function App() {
   const v = snap.view;
   return (
     <UiCtx.Provider value={ui}>
-      <div class="app" data-scene={scene}>
-        <TopBar
+      <div
+        class={`app hud${scene !== 'desk' ? ' has-window' : ''}${feedOpen ? ' feed-open' : ''}`}
+        data-scene={scene}
+      >
+        <Stage snap={snap} dim={scene !== 'desk'} />
+        {scene !== 'desk' && (
+          <SceneWindow scene={scene} onClose={() => setScene('desk')}>
+            <SceneView scene={scene} snap={snap} send={send} />
+          </SceneWindow>
+        )}
+        <aside class="feed" aria-label={t('ui.inbox')}>
+          {v.pendingDecisions.length > 0 ? (
+            <DecisionsPanel snap={snap} send={send} />
+          ) : (
+            <section class="block quiet">
+              <h3>{t('ui.inbox')}</h3>
+              <p class="note">{t('ui.nothingWaiting')}</p>
+            </section>
+          )}
+          <NewsPanel snap={snap} limit={5} />
+          <Build />
+        </aside>
+        <HudTop
           snap={snap}
-          onAdvance={advance}
+          feedCount={v.pendingDecisions.length}
+          onFeed={() => setFeedOpen((o) => !o)}
           onGuide={() => setGuide(true)}
           onSettings={() => setShowSettings(true)}
         />
-        <div class="body">
-          <Rail scene={scene} onScene={setScene} pending={v.pendingDecisions.length} />
-          <main class="scene">
-            <SceneView scene={scene} snap={snap} send={send} onScene={setScene} />
-          </main>
-          <aside class="inbox" aria-label={t('ui.inbox')}>
-            {v.pendingDecisions.length > 0 ? (
-              <DecisionsPanel snap={snap} send={send} />
-            ) : (
-              <section class="block">
-                <h3>{t('ui.inbox')}</h3>
-                <p class="note">{t('ui.nothingWaiting')}</p>
-              </section>
-            )}
-            <NewsPanel snap={snap} limit={6} />
-            <Build />
-          </aside>
-        </div>
+        <Dock snap={snap} scene={scene} onScene={setScene} onAdvance={advance} />
         {target && (
           <>
             <div class="scrim" onClick={() => setTarget(null)} aria-hidden="true" />

@@ -12,10 +12,8 @@
 
 /** Panels that scroll vertically in the game layout. */
 const SELECTOR = [
-  '.rail',
-  '.scene',
-  '.inbox',
-  '.body',
+  '.window-body',
+  '.feed',
   '.drawer-body',
   '.overlay-card',
   '.guide-card',

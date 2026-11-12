@@ -765,3 +765,23 @@ The placeholder icon (a flat amber capitol) was replaced. Three directions were 
 **Source.** `art/scripts/logo-ballot.cjs` (plus the shared `art/scripts/pixel.cjs`) regenerates everything; `--install` writes the Tauri files. The concept script and renders are kept in `art/scripts/logo-concepts.cjs` and `art/src/logo/concepts/`. The art rules for this work are in `art/CLAUDE.md`.
 
 **Not done, for later:** a title-screen lockup in the client (it waits for a title screen), an installer banner and sidebar image for NSIS, and the final 32-colour `content/art/palette.json` (the logo's colours are the first candidates).
+
+## D-092 · The command HUD: the game screen stops being a dashboard
+
+David said the screen still looked like a dashboard rather than a game: a top bar, a left rail, a centre column of cards, and an inbox column. Of three directions (a command HUD, a drawn office, a case-file book), he chose the command HUD.
+
+**Layout** (`main.tsx`, the HUD section of `style.css`). Nothing scrolls at page level. The window holds five layers:
+
+- **The stage** (`Stage`) fills the window behind everything. The chamber is drawn large in the middle on an atmospheric backdrop: a lit sky in the scene's mood colour, faint hall columns, a perspective floor grid, and a vignette. Down the left run HUD gauges: approval, stability, growth, unemployment, and the next election. The stage is the Desk, so the old Desk scene, its "where to next" grid, and its glance cards are gone. Seats and party chips still open the action wheel (D-088).
+- **The ribbon** (`HudTop`, the `banner` labelled Status) shows the wordmark and where you are, a phase track (diamond nodes on a line, the current one lit), attention and both capitals, the queue tray, the guide, and settings.
+- **The dock** (`Dock`) is a centred bar of scene buttons with their hotkeys (1 to 9, 0). The current scene is raised and underlined. A large End Phase button sits at the right, with the next phase under it ("→ Agenda") and the Space key.
+- **Event cards** (`.feed`) on the right: decisions waiting (in crisis red), the papers, and build info. They are angled HUD cards that slide in.
+- **Scene windows** (`SceneWindow`): every other scene opens as a framed window over the dimmed stage. The frame has a title bar with the scene glyph, mood-coloured corner brackets, and a close button. The stage behind is darkened, blurred slightly, and inert. Esc, the close button, or the scene's own hotkey closes the window and returns to the stage. The scene components themselves did not change. Their own headings are hidden in a window, because the title bar names the scene, and their hint lines show as an italic subtitle. The Parliament window no longer repeats the chamber, which is on the stage.
+
+**Sizes.** The layout targets the .exe at 1280x800 (CSS px at 150% scaling) and holds from 960x600 to 1920x1080. Below 1360 px wide the feed narrows. Below 1240 px the dock tightens and the "where" line and next-phase note hide. Below 1120 px the gauges hide, the feed moves behind an Inbox button in the ribbon (with a count badge), and the dock shows icons with hotkeys only. Below 700 px tall, the ribbon and dock shrink. Game scrollbars (D-088) now attach to the window body and the feed.
+
+**Kept on purpose.** The ribbon keeps the banner role and "Status" label, and the build hashes stay in the DOM (in the feed), so the Playwright determinism check is unchanged. The redesign reuses existing strings ("Inbox", "Close", the phase names, and an arrow for the next phase), so content and its hash do not change and the goldens stand. FAFO holds: the gauges, cards, and dock carry no good or bad colouring.
+
+**Checked** in Edge, the same engine as WebView2, at 1280x800, 1024x640, and 1920x1080: the stage, all nine scene windows opening without errors (Briefing, Parliament, and Actions inspected closely), the narrow layout with the inbox toggle, and phase advance moving the track and the button's next phase. The action-wheel script from D-088 passes unchanged in the new layout (wheel, queue, right-click, keyboard to the drawer, centre to the drawer, window scrolling with edge fades). Client tests, the FAFO UI lint, ESLint, and typecheck are clean.
+
+**Next, for later:** the scene contents inside windows are still panels of cards. A follow-up can give each scene its own centrepiece, such as the press room as a newsstand or intel as a corkboard, and real art can replace the backdrop and glyphs when the art session's assets land.
