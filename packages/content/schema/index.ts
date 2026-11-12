@@ -2329,6 +2329,15 @@ export type ScenarioDef = z.infer<typeof scenarioDefSchema>;
 /** Butterfly-system tunables. */
 export const butterflySchema = z
   .object({
+    /** The post-mortem builder (section 15, data for the M8 screen). */
+    postMortem: z
+      .object({
+        /** Pivotal choices listed. */
+        top: z.number().int().min(1),
+        /** Alternatives shown when no scenario ran (verb ids). */
+        fallbackAlternatives: z.array(z.string()).min(1),
+      })
+      .strict(),
     /** The systemic event generator (section 15). */
     generator: z
       .object({

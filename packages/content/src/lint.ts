@@ -465,14 +465,41 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
     const fam = flagFamily(key);
     if (readFamilies.has(fam) || warned.has(`${file}|${fam}`)) continue;
     warned.add(`${file}|${fam}`);
-    warnings.push({
-      rule: 'orphan-flag',
+    // Section 15 rule 3 (M6): an orphan flag is an error.
+    err(
+      'orphan-flag',
       file,
-      path: 'outcomes',
-      message: `flag "${key}" is planted but nothing reads it yet`,
-      suggestion: 'Add a sprout or check modifier that reads it (becomes an error in M6).',
-    });
+      'effects',
+      `flag "${key}" is planted but nothing reads it`,
+      'Add a sprout, check modifier, or scenario condition that reads it.',
+    );
   }
+
+  // Section 15 rule 1: no purely good option. A verb costs something or exposes the actor;
+  // a clause has losers or costs money to enforce.
+  for (const v of data.verbs) {
+    const c = v.cost;
+    const paid =
+      c.attention +
+      c.capital +
+      c.budget +
+      Object.values(c.capitals).reduce((n: number, x) => n + (x ?? 0), 0);
+    if (paid <= 0 && v.exposure.base <= 0)
+      err(
+        'no-free-lunch',
+        `verbs/${v.id}`,
+        'cost',
+        'a verb with no cost and no exposure is purely good',
+      );
+  }
+  for (const c of data.clauses)
+    if (c.losers.length === 0 && c.enforcement.cost <= 0)
+      err(
+        'no-free-lunch',
+        `clauses/${c.id}`,
+        'losers',
+        'a clause with no losers and no enforcement cost is purely good',
+      );
 
   return { errors, warnings };
 }

@@ -1,4 +1,9 @@
 # The Butterfly System (section 15) tunables.
+# The post-mortem (section 15): the top pivotal choices, and alternatives when no scenario ran.
+postMortem:
+  top: 5
+  fallbackAlternatives: [negotiate, concede, delay]
+
 # Systemic events (section 15): drawn at Briefing from the state, not a script.
 generator:
   # Events per Briefing = clamp(min + floor(volatility / perVolatility), min, max).

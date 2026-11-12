@@ -1,13 +1,14 @@
 # Status
 
-**Date:** 2026-11-12 · **Milestone:** M6 in progress (M0 to M5 done) · **Next:** M6 slice 4 (cascade tracker, post-mortem data)
+**Date:** 2026-11-12 · **Milestone:** M6 gate passed (M0 to M5 done) · **Next:** M7 (Vertical Slice, playtest gate)
 
-## M6 in progress (plan: D-067)
+## M6: Flags, Scenarios, Systemic Events (plan: D-067)
 
 - **Slice 1 done:** sprout rules with variable binding, labelled probability breakdowns, delays, cooldowns, and post-hoc reveals; 33 event templates and 40 sprouts that read every flag M4 and M5 content plants (content lint: 0 orphan warnings); state v6 with a v5 → v6 migration (D-068); `sprouts.test.ts` (7 tests).
 - **Slice 2 done:** the scenario framework with roles, triggers, tripwires, ordered transitions, player outs, endings, and the telegraph rule enforced by the engine; five scenarios (military coup, coalition betrayal, bank run, charismatic outsider, protest wave); the general who warns of the coup (D-069). Section 15 tests 2 and 3 pass (`scenarios.test.ts`, 7 tests).
 - **Slice 3 done:** the systemic event generator: 1 to 4 events a Briefing by volatility, diversity penalty, pileup limit, 21 templates, interrupt decisions that default to their first option at Resolution (D-070); `generator.test.ts` (6 tests).
-- **Next:** the cascade tracker and post-mortem data, the full linter (orphans as errors, positive-only effects), then the gate.
+- **Slice 4 done:** the cascade tracker and post-mortem data (pivotal choices traced from flags and probability breakdowns back to verbs, laws, and broken promises), the full linter (orphan flags and free lunches are errors) (D-072).
+- **Gate passed:** section 15 tests 1 to 4 (golden chain: the outsider starts in 27.5% of 200 runs, always at cycle 5; counterfactual: the warning comes first in >= 90% of coups with the pardon, never without; telegraph: 0 violations in 1,000 runs; linter catches all three defects). Soak: 2,000 runs x 20 cycles, 0 failures, 0 replay mismatches, 1,248 s.
 
 ## M5: Coalition and Lawmaking (plan: D-055)
 
@@ -49,23 +50,23 @@
 
 ## Test results (actual output, 2026-11-12, Node 18.16, Windows 11)
 
-| Check                   | Command                                                          | Result                                                                                                                                                                                                                                                                       |
-| ----------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Typecheck               | `tsc --noEmit` per package                                       | clean                                                                                                                                                                                                                                                                        |
-| Lint / format           | `pnpm lint`, `pnpm format:check`                                 | clean                                                                                                                                                                                                                                                                        |
-| Content                 | `pnpm content:lint`                                              | 0 errors, 17 warnings (orphan flags; they become errors in M6)                                                                                                                                                                                                               |
-| Tests                   | `pnpm test`                                                      | 35 files, 278 tests passed, 131 s wall                                                                                                                                                                                                                                       |
-| Section 9 tests 1 to 5  | `coalition`, `compliance`, `negotiation`                         | Banzhaf fixture exact; formation never breaks a mutual red line (300 seeds); a severity 8 breach costs >= 20 trust and starts at a public warning; a leak hits every excluded partner and plants `ScandalLeak`; talks always end (unlimited rounds, 30 seeds x 3 strategies) |
-| Section 10 tests 1 to 4 | `law`                                                            | killed bills wait a cycle; `fuel_subsidy_cut` at 40 matches the documented +0 and +1 effects with a hidden flag; strike rate within 0.035 of p over 2,000 rulings; f = 0.5 halves the effect and a dishonest minister overstates                                             |
-| Slice tests             | `fragmentation`, `formation-flow`, `amendments`, `special-bills` | splits, poaching, mergers, expulsion; caretaker formation and fallbacks; amendments and speeches; budget, decrees, sunsets, repeal                                                                                                                                           |
-| M5 gate                 | `m5-gate.test.ts`                                                | budget passed, partner lost, majority rebuilt on 10 of 11 eligible seeds; deterministic                                                                                                                                                                                      |
-| M4 gate                 | `m4-gate-1..4`                                                   | 100 seeds x 100 cycles NPC-only: 0 failures                                                                                                                                                                                                                                  |
-| M1 gate                 | `m1-gate-1..4`                                                   | 500 seeds x 20 cycles with a bot that negotiates, drafts, amends, and speaks: 0 failures                                                                                                                                                                                     |
-| Golden replays          | `pnpm replay:verify`                                             | 2/2 ok (seed 42 `5b074979a31e21f9`, seed 7 `e8335d8cda3157b7`)                                                                                                                                                                                                               |
-| Client                  | desktop app browser                                              | coalition, bargaining table, and law workshop panels render; drafting, talks, and amendments work; no console errors                                                                                                                                                         |
-| Desktop .exe            | `pnpm desktop:build`                                             | not built: VS Build Tools need the C++ workload (parked by David)                                                                                                                                                                                                            |
+| Check                     | Command                                       | Result                                                                                                                                                                             |
+| ------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Typecheck / lint / format | per package, `pnpm lint`, `pnpm format:check` | clean                                                                                                                                                                              |
+| Content                   | `pnpm content:lint`                           | 0 errors, 0 warnings (orphan flags are now errors, and there are none)                                                                                                             |
+| Tests                     | `pnpm test`                                   | 40 files, 305 tests passed, 145 s wall                                                                                                                                             |
+| Section 15 tests 1 to 4   | `m6-gate`, `scenarios`, `postmortem`          | golden chain 27.5% (band 25 to 60%), never before cycle 5; counterfactual >= 90% vs 0%; telegraph 0 violations in 1,000 runs; linter fails on orphan, free lunch, missing tripwire |
+| Soak                      | `pnpm sim:soak --runs 2000 --cycles 20`       | failures=0, replayMismatches=0, 1,248 s                                                                                                                                            |
+| M5 gate                   | `m5-gate.test.ts`                             | budget passed, partner lost, majority rebuilt (10 of 11 eligible seeds)                                                                                                            |
+| M4 gate                   | `m4-gate-1..4`                                | 100 seeds x 100 cycles NPC-only, with sprouts, scenarios, and systemic events live: 0 failures                                                                                     |
+| M1 gate                   | `m1-gate-1..4`                                | 500 seeds x 20 cycles with the full random bot: 0 failures                                                                                                                         |
+| Golden replays            | `pnpm replay:verify`                          | 2/2 ok (seed 42 `ff224bb535721a20`, seed 7 `373982f7fff0a4e4`)                                                                                                                     |
+| Desktop .exe              | `pnpm desktop:build`                          | not built (VS C++ workload missing; parked)                                                                                                                                        |
 
 ## Risks and surprises
+
+- **The world is busier now.** Every Briefing draws 1 to 4 systemic events and every Aftermath runs 42 sprouts and up to 4 scenarios. Gates stay at 0 failures, but nobody has played it yet; M7 playtesting decides whether it reads as a living country or as noise.
+- **Post-mortem gaps.** A scenario started by a request (a law or a sprout asking for it) is not yet credited to the choice that asked (D-072).
 
 - **Balance is untested.** Many M5 weights are first guesses (D-058 to D-065). Parties were far too easy to please until the satisfaction span went from 100 to 40, and the gate shows a bot that only takes counters and hands out favors can still rebuild a majority. M9 balancing should look hard at negotiation.
 - **One slip does not end a coalition; patterns do.** A single broken policy promise peaks at a public warning and cools off. Intended, but worth a playtest check in M7.
@@ -75,9 +76,9 @@
 
 ## Next three tasks
 
-1. M6 slice 1: sprout rules (content `sprouts/`), the sprout engine with delays, cooldowns, and probability breakdowns, per-key flag half-lives, and the orphan-flag rule as an error.
-2. M6 slice 2: the scenario framework (state machines with roles, tripwires, transitions, player outs, outcomes) and its first scenarios (military coup on a lite military state, coalition betrayal, bank run, the outsider rise the fuel subsidy cut requests).
-3. M6 slice 3: the systemic event generator, the cascade tracker and post-mortem data, the full content linter, and the M6 gate (golden chain, counterfactual, telegraph over 1,000 runs, 2,000-run soak).
+1. M7 vertical slice: a playable 2-term run of Valdoria with the placeholder art, the M5 and M6 systems surfaced in the client (briefing events, scenario warnings, decisions, the post-mortem screen in data form), and the onboarding the spec asks for.
+2. M7 playtest instrumentation: the telemetry and session logs a playtest needs, and the UI lint for value-judging labels (section 1A).
+3. Balance pass on the M5 and M6 first guesses (negotiation weights, sprout odds, generator weights), since every number there is untested by play.
 
 ## Questions for David
 

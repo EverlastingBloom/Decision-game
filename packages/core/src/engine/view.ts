@@ -4,6 +4,7 @@
  * Displayed noise is deterministic: `hash(target, metric, tick, level)`, never the live RNG,
  * so reopening a screen never re-rolls uncertainty. Hidden values are `null` (shown as "?").
  */
+import { buildPostMortem, type PostMortem } from '../scenarios/postmortem';
 import { formationOptions } from '../coalition/government';
 import {
   buildCoalitionView,
@@ -195,6 +196,8 @@ export interface FoggedView {
   coalitionDetail: CoalitionView;
   /** M5: the clause catalog and the statute book (section 10). */
   laws: LawView;
+  /** M6: once the run has ended, the post-mortem (pivotal choices and what they led to). */
+  postMortem: PostMortem | null;
   /** M5: a government being formed (the player's party leads it), with starting sets. */
   formation: { formateur: string; deadline: number; options: string[][] } | null;
 }
@@ -469,6 +472,7 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
     })),
     negotiations: buildNegotiationsView(s, content),
     laws: buildLawView(s, content),
+    postMortem: s.gameOver ? buildPostMortem(s, content) : null,
     coalitionDetail: buildCoalitionView(s, content),
     formation: s.coalitionSys.formation
       ? {
