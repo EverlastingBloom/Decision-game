@@ -1,4 +1,9 @@
 # The Butterfly System (section 15) tunables.
+scenarios:
+  # At most this many scenarios run at once; further starts wait for a slot.
+  maxActive: 4
+  # Ended scenarios kept for the post-mortem.
+  keepEnded: 12
 sprouts:
   # Most variable bindings a rule considers per cycle (one per matching flag, capped).
   maxBindings: 8

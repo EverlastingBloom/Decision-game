@@ -191,6 +191,16 @@ export interface EventDataMap {
     source: string;
   };
   FlagRevealed: { key: string; by: string };
+  ScenarioStarted: { scenario: string; def: string; roles: Record<string, string> };
+  ScenarioAdvanced: {
+    scenario: string;
+    def: string;
+    from: string;
+    to: string;
+    p: number;
+    breakdown: { source: string; value: number }[];
+  };
+  ScenarioEnded: { scenario: string; def: string; outcome: string };
   // M2: checks (section 5, step 6). Carries the full breakdown for the "why" tooltip and post-mortem.
   CheckResolved: {
     checkId: string;

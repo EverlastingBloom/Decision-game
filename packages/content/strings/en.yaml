@@ -308,3 +308,28 @@ event.budget_impasse: Investors ask how the country will pay its bills.
 event.decree_normalized: Ruling by decree is starting to look ordinary.
 event.deficit_surprise: The deficit is larger than the government said.
 event.repeal_backlash: Supporters of the repealed law take to the streets.
+
+# Scenarios (M6, section 15)
+scenario.military_coup: Military coup
+scenario.coalition_betrayal: Coalition betrayal
+scenario.bank_run: Bank run
+scenario.populist_outsider_rise: Charismatic outsider
+scenario.mass_protest_wave: Protest wave
+event.anonymous_warning: An anonymous note warns of trouble in the barracks.
+event.coup_rumor: Rumors of a plot among senior officers.
+event.deployment_anomaly: Units have moved without orders you can find.
+event.coup_suppressed: A plot in the army has been broken up.
+event.coup_succeeds: The army has taken power.
+event.partner_secret_meetings: Your partner's leaders were seen meeting the opposition.
+event.partner_abstains: Your partner abstained on a vote that mattered.
+event.partner_defects: Your partner has walked out of the government.
+event.spread_widening: The spread on government bonds is widening.
+event.deposit_outflows: Depositors are pulling money out of the banks.
+event.bank_bailout: The banks have been bailed out.
+event.sovereign_default: The government has missed a payment on its debt.
+event.outsider_poll_jump: An unknown name jumps in the polls.
+event.outsider_rally: An outsider fills a square with supporters.
+event.outsider_movement: The outsider has founded a movement.
+event.protest_organizing: Groups are organizing for a day of protest.
+event.protest_wave: Protests spread from city to city.
+event.protest_reform: The protest movement wins concessions.

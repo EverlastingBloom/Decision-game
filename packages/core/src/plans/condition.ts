@@ -272,6 +272,13 @@ export function resolvePath(env: CondEnv, path: string): CondValue {
     }
     case 'rumor':
       return a === undefined ? null : s.info.rumors.filter((r) => r.claim.topic === a).length;
+    case 'scenario': {
+      // M6: scenario.<def>.state (current state, or '') and scenario.<def>.active.
+      const inst = s.butterfly.scenarios.find((x) => x.def === a && x.outcome === null);
+      if (rest[0] === 'active') return inst !== undefined;
+      if (rest[0] === 'state') return inst?.state ?? '';
+      return null;
+    }
     case 'coalition': {
       // M5: coalition.policy.<axis>, coalition.trust.<party>, coalition.member.<party>,
       // coalition.holder.<office> (the holder's party id, or '').

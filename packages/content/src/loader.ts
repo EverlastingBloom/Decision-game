@@ -29,6 +29,7 @@ import {
   lawSchema,
   eventTemplateSchema,
   sproutSchema,
+  scenarioDefSchema,
   butterflySchema,
   verbEngineSchema,
   synergySchema,
@@ -131,6 +132,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
   const law = load('law', lawSchema, false);
   const events = load('events', eventTemplateSchema, true);
   const sprouts = load('sprouts', sproutSchema, true);
+  const scenarios = load('scenarios', scenarioDefSchema, true);
   const butterfly = load('butterfly', butterflySchema, false);
   const singles: [string, unknown[]][] = [
     ['economy', economy],
@@ -211,6 +213,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     law: law[0],
     events,
     sprouts,
+    scenarios,
     butterfly: butterfly[0],
   };
   const parsed = bundleDataSchema.safeParse(candidate);

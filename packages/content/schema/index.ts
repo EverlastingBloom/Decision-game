@@ -2231,9 +2231,112 @@ export const sproutSchema = z
   .strict();
 export type SproutDef = z.infer<typeof sproutSchema>;
 
+/** Scenario chance: a base plus condition-gated additions (conditions see role names). */
+const scenarioChanceSchema = z
+  .object({
+    base: z.number().min(0).max(1),
+    modifiers: z.array(z.object({ when: z.string(), add: z.number() }).strict()).default([]),
+  })
+  .strict();
+
+/** How a role is cast when a scenario starts without one given. */
+const roleSelectorSchema = z
+  .object({
+    kind: z.enum(['actor', 'party']),
+    from: z.enum(['commanders', 'cabinet', 'partyLeaders', 'opposition', 'partners', 'any']),
+    /** Pick the highest of this actor trait (or party field), or the lowest with `lowest`. */
+    by: z.string(),
+    lowest: z.boolean().default(false),
+    /** Never the same actor or party as these roles. */
+    notRoles: z.array(z.string()).default([]),
+  })
+  .strict();
+
+const scenarioStateSchema = z
+  .object({
+    onEnter: z.array(templateEffectSchema).default([]),
+    /** Once entered, it cannot be undone; the telegraph rule guards the way in. */
+    irreversible: z.boolean().default(false),
+    /** Warning artifacts: each rolls its chance every cycle in this state. */
+    tripwires: z
+      .array(
+        z
+          .object({
+            event: z.string(),
+            chance: z.number().min(0).max(1),
+            subject: z.string().optional(),
+          })
+          .strict(),
+      )
+      .default([]),
+    transitions: z
+      .array(
+        z
+          .object({
+            to: z.string(),
+            when: z.string().default('true'),
+            chance: scenarioChanceSchema,
+            /** Cycles the scenario must spend in this state first. */
+            minCycles: z.number().int().min(0).default(0),
+          })
+          .strict(),
+      )
+      .default([]),
+    /** Player outs: a successful verb from this list on the role moves the scenario. */
+    outs: z
+      .array(
+        z
+          .object({
+            verbs: z.array(z.string()).min(1),
+            role: z.string(),
+            to: z.string(),
+          })
+          .strict(),
+      )
+      .default([]),
+    /** Terminal state: the scenario ends here (and may end the run). */
+    outcome: z
+      .object({
+        id: z.string(),
+        event: z.string().optional(),
+        gameOver: z.enum(['coup', 'removed', 'other']).optional(),
+        /** A coalition partner role leaves the government. */
+        partnerExits: z.string().optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+export const scenarioDefSchema = z
+  .object({
+    id: z.string().regex(/^[a-z_]+$/),
+    labelKey: z.string(),
+    /** Coups, bank runs, wars: the telegraph rule and the tripwire lint apply. */
+    catastrophic: z.boolean(),
+    roles: z.record(z.string(), roleSelectorSchema).default({}),
+    start: z.string(),
+    /** Starts on its own when this holds and the chance roll succeeds (else only on request). */
+    trigger: z
+      .object({ when: z.string(), chance: scenarioChanceSchema, cooldown: z.number().int().min(0) })
+      .strict()
+      .optional(),
+    states: z.record(z.string(), scenarioStateSchema),
+  })
+  .strict();
+export type ScenarioDef = z.infer<typeof scenarioDefSchema>;
+
 /** Butterfly-system tunables. */
 export const butterflySchema = z
   .object({
+    scenarios: z
+      .object({
+        /** Running scenarios at most (new starts wait). */
+        maxActive: z.number().int().min(1),
+        /** Ended scenarios kept in state for the post-mortem. */
+        keepEnded: z.number().int().min(0),
+      })
+      .strict(),
     sprouts: z
       .object({
         /** Most variable bindings considered per rule per cycle (bounds the work). */
@@ -2274,6 +2377,7 @@ export const bundleDataSchema = z
     law: lawSchema,
     events: z.array(eventTemplateSchema),
     sprouts: z.array(sproutSchema),
+    scenarios: z.array(scenarioDefSchema),
     butterfly: butterflySchema,
   })
   .strict();

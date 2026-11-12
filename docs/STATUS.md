@@ -1,11 +1,12 @@
 # Status
 
-**Date:** 2026-11-12 · **Milestone:** M6 in progress (M0 to M5 done) · **Next:** M6 slice 2 (scenario framework)
+**Date:** 2026-11-12 · **Milestone:** M6 in progress (M0 to M5 done) · **Next:** M6 slice 3 (systemic events)
 
 ## M6 in progress (plan: D-067)
 
 - **Slice 1 done:** sprout rules with variable binding, labelled probability breakdowns, delays, cooldowns, and post-hoc reveals; 33 event templates and 40 sprouts that read every flag M4 and M5 content plants (content lint: 0 orphan warnings); state v6 with a v5 → v6 migration (D-068); `sprouts.test.ts` (7 tests).
-- **Next:** the scenario framework and the first four scenarios.
+- **Slice 2 done:** the scenario framework with roles, triggers, tripwires, ordered transitions, player outs, endings, and the telegraph rule enforced by the engine; five scenarios (military coup, coalition betrayal, bank run, charismatic outsider, protest wave); the general who warns of the coup (D-069). Section 15 tests 2 and 3 pass (`scenarios.test.ts`, 7 tests).
+- **Next:** the systemic event generator, then the cascade tracker, post-mortem data, the full linter, and the gate.
 
 ## M5: Coalition and Lawmaking (plan: D-055)
 

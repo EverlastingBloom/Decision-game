@@ -1,0 +1,25 @@
+# Sprouts that reach into running scenarios (section 15).
+
+# The spec's example: a general whose aide you pardoned owes you, and warns you of the plot.
+- id: general_warns_of_coup
+  when:
+    all:
+      - flag: { key: 'pardoned:aide:{general}', minStrength: 0.2 }
+      - scenario: { id: military_coup, state: [PlotForming, Recruiting], involves: '{general}' }
+      - actor: { id: '{general}', trait: loyalty, gte: 25 }
+  chance:
+    base: 0.15
+    modifiers:
+      - { flag: 'pardoned:aide:{general}', perStrength: 0.45 }
+      - { metric: society.corruption, gt: 60, add: -0.10 }
+  emit:
+    - { event: anonymous_warning, subject: '{general}' }
+    - { plantFlag: { key: 'warned:coup:{general}', visible: true, strength: 0.8 } }
+  cooldown: 6
+
+# An outsider movement keeps holding rallies.
+- id: outsider_movement_rallies
+  when: { all: [{ flag: { key: 'outsider:movement' } }] }
+  chance: { base: 0.3, modifiers: [{ metric: society.approval, lt: 40, add: 0.2 }] }
+  emit: [{ event: outsider_rally }]
+  cooldown: 3

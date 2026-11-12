@@ -90,6 +90,20 @@ export function retargetSubject(store: FlagStore, from: FlagSubject, to: FlagSub
   }
 }
 
+/** Remove a flag outright (a consumed request). Returns whether it existed. */
+export function removeFlag(store: FlagStore, key: string): boolean {
+  const id = store.byKey[key];
+  if (id === undefined) return false;
+  const byId: Record<FlagId, Flag> = {};
+  for (const k of Object.keys(store.byId) as FlagId[])
+    if (k !== id) byId[k] = store.byId[k] as Flag;
+  const byKey: Record<string, FlagId> = {};
+  for (const k of Object.keys(store.byKey)) if (k !== key) byKey[k] = store.byKey[k] as FlagId;
+  store.byId = byId;
+  store.byKey = byKey;
+  return true;
+}
+
 export function flagsSorted(store: FlagStore): Flag[] {
   return Object.keys(store.byId)
     .sort((a, b) => flagSeq(a) - flagSeq(b))

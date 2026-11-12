@@ -342,6 +342,64 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
         );
     });
 
+  // Scenarios (section 15): every reference resolves; catastrophic ones have tripwires
+  // (rule 2, the telegraph rule) built from warning templates.
+  const scenarioIds = new Set(data.scenarios.map((x) => x.id));
+  for (const d of dupes(data.scenarios.map((x) => x.id)))
+    err('duplicate-id', 'scenarios', d, `duplicate scenario "${d}"`);
+  const warningIds = new Set(data.events.filter((e) => e.warning).map((e) => e.id));
+  for (const sc of data.scenarios) {
+    const file = `scenarios/${sc.id}`;
+    needString(file, 'labelKey', sc.labelKey);
+    const states = new Set(Object.keys(sc.states));
+    if (!states.has(sc.start)) err('dangling-ref', file, 'start', `unknown state "${sc.start}"`);
+    let tripwires = 0;
+    for (const [name, st] of Object.entries(sc.states)) {
+      for (const t of st.transitions)
+        if (!states.has(t.to))
+          err('dangling-ref', file, `states.${name}`, `unknown state "${t.to}"`);
+      for (const o of st.outs)
+        if (!states.has(o.to))
+          err('dangling-ref', file, `states.${name}.outs`, `unknown state "${o.to}"`);
+      for (const t of st.tripwires) {
+        if (!templateIds.has(t.event))
+          err('dangling-ref', file, `states.${name}.tripwires`, `unknown event "${t.event}"`);
+        else if (!warningIds.has(t.event))
+          err(
+            'telegraph',
+            file,
+            `states.${name}.tripwires`,
+            `tripwire "${t.event}" is not a warning template`,
+          );
+        if (!st.irreversible) tripwires += 1;
+      }
+      if (st.outcome?.event && !templateIds.has(st.outcome.event))
+        err('dangling-ref', file, `states.${name}.outcome`, `unknown event "${st.outcome.event}"`);
+    }
+    const irreversible = Object.values(sc.states).some((st) => st.irreversible);
+    if (sc.catastrophic && (tripwires === 0 || !irreversible))
+      err(
+        'telegraph',
+        file,
+        'states',
+        'a catastrophic scenario needs tripwires before an irreversible state',
+      );
+  }
+  for (const c of data.clauses)
+    for (const e of c.effects)
+      if (e.startScenario && !scenarioIds.has(e.startScenario))
+        err('dangling-ref', `clauses/${c.id}`, 'effects', `unknown scenario "${e.startScenario}"`);
+  for (const sp of data.sprouts)
+    sp.emit.forEach((em, i) => {
+      if ('startScenario' in em && !scenarioIds.has(em.startScenario.id))
+        err(
+          'dangling-ref',
+          `sprouts/${sp.id}`,
+          `emit.${i}`,
+          `unknown scenario "${em.startScenario.id}"`,
+        );
+    });
+
   // Orphan flags: planted but never read. Readers are check modifiers, sprout conditions and
   // chance modifiers, and condition strings (`flag:key`). One warning per (file, flag family).
   const readFamilies = new Set<string>(data.checks.flagModifiers.map((m) => flagFamily(m.flag)));
@@ -361,7 +419,22 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
       if (e.requires) conditionFlags(e.requires);
       if (e.if) conditionFlags(e.if);
     }
+  for (const sc of data.scenarios) {
+    if (sc.trigger) {
+      conditionFlags(sc.trigger.when);
+      for (const m of sc.trigger.chance.modifiers) conditionFlags(m.when);
+    }
+    for (const st of Object.values(sc.states))
+      for (const t of st.transitions) {
+        conditionFlags(t.when);
+        for (const m of t.chance.modifiers) conditionFlags(m.when);
+      }
+  }
   const planted: [string, string][] = [];
+  for (const sc of data.scenarios)
+    for (const st of Object.values(sc.states))
+      for (const ef of st.onEnter)
+        if ('plantFlag' in ef) planted.push([`scenarios/${sc.id}`, ef.plantFlag.key]);
   for (const c of data.clauses)
     for (const e of c.effects) if (e.plantFlag) planted.push([`clauses/${c.id}`, e.plantFlag.key]);
   for (const sp of data.sprouts)

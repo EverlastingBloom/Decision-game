@@ -1,0 +1,200 @@
+# Scenarios (section 15): state machines that run across cycles. Conditions use the section 6
+# language with role names in braces ({plotter} becomes that actor's id). Transitions are
+# tried in order each Aftermath; the first that holds and rolls its chance wins. An
+# irreversible state can only be entered after a warning at least one cycle earlier (the
+# telegraph rule, enforced by the engine). Player outs: a successful verb from the list on the
+# named role (or a raw target such as public:public) moves the scenario.
+
+- id: military_coup
+  labelKey: scenario.military_coup
+  catastrophic: true
+  roles:
+    plotter: { kind: actor, from: commanders, by: ambition }
+    recruit: { kind: actor, from: commanders, by: loyalty, notRoles: [plotter] }
+  start: Grievance
+  trigger:
+    when: 'derived.cri > 55'
+    chance:
+      base: 0.03
+      modifiers:
+        - { when: 'derived.cri > 70', add: 0.05 }
+        - { when: 'actor.{plotter}.traits.ambition > 70', add: 0.03 }
+    cooldown: 12
+  states:
+    Grievance:
+      tripwires: [{ event: officers_expect_more, chance: 0.3, subject: '{plotter}' }]
+      transitions:
+        - { to: Dissipated, when: 'derived.cri < 35', chance: { base: 0.5 } }
+        - to: PlotForming
+          chance: { base: 0.3, modifiers: [{ when: 'derived.cri > 60', add: 0.2 }] }
+          minCycles: 1
+      outs: [{ verbs: [reward, concede, persuade], role: plotter, to: Dissipated }]
+    PlotForming:
+      tripwires: [{ event: coup_rumor, chance: 0.4, subject: '{plotter}' }]
+      transitions: [{ to: Recruiting, chance: { base: 0.4 }, minCycles: 2 }]
+      outs:
+        - { verbs: [investigate, dismiss, arrest], role: plotter, to: Suppressed }
+        - { verbs: [reward], role: plotter, to: Grievance }
+    Recruiting:
+      tripwires: [{ event: deployment_anomaly, chance: 0.5, subject: '{recruit}' }]
+      transitions:
+        - to: Execution
+          chance:
+            base: 0.35
+            modifiers: [{ when: 'flag:warned:coup:{recruit} > 0', add: -0.25 }]
+          minCycles: 2
+      outs:
+        - { verbs: [arrest, dismiss], role: plotter, to: Suppressed }
+        - { verbs: [reward, persuade], role: recruit, to: PlotForming }
+    Execution:
+      irreversible: true
+      transitions:
+        - to: SeizedPower
+          chance:
+            base: 0.35
+            modifiers:
+              - { when: 'derived.cri > 70', add: 0.25 }
+              - { when: 'society.approval > 55', add: -0.2 }
+        - { to: Suppressed, chance: { base: 1 } }
+    Suppressed:
+      onEnter: [{ metric: { path: society.stability, delta: -2 } }]
+      outcome: { id: suppressed, event: coup_suppressed }
+    SeizedPower:
+      outcome: { id: seized_power, event: coup_succeeds, gameOver: coup }
+    Dissipated:
+      outcome: { id: dissipated }
+
+- id: coalition_betrayal
+  labelKey: scenario.coalition_betrayal
+  catastrophic: false
+  roles:
+    partner: { kind: party, from: partners, by: trust, lowest: true }
+  start: Wavering
+  trigger:
+    when: 'coalition.trust.{partner} < 35'
+    chance: { base: 0.25 }
+    cooldown: 8
+  states:
+    Wavering:
+      tripwires: [{ event: partner_secret_meetings, chance: 0.4, subject: '{partner}' }]
+      transitions:
+        - { to: Departed, when: 'coalition.member.{partner} == false', chance: { base: 1 } }
+        - { to: Stays, when: 'coalition.trust.{partner} >= 50', chance: { base: 0.7 } }
+        - {
+            to: Courted,
+            when: 'coalition.trust.{partner} < 30',
+            chance: { base: 0.4 },
+            minCycles: 1,
+          }
+      outs: [{ verbs: [concede, reward, negotiate], role: partner, to: Stays }]
+    Courted:
+      tripwires: [{ event: partner_abstains, chance: 0.5, subject: '{partner}' }]
+      transitions:
+        - { to: Departed, when: 'coalition.member.{partner} == false', chance: { base: 1 } }
+        - { to: Stays, when: 'coalition.trust.{partner} >= 45', chance: { base: 0.6 } }
+        - to: Defects
+          chance: { base: 0.35, modifiers: [{ when: 'flag:ScandalLeak > 0', add: 0.2 }] }
+          minCycles: 1
+      outs: [{ verbs: [concede, reward], role: partner, to: Wavering }]
+    Stays:
+      outcome: { id: stays }
+    Defects:
+      outcome: { id: defects, event: partner_defects, partnerExits: partner }
+    Departed:
+      outcome: { id: departed }
+
+- id: bank_run
+  labelKey: scenario.bank_run
+  catastrophic: true
+  start: Jitters
+  trigger:
+    when: 'econ.bankFragility > 60 and econ.bondYield > 7'
+    chance:
+      base: 0.1
+      modifiers: [{ when: 'flag:optimistic_forecast > 0', add: 0.1 }]
+    cooldown: 12
+  states:
+    Jitters:
+      tripwires: [{ event: spread_widening, chance: 0.5 }]
+      transitions:
+        - { to: Contained, when: 'econ.bankFragility < 45', chance: { base: 0.6 } }
+        - { to: Run, when: 'econ.bankFragility > 55', chance: { base: 0.35 }, minCycles: 1 }
+      outs: [{ verbs: [declare], role: 'public:public', to: Contained }]
+    Run:
+      onEnter: [{ metric: { path: econ.bondYield, delta: 1 } }]
+      tripwires: [{ event: deposit_outflows, chance: 0.6 }]
+      transitions:
+        - { to: Contained, when: 'econ.bankFragility < 50', chance: { base: 0.5 } }
+        - { to: Panic, chance: { base: 0.4 }, minCycles: 1 }
+      outs: [{ verbs: [declare, audit], role: 'public:public', to: Contained }]
+    Panic:
+      irreversible: true
+      onEnter:
+        - { metric: { path: econ.gdpGrowth, delta: -2 } }
+        - { metric: { path: society.approval, delta: -6 } }
+      transitions:
+        - { to: Default, when: 'econ.debtToGdp > 90', chance: { base: 0.5 } }
+        - { to: Bailout, chance: { base: 1 } }
+    Contained:
+      outcome: { id: contained }
+    Bailout:
+      onEnter: [{ metric: { path: econ.debtToGdp, delta: 10 } }]
+      outcome: { id: bailout, event: bank_bailout }
+    Default:
+      onEnter:
+        - { metric: { path: econ.bondYield, delta: 4 } }
+        - { metric: { path: society.approval, delta: -8 } }
+      outcome: { id: default, event: sovereign_default }
+
+- id: populist_outsider_rise
+  labelKey: scenario.populist_outsider_rise
+  catastrophic: false
+  start: Rumblings
+  trigger:
+    when: 'society.institutionalTrust < 35 and society.gini > 40'
+    chance: { base: 0.05 }
+    cooldown: 16
+  states:
+    Rumblings:
+      tripwires: [{ event: outsider_poll_jump, chance: 0.5 }]
+      transitions:
+        - { to: Fades, when: 'society.approval >= 50', chance: { base: 0.4 } }
+        - { to: Surge, when: 'society.approval < 45', chance: { base: 0.4 }, minCycles: 1 }
+    Surge:
+      onEnter: [{ plantFlag: { key: 'outsider:movement', strength: 0.7, visible: true } }]
+      tripwires: [{ event: outsider_rally, chance: 0.6 }]
+      transitions:
+        - { to: Fades, when: 'society.approval >= 50', chance: { base: 0.5 } }
+        - { to: Movement, chance: { base: 0.3 }, minCycles: 2 }
+    Movement:
+      outcome: { id: movement, event: outsider_movement }
+    Fades:
+      outcome: { id: fades }
+
+- id: mass_protest_wave
+  labelKey: scenario.mass_protest_wave
+  catastrophic: false
+  start: Gathering
+  trigger:
+    when: 'society.unrest > 65'
+    chance: { base: 0.1 }
+    cooldown: 10
+  states:
+    Gathering:
+      tripwires: [{ event: protest_organizing, chance: 0.5 }]
+      transitions:
+        - { to: Dispersed, when: 'society.unrest < 45', chance: { base: 0.6 } }
+        - { to: Wave, when: 'society.unrest > 55', chance: { base: 0.4 }, minCycles: 1 }
+      outs: [{ verbs: [concede, negotiate], role: 'public:public', to: Dispersed }]
+    Wave:
+      onEnter: [{ metric: { path: society.stability, delta: -3 } }]
+      tripwires: [{ event: protest_wave, chance: 0.6 }]
+      transitions:
+        - { to: Dispersed, when: 'society.unrest < 50', chance: { base: 0.5 } }
+        - { to: Reform, chance: { base: 0.2 }, minCycles: 2 }
+      outs: [{ verbs: [concede], role: 'public:public', to: Reform }]
+    Dispersed:
+      outcome: { id: dispersed }
+    Reform:
+      onEnter: [{ metric: { path: society.unrest, delta: -10 } }]
+      outcome: { id: reform, event: protest_reform }
