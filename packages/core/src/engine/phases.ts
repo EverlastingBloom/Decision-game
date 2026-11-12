@@ -29,6 +29,7 @@ import { issueAdvice, maybeStartLongCon, reviewAdvice } from '../actors/advisors
 import { decayObservation, issueReports } from '../info';
 import { rumorUpkeep, seedRumors } from '../info/rumors';
 import { pressUpkeep } from '../info/press';
+import { leakUpkeep } from '../info/secrets';
 import { runActorLoop } from '../actors/loop';
 import { actorUpkeep, advancePlots } from '../actors/upkeep';
 import { evaluateContingencies } from '../plans';
@@ -181,6 +182,8 @@ function enterAftermath(ctx: PhaseContext, cause: GameEvent): void {
     enterGameOver(ctx, sc.removed, sc.event ?? cause);
     return;
   }
+  // M8: holders may leak what they hold (section 14); leaks make the papers this cycle.
+  leakUpkeep(s, content, emitter, cause);
   // M8: the papers print what this cycle was about; blocs read their papers (section 14, Y5).
   pressUpkeep(s, content, emitter, cause);
   // M8: what you have not refreshed goes stale (section 14).

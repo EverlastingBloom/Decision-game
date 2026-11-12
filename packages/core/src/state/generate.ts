@@ -846,6 +846,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       frontPages: [],
       opinion: {},
       pressActionTick: 1,
+      leakLog: [],
     },
     dossier: { truth: dossierTruth, views: {}, public: emptyView() },
     tension,

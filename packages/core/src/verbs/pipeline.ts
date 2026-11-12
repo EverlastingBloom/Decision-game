@@ -936,6 +936,10 @@ function recordComplicity(ctx: VerbCtx, applied: GameEvent, item: QueuedVerb, p:
     leakPressure: 0,
     expiresTick: null,
     revealedTick: null,
+    heldSince: s.tick,
+    buriedUntil: null,
+    buried: false,
+    storyId: null,
   });
   s.actorSys.complicity.push({
     id: `complicity:${n}`,

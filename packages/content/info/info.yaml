@@ -141,6 +141,37 @@ rumors:
     investigate: { attention: 1, observationGain: 1 }
     leakTruth: { attention: 1, public: 4, dropIfFalse: 0.5, gainIfTrue: 0.25 }
 
+# Secrets leak (section 14). Each Aftermath, for each holder of an unrevealed secret:
+#   chance = base + grudge * resentment + price * corruption + streak * recentLeaks
+#            + press * mediaFreedom + agePressure * cyclesHeld - loyalty * loyalty - fear (if in it)
+# Holders who are in the secret themselves are afraid; recent leaks make others braver.
+leaks:
+  base: 0.01
+  grudge: 0.12
+  price: 0.06
+  streak: 0.03
+  press: 0.04
+  loyalty: 0.08
+  fear: 0.15
+  agePressure: 0.006
+  forceFade: 0.03
+  forceFloor: 0.4
+  # Strong evidence makes a scandal; weak evidence only a rumor.
+  scandalEvidence: 55
+  maxPerCycle: 2
+  streakWindow: 3
+  scandalTemplate: scandal_breaks
+  rumorTopic: whispers_about_target
+
+handling:
+  preempt: { attention: 1, damageFactor: 0.5, template: controlled_disclosure }
+  bury: { attention: 1, elite: 6, cycles: 4, hold: 0.25, coverUp: 1.8, pressAccess: -0.2 }
+  discredit: { attention: 1, elite: 4, heatCut: 0.5, backfireEvidence: 70 }
+
+attribution:
+  # Chance your own leak is traced back to you = traceBase * (1 - pokerFace / 100) * 2.
+  traceBase: 0.5
+
 # Acting against the subject of a planted report before checking it is an overreaction.
 overreaction:
   verbs: [arrest, dismiss, isolate, pressure, deploy, investigate]

@@ -20,6 +20,9 @@ export interface EventDataMap {
   RumorAnswered: { rumorId: string; action: string; outcome: string };
   FrontPagePrinted: { stories: number; approvalShift: number };
   PressActionTaken: { outlet: string; action: string };
+  SecretLeaked: { secretId: string; scandal: boolean };
+  SecretHandled: { secretId: string; action: string };
+  LeakTraced: { verb: string };
   AgendaSet: { items: AgendaItem[]; attentionSpent: number };
   ResolutionStarted: { queued: number };
   AftermathApplied: { flagsDecayed: number };

@@ -124,6 +124,8 @@ export type Command =
   | { t: 'VerifyReport'; reportId: string }
   /** M8: answer a rumor (section 14 player tools). */
   | { t: 'RespondRumor'; rumorId: string; action: 'deny' | 'counter' | 'investigate' | 'leakTruth' }
+  /** M8: handle a secret you know about: release it first, bury it, or discredit the leak. */
+  | { t: 'HandleSecret'; secretId: string; action: 'preempt' | 'bury' | 'discredit' }
   /** M8: deal with the press (section 14 press actions, Y5 feeding the news cycle). */
   | {
       t: 'PressAction';

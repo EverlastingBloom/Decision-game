@@ -13,6 +13,7 @@ import { expelMember } from '../coalition/fragmentation';
 import { verifyReport } from '../info';
 import { respondToRumor } from '../info/rumors';
 import { pressAction } from '../info/press';
+import { handleSecret } from '../info/secrets';
 import { emitTemplate } from '../flags/templates';
 import type { ContentBundle } from '@mandate/content/schema';
 import { serializeSave } from '../save';
@@ -231,6 +232,22 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
       case 'ResolveDecision':
         errors = handleResolveDecision(ctx, cmd.decisionId, cmd.optionId);
         break;
+      case 'HandleSecret': {
+        if (!QUEUE_PHASES.has(draft.phase)) {
+          errors = err('WrongPhase', `secrets are handled before Resolution (now ${draft.phase})`);
+          break;
+        }
+        const msg = handleSecret(draft, content, cmd.secretId, cmd.action, emitter);
+        errors =
+          msg === null
+            ? []
+            : msg.startsWith('not enough Attention')
+              ? err('InsufficientAttention', msg)
+              : msg.startsWith('not enough capital')
+                ? err('InsufficientCapital', msg)
+                : err('InvalidPayload', msg);
+        break;
+      }
       case 'PressAction': {
         if (!QUEUE_PHASES.has(draft.phase)) {
           errors = err('WrongPhase', `the press is handled before Resolution (now ${draft.phase})`);

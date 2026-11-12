@@ -23,7 +23,7 @@ import { claimHolds } from './index';
 
 export type RumorResponse = 'deny' | 'counter' | 'investigate' | 'leakTruth';
 
-function newRumor(
+export function newRumor(
   s: WorldState,
   content: ContentBundle,
   topic: string,

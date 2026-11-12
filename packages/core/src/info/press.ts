@@ -129,7 +129,8 @@ export function attentionShares(stories: readonly Story[], gamma: number): Map<s
 /** Approval points a story can move at full tone: impact = base * min(1, k * share * novelty). */
 export function storyImpact(content: ContentBundle, story: Story, share: number): number {
   const A = content.press.attention;
-  return A.impactBySeverity[story.severity] * Math.min(1, A.k * share * story.novelty);
+  const cover = story.coverUp ? content.info.handling.bury.coverUp : 1;
+  return A.impactBySeverity[story.severity] * Math.min(1, A.k * share * story.novelty) * cover;
 }
 
 /** How an outlet frames a story, -1 (hostile) .. 1 (friendly). */

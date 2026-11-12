@@ -1073,6 +1073,14 @@ export interface Secret {
   expiresTick: Tick | null;
   /** Added (M4): when the secret became public (null while hidden). */
   revealedTick: Tick | null;
+  /** Added (M8): when it was first held (its age drives leak pressure and fading force). */
+  heldSince: Tick;
+  /** Added (M8): leaks are held down until this tick (a burial). */
+  buriedUntil: Tick | null;
+  /** Added (M8): it was ever buried (if it surfaces, it is a cover-up). */
+  buried: boolean;
+  /** Added (M8): the story it became, once leaked (for discrediting). */
+  storyId: string | null;
 }
 export interface PressOutlet {
   id: OutletId;
@@ -1145,6 +1153,8 @@ export interface InfoState {
   opinion: Record<string, number>;
   /** Added (M8): the last cycle the government did anything with the press. */
   pressActionTick: Tick;
+  /** Added (M8): ticks of recent leaks (whistleblower streak). */
+  leakLog: Tick[];
 }
 
 // ---------------------------------------------------------------------------------------------

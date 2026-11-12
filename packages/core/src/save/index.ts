@@ -217,6 +217,13 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     s.info.frontPages ??= [];
     s.info.opinion ??= {};
     s.info.pressActionTick ??= s.tick;
+    s.info.leakLog ??= [];
+    for (const sec of s.info.secrets) {
+      sec.heldSince ??= s.tick;
+      sec.buriedUntil ??= null;
+      sec.buried ??= false;
+      sec.storyId ??= null;
+    }
     for (const o of Object.values(s.info.outlets)) o.pressure ??= 0;
     for (const r of s.info.rumors) {
       r.denials ??= 0;

@@ -214,3 +214,15 @@
   severity: low
   labelKey: event.government_briefing
   valence: 0.6
+# M8: a secret leaks with hard evidence (section 14). Damage is applied by the leak itself.
+- id: scandal_breaks
+  domain: politics
+  severity: high
+  labelKey: event.scandal_breaks
+  valence: -0.8
+# M8: the government releases a controlled version of its own secret first.
+- id: controlled_disclosure
+  domain: politics
+  severity: medium
+  labelKey: event.controlled_disclosure
+  valence: -0.2

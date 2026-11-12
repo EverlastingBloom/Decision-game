@@ -2553,6 +2553,67 @@ export const infoSchema = z
           .strict(),
       })
       .strict(),
+    /** Secrets and leaks (section 14). */
+    leaks: z
+      .object({
+        /** leakChance = base + grudge + price + streak + press + age - loyalty - fear (per holder). */
+        base: z.number().min(0),
+        grudge: z.number().min(0),
+        price: z.number().min(0),
+        streak: z.number().min(0),
+        press: z.number().min(0),
+        loyalty: z.number().min(0),
+        fear: z.number().min(0),
+        /** Leak pressure added per cycle a secret is held (holding too long risks a leak). */
+        agePressure: z.number().min(0),
+        /** A secret's force fades with age, never below the floor. */
+        forceFade: z.number().min(0),
+        forceFloor: z.number().min(0).max(1),
+        /** Evidence (0..100) at or above which a leak is a scandal, below it a rumor. */
+        scandalEvidence: z.number().min(0).max(100),
+        maxPerCycle: z.number().int().min(0),
+        streakWindow: z.number().int().min(1),
+        scandalTemplate: z.string(),
+        rumorTopic: z.string(),
+      })
+      .strict(),
+    handling: z
+      .object({
+        /** Release a controlled version first: less damage, a softer story. */
+        preempt: z
+          .object({
+            attention: z.number().int().min(0),
+            damageFactor: z.number().min(0).max(1),
+            template: z.string(),
+          })
+          .strict(),
+        /** Bury it: leaks are held down for a while; if it surfaces anyway it is a cover-up. */
+        bury: z
+          .object({
+            attention: z.number().int().min(0),
+            elite: z.number().min(0),
+            cycles: z.number().int().min(1),
+            /** Leak chance is multiplied by this while buried. */
+            hold: z.number().min(0).max(1),
+            /** Impact multiplier on a buried story that surfaces (Y5 cover_up). */
+            coverUp: z.number().min(1),
+            /** Every outlet's access to you drops this much when a burial is exposed. */
+            pressAccess: z.number(),
+          })
+          .strict(),
+        /** Discredit the source of a fresh leak: cools the story unless the evidence is strong. */
+        discredit: z
+          .object({
+            attention: z.number().int().min(0),
+            elite: z.number().min(0),
+            heatCut: z.number().min(0).max(1),
+            backfireEvidence: z.number().min(0).max(100),
+          })
+          .strict(),
+      })
+      .strict(),
+    /** Your own leaks are traced against your poker face (section 14, for the M9 dossier). */
+    attribution: z.object({ traceBase: z.number().min(0).max(1) }).strict(),
     overreaction: z
       .object({
         /** Verbs that count as acting against a report's subject. */

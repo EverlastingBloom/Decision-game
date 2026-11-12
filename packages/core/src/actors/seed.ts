@@ -101,6 +101,10 @@ export function seedActors(s: WorldState, content: ContentBundle): void {
         leakPressure: 0,
         expiresTick: null,
         revealedTick: null,
+        heldSince: s.tick,
+        buriedUntil: null,
+        buried: false,
+        storyId: null,
       });
       const fear = a.fears.find((f) => f.kind === 'exposure' && f.linkedSecret === null);
       if (fear) fear.linkedSecret = secretId;

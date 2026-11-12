@@ -497,3 +497,19 @@ With this, M7's scope is complete. The gate remains David's playtest of a full t
 - **Y5 acceptance in this slice.** Shares sum to 1. The same scandal has less impact on a crowded day. Repeats lose novelty and impact. Deterministic. Burials surfacing with `cover_up` come in slice 4.
 - **Tests.** `press.test.ts` (11).
 - **Goldens updated intentionally.** Engine probe `d1ead273f6492a51` (content `38710ac24c6e1ce0`); replays seed 42 `0d5e617a640949f3` and seed 7 `e1e952aa2997f407`.
+
+## D-083 · M8 slice 4: secrets and leaks
+
+`core/src/info/secrets.ts`; tunables in `content/info/info.yaml` (`leaks`, `handling`, `attribution`). Secrets gain `heldSince`, `buriedUntil`, `buried`, and `storyId`; `info.leakLog` tracks the whistleblower streak (all filled by the v7 migration).
+
+- **Leak chance** (section 14). Each Aftermath, each holder other than the player rolls: base 0.01 + 0.12 × resentment toward the subject + 0.06 × corruption + 0.03 × leaks in the last 3 cycles + 0.04 × media freedom + 0.006 × cycles held − 0.08 × loyalty − 0.15 if the holder is in it too. A burial multiplies it by 0.25 while it lasts. At most 2 leaks a cycle. A bitter, corrupt holder of a secret about the player leaks within a cycle in roughly a fifth of runs; a loyal, clean one effectively never does.
+- **Scandal or rumor.** Evidence of 55 or more makes a scandal: revealed, `scandal:<subject>` planted (visible), and the high-severity `scandal_breaks` story fed into the press. Damage scales with force = max(0.4, 1 − 0.03 × age), so stale secrets lose force: the subject loses power base, and if the subject is the player, approval and institutional trust fall. Weaker evidence only starts the `whispers_about_target` rumor, which is true, with the leaker as its origin.
+- **Handling** (`HandleSecret`, secrets the player holds or that are about them, before Resolution):
+  - **Release it yourself:** the controlled-disclosure story, half the damage, never a cover-up.
+  - **Bury it:** 6 elite, 4 cycles of held-down leaks. A buried secret that surfaces anyway is a cover-up: the story's impact × 1.8 (Y5), `cover_up` planted (the sprout `cover_up_exposed` brings the whispers), and every outlet's access drops 0.2 as the press feels played.
+  - **Discredit the leak:** halves the story's heat, but on evidence of 70 or more it backfires (heat × 1.25 and `caught_denying`).
+- **Attribution.** When a player Leak succeeds, it is traced to them with chance 0.5 × (1 − poker face / 100) × 2, planting the existing `leaker_identified:<player>` (for the M9 dossier). A perfect poker face is never traced.
+- **Ledger in the view** (`intel.secrets`). Topic, subject, evidence in three bands (thin, solid, damning), age, out or buried, whether it is in the news, and how many know (only when you know the subject at level 3 or more, or it is about you). The truth beyond that stays hidden.
+- **Deferred.** Y5 "drip versus dump" for the player's own releases waits for the release-scheduling UI. Buying silence (paying a holder) is covered by the existing Reward and Bribe verbs.
+- **Tests.** `secrets.test.ts` (9): leak drivers, burial holding leaks down, scandal versus rumor, cover-up (flag and the Y5 multiplier), pre-empt damage, discredit both ways, the ledger, and attribution by poker face.
+- **Goldens updated intentionally.** Engine probe `07564775e727c94f` (content `843f51c3515f1d88`); replays seed 42 `cd040f18c1e1b0c2` and seed 7 `3323eea7c316f939`.

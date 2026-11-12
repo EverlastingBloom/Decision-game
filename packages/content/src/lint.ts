@@ -545,6 +545,15 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
   for (const t of ['hostile', 'neutral', 'friendly'])
     needString('press', 'headline', `headline.kicker.${t}`);
 
+  // M8 secrets and leaks.
+  for (const [path, id] of [
+    ['leaks.scandalTemplate', data.info.leaks.scandalTemplate],
+    ['handling.preempt.template', data.info.handling.preempt.template],
+  ] as const)
+    if (!data.events.some((e) => e.id === id))
+      err('dangling-ref', 'info', path, `unknown event template "${id}"`);
+  needString('info', 'leaks.rumorTopic', `rumor.${data.info.leaks.rumorTopic}`);
+
   const R = data.info.rumors;
   R.seeds.forEach((x, i) => needString('info', `rumors.seeds.${i}.topic`, `rumor.${x.topic}`));
   R.selfFulfilling.forEach((x, i) => {
