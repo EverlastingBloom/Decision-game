@@ -43,4 +43,4 @@ Game-direction notes (design graph of choices and consequences) live in David's 
 
 ## Current milestone
 
-M8 - Information Warfare (M7 gate passed 2026-11-12, D-078). Next: M9 - Adaptive Opposition and Difficulty.
+M9 - Adaptive Opposition and Difficulty (M8 Information Warfare done 2026-11-12, D-085).

@@ -2056,3 +2056,198 @@ kbd {
   transition: none !important;
   animation: none !important;
 }
+
+/* ===================== M8: intel, press, notebook ===================== */
+[data-scene='intel'] {
+  --mood: #8fb3d9;
+}
+[data-scene='press'] {
+  --mood: #d9c58f;
+}
+[data-scene='notebook'] {
+  --mood: #9fd98f;
+}
+
+/* intel claims */
+.claims {
+  display: grid;
+  gap: 12px;
+}
+.claim {
+  background: var(--panel-2);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+.claim header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.claim h4 {
+  flex: 1;
+  min-width: 200px;
+}
+.belief {
+  position: relative;
+  height: 22px;
+  border-radius: 4px;
+  background: var(--bg);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.belief-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--mood) 70%, transparent) 0 6px,
+    color-mix(in srgb, var(--mood) 50%, transparent) 6px 8px
+  );
+}
+.belief-label {
+  position: relative;
+  display: block;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--ink);
+}
+.tight-row {
+  margin-top: 6px;
+  gap: 6px;
+}
+.tight-row button {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.rumor-row p {
+  margin: 0 0 4px;
+}
+.tag.spread-2,
+.tag.spread-3 {
+  color: var(--ink);
+  border-color: var(--ink-2);
+}
+.tag.spread-3 {
+  border-width: 2px;
+}
+
+/* press room */
+.press-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.press-bar .actions-row {
+  margin: 0 0 0 auto;
+}
+.crowding {
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+}
+.crowding.c2,
+.crowding.c3 {
+  border-color: var(--mood);
+  color: var(--ink);
+}
+.papers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+.paper.mini {
+  padding: 12px 14px 14px;
+}
+.paper.mini .paper-name {
+  font-size: 17px;
+}
+.paper.mini .headline {
+  font-size: 18px;
+  margin: 4px 0;
+}
+.paper.mini .sub {
+  border-top: 1px solid #b9ae98;
+  padding-top: 6px;
+  margin-top: 6px;
+}
+.paper .kicker {
+  font-style: italic;
+  font-weight: 400;
+  color: #4f473c;
+}
+.paper .tag.tone-hostile {
+  border-style: solid;
+  border-width: 2px;
+}
+.paper .tag.tone-friendly {
+  border-style: dotted;
+  border-width: 2px;
+}
+.outlets {
+  display: grid;
+  gap: 10px;
+}
+.outlet {
+  background: var(--panel-2);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.outlet p {
+  margin: 4px 0 0;
+}
+.tag.mood-souring {
+  border-style: solid;
+  border-width: 2px;
+}
+.tag.mood-warming {
+  border-style: dotted;
+  border-width: 2px;
+}
+
+/* fogged odds in the drawer */
+.odds {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  border-radius: 3px;
+  border: 1px dashed var(--line-2);
+  color: var(--ink-2);
+}
+.odds.odds-point,
+.odds.odds-exact {
+  border-style: solid;
+}
+
+/* portrait tells (section 18): a twitch when a tell surfaced; not every twitch is a lie */
+.avatar.px.tell svg {
+  animation: tell-twitch 1.6s ease-in-out infinite;
+}
+@keyframes tell-twitch {
+  0%,
+  80%,
+  100% {
+    transform: translate(0, 0);
+  }
+  84% {
+    transform: translate(-1px, 0);
+  }
+  88% {
+    transform: translate(1px, -1px);
+  }
+  92% {
+    transform: translate(0, 1px);
+  }
+}
+
+/* the key hint on the primary button stays legible */
+button.primary kbd {
+  background: transparent;
+  border-color: currentColor;
+  color: inherit;
+}

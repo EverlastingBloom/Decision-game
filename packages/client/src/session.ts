@@ -11,6 +11,8 @@ import {
   type Engine,
   type FoggedView,
   type GameEvent,
+  type OddsPreview,
+  type TargetRef,
 } from '@mandate/core';
 
 export const content = bundleJson as unknown as ContentBundle;
@@ -51,6 +53,11 @@ export class GameSession {
     this.lastEvents = r.events;
     this.lastErrors = r.errors;
     return this.snapshot();
+  }
+
+  /** Fogged odds for a verb the player is considering (never changes the game). */
+  odds(verb: string, target: TargetRef): OddsPreview | null {
+    return this.engine.odds(this.state, verb, target);
   }
 
   snapshot(): SessionSnapshot {

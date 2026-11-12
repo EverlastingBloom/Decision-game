@@ -6,11 +6,11 @@
 import { useContext } from 'preact/hooks';
 import type { FoggedMetric, FoggedView } from '@mandate/core';
 import { UiCtx } from './context';
+import { Avatar } from './people';
 import { t, type SessionSnapshot } from './session';
 import {
   Delta,
   Empty,
-  initials,
   metricLabel,
   officeName,
   refFor,
@@ -160,9 +160,12 @@ export function AdviceMemos({ snap }: { snap: SessionSnapshot }) {
               a.recommended?.verb;
             return (
               <article class="memo" key={a.id}>
-                <div class="avatar" aria-hidden="true">
-                  {initials(name)}
-                </div>
+                <Avatar
+                  name={name}
+                  level={who?.observation ?? 0}
+                  size={40}
+                  tell={a.tell === 'tell.portrait'}
+                />
                 <div>
                   <p class="memo-from">
                     <button class="link" onClick={() => ui.select(refFor(v, 'actor', a.advisor))}>

@@ -722,103 +722,160 @@ intel.claim.bankStress.no: 'The banks are sound.'
 intel.claim.secret.yes: '{subject} is hiding something damaging.'
 intel.claim.secret.no: '{subject} has nothing to hide.'
 event.wrongly_accused: 'Word spreads that the government moved against someone on bad intelligence.'
-rumor.bank_insolvent: "People are saying the banks cannot pay out."
-event.denial_exposed: "A denial from the government falls apart in public."
-ui.rumor.spread.0: "whispers"
-ui.rumor.spread.1: "spreading"
-ui.rumor.spread.2: "widespread"
-ui.rumor.spread.3: "everywhere"
-ui.rumor.deny: "Deny it"
-ui.rumor.counter: "Change the subject"
-ui.rumor.investigate: "Find the source"
-ui.rumor.leakTruth: "Put out the evidence"
-ui.rumor.origin: "Started by"
-ui.rumor.originUnknown: "source unknown"
-ui.rumor.mutated: "the story has shifted"
-error.WrongPhase.RespondRumor: "Rumors are answered before Resolution."
-error.WrongPhase.VerifyReport: "Reports are checked before Resolution."
-outlet.courier: "The Courier"
-outlet.herald: "The Herald"
-outlet.gazette: "The State Gazette"
+rumor.bank_insolvent: 'People are saying the banks cannot pay out.'
+event.denial_exposed: 'A denial from the government falls apart in public.'
+ui.rumor.spread.0: 'whispers'
+ui.rumor.spread.1: 'spreading'
+ui.rumor.spread.2: 'widespread'
+ui.rumor.spread.3: 'everywhere'
+ui.rumor.deny: 'Deny it'
+ui.rumor.counter: 'Change the subject'
+ui.rumor.investigate: 'Find the source'
+ui.rumor.leakTruth: 'Put out the evidence'
+ui.rumor.origin: 'Started by'
+ui.rumor.originUnknown: 'source unknown'
+ui.rumor.mutated: 'the story has shifted'
+error.WrongPhase.RespondRumor: 'Rumors are answered before Resolution.'
+error.WrongPhase.VerifyReport: 'Reports are checked before Resolution.'
+outlet.courier: 'The Courier'
+outlet.herald: 'The Herald'
+outlet.gazette: 'The State Gazette'
 outlet.workers_voice: "The Workers' Voice"
-event.government_briefing: "The government holds a press conference."
-headline.kicker.hostile: "Questions mount for the government."
-headline.kicker.neutral: ""
-headline.kicker.friendly: "Ministers say it is in hand."
-ui.press.owner.independent: "independent"
-ui.press.owner.state: "state-owned"
-ui.press.owner.faction: "owned by {owner}"
-ui.press.access.0: "shut out"
-ui.press.access.1: "distant"
-ui.press.access.2: "on speaking terms"
-ui.press.access.3: "close"
-ui.press.crowding.0: "a quiet news day"
-ui.press.crowding.1: "a busy news day"
-ui.press.crowding.2: "a crowded news day"
-ui.press.crowding.3: "wall-to-wall news"
-ui.press.tone.hostile: "hostile"
-ui.press.tone.straight: "straight"
-ui.press.tone.friendly: "friendly"
-ui.press.spinHint: "This does not match what you know."
-ui.press.mood.souring: "souring"
-ui.press.mood.steady: "steady"
-ui.press.mood.warming: "warming"
-ui.press.grantAccess: "Give access"
-ui.press.denyAccess: "Shut them out"
-ui.press.exclusive: "Give an exclusive"
-ui.press.threaten: "Lean on them"
-ui.press.regulate: "Regulate the press"
-ui.press.pressConference: "Hold a press conference"
-ui.press.silence: "Cycles since you spoke to the press"
-error.WrongPhase.PressAction: "The press is handled before Resolution."
-event.scandal_breaks: "A scandal breaks, and the documents are real."
-event.controlled_disclosure: "The government releases damaging details about one of its own."
-ui.secret.preempt: "Release it yourself"
-ui.secret.bury: "Bury it"
-ui.secret.discredit: "Discredit the leak"
-ui.secret.evidence.0: "thin evidence"
-ui.secret.evidence.1: "solid evidence"
-ui.secret.evidence.2: "damning evidence"
-ui.secret.out: "out in the open"
-ui.secret.buried: "buried for now"
-ui.secret.aboutYou: "about you"
-ui.secret.holders: "{n} people know"
-ui.secret.holdersUnknown: "you cannot tell who else knows"
-ui.secret.inTheNews: "in the news"
-ui.secret.age: "held for {n} cycles"
-secret.topic.graft: "Graft"
-secret.topic.foreign_money: "Foreign money"
-secret.topic.dirty_act: "Dirty work done for you"
-error.WrongPhase.HandleSecret: "Secrets are handled before Resolution."
-event.test_region_grumbles: "The region chosen for the pilot complains it is being used as a test."
-event.exercise_plans_leak: "Details of a government crisis exercise reach the press."
-manual.archetype.technocrat: "Technocrats: capable administrators, honest by habit, rarely corrupt, and set in their views."
-manual.archetype.fixer: "Fixers: deal-makers with a price, at home in back rooms, loyal to whoever is useful."
-manual.archetype.zealot: "Zealots: unbending, brave, and persuasive in public; money does little with them."
-manual.archetype.survivor: "Survivors: no fixed beliefs; they bend toward whoever is winning."
-manual.archetype.soldier: "Soldiers: courageous and military-minded, with little time for foreign patrons."
-manual.archetype.reformer: "Reformers: honest and clean, and hard to buy."
-manual.archetype.oligarch: "Oligarchs: ambitious first; everything else is negotiable."
-manual.archetype.prelate: "Prelates: unbending in conviction and persuasive from the pulpit."
-manual.archetype.populist: "Populists: ambitious, vain, and at their best in front of a crowd."
-manual.archetype.spymaster: "Spymasters: suspicious of everyone and skilled at intrigue."
-manual.archetype.dove: "Doves: honest negotiators who look for the deal everyone can live with."
-manual.archetype.dynast: "Dynasts: family and legacy come first; read them by their kin."
-manual.scenario.military_coup: "Coups: grievance, then plotting, then recruiting, and only then the move. Warnings come first."
-manual.scenario.coalition_betrayal: "Coalition betrayal: a partner wavers, gets courted, and either stays or walks."
-manual.scenario.bank_run: "Bank runs: jitters and widening spreads come before the panic. Talk alone can start one."
-manual.scenario.populist_outsider_rise: "Outsiders: they rise on grievances the government created, often far from the capital."
-manual.scenario.mass_protest_wave: "Protest waves: they build from local anger; how the state answers decides how far they go."
-manual.tell.portrait: "Faces give people away, though not every nervous face is lying."
-manual.tell.contradiction: "A claim that contradicts what you already know is worth a second look."
-manual.tell.crossCheck: "Checking a claim against another source can expose a lie."
-manual.sprout: "You saw this one through: {event}"
-manual.hypothesis.works: "Confirmed in your own experience: {verb} works on {who}."
-manual.hypothesis.fails: "Confirmed in your own experience: {verb} fails on {who}."
-manual.hypothesis.anyone: "anyone"
-ui.manual.category.archetype: "People"
-ui.manual.category.scenario: "How things unfold"
-ui.manual.category.sprout: "Chains you have seen"
-ui.manual.category.tell: "Tells"
-ui.manual.category.hypothesis: "Your own findings"
-ui.manual.category.counter: "What they learned about you"
+event.government_briefing: 'The government holds a press conference.'
+headline.kicker.hostile: 'Questions mount for the government.'
+headline.kicker.neutral: ''
+headline.kicker.friendly: 'Ministers say it is in hand.'
+ui.press.owner.independent: 'independent'
+ui.press.owner.state: 'state-owned'
+ui.press.owner.faction: 'owned by {owner}'
+ui.press.access.0: 'shut out'
+ui.press.access.1: 'distant'
+ui.press.access.2: 'on speaking terms'
+ui.press.access.3: 'close'
+ui.press.crowding.0: 'a quiet news day'
+ui.press.crowding.1: 'a busy news day'
+ui.press.crowding.2: 'a crowded news day'
+ui.press.crowding.3: 'wall-to-wall news'
+ui.press.tone.hostile: 'hostile'
+ui.press.tone.straight: 'straight'
+ui.press.tone.friendly: 'friendly'
+ui.press.spinHint: 'This does not match what you know.'
+ui.press.mood.souring: 'souring'
+ui.press.mood.steady: 'steady'
+ui.press.mood.warming: 'warming'
+ui.press.grantAccess: 'Give access'
+ui.press.denyAccess: 'Shut them out'
+ui.press.exclusive: 'Give an exclusive'
+ui.press.threaten: 'Lean on them'
+ui.press.regulate: 'Regulate the press'
+ui.press.pressConference: 'Hold a press conference'
+ui.press.silence: 'Cycles since you spoke to the press'
+error.WrongPhase.PressAction: 'The press is handled before Resolution.'
+event.scandal_breaks: 'A scandal breaks, and the documents are real.'
+event.controlled_disclosure: 'The government releases damaging details about one of its own.'
+ui.secret.preempt: 'Release it yourself'
+ui.secret.bury: 'Bury it'
+ui.secret.discredit: 'Discredit the leak'
+ui.secret.evidence.0: 'thin evidence'
+ui.secret.evidence.1: 'solid evidence'
+ui.secret.evidence.2: 'damning evidence'
+ui.secret.out: 'out in the open'
+ui.secret.buried: 'buried for now'
+ui.secret.aboutYou: 'about you'
+ui.secret.holders: '{n} people know'
+ui.secret.holdersUnknown: 'you cannot tell who else knows'
+ui.secret.inTheNews: 'in the news'
+ui.secret.age: 'held for {n} cycles'
+secret.topic.graft: 'Graft'
+secret.topic.foreign_money: 'Foreign money'
+secret.topic.dirty_act: 'Dirty work done for you'
+error.WrongPhase.HandleSecret: 'Secrets are handled before Resolution.'
+event.test_region_grumbles: 'The region chosen for the pilot complains it is being used as a test.'
+event.exercise_plans_leak: 'Details of a government crisis exercise reach the press.'
+manual.archetype.technocrat: 'Technocrats: capable administrators, honest by habit, rarely corrupt, and set in their views.'
+manual.archetype.fixer: 'Fixers: deal-makers with a price, at home in back rooms, loyal to whoever is useful.'
+manual.archetype.zealot: 'Zealots: unbending, brave, and persuasive in public; money does little with them.'
+manual.archetype.survivor: 'Survivors: no fixed beliefs; they bend toward whoever is winning.'
+manual.archetype.soldier: 'Soldiers: courageous and military-minded, with little time for foreign patrons.'
+manual.archetype.reformer: 'Reformers: honest and clean, and hard to buy.'
+manual.archetype.oligarch: 'Oligarchs: ambitious first; everything else is negotiable.'
+manual.archetype.prelate: 'Prelates: unbending in conviction and persuasive from the pulpit.'
+manual.archetype.populist: 'Populists: ambitious, vain, and at their best in front of a crowd.'
+manual.archetype.spymaster: 'Spymasters: suspicious of everyone and skilled at intrigue.'
+manual.archetype.dove: 'Doves: honest negotiators who look for the deal everyone can live with.'
+manual.archetype.dynast: 'Dynasts: family and legacy come first; read them by their kin.'
+manual.scenario.military_coup: 'Coups: grievance, then plotting, then recruiting, and only then the move. Warnings come first.'
+manual.scenario.coalition_betrayal: 'Coalition betrayal: a partner wavers, gets courted, and either stays or walks.'
+manual.scenario.bank_run: 'Bank runs: jitters and widening spreads come before the panic. Talk alone can start one.'
+manual.scenario.populist_outsider_rise: 'Outsiders: they rise on grievances the government created, often far from the capital.'
+manual.scenario.mass_protest_wave: 'Protest waves: they build from local anger; how the state answers decides how far they go.'
+manual.tell.portrait: 'Faces give people away, though not every nervous face is lying.'
+manual.tell.contradiction: 'A claim that contradicts what you already know is worth a second look.'
+manual.tell.crossCheck: 'Checking a claim against another source can expose a lie.'
+manual.sprout: 'You saw this one through: {event}'
+manual.hypothesis.works: 'Confirmed in your own experience: {verb} works on {who}.'
+manual.hypothesis.fails: 'Confirmed in your own experience: {verb} fails on {who}.'
+manual.hypothesis.anyone: 'anyone'
+ui.manual.category.archetype: 'People'
+ui.manual.category.scenario: 'How things unfold'
+ui.manual.category.sprout: 'Chains you have seen'
+ui.manual.category.tell: 'Tells'
+ui.manual.category.hypothesis: 'Your own findings'
+ui.manual.category.counter: 'What they learned about you'
+ui.scene.intel: 'Intel'
+ui.scene.press: 'Press room'
+ui.scene.notebook: 'Notebook'
+ui.go.intel: 'What your sources claim, rumors, secrets'
+ui.go.press: "Today's papers and how you handle them"
+ui.go.notebook: 'What you tried, what you saw, what you believe'
+ui.intel.hint: 'Reports can be wrong, and some are planted. Check before you act.'
+ui.intel.claims: 'What your sources claim'
+ui.intel.none: 'No reports have come in yet.'
+ui.intel.belief: 'How sure you can be'
+ui.intel.sharedOrigin: 'shared origin?'
+ui.intel.crossCheck: 'cross-check'
+ui.intel.stated: 'their confidence'
+ui.intel.checked: 'checked'
+ui.intel.verify: 'Cross-check'
+ui.intel.openSubject: 'Open this person'
+ui.intel.secrets: 'Secrets you know'
+ui.intel.noSecrets: 'You hold no secrets yet, and none about you has surfaced.'
+ui.intel.sources: 'Your sources'
+ui.intel.yourEstimate: 'your estimate'
+ui.intel.checks: '{agree} agreed, {disagree} did not'
+source.kind.spy: 'spy network'
+source.kind.ministry: 'ministry'
+source.kind.journalist: 'journalist'
+source.kind.advisor: 'advisor'
+source.kind.foreignAgency: 'foreign agency'
+source.kind.publicData: 'public data'
+ui.press.hint: 'Same facts, different headlines. Attention is limited, and silence is a choice too.'
+ui.press.noPaper: 'The papers come out at Aftermath.'
+ui.press.outlets: 'The papers'
+ui.press.readers: 'of readers'
+ui.press.accessLabel: 'Access'
+ui.press.moods: 'How each group of voters is reading it'
+ui.notebook.hint: 'Everything you tried and what you saw. Counts only; the conclusions are yours.'
+ui.notebook.title: 'Lab notebook'
+ui.notebook.empty: 'Nothing tried yet.'
+ui.notebook.action: 'Action'
+ui.notebook.on: 'On'
+ui.notebook.worked: 'Worked'
+ui.notebook.failed: 'Failed'
+ui.notebook.mixed: 'Mixed'
+ui.notebook.unknownType: 'unknown type'
+ui.hypo.title: 'Hypothesis board'
+ui.hypo.expect: 'You think it'
+ui.hypo.works: 'works'
+ui.hypo.fails: 'fails'
+ui.hypo.on: 'on'
+ui.hypo.pin: 'Pin it'
+ui.hypo.none: 'No beliefs pinned yet.'
+ui.hypo.tally: '{s} supporting · {c} contradicting · {u} unrelated'
+ui.hypo.confirm: 'Confirm'
+ui.hypo.confirmHint: 'Needs {n} consistent cases and none against.'
+ui.hypo.drop: 'Drop'
+ui.hypo.confirmed: 'confirmed'
+ui.manual.title: 'Field manual'
+ui.manual.empty: 'Notes appear here once you have seen things for yourself.'
+ui.odds: 'Odds:'

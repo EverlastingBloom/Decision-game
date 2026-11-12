@@ -139,7 +139,7 @@ export function SettingsDialog({
             <kbd>{t('ui.key.space')}</kbd> / <kbd>{t('ui.key.enter')}</kbd> {t('ui.advance')}
           </li>
           <li>
-            <kbd>1</kbd>–<kbd>7</kbd> {t('ui.keys.scenes')}
+            <kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd> {t('ui.keys.scenes')}
           </li>
           <li>
             <kbd>{t('ui.key.esc')}</kbd> {t('ui.keys.close')}

@@ -22,6 +22,9 @@ import { ActionTray, TargetDrawer } from './drawer';
 import { PixelIcon } from './icons';
 import { LawPanel } from './law';
 import { CabinetScene, FactionMoods } from './people';
+import { IntelScene } from './intel';
+import { NotebookScene } from './notebook';
+import { PressRoom } from './press';
 import { content, GameSession, t, type SessionSnapshot } from './session';
 import { SettingsDialog, useSettings } from './settings';
 import { DecisionsPanel, NewsPanel, PlanBoard, PostMortemPanel } from './slice';
@@ -34,12 +37,17 @@ const PHASES = ['Briefing', 'Agenda', 'Negotiation', 'Resolution', 'Aftermath'] 
 const SCENES = [
   'desk',
   'briefing',
+  'intel',
+  'press',
   'parliament',
   'cabinet',
   'negotiation',
   'laws',
   'actions',
+  'notebook',
 ] as const;
+/** Hotkey for a scene: 1 to 9, then 0 for the tenth. */
+const hotkey = (i: number): string => String((i + 1) % 10);
 type Scene = (typeof SCENES)[number];
 /** Phases in which talks can open (a public rule of the chamber, shown so clicks never bounce). */
 const TALK_PHASES = ['Agenda', 'Negotiation'];
@@ -164,8 +172,8 @@ function Rail({
           key={s}
           aria-current={scene === s ? 'page' : undefined}
           onClick={() => onScene(s)}
-          title={`${t(`ui.scene.${s}`)} (${i + 1})`}
-          aria-keyshortcuts={String(i + 1)}
+          title={`${t(`ui.scene.${s}`)} (${hotkey(i)})`}
+          aria-keyshortcuts={hotkey(i)}
         >
           <PixelIcon name={s} />
           {t(`ui.scene.${s}`)}
@@ -300,6 +308,12 @@ function SceneView({
       );
     case 'cabinet':
       return <CabinetScene snap={snap} />;
+    case 'intel':
+      return <IntelScene snap={snap} send={send} />;
+    case 'press':
+      return <PressRoom snap={snap} send={send} />;
+    case 'notebook':
+      return <NotebookScene snap={snap} send={send} />;
     case 'parliament':
       return (
         <>
@@ -436,6 +450,7 @@ function App() {
   }, [toast]);
 
   const ui: UiActions = {
+    odds: (verb, tg) => session.odds(verb, tg),
     select: (tg) => setTarget(tg),
     go: (s) => {
       if ((SCENES as readonly string[]).includes(s)) {
@@ -461,9 +476,9 @@ function App() {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
-      const n = Number(e.key);
-      if (Number.isInteger(n) && n >= 1 && n <= SCENES.length) {
-        const s = SCENES[n - 1];
+      const at = SCENES.findIndex((_, i) => hotkey(i) === e.key);
+      if (at >= 0) {
+        const s = SCENES[at];
         if (s) {
           e.preventDefault();
           setScene(s);

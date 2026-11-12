@@ -540,3 +540,64 @@ With this, M7's scope is complete. The gate remains David's playtest of a full t
 - **Negative zero, again.** The save round-trip test found `-0` in bloc opinion and headline tone. Both now add `+ 0` at the source (as in D-071). A scan of 120 random-bot runs finds none left.
 - **Tests.** `knowledge.test.ts` (11). The M4 test that pinned three probes now expects five.
 - **Goldens updated intentionally.** Engine probe `73111a674cd58565` (content `9bf0c8e27fbf4780`); replays seed 42 `7592481eb7b2e904` and seed 7 `5b380cf863e406c3`. The random bot's seed-7 run now ends at cycle 32 (game over) rather than running 40 cycles, now that probes and press effects shift its approval path.
+
+## D-085 · M8 slice 6: the information screens, and the M8 gate
+
+**Client.** Three new scenes (the rail now has ten; hotkeys 1 to 9 and 0):
+
+- **Intel** (`intel.tsx`):
+  - Each claim your sources made, with a striped "how sure you can be" bar in 5% steps (never a verdict) and the "shared origin?" tag when earned.
+  - Every report under it: the source, its claim, its stated confidence, and a Cross-check button or the "checked" mark.
+  - Your sources with your estimate and how their cross-checks went.
+  - The rumor board: spread band, origin once found, the drift mark, and the four responses.
+  - The secrets ledger: evidence band, age, who knows (when you can tell), out, buried, or in the news, with release, bury, and discredit.
+- **Press room** (`press.tsx`):
+  - The crowding meter and cycles of silence.
+  - The press conference and regulation.
+  - Every paper's front page with its own tone words and kickers, and the spin hint when earned.
+  - Each paper's owner, readership, and access, with its actions.
+  - Each bloc's mood.
+- **Notebook** (`notebook.tsx`): Lab Notebook tallies, the Hypothesis Board (pin, tallies, confirm when allowed, drop), and the Field Manual by category. Sprout notes show the event they produced, and confirmed findings read as sentences.
+
+Tone and mood bands carry a word and a border style, never colour alone.
+
+- **Fogged odds** show on every action in the target drawer: a word for a stranger, a band or a point as you learn more, exact only at full knowledge. The hover lists the modifiers, hidden ones as "?".
+- **Portrait tells.** Advisor memos use the pixel portrait. It twitches when a portrait tell surfaced (still evidence, not proof). Reduce motion stops it.
+
+**Gate (section 21: "all section 14 acceptance tests; the UI shows fog for odds, whip counts, and statistics").**
+
+- Test 1 (circular reporting): `info.test.ts`.
+- Test 2 (planted intel and overreaction, both ways): `info.test.ts`.
+- Test 3 (self-fulfilling bank run): 37.4% of 500 runs, `rumors.test.ts`.
+- Test 4 (fog determinism): `knowledge.test.ts`.
+- The UI shows fog for:
+  - **odds:** words, bands, or points by observation, in the drawer;
+  - **whip counts:** the fogged categories, including unknown, in Parliament, from M3;
+  - **statistics:** values with ± bands and "reported late", in Briefing.
+
+Section 21's M8 scope is all in place:
+
+- observation decay;
+- intel sources and reports;
+- log-odds beliefs;
+- circular reporting;
+- planted intel;
+- rumor spread and self-fulfilling rules;
+- press outlets and framing;
+- the front-page generator;
+- secrets and leaks;
+- advisor lies with tells (M4);
+- portrait tells;
+- Field Manual v1.
+
+The cross-reference hooks are done too: the Lab Notebook and Hypothesis Board, `heat` and `salience` (Y5: heat, shares, novelty, cover-up), and all five probes.
+
+**Deferred** (logged in D-081 to D-084):
+
+- **Per-bloc approval in elections:** M9 and M11.
+- **Buying an outlet:** M10 and M11.
+- **Drip versus dump for your own releases:** waits for the release-scheduling UI.
+- **Late probe readings:** M11.
+- **Cross-run Field Manual persistence:** M9, with the legend prior and the profile store.
+
+**M8 is done.** Next: M9, Adaptive Opposition and Difficulty.

@@ -79,11 +79,14 @@ export function Avatar({
   level,
   colour,
   size = 44,
+  tell = false,
 }: {
   name: string;
   level: number;
   colour?: string | undefined;
   size?: number;
+  /** A tell surfaced: the portrait twitches (evidence, not proof). */
+  tell?: boolean;
 }) {
   const h = hash(name);
   const rows = STYLES[h % STYLES.length] ?? STYLES[0] ?? [];
@@ -102,7 +105,7 @@ export function Avatar({
   };
   return (
     <span
-      class={`avatar px lvl-${Math.max(0, Math.min(4, level))}`}
+      class={`avatar px lvl-${Math.max(0, Math.min(4, level))}${tell ? ' tell' : ''}`}
       style={{ width: `${size}px`, height: `${size}px`, borderColor: colour ?? 'var(--line-2)' }}
       aria-hidden="true"
     >

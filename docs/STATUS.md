@@ -1,14 +1,16 @@
 # Status
 
-**Date:** 2026-11-12 · **Milestone:** M8 Information Warfare in progress (M0 to M7 done; M7 gate passed, D-078)
+**Date:** 2026-11-12 · **Milestone:** M8 Information Warfare done (M0 to M8 done) · **Next:** M9 Adaptive Opposition and Difficulty
 
-## M8: Information Warfare (plan: D-079)
+## M8: Information Warfare (plan: D-079) · done (D-085)
 
 - **Slice 1 done:** observation decay with floors; seven intel sources with hidden reliability, ownership, and independence groups; 1 to 3 reports per Briefing on plots, defection, coups, bank stress, and secrets, some planted; beliefs in log-odds with the circular-reporting discount; `VerifyReport` cross-checks; overreaction to unchecked planted intel; state v7 with a v6 migration (D-080). Section 14 tests 1 and 2 pass (`info.test.ts`, 10 tests).
 - **Slice 2 done:** rumors spread SIR-style and fade with age and denials, drift between party colleagues, start from the world's state (insolvency talk after a failed auction), and can make themselves true (a strong insolvency rumor requests the bank run: 37.4% of 500 runs at 0.75 strength); player responses: deny (backfires if true), change the subject, find the source, put out the evidence (D-081). Section 14 test 3 passes (`rumors.test.ts`, 10 tests).
 - **Slice 3 done:** four outlets with owners, ideology, independence, and access; every event becomes a story competing for a conserved share of attention (heat, novelty, hidden valence); each outlet frames each story (same fact, different headline); Aftermath front pages with one spun headline and earned spin hints; voter blocs read a media diet and move national approval; press actions including the press conference and regulation (D-082). Y5 acceptance (shares, crowding, novelty) passes (`press.test.ts`, 11 tests).
 - **Slice 4 done:** secrets leak by holder temperament (grudge, price, streak, press freedom, age, loyalty, fear); strong evidence makes scandals, weak evidence rumors; release it yourself, bury it (a surfacing burial is a cover-up with the Y5 multiplier and a press backlash), or discredit the leak; your own leaks are traced against your poker face; a secrets ledger in the view (D-083). `secrets.test.ts`, 9 tests.
 - **Slice 5 done:** the Lab Notebook (every action and the outcome seen, as tallies), the Hypothesis Board (pin, evidence as counts, confirm after 5 consistent cases), Field Manual v1 notes from what you witnessed, probes four and five (pilot program, tabletop exercise), fogged odds through `engine.odds`, and a dev truth overlay (D-084). Section 14 test 4 passes (`knowledge.test.ts`, 11 tests).
+- **Slice 6 done:** the Intel, Press room, and Notebook scenes; fogged odds on every action in the target drawer; portrait tells on advisor memos (D-085).
+- **Gate passed:** section 14 tests 1 to 4; the UI shows fog for odds (words, bands, points), whip counts, and statistics.
 
 ## M7: Vertical Slice (D-073) · gate passed (D-078)
 

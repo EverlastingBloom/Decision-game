@@ -265,6 +265,7 @@ export function TargetDrawer({
                         · {costText(c)}
                         {c.irreversible ? ` · ${t('verb.irreversible')}` : ''}
                       </span>
+                      {targetable && <OddsChip verb={c.id} target={target} />}
                     </div>
                     <button
                       disabled={v.phase === 'GameOver'}
@@ -287,6 +288,34 @@ export function TargetDrawer({
         )}
       </div>
     </aside>
+  );
+}
+
+/**
+ * Fogged odds for one verb on this target (section 5): a word for a stranger, a band or a point
+ * as you learn more, exact only when you know them completely. The "why" lines show "?" for
+ * what you cannot see.
+ */
+function OddsChip({ verb, target }: { verb: string; target: TargetRef }) {
+  const ui = useContext(UiCtx);
+  const p = ui.odds(verb, target);
+  if (!p) return null;
+  const o = p.odds;
+  const text =
+    o.kind === 'word'
+      ? t(o.wordKey)
+      : o.kind === 'band'
+        ? `${o.lo}–${o.hi}%`
+        : o.kind === 'point'
+          ? `~${o.value}%`
+          : `${o.value}%`;
+  const why = p.modifiers
+    .map((m) => `${m.label}: ${m.value === null ? '?' : (m.value > 0 ? '+' : '') + m.value}`)
+    .join('\n');
+  return (
+    <span class={`odds odds-${o.kind}`} title={why || undefined}>
+      {t('ui.odds')} {text}
+    </span>
   );
 }
 
