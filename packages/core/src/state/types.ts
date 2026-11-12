@@ -1055,6 +1055,12 @@ export interface Rumor {
   mutation: number;
   selfFulfilling: { ruleId: string; threshold: number } | null;
   bornTick: Tick;
+  /** Added (M8): weight of the player's denials (fades each cycle). */
+  denials: number;
+  /** Added (M8): the player found out where it started. */
+  originKnown: boolean;
+  /** Added (M8): the details drifted (a different person, the same story). */
+  mutated: boolean;
 }
 export interface Secret {
   id: SecretId;

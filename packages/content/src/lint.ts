@@ -524,6 +524,23 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
   for (const v of data.info.overreaction.verbs)
     if (!data.verbs.some((x) => x.id === v))
       err('dangling-ref', 'info', 'overreaction.verbs', `unknown verb "${v}"`);
+  const R = data.info.rumors;
+  R.seeds.forEach((x, i) => needString('info', `rumors.seeds.${i}.topic`, `rumor.${x.topic}`));
+  R.selfFulfilling.forEach((x, i) => {
+    needString('info', `rumors.selfFulfilling.${i}.topic`, `rumor.${x.topic}`);
+    if (!data.scenarios.some((sc) => sc.id === x.scenario))
+      err(
+        'dangling-ref',
+        'info',
+        `rumors.selfFulfilling.${i}.scenario`,
+        `unknown scenario "${x.scenario}"`,
+      );
+  });
+  needString(
+    'info',
+    'rumors.responses.counter.decoyTopic',
+    `rumor.${R.responses.counter.decoyTopic}`,
+  );
   if (data.info.reports.perBriefing.min > data.info.reports.perBriefing.max)
     err('range', 'info', 'reports.perBriefing', 'min exceeds max');
 

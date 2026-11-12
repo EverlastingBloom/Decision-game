@@ -240,3 +240,9 @@
   delay: { min: 0, max: 2 }
   emit: [{ event: wrongly_accused, subject: '{x}' }]
   cooldown: 6
+- id: denial_comes_apart
+  when: { all: [{ flag: { key: 'caught_denying:{x}' } }] }
+  chance: { base: 0.3, modifiers: [{ flag: 'caught_denying:{x}', perStrength: 0.4 }] }
+  delay: { min: 1, max: 3 }
+  emit: [{ event: denial_exposed, subject: '{x}' }]
+  cooldown: 6

@@ -27,6 +27,7 @@ import type { GameOverRecord, Phase, WorldState } from '../state/types';
 import type { Emitter } from './bus';
 import { issueAdvice, maybeStartLongCon, reviewAdvice } from '../actors/advisors';
 import { decayObservation, issueReports } from '../info';
+import { rumorUpkeep, seedRumors } from '../info/rumors';
 import { runActorLoop } from '../actors/loop';
 import { actorUpkeep, advancePlots } from '../actors/upkeep';
 import { evaluateContingencies } from '../plans';
@@ -134,6 +135,7 @@ function enterBriefing(ctx: PhaseContext, cause: GameEvent): void {
   issueAdvice(ctx, cause);
   // M8: intel sources file this cycle's reports (section 14).
   const reports = issueReports(s, content, emitter, cause);
+  seedRumors(s, content, emitter, cause);
   emitter.emitFollowUp(cause, 'BriefingIssued', { reports });
 }
 
@@ -168,6 +170,8 @@ function enterAftermath(ctx: PhaseContext, cause: GameEvent): void {
   formationUpkeep(s, content, emitter, cause);
   coalitionUpkeep(s, content, emitter, cause);
   fragmentationUpkeep(s, content, emitter, cause);
+  // M8: rumors spread, fade, drift, and may make themselves true (section 14).
+  rumorUpkeep(s, content, emitter, cause);
   // M6: the butterfly system. Planted flags sprout into events (section 15).
   sproutUpkeep(s, content, emitter, cause);
   // M6: scenarios start, warn, and move; an ending may end the run.

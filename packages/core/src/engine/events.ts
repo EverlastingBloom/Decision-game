@@ -16,6 +16,8 @@ export interface EventDataMap {
   ReportVerified: { reportId: string; checkId: string; agree: boolean };
   ObservationFaded: { target: string; level: number };
   Overreaction: { reportId: string; verb: string; subject: string };
+  RumorFulfilled: { rumorId: string; rule: string; scenario: string };
+  RumorAnswered: { rumorId: string; action: string; outcome: string };
   AgendaSet: { items: AgendaItem[]; attentionSpent: number };
   ResolutionStarted: { queued: number };
   AftermathApplied: { flagsDecayed: number };

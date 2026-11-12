@@ -454,3 +454,20 @@ With this, M7's scope is complete. The gate remains David's playtest of a full t
 - **Fog.** The view carries claims (topic, subject, assertion, source, stated confidence, tick, checked), beliefs, and the player's estimates. It never carries truth, planting, ownership, or true reliability (asserted in `info.test.ts`).
 - **Tests.** `info.test.ts` (10): section 14 test 1 (the numeric ordering one < shared group < independent), denial, source seeding, report counts and determinism, fog, test 2 both ways, the estimate moving and a second check refused, decay with the floor, and the v6 migration.
 - **Goldens updated intentionally.** Engine probe `9695a82f80fa767f` (content `4ee90d41919e4712`); replays seed 42 `0a159293d1f3a6e7` and seed 7 `93e51f586eb4c906`; the math/RNG probe `4427f4ffded9ce85` is unchanged.
+
+## D-081 · M8 slice 2: rumors spread, drift, and come true
+
+`core/src/info/rumors.ts`; tunables in `content/info/info.yaml` (`rumors`). Rumors now live in the information system; the M4 fixed fade (×0.8 per cycle) is gone.
+
+- **Spread (Aftermath).** reach' = reach + β · contacts · credibility · reach · (1 − reach) − γ · (1 + denials) − ageFade · age, with β 0.6, γ 0.05, ageFade 0.03, contacts 1. Rumors below 0.12 die out, and 40 are kept. Credibility follows the hidden truth (true 0.7, partial 0.55, false 0.45), so false stories burn out sooner, but nothing on screen says which is which. A fresh rumor grows for a few cycles, peaks under 1, then fades. Outlets will add contacts in slice 3.
+- **Drift.** Each cycle there is an 8% chance a rumor about a person shifts to someone else in the same party. It is marked "the story has shifted".
+- **The world starts rumors.** Content seeds are rolled at Briefing while their condition holds. An insolvency rumor can start after a failed bond auction (`flag:rollover:shortfall`, 50%) or when bank fragility is above 55 (20%). Its truth is the bank-stress claim's truth.
+- **Self-fulfilling rules.** The rule `depositors_queue` applies when an insolvency rumor stands at 0.6 or more at Aftermath. It rolls once at 35% and, unless a bank run is already running, requests the `bank_run` scenario through the usual `scenario_request` channel. The rumor then becomes true. **Section 14 test 3:** with the rumor at 0.75, the bank run started in 187 of 500 seeded runs (37.4%; the band is the rule's chance ± 0.07, the excess being the scenario's own trigger).
+- **Responses** (`RespondRumor`, before Resolution, Attention and sometimes capital):
+  - **Deny:** −0.25 and adds denial weight to the fade. Denying a true rumor backfires: +0.2, and a hidden `caught_denying` that the sprout `denial_comes_apart` can turn into a public embarrassment.
+  - **Change the subject:** −0.15, plus a decoy rumor that the player started.
+  - **Find the source:** reveals the origin and raises observation of an actor origin by one.
+  - **Put out the evidence:** −0.5 on a false rumor; +0.25 on a true one (you confirmed it).
+- **View.** Spread is shown in four bands (whispers, spreading, widespread, everywhere), with the origin once found and the drift mark. Truth and strength are never shown.
+- **Tests.** `rumors.test.ts` (10): rise and fade, false dying no later than true, test 3 over 500 runs, nothing below threshold, seeding, drift within the party, deny both ways, find the source and counter, and fog.
+- **Goldens updated intentionally.** Engine probe `af4a4137b1920920` (content `9c9df83d162c73df`); replays seed 42 `95f2842186499393` and seed 7 `ced4354e014c9ddb`.

@@ -200,3 +200,11 @@
   effects:
     - { metric: { path: society.institutionalTrust, delta: -2 } }
     - { metric: { path: society.stability, delta: -1 } }
+# M8: a denial of something true comes apart (section 14 rumor tools).
+- id: denial_exposed
+  domain: media
+  severity: medium
+  labelKey: event.denial_exposed
+  effects:
+    - { metric: { path: society.approval, delta: -2 } }
+    - { metric: { path: society.institutionalTrust, delta: -1 } }

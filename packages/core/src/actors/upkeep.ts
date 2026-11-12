@@ -127,9 +127,7 @@ export function actorUpkeep(ctx: VerbCtx, parent: GameEvent): void {
     );
   }
   s.player.favors = s.player.favors.filter((f) => !due.includes(f));
-  // Rumors fade unless something feeds them.
-  for (const r of s.info.rumors) r.strength = Math.round(r.strength * RUMOR_KEEP * 1000) / 1000;
-  s.info.rumors = s.info.rumors.filter((r) => r.strength >= RUMOR_FLOOR);
+  // Rumors spread and fade in the information system (M8, info/rumors.ts).
   // Leverage fades between cycles.
   const keep = content.verbEngine.leverage.keep;
   for (const k of Object.keys(s.verbs.leverage).sort()) {
@@ -152,8 +150,6 @@ export function actorUpkeep(ctx: VerbCtx, parent: GameEvent): void {
 }
 
 const BROKEN_FAVOR_CRED = 4;
-const RUMOR_KEEP = 0.8;
-const RUMOR_FLOOR = 0.15;
 const LEVERAGE_FLOOR = 0.5;
 
 // ---------------------------------------------------------------------------------------------

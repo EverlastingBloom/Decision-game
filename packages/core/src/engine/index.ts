@@ -11,6 +11,7 @@ import { draftFromClauses } from '../law';
 import { openSession, playerNegotiate } from '../coalition/negotiation';
 import { expelMember } from '../coalition/fragmentation';
 import { verifyReport } from '../info';
+import { respondToRumor } from '../info/rumors';
 import type { ContentBundle } from '@mandate/content/schema';
 import { serializeSave } from '../save';
 import { cloneJson } from '../save/canonical';
@@ -228,6 +229,22 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
       case 'ResolveDecision':
         errors = handleResolveDecision(ctx, cmd.decisionId, cmd.optionId);
         break;
+      case 'RespondRumor': {
+        if (!QUEUE_PHASES.has(draft.phase)) {
+          errors = err('WrongPhase', `rumors are answered before Resolution (now ${draft.phase})`);
+          break;
+        }
+        const msg = respondToRumor(draft, content, cmd.rumorId, cmd.action, emitter);
+        errors =
+          msg === null
+            ? []
+            : msg.startsWith('not enough Attention')
+              ? err('InsufficientAttention', msg)
+              : msg.startsWith('not enough capital')
+                ? err('InsufficientCapital', msg)
+                : err('InvalidPayload', msg);
+        break;
+      }
       case 'VerifyReport': {
         const cost = content.info.verification.attention;
         if (!QUEUE_PHASES.has(draft.phase)) {

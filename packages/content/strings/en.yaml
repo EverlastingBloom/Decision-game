@@ -722,3 +722,18 @@ intel.claim.bankStress.no: 'The banks are sound.'
 intel.claim.secret.yes: '{subject} is hiding something damaging.'
 intel.claim.secret.no: '{subject} has nothing to hide.'
 event.wrongly_accused: 'Word spreads that the government moved against someone on bad intelligence.'
+rumor.bank_insolvent: "People are saying the banks cannot pay out."
+event.denial_exposed: "A denial from the government falls apart in public."
+ui.rumor.spread.0: "whispers"
+ui.rumor.spread.1: "spreading"
+ui.rumor.spread.2: "widespread"
+ui.rumor.spread.3: "everywhere"
+ui.rumor.deny: "Deny it"
+ui.rumor.counter: "Change the subject"
+ui.rumor.investigate: "Find the source"
+ui.rumor.leakTruth: "Put out the evidence"
+ui.rumor.origin: "Started by"
+ui.rumor.originUnknown: "source unknown"
+ui.rumor.mutated: "the story has shifted"
+error.WrongPhase.RespondRumor: "Rumors are answered before Resolution."
+error.WrongPhase.VerifyReport: "Reports are checked before Resolution."

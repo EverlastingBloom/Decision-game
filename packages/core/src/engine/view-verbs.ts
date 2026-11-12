@@ -140,14 +140,32 @@ export function buildPlansView(s: WorldState): PlanView[] {
   }));
 }
 
-/** Rumors the player has heard: topic and subject only; never whether they are true. */
-export function buildRumorsView(
-  s: WorldState,
-): { id: string; topic: string; subject: string; tick: number }[] {
+/** How far a rumor has spread, in four words' worth of steps (never the number). */
+const SPREAD_BANDS = [0.25, 0.45, 0.65] as const;
+
+export interface RumorView {
+  id: string;
+  topic: string;
+  subject: string;
+  tick: number;
+  /** 0 whispers, 1 spreading, 2 widespread, 3 everywhere. */
+  spread: number;
+  /** Where it started, once the player has found out (null otherwise). */
+  origin: string | null;
+  originKnown: boolean;
+  mutated: boolean;
+}
+
+/** Rumors the player has heard: topic, subject, spread; never whether they are true. */
+export function buildRumorsView(s: WorldState): RumorView[] {
   return s.info.rumors.map((r) => ({
     id: r.id,
     topic: r.claim.topic,
     subject: r.claim.subject,
     tick: r.bornTick,
+    spread: SPREAD_BANDS.filter((b) => r.strength >= b).length,
+    origin: r.originKnown ? (r.origin ?? null) : null,
+    originKnown: r.originKnown,
+    mutated: r.mutated,
   }));
 }

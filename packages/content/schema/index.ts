@@ -2466,6 +2466,91 @@ export const infoSchema = z
         estimateStep: z.number().min(0).max(1),
       })
       .strict(),
+    /** Rumors (section 14): SIR-style spread, drift, self-fulfilling rules, player responses. */
+    rumors: z
+      .object({
+        /** reach' = reach + beta * contacts * credibility * reach * (1 - reach) - fade. */
+        beta: z.number().min(0),
+        /** fade = gamma * (1 + denials) + ageFade * age (cycles since the rumor was born). */
+        gamma: z.number().min(0),
+        ageFade: z.number().min(0),
+        contacts: z.number().min(0),
+        /** How believable a rumor is by its truth (the public cannot see truth, but it shows). */
+        credibility: z
+          .object({ true: z.number(), partial: z.number(), false: z.number() })
+          .strict(),
+        /** Rumors below this strength die out. */
+        floor: z.number().min(0).max(1),
+        keep: z.number().int().min(1),
+        /** Chance per cycle a rumor about a person drifts to someone close to them. */
+        mutationChance: z.number().min(0).max(1),
+        /** Denials lose this share of their weight each cycle. */
+        denialFade: z.number().min(0).max(1),
+        /** Rumors the world starts on its own when a condition holds (rolled at Briefing). */
+        seeds: z
+          .array(
+            z
+              .object({
+                topic: z.string(),
+                when: z.string(),
+                chance: z.number().min(0).max(1),
+                strength: z.number().min(0).max(1),
+                /** Intel topic whose truth decides whether the rumor is true. */
+                claim: z.enum(INTEL_TOPICS),
+              })
+              .strict(),
+          )
+          .default([]),
+        /** A rumor that crosses `threshold` may make itself true (rolled once). */
+        selfFulfilling: z
+          .array(
+            z
+              .object({
+                id: z.string(),
+                topic: z.string(),
+                threshold: z.number().min(0).max(1),
+                chance: z.number().min(0).max(1),
+                scenario: z.string(),
+              })
+              .strict(),
+          )
+          .default([]),
+        responses: z
+          .object({
+            deny: z
+              .object({
+                attention: z.number().int().min(0),
+                drop: z.number().min(0).max(1),
+                /** Denying a true rumor feeds it this much and plants `caught_denying`. */
+                backfire: z.number().min(0).max(1),
+              })
+              .strict(),
+            counter: z
+              .object({
+                attention: z.number().int().min(0),
+                elite: z.number().min(0),
+                drop: z.number().min(0).max(1),
+                decoyTopic: z.string(),
+                decoyStrength: z.number().min(0).max(1),
+              })
+              .strict(),
+            investigate: z
+              .object({ attention: z.number().int().min(0), observationGain: z.number().int() })
+              .strict(),
+            leakTruth: z
+              .object({
+                attention: z.number().int().min(0),
+                public: z.number().min(0),
+                /** A false rumor loses this much when the evidence comes out... */
+                dropIfFalse: z.number().min(0).max(1),
+                /** ...and a true one gains this much (you just confirmed it). */
+                gainIfTrue: z.number().min(0).max(1),
+              })
+              .strict(),
+          })
+          .strict(),
+      })
+      .strict(),
     overreaction: z
       .object({
         /** Verbs that count as acting against a report's subject. */

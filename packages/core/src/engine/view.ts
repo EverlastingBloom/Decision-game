@@ -44,6 +44,7 @@ import {
   type AdviceView,
   type PlanView,
   type VerbsView,
+  type RumorView,
 } from './view-verbs';
 
 export interface FoggedMetric {
@@ -186,7 +187,7 @@ export interface FoggedView {
   /** M4: advice as the advisors claim it, with any tells the player noticed. */
   advice: AdviceView[];
   /** M4: rumors heard (never marked true or false). */
-  rumors: { id: string; topic: string; subject: string; tick: number }[];
+  rumors: RumorView[];
   /** M4: committed plans. */
   plans: PlanView[];
   /** M4: the player's favor ledger. */

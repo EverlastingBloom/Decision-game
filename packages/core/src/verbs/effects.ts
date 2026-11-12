@@ -451,6 +451,9 @@ export function applyEffect(c: EffectContext, e: Effect): EffectOutcome {
         mutation: 0,
         selfFulfilling: null,
         bornTick: s.tick,
+        denials: 0,
+        originKnown: false,
+        mutated: false,
       });
       if (s.info.rumors.length > MAX_RUMORS)
         s.info.rumors.splice(0, s.info.rumors.length - MAX_RUMORS);

@@ -213,6 +213,11 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       r.verified ??= false;
       r.checkOf ??= null;
     }
+    for (const r of s.info.rumors) {
+      r.denials ??= 0;
+      r.originKnown ??= false;
+      r.mutated ??= false;
+    }
     seedInfo(s, content);
     return s as unknown as Record<string, unknown>;
   },

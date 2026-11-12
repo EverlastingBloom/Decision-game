@@ -122,6 +122,8 @@ export type Command =
   | { t: 'ResolveDecision'; decisionId: DecisionId; optionId: string }
   /** M8: cross-check an intel report with an independent source (costs Attention). */
   | { t: 'VerifyReport'; reportId: string }
+  /** M8: answer a rumor (section 14 player tools). */
+  | { t: 'RespondRumor'; rumorId: string; action: 'deny' | 'counter' | 'investigate' | 'leakTruth' }
   | { t: 'Debug'; payload: unknown };
 
 export type CommandErrorCode =

@@ -100,6 +100,47 @@ verification:
   # One cross-check moves the estimate this far toward agreement or away.
   estimateStep: 0.1
 
+# Rumors spread and fade each Aftermath (section 14):
+#   reach' = reach + beta * contacts * credibility * reach * (1 - reach)
+#            - gamma * (1 + denials) - ageFade * age
+rumors:
+  beta: 0.6
+  gamma: 0.05
+  ageFade: 0.03
+  contacts: 1
+  # The truth leaks into how believable a story is.
+  credibility: { true: 0.7, partial: 0.55, false: 0.45 }
+  floor: 0.12
+  keep: 40
+  mutationChance: 0.08
+  denialFade: 0.5
+  # The world starts rumors on its own (rolled each Briefing while the condition holds).
+  seeds:
+    - topic: bank_insolvent
+      when: 'flag:rollover:shortfall > 0'
+      chance: 0.5
+      strength: 0.35
+      claim: bankStress
+    - topic: bank_insolvent
+      when: 'econ.bankFragility > 55'
+      chance: 0.2
+      strength: 0.3
+      claim: bankStress
+  # A strong enough rumor can make itself true (section 14 test 3). Rolled once, when the
+  # rumor first stands at or above the threshold at Aftermath.
+  selfFulfilling:
+    - id: depositors_queue
+      topic: bank_insolvent
+      threshold: 0.6
+      chance: 0.35
+      scenario: bank_run
+  responses:
+    deny: { attention: 1, drop: 0.25, backfire: 0.2 }
+    counter:
+      { attention: 1, elite: 6, drop: 0.15, decoyTopic: something_afoot, decoyStrength: 0.35 }
+    investigate: { attention: 1, observationGain: 1 }
+    leakTruth: { attention: 1, public: 4, dropIfFalse: 0.5, gainIfTrue: 0.25 }
+
 # Acting against the subject of a planted report before checking it is an overreaction.
 overreaction:
   verbs: [arrest, dismiss, isolate, pressure, deploy, investigate]
