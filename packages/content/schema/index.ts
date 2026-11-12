@@ -784,6 +784,30 @@ export const effectSchema = z.discriminatedUnion('effect', [
   z.object({ effect: z.literal('audit') }).strict(),
   z.object({ effect: z.literal('deploy'), unrest: z.number().default(-6) }).strict(),
   z.object({ effect: z.literal('delegateTask') }).strict(),
+  /** M9 feint (section 16): fake dossier signals into the target observer's view. */
+  z
+    .object({
+      effect: z.literal('feint'),
+      /** Signal units pushed toward the chosen lean (0: nothing believed). */
+      strength: z.number().min(0),
+      /** The feint was seen through: the target learns you lie instead. */
+      exposed: z.boolean().default(false),
+    })
+    .strict(),
+  /** M9 counterintelligence (section 16): learn who holds a view of you, and how accurate. */
+  z
+    .object({
+      effect: z.literal('counterintel'),
+      /** How many observer views are mapped (the target's own first). */
+      reach: z.number().int().min(0),
+      /** Half-width of the band each believed axis is reported in, in points. */
+      blur: z.number().min(0).max(100),
+    })
+    .strict(),
+  /** M9 decoy (section 16): witnesses read the act as the verb it pretends to be. */
+  z.object({ effect: z.literal('decoy'), believed: z.number().min(0).max(1) }).strict(),
+  /** M9 composure training (section 16): the poker face rises. */
+  z.object({ effect: z.literal('composure'), delta: z.number() }).strict(),
 ]);
 export type EffectDef = z.infer<typeof effectSchema>;
 
@@ -2837,6 +2861,8 @@ export const dossierSchema = z
           eventWeight: z.number().min(1),
           /** Most total utility counters add to one NPC option (CLAUDE.md: all channels capped). */
           npcBonus: z.number().min(0),
+          /** Trap effects of a bait are scaled by this (section 16: severity capped by tier). */
+          baitSeverity: z.number().min(0),
           /** A bait at most once per this many cycles (null: no baits). */
           baitEvery: z.number().int().min(1).nullable(),
         })
@@ -2844,6 +2870,66 @@ export const dossierSchema = z
     ),
     /** Counter firings kept for the post-mortem. */
     firedKeep: z.number().int().min(1),
+    /** Rivals with theory of mind, and Out of Character moves (section 16). */
+    rivals: z
+      .object({
+        /** A move the observer gave less than this chance surprises it. */
+        outOfCharacter: z.number().min(0).max(1),
+        /** The observer predicts a situation only after this many (weighted) acts in it. */
+        minSamples: z.number().min(0),
+        /** Check points the player gains when a counter misfires. */
+        surpriseBonus: z.number().min(0),
+        /** Share of confidence an observer keeps on every axis after misreading you. */
+        misreadKeep: z.number().min(0).max(1),
+        /** Cycles the `rival_misread` flag lasts. */
+        misreadTtl: z.number().int().min(1),
+        /** Points lost on a check that breaks your own established habit (short-term cost). */
+        unpracticed: z.number().min(0),
+        /** A rival answers your predicted move only when it is at least this likely. */
+        predictMin: z.number().min(0).max(1),
+        /** Utility a rival adds to an answering verb (channel 2; capped with the counters). */
+        answerBonus: z.number().min(0),
+        /** What a rival does about the move it expects: by your verb category. */
+        answers: z.array(
+          z
+            .object({
+              category: z.string(),
+              verbs: z.array(z.string()).min(1),
+              target: z.enum(['player', 'any']).default('player'),
+            })
+            .strict(),
+        ),
+      })
+      .strict(),
+    /** Deception tools (section 16). */
+    deception: z
+      .object({
+        pokerFace: z
+          .object({
+            base: z.number().min(0).max(100),
+            max: z.number().min(0).max(100),
+            /** Points lost per cycle above base (it costs attention to keep up). */
+            decay: z.number().min(0),
+            /** Clarity scale: clarity x (1 - scale x (poker - base) / 100). */
+            clarityScale: z.number().min(0),
+            minClarity: z.number().min(0).max(1),
+          })
+          .strict(),
+        feint: z
+          .object({
+            /** Feints land at this clarity, or `mapped` when counterintel mapped them lately. */
+            clarity: z.number().min(0).max(1),
+            mapped: z.number().min(0).max(1),
+            /** Cycles a counterintel map stays fresh. */
+            mappedFor: z.number().int().min(1),
+            /** The liar signal an exposed feint teaches (promise axis units). */
+            liarSignal: z.number(),
+          })
+          .strict(),
+        /** Counterintel reports kept (newest last). */
+        intelKeep: z.number().int().min(1),
+      })
+      .strict(),
   })
   .strict();
 export type DossierDef = z.infer<typeof dossierSchema>;
@@ -2909,6 +2995,49 @@ export const counterSchema = z
   .strict();
 export type CounterDef = z.infer<typeof counterSchema>;
 
+/**
+ * A bait (section 16): an attractive option matching your habit with a hidden trap. Its event
+ * template's first option is the non-habitual alternative (also the default when unanswered).
+ */
+export const baitSchema = z
+  .object({
+    id: z.string().regex(/^[a-z_]+$/),
+    labelKey: z.string(),
+    observer: counterObserverSchema,
+    when: z
+      .object({
+        axis: z.enum(AXIS_IDS),
+        gte: z.number().optional(),
+        lte: z.number().optional(),
+        minConfidence: z.number().min(0).max(1).default(0.5),
+      })
+      .strict(),
+    /** An interrupt template (generator weight 0, so only the bait opens it). */
+    template: z.string(),
+    /** The option that matches the habit (the trap). */
+    habitOption: z.string(),
+    /** The visible tell (an odd sponsor, a sunset clause, an advisor hesitating). */
+    tellKey: z.string(),
+    trap: z
+      .object({
+        /** Cycles until the trap springs. */
+        delay: z.number().int().min(0),
+        /** A story when it springs (the consequence is seen). */
+        template: z.string(),
+        /** Effects, scaled by the adaptation setting's bait severity. */
+        effects: z
+          .array(
+            z
+              .object({ metric: z.object({ path: z.string(), delta: z.number() }).strict() })
+              .strict(),
+          )
+          .min(1),
+      })
+      .strict(),
+  })
+  .strict();
+export type BaitDef = z.infer<typeof baitSchema>;
+
 // ---------------------------------------------------------------------------------------------
 // Bundle
 // ---------------------------------------------------------------------------------------------
@@ -2943,6 +3072,7 @@ export const bundleDataSchema = z
     press: pressSchema,
     dossier: dossierSchema,
     counters: z.array(counterSchema),
+    baits: z.array(baitSchema),
   })
   .strict();
 export type ContentData = z.infer<typeof bundleDataSchema>;

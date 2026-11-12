@@ -118,6 +118,43 @@ flagModifiers:
       requireTargetSubject: false,
       requireActorSubject: true,
     }
+  # M9 deception (section 16): getting caught makes the next attempt harder.
+  - {
+      flag: 'liar:{a}',
+      tags: [feint, bluff, persuade, negotiate],
+      value: -6,
+      scaleByStrength: true,
+      label: Caught lying before,
+      requireTargetSubject: false,
+      requireActorSubject: true,
+    }
+  - {
+      flag: 'surveillance:{a}',
+      tags: [counterintel, investigate],
+      value: -5,
+      scaleByStrength: true,
+      label: Known to spy,
+      requireTargetSubject: false,
+      requireActorSubject: true,
+    }
+  - {
+      flag: 'decoy_exposed:{a}',
+      tags: [decoy, feint],
+      value: -5,
+      scaleByStrength: true,
+      label: Your last decoy was spotted,
+      requireTargetSubject: false,
+      requireActorSubject: true,
+    }
+  - {
+      flag: 'awkward_on_camera:{a}',
+      tags: [declare, composure],
+      value: -3,
+      scaleByStrength: true,
+      label: Stiff on camera,
+      requireTargetSubject: false,
+      requireActorSubject: true,
+    }
   - {
       flag: 'leaker_identified:{a}',
       tags: [leak],

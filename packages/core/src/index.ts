@@ -158,6 +158,8 @@ export {
 } from './dossier';
 export {
   adaptTerms,
+  checkAdaptation,
+  THEORY_OF_MIND,
   counterUpkeep,
   eventWeightFactor,
   npcBonus,
@@ -166,6 +168,25 @@ export {
   type AdaptTerm,
   type CounterTerm,
 } from './dossier/counters';
+export {
+  keyRivals,
+  misreadAfterCheck,
+  outOfCharacter,
+  readSituation,
+  rivalAnswers,
+  rivalExpectation,
+  surprises,
+} from './dossier/rivals';
+export {
+  applyCounterintel,
+  applyFeint,
+  feintPlan,
+  mappedRecently,
+  observerKeyOf,
+  pokerClarity,
+  viewAccuracy,
+} from './dossier/deception';
+export { baitChoice, baitReady, baitUpkeep, eligibleBaits } from './dossier/baits';
 export type { OddsPreview } from './engine/odds-preview';
 export { truthOverlay, type TruthOverlay } from './engine/view-truth';
 export { attentionShares, storyImpact, toneOf, injectStory } from './info/press';

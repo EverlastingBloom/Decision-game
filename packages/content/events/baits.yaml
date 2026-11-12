@@ -1,0 +1,89 @@
+# Bait templates (section 16). Weight 0: the generator never draws them; only a bait opens them.
+# The first option is the alternative that does not match the habit (and the default).
+
+- id: bait_tax_holiday
+  domain: economy
+  severity: medium
+  labelKey: event.bait_tax_holiday
+  generator:
+    weight: 0
+    interrupt:
+      promptKey: decision.bait_tax_holiday
+      options:
+        - id: phase_it_in
+          labelKey: option.phase_it_in
+          effects: [{ metric: { path: society.approval, delta: 1 } }]
+        - id: take_the_holiday
+          labelKey: option.take_the_holiday
+          effects:
+            - { metric: { path: society.approval, delta: 4 } }
+            - { metric: { path: econ.gdpGrowth, delta: 0.3 } }
+- id: bait_border_town_riot
+  domain: security
+  severity: medium
+  labelKey: event.bait_border_town_riot
+  generator:
+    weight: 0
+    interrupt:
+      promptKey: decision.bait_border_town_riot
+      options:
+        - id: send_mediators
+          labelKey: option.send_mediators
+          effects: [{ metric: { path: society.unrest, delta: -1 } }]
+        - id: send_the_troops
+          labelKey: option.send_the_troops
+          effects:
+            - { metric: { path: society.unrest, delta: -4 } }
+            - { metric: { path: society.stability, delta: 2 } }
+- id: bait_fast_track_offer
+  domain: politics
+  severity: low
+  labelKey: event.bait_fast_track_offer
+  generator:
+    weight: 0
+    interrupt:
+      promptKey: decision.bait_fast_track_offer
+      options:
+        - id: read_it_first
+          labelKey: option.read_it_first
+          effects: [{ metric: { path: society.institutionalTrust, delta: 0.5 } }]
+        - id: fast_track_it
+          labelKey: option.fast_track_it
+          effects: [{ metric: { path: society.approval, delta: 2 } }]
+- id: bait_discreet_donor
+  domain: politics
+  severity: low
+  labelKey: event.bait_discreet_donor
+  generator:
+    weight: 0
+    interrupt:
+      promptKey: decision.bait_discreet_donor
+      options:
+        - id: decline_politely
+          labelKey: option.decline_politely
+          effects: [{ metric: { path: society.institutionalTrust, delta: 0.5 } }]
+        - id: take_the_money
+          labelKey: option.take_the_money
+          effects: [{ metric: { path: econ.deficit, delta: -0.3 } }]
+
+# The traps springing: the consequence becomes a story.
+- id: tax_holiday_bill_comes_due
+  domain: economy
+  severity: high
+  labelKey: event.tax_holiday_bill_comes_due
+  valence: -0.6
+- id: border_town_footage_surfaces
+  domain: security
+  severity: high
+  labelKey: event.border_town_footage_surfaces
+  valence: -0.6
+- id: hidden_rider_discovered
+  domain: politics
+  severity: medium
+  labelKey: event.hidden_rider_discovered
+  valence: -0.5
+- id: sting_published
+  domain: media
+  severity: high
+  labelKey: event.sting_published
+  valence: -0.7

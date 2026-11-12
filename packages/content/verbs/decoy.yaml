@@ -1,0 +1,29 @@
+# Decoy (section 16 deception): the visible first steps of a plan you will not carry out, to draw
+# a counter. Param: as (the verb it pretends to be); without it, it pretends to be a deployment.
+# Whoever sees it reads it as that verb; you only pay for it.
+id: decoy
+category: deception
+label: Decoy
+tags: [decoy, deceptive]
+targets: [actor, party, faction, nation, institution, region, bill, public]
+cost: { attention: 1, capital: 5 }
+check:
+  kind: simple
+  base: 50
+  skill: intrigue
+difficultyClass: TETH
+outcomes:
+  critical_success:
+    - { effect: decoy, believed: 1 }
+  success:
+    - { effect: decoy, believed: 0.8 }
+  partial:
+    - { effect: decoy, believed: 0.5 }
+  failure:
+    - { effect: decoy, believed: 0 }
+  critical_failure:
+    - { effect: decoy, believed: 0 }
+    - { effect: plantFlag, key: 'decoy_exposed:{actor}', visible: true, strength: 0.5, ttl: 6 }
+    - { effect: adjustCapital, capital: public, delta: -3 }
+exposure: { base: 60, tracedBy: [press, rival_intel, bystanders] }
+dossierSignals: { risk: 1 }

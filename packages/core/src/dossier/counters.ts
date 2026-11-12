@@ -23,7 +23,8 @@ import { roundTo } from '../math';
 import { evaluate, parseCondition } from '../plans/condition';
 import type { ActorId, FactionId, PartyId } from '../state/ids';
 import type { CounterFiring, DossierView, TargetRef, WorldState } from '../state/types';
-import { dialOf, MARKET_KEY, PUBLIC_KEY } from './index';
+import { dialOf, MARKET_KEY, PUBLIC_KEY, situationOf } from './index';
+import { rivalAnswers, surprises } from './rivals';
 
 type Observer = CounterDef['observer'];
 
@@ -181,6 +182,8 @@ export function counterVerbsFor(s: WorldState, content: ContentBundle, actor: Ac
     if (!on || !memberOf(s, actor, on.observers)) continue;
     for (const ch of c.channels) if (ch.type === 'npcAction') out.add(ch.verb);
   }
+  // Slice 3: a key rival prepares for the move it expects of you.
+  for (const a of rivalAnswers(s, content, actor)) out.add(a.verb);
   return [...out].sort();
 }
 
@@ -212,8 +215,22 @@ export function npcBonus(
       terms.push({ counter: c.id, label: counterLabel(content, c), value: roundTo(v, 4) });
     }
   }
+  for (const a of rivalAnswers(s, content, actor)) {
+    if (a.verb !== verb || (a.target === 'player' && !aimsAtPlayer(s, target))) continue;
+    const v = content.dossier.rivals.answerBonus * dial;
+    bonus += v;
+    terms.push({
+      counter: THEORY_OF_MIND,
+      label: 'Expecting your next move',
+      value: roundTo(v, 4),
+    });
+    break;
+  }
   return { bonus: roundTo(Math.min(bonus, capsOf(s, content).npcBonus), 4), terms };
 }
+
+/** The firing-log id for a rival acting on its prediction of you (not a content counter). */
+export const THEORY_OF_MIND = 'theory_of_mind';
 
 /**
  * Channel 3: labelled A_adapt terms on one of the player's checks (negative values), scaled
@@ -224,26 +241,67 @@ export function adaptTerms(
   content: ContentBundle,
   kind: string,
   tags: readonly string[],
+  action: string | null = null,
 ): AdaptTerm[] {
+  return checkAdaptation(s, content, kind, tags, action).terms;
+}
+
+/** Does every qualifying observer of an active counter fail to see this act coming? */
+function misfires(
+  s: WorldState,
+  content: ContentBundle,
+  c: CounterDef,
+  action: string | null,
+): boolean {
+  if (action === null) return false;
+  const on = s.dossier.counters.active[c.id];
+  if (!on || on.observers.length === 0) return false;
+  const situation = situationOf(s, content);
+  return on.observers.every((k) => surprises(s, content, k, situation, action));
+}
+
+/**
+ * Channel 3 for one of the player's checks: the capped A_adapt terms of counters that saw it
+ * coming, and a surprise bonus (positive, split across them) for counters that misfired because
+ * the act was Out of Character for every observer behind them (section 16 test 5).
+ */
+export function checkAdaptation(
+  s: WorldState,
+  content: ContentBundle,
+  kind: string,
+  tags: readonly string[],
+  action: string | null,
+): { terms: AdaptTerm[]; surprise: AdaptTerm[] } {
   const dial = dialOf(s, content);
   const raw: { c: CounterDef; v: number }[] = [];
+  const misfired: CounterDef[] = [];
   for (const c of activeDefs(s, content))
     for (const ch of c.channels) {
       if (ch.type !== 'checkModifier') continue;
       const any = ch.tags.length === 0 && ch.verbs.length === 0;
       if (!any && !ch.verbs.includes(kind) && !ch.tags.some((t) => tags.includes(t))) continue;
       const v = Math.abs(ch.value) * dial;
-      if (v > 0) raw.push({ c, v });
+      if (v <= 0) continue;
+      if (misfires(s, content, c, action)) {
+        if (!misfired.includes(c)) misfired.push(c);
+      } else raw.push({ c, v });
     }
   const total = raw.reduce((n, x) => n + x.v, 0);
   const cap = capsOf(s, content).adapt;
   const k = total > cap ? cap / total : 1;
-  return raw.map(({ c, v }) => ({
+  const terms = raw.map(({ c, v }) => ({
     source: `counter:${c.id}`,
     label: counterLabel(content, c),
     // Rounded down in size so the capped total never creeps over the cap.
     value: -Math.floor(v * k * 1000) / 1000 + 0,
   }));
+  const bonus = content.dossier.rivals.surpriseBonus * dial;
+  const surprise = misfired.map((c) => ({
+    source: `surprise:${c.id}`,
+    label: 'They did not see this coming',
+    value: roundTo(bonus / misfired.length, 3),
+  }));
+  return { terms, surprise };
 }
 
 /** Log a counter that changed something (kept to `firedKeep`, newest last). */

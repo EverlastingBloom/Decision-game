@@ -6,6 +6,7 @@
 
 - **Slice 1 done:** the Shadow Dossier: a truth profile from every act, per-observer views from what each observer witnessed (proxies absorb untraced acts; parties and factions remember what their people saw), the adaptation dial, decay with a 6-cycle half-life, pattern memory with predictability and a playbook; state v8 with a v7 migration (D-089). Section 16 tests 2 and 4 pass (`dossier.test.ts`, 8 tests).
 - **Slice 2 done:** counters (8): switched on when an observer's view believes a habit with enough confidence, telegraphed once through the press, acting only through event weights, NPC utility for the observer's own people, and labelled A_adapt terms on the player's checks, each scaled by the dial and capped by the adaptation setting; a firing log for the post-mortem; the army always witnesses force (D-090). Section 16 tests 1 and 3 pass (`counters.test.ts`, 8 tests).
+- **Slice 3 done:** rivals and deception: Out of Character (a counter whose observers did not see the act coming misfires into a surprise bonus and plants `rival_misread`), key rivals answering the move they expect, a small cost for breaking your own habit, feint, counterintelligence, decoys, a trainable poker face that fades, and four baits with tells, cooldowns by setting, and traps scaled by setting (D-093). Section 16 test 5 passes (`rivals.test.ts`, 16 tests).
 
 ## M8: Information Warfare (plan: D-079) · done (D-085)
 

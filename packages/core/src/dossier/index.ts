@@ -22,25 +22,17 @@ import type {
   AxisId,
   DossierView,
   Prediction,
+  OutcomeTier,
   QueuedVerb,
   SequenceModel,
   WorldState,
 } from '../state/types';
 import { counterUpkeep, noteCheckFirings } from './counters';
+import { decoyAs, pokerClarity, pokerFaceUpkeep } from './deception';
+import { misreadAfterCheck } from './rivals';
 
-/** The ten behavioural axes (section 16), in a fixed order. */
-const AXIS_IDS: readonly AxisId[] = [
-  'dirty',
-  'promise',
-  'risk',
-  'spending',
-  'force',
-  'delegation',
-  'speed',
-  'allyLoyalty',
-  'centralization',
-  'predictability',
-];
+export { AXIS_IDS } from './axes';
+import { AXIS_IDS } from './axes';
 
 export const PUBLIC_KEY = 'public';
 export const MARKET_KEY = 'market';
@@ -211,6 +203,8 @@ function witnessesOf(
       for (const f of Object.keys(s.factions).sort())
         if (s.factions[f as keyof typeof s.factions]?.kind === w.factionKind)
           see(`faction:${f}`, C.attributed);
+  // A practised poker face blurs what witnesses take in (section 16 deception).
+  const poker = pokerClarity(s, content);
   for (const e of events) {
     if (e.kind !== 'WitnessReport' || e.data.seq !== item.seq) continue;
     const d = e.data;
@@ -219,6 +213,7 @@ function witnessesOf(
     else if (d.outcome === 'rumor') clarity = C.rumor;
     // Attributed to someone else and not traced: the proxy absorbs it (section 16).
     else clarity = d.attributedTo === s.player.actorId || d.tracedToPlayer ? C.attributed : 0;
+    clarity *= poker;
     if (clarity <= 0) continue;
     if (d.observer === null) {
       // The press as a whole: every outlet, the public, and the markets read it.
@@ -245,6 +240,7 @@ export function dossierAfterVerb(
   content: ContentBundle,
   item: QueuedVerb,
   events: readonly GameEvent[],
+  tier: OutcomeTier | null = null,
 ): void {
   if (item.side !== 'player') return;
   const def = content.verbs.find((v) => v.id === item.verb);
@@ -252,6 +248,14 @@ export function dossierAfterVerb(
   const signals = def.dossierSignals;
   const situation = situationOf(s, content);
   const action = actionClassOf(content, item.verb, item.target.kind);
+  // Counters that misfired on this act's check leave their observers misreading you (slice 3);
+  // this comes first, so the act itself is learned against the shaken view.
+  const checkId = `verb:${item.seq}`;
+  for (const e of events)
+    if (e.kind === 'CheckResolved' && e.data.checkId === checkId) {
+      noteCheckFirings(s, content, checkId, e.data.modifiers);
+      misreadAfterCheck(s, content, checkId, e.data.modifiers);
+    }
   // Ground truth.
   const T = s.dossier.truth;
   for (const [axis, sig] of Object.entries(signals)) {
@@ -263,13 +267,24 @@ export function dossierAfterVerb(
     T.samples[k] = n;
   }
   count(s.dossier.truthSequences, situation, action, 1);
+  // A believed decoy: witnesses read the act as the verb it pretends to be (section 16).
+  let seen = { signals, action, scale: 1 };
+  const believed =
+    tier === null
+      ? 0
+      : def.outcomes[tier].reduce((b, e) => (e.effect === 'decoy' ? e.believed : b), 0);
+  if (believed > 0) {
+    const as = decoyAs(content, item);
+    const asDef = content.verbs.find((v) => v.id === as);
+    if (asDef)
+      seen = {
+        signals: asDef.dossierSignals,
+        action: actionClassOf(content, as, item.target.kind),
+        scale: believed,
+      };
+  }
   for (const [key, clarity] of witnessesOf(s, content, item, events))
-    learn(s, content, key, signals, clarity, situation, action);
-  // Counters whose A_adapt terms were in this act's check (for the post-mortem).
-  const checkId = `verb:${item.seq}`;
-  for (const e of events)
-    if (e.kind === 'CheckResolved' && e.data.checkId === checkId)
-      noteCheckFirings(s, content, checkId, e.data.modifiers);
+    learn(s, content, key, seen.signals, clarity * seen.scale, situation, seen.action);
 }
 
 /**
@@ -311,6 +326,7 @@ export function dossierUpkeep(
   decaySequences(s.dossier.truthSequences, D.sequence.decay);
   s.dossier.truth.axes.predictability =
     roundTo(predictability(content, s.dossier.truthSequences) * 200 - 100, 3) + 0;
+  pokerFaceUpkeep(s, content);
   counterUpkeep(s, content, emitter, cause);
 }
 

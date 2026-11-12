@@ -1,0 +1,27 @@
+# Composure (section 16 deception): media and body-language training. A better poker face hides
+# who did what and blurs what witnesses take from it; it fades without practice.
+id: composure
+category: management
+label: Composure training
+tags: [composure, training, management]
+targets: [public]
+cost: { attention: 2, capital: 1 }
+check:
+  kind: simple
+  base: 60
+  skill: oratory
+difficultyClass: ZAYIN
+outcomes:
+  critical_success:
+    - { effect: composure, delta: 10 }
+  success:
+    - { effect: composure, delta: 7 }
+  partial:
+    - { effect: composure, delta: 4 }
+  failure:
+    - { effect: composure, delta: 1 }
+  critical_failure:
+    - { effect: composure, delta: 0 }
+    - { effect: plantFlag, key: 'awkward_on_camera:{actor}', visible: true, strength: 0.4, ttl: 4 }
+exposure: { base: 10, tracedBy: [bystanders] }
+dossierSignals: { delegation: -1 }

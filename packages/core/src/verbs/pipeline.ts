@@ -25,7 +25,9 @@ import {
   type CheckSpec,
   type DifficultyClass,
 } from '../checks';
-import { adaptTerms } from '../dossier/counters';
+import { checkAdaptation } from '../dossier/counters';
+import { actionClassOf } from '../dossier';
+import { outOfCharacter } from '../dossier/rivals';
 import { plantFlag } from '../flags';
 import { clamp } from '../math';
 import { rngStream } from '../rng';
@@ -364,6 +366,15 @@ export function prepareVerb(
       value: adj.value,
       visibleToPlayer: true,
     });
+  // M9 (section 16): breaking your own established habit costs a little practice.
+  if (item.side === 'player' && outOfCharacter(s, content, item.verb, item.target.kind))
+    extra.push({
+      term: 'F',
+      source: 'dossier:unpracticed',
+      label: 'Out of your usual habits',
+      value: -content.dossier.rivals.unpracticed,
+      visibleToPlayer: true,
+    });
   if (!legal)
     extra.push({
       term: 'F',
@@ -383,6 +394,26 @@ export function prepareVerb(
     tags: [...new Set([def.id, ...def.tags])].sort(),
     stakes: 1,
   };
+  // M9: counters the world has switched on against the player's habits (section 16); a counter
+  // whose observers did not see this act coming misfires into a surprise bonus.
+  const adapt =
+    item.side === 'player'
+      ? checkAdaptation(
+          s,
+          content,
+          spec.kind,
+          spec.tags,
+          actionClassOf(content, item.verb, item.target.kind),
+        )
+      : { terms: [], surprise: [] };
+  for (const t of adapt.surprise)
+    extra.push({
+      term: 'A',
+      source: t.source,
+      label: t.label,
+      value: t.value,
+      visibleToPlayer: false,
+    });
   const inputs = {
     curves: def.check.modifiers.flatMap((m) =>
       'curve' in m ? [{ curve: m.curve, weight: m.weight }] : [],
@@ -392,8 +423,7 @@ export function prepareVerb(
     observation: item.side === 'player' ? observationOf(s, item.target) : NPC_OBSERVATION,
     extraResistance: [],
     adapt: 0,
-    // M9: counters the world has switched on against the player's habits (section 16).
-    adaptTerms: item.side === 'player' ? adaptTerms(s, content, spec.kind, spec.tags) : [],
+    adaptTerms: adapt.terms,
     extra: extra.filter((m) => m.source !== 'legality'),
   };
   return {

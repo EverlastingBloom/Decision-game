@@ -785,3 +785,45 @@ David said the screen still looked like a dashboard rather than a game: a top ba
 **Checked** in Edge, the same engine as WebView2, at 1280x800, 1024x640, and 1920x1080: the stage, all nine scene windows opening without errors (Briefing, Parliament, and Actions inspected closely), the narrow layout with the inbox toggle, and phase advance moving the track and the button's next phase. The action-wheel script from D-088 passes unchanged in the new layout (wheel, queue, right-click, keyboard to the drawer, centre to the drawer, window scrolling with edge fades). Client tests, the FAFO UI lint, ESLint, and typecheck are clean.
 
 **Next, for later:** the scene contents inside windows are still panels of cards. A follow-up can give each scene its own centrepiece, such as the press room as a newsstand or intel as a corkboard, and real art can replace the backdrop and glyphs when the art session's assets land.
+
+## D-093 · M9 slice 3: rivals, Out of Character, deception tools, and baits
+
+`core/src/dossier/rivals.ts`, `deception.ts`, `baits.ts`, plus `axes.ts`, a leaf module for the axis list. That module exists because the dossier modules import each other, and a module-level constant read during the cycle broke the dev client at startup (reported by the client session). Tunables are in `dossier.yaml` (`rivals`, `deception`, `caps.baitSeverity`); baits are in `content/baits/baits.yaml`, with their templates in `events/baits.yaml`. Four new player verbs: `feint`, `counterintel`, `decoy`, `composure`. State v8 still; the migration now adds `dossier.intel` and `dossier.baits`.
+
+- **Prediction.** An observer predicts a situation only after it has seen `minSamples` (2, weighted) of your acts there.
+  - "Surprised" is the spec's rule: smoothed P(a | c) < 10%.
+  - **Deviation.** With K = 42 action classes and the 0.9 count decay, a habit repeated every cycle never gets past about 0.21 smoothed probability. So "the rival expects X" and "you have an established habit" use the share of observed acts (`predictMin` 0.5), not the smoothed P.
+- **Out of Character (test 5).** A counter misfires on a player check when every one of its qualifying observers is surprised by the act's action class.
+  - Its A_adapt terms drop out, and the player gets a labelled surprise bonus instead: `A` terms with source `surprise:<counter>`, together `surpriseBonus` (6) × dial.
+  - When the check resolves, each of those observers plants `rival_misread:<observer>` (4 cycles), keeps half its confidence on every axis, and the firing log records a `misfire`.
+  - Coalition bluff and threat checks use the `negotiate` verb's class, so a habit of negotiating is predictable.
+- **Breaking your own pattern.** Your true pattern memory (the Habit Meter's source) shows an established habit in this situation, and this act is surprising against it. That act gets a visible −2 "Out of your usual habits" (the spec's short-term efficiency loss). The same test (`outOfCharacter`) will give the client its Out of Character tag in slice 6.
+- **Theory of mind.**
+  - Key rivals are opposition party leaders. Each predicts from its own view, falling back to its party's view.
+  - When it expects a move, the content `answers` table gives that move's verb category answering verbs; for example, force is answered by declare and leak. Those verbs join the rival's options with `answerBonus` (5) × dial utility. This uses channel 2 and shares the `npcBonus` cap, and firings are logged as `theory_of_mind`.
+- **Feint.** It fakes signals for the target's own observer view: a person, party, faction, or nation; any other target kind lands on the public view (FAFO).
+  - Params `axis` and `lean`. Without them it leans against your most pronounced true habit.
+  - Clarity is 0.6, or 1 against an observer counterintelligence mapped in the last 4 cycles.
+  - Seen through (failure tiers), it teaches that observer a liar signal (promise −3). A critical failure also costs trust and plants `liar:`, which makes later feints, bluffs, persuasion, and negotiation harder.
+- **Counterintelligence.** It maps up to `reach` views by tier (6, 4, 2, 1, 0), the target's own first, then the most confident.
+  - Each report gives accuracy: 1 − the confidence-weighted mean |view − truth| / 200. It also gives every axis held with confidence ≥ 0.1, in a band of ± `blur`.
+  - Reports are in `dossier.intel` (12 kept) and in the view as `counterintel`. Being caught plants `surveillance:` (it makes spying harder) and, on a critical failure, costs institutional trust.
+- **Decoy.** Param `as` (a deployment by default). On a believed tier, witnesses learn the pretended verb's signals and action class at clarity × believed (1, 0.8, 0.5). The truth learns the decoy itself. Seen through, it teaches the decoy's own signals; a critical failure also plants `decoy_exposed:` and costs public capital.
+- **Poker face.** `composure` (2 attention) raises it by up to 10, to a maximum of 90. Above the base of 50 it fades 3 points a cycle: the spec's attention cost to maintain. Witness clarity is scaled by 1 − (poker − 50)/100, with a floor of 0.4. Attribution already used it (M4).
+- **Proxies.** Unchanged since slice 1: untraced dirty work done by an executor teaches nobody about you.
+- **Baits.** There are 4: a tax holiday that is a debt trap, a staged riot, a fast-track offer hiding a rider, and a donor's sting.
+  - **Opening.** At Briefing, after the generator, at most one bait per `caps.baitEvery` cycles (Observant 5, Ruthless 3, Paranoid 2; none on Naive). It needs an observer belief past its `minConfidence` and no bait decision still open.
+  - **The decision.** It opens its interrupt with `tellKey`, the visible tell in the view. The non-habitual alternative is listed first, so an unanswered bait never springs.
+  - **The trap.** Taking the habit option arms the trap. After its delay, its story runs and its metric effects land × `baitSeverity` (Observant 0.5, Ruthless 1, Paranoid 1.3), fixed when taken.
+  - **Log and lint.** `dossier.baits.log` records each bait and whether it was taken, for the post-mortem (slice 5). The linter checks for weight-0 templates, the habit option not being first, the tell string, and the trap template.
+- **Flags.** New flags are read by flag-driven check modifiers: `liar`, `surveillance`, `decoy_exposed`, `awkward_on_camera`. That satisfies the orphan-flag rule.
+- **Goldens.** The determinism probe and both replays were regenerated: the random bot now also tries the four new verbs.
+- **Tests.** `rivals.test.ts` (16):
+  - test 5: a misfire through the engine with the bonus, the flags, and lost confidence; the in-character act fires; too little data is never surprised.
+  - the unpracticed cost.
+  - theory of mind for key rivals only, off on Naive.
+  - feint direction, its default, liar exposure, and the mapped bonus.
+  - counterintel order, accuracy, bands, reach 0, and the view.
+  - decoy fooling witnesses but not the truth.
+  - poker face clarity and fade.
+  - baits: tell and order, Naive and threshold, cooldowns at three settings, the trap scaled by setting, and the unanswered default.

@@ -23,6 +23,7 @@ import type {
   ActorStatus,
   AgendaItem,
   Capitals,
+  CounterintelReport,
   DecisionOption,
   FactionKind,
   GameOverRecord,
@@ -180,7 +181,11 @@ export interface FoggedView {
     promptKey: string;
     options: DecisionOption[];
     actionsRemaining: number;
+    /** M9: something a careful reader notices about the offer (a bait's tell; strings key). */
+    tellKey?: string;
   }[];
+  /** M9: what counterintelligence found out about who reads you (section 16), newest last. */
+  counterintel: CounterintelReport[];
   /** Targets the player may put on the agenda this cycle. */
   agendaOptions: TargetRef[];
   gameOver: GameOverRecord | null;
@@ -471,7 +476,9 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
       promptKey: d.promptKey,
       options: d.options.map((o) => ({ ...o })),
       actionsRemaining: d.actionsRemaining,
+      ...(d.tellKey !== undefined ? { tellKey: d.tellKey } : {}),
     })),
+    counterintel: s.dossier.intel.map((r) => ({ ...r, axes: r.axes.map((a) => ({ ...a })) })),
     agendaOptions,
     gameOver: s.gameOver ? { ...s.gameOver } : null,
     verbs: buildVerbsView(s, content),

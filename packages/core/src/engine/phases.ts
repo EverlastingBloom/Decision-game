@@ -32,6 +32,7 @@ import { pressUpkeep } from '../info/press';
 import { leakUpkeep } from '../info/secrets';
 import { manualUpkeep } from '../info/knowledge';
 import { dossierUpkeep } from '../dossier';
+import { baitUpkeep } from '../dossier/baits';
 import { runActorLoop } from '../actors/loop';
 import { actorUpkeep, advancePlots } from '../actors/upkeep';
 import { evaluateContingencies } from '../plans';
@@ -111,6 +112,8 @@ function enterBriefing(ctx: PhaseContext, cause: GameEvent): void {
   const econEvents = economyCycle(s, content, { shocks: ctx.shocks });
   // M6: the systemic event generator draws from the fresh state (section 15).
   generatorUpkeep(s, content, emitter, cause);
+  // M9: a bait may be set for a habit someone believes in; armed traps spring (section 16).
+  baitUpkeep(s, content, emitter, cause);
   const econRoot = emitter.emitFollowUp(cause, 'EconomyAdvanced', {
     substeps: tun.engine.economySubsteps,
   });

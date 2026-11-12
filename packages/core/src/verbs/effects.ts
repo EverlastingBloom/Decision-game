@@ -6,6 +6,7 @@
  * resolves to "nothing happens" (section 1A rule 2).
  */
 import type { ContentBundle, EffectDef, VerbDef } from '@mandate/content/schema';
+import { applyComposure, applyCounterintel, applyFeint } from '../dossier/deception';
 import { getFlag, plantFlag } from '../flags';
 import { hashToUnit } from '../hash';
 import { clamp } from '../math';
@@ -723,6 +724,24 @@ export function applyEffect(c: EffectContext, e: Effect): EffectOutcome {
     }
     case 'delegateTask':
       return out(delegate(c));
+    // M9 deception (section 16): they work on the player's own dossier, so only for the player.
+    case 'feint':
+      return out(
+        c.item.side === 'player'
+          ? applyFeint(s, c.content, c.item, e.strength, e.exposed)
+          : 'feint (no dossier of theirs to poison)',
+      );
+    case 'counterintel':
+      return out(
+        c.item.side === 'player'
+          ? applyCounterintel(s, c.content, c.item, e.reach, e.blur)
+          : 'counterintel (nothing of theirs to map)',
+      );
+    case 'decoy':
+      // The witnesses are fooled where the dossier learns from them (dossierAfterVerb).
+      return out(`decoy believed x${e.believed}`);
+    case 'composure':
+      return out(c.item.side === 'player' ? applyComposure(s, c.content, e.delta) : 'composure');
   }
 }
 

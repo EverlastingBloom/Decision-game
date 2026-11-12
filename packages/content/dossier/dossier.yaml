@@ -57,13 +57,46 @@ institutionalWitness:
 
 # Caps by adaptation setting (section 16 fairness table): the most a counter can take off one
 # check, the highest an event weight can be pushed, the most utility a counter adds to an NPC's
-# choice (CLAUDE.md: every channel is capped; not in the section 16 table), and how often a bait
+# choice (CLAUDE.md: every channel is capped; not in the section 16 table), how hard a bait's trap
+# bites (its severity, capped by the setting), and how often a bait
 # may appear.
 caps:
-  Naive: { adapt: 0, eventWeight: 1.0, npcBonus: 0, baitEvery: null }
-  Observant: { adapt: 6, eventWeight: 1.5, npcBonus: 5, baitEvery: 5 }
-  Ruthless: { adapt: 12, eventWeight: 2.2, npcBonus: 10, baitEvery: 3 }
-  Paranoid: { adapt: 18, eventWeight: 3.0, npcBonus: 15, baitEvery: 2 }
+  Naive: { adapt: 0, eventWeight: 1.0, npcBonus: 0, baitSeverity: 0, baitEvery: null }
+  Observant: { adapt: 6, eventWeight: 1.5, npcBonus: 5, baitSeverity: 0.5, baitEvery: 5 }
+  Ruthless: { adapt: 12, eventWeight: 2.2, npcBonus: 10, baitSeverity: 1, baitEvery: 3 }
+  Paranoid: { adapt: 18, eventWeight: 3.0, npcBonus: 15, baitSeverity: 1.3, baitEvery: 2 }
 
 # Counter firings kept for the post-mortem ("the opposition stalled because you rush bills").
 firedKeep: 60
+
+# Rivals with theory of mind (section 16). An observer that has seen you act in a situation
+# predicts your next move there; a move it gave under 10% surprises it: its counter misfires,
+# you get a surprise bonus, and it loses confidence in its read of you (rival_misread).
+rivals:
+  outOfCharacter: 0.1
+  minSamples: 2
+  surpriseBonus: 6
+  misreadKeep: 0.5
+  misreadTtl: 4
+  # Breaking your own established habit costs a little: you are out of practice.
+  unpracticed: 2
+  # A key rival (an opposition leader) prepares for the move it expects of you.
+  predictMin: 0.3
+  answerBonus: 5
+  answers:
+    - { category: force, verbs: [declare, leak] }
+    - { category: coercion, verbs: [declare, leak] }
+    - { category: transaction, verbs: [investigate, leak] }
+    - { category: patronage, verbs: [investigate] }
+    - { category: lawmaking, verbs: [delay], target: any }
+    - { category: procedure, verbs: [delay], target: any }
+    - { category: communication, verbs: [declare] }
+    - { category: deception, verbs: [investigate] }
+
+# Deception tools (section 16).
+deception:
+  # The poker face drifts back to its base without practice (composure training costs attention).
+  pokerFace: { base: 50, max: 90, decay: 3, clarityScale: 1, minClarity: 0.4 }
+  # A feint lands at this clarity; better when counterintelligence mapped the observer lately.
+  feint: { clarity: 0.6, mapped: 1, mappedFor: 4, liarSignal: -3 }
+  intelKeep: 12

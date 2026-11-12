@@ -1,0 +1,62 @@
+# Baits (section 16): an attractive option that matches your habit, with a trap behind it. Each
+# opens only once an observer believes the habit firmly, at most once per few cycles by setting.
+# Every bait carries a visible tell and a reasonable alternative (listed first in its decision);
+# its trap's bite is scaled down on gentler settings, and it is named in the post-mortem.
+
+- id: perfect_shortcut_tax_cut
+  labelKey: bait.perfect_shortcut_tax_cut
+  observer: { kind: market }
+  when: { axis: spending, gte: 30, minConfidence: 0.5 }
+  template: bait_tax_holiday
+  habitOption: take_the_holiday
+  tellKey: tell.bait_tax_holiday
+  trap:
+    delay: 3
+    template: tax_holiday_bill_comes_due
+    effects:
+      - { metric: { path: econ.bondYield, delta: 1.5 } }
+      - { metric: { path: econ.deficit, delta: 1.2 } }
+      - { metric: { path: society.approval, delta: -3 } }
+
+- id: provocation_at_the_border_town
+  labelKey: bait.provocation_at_the_border_town
+  observer: { kind: party, role: opposition }
+  when: { axis: force, gte: 45, minConfidence: 0.5 }
+  template: bait_border_town_riot
+  habitOption: send_the_troops
+  tellKey: tell.bait_border_town_riot
+  trap:
+    delay: 1
+    template: border_town_footage_surfaces
+    effects:
+      - { metric: { path: society.unrest, delta: 8 } }
+      - { metric: { path: society.institutionalTrust, delta: -4 } }
+      - { metric: { path: society.approval, delta: -4 } }
+
+- id: rider_on_the_fast_bill
+  labelKey: bait.rider_on_the_fast_bill
+  observer: { kind: party, role: any }
+  when: { axis: speed, gte: 40, minConfidence: 0.5 }
+  template: bait_fast_track_offer
+  habitOption: fast_track_it
+  tellKey: tell.bait_fast_track_offer
+  trap:
+    delay: 2
+    template: hidden_rider_discovered
+    effects:
+      - { metric: { path: society.institutionalTrust, delta: -5 } }
+      - { metric: { path: society.corruption, delta: 4 } }
+
+- id: the_too_easy_envelope
+  labelKey: bait.the_too_easy_envelope
+  observer: { kind: outlet }
+  when: { axis: dirty, gte: 40, minConfidence: 0.5 }
+  template: bait_discreet_donor
+  habitOption: take_the_money
+  tellKey: tell.bait_discreet_donor
+  trap:
+    delay: 2
+    template: sting_published
+    effects:
+      - { metric: { path: society.approval, delta: -6 } }
+      - { metric: { path: society.corruption, delta: 3 } }

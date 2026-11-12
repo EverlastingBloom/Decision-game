@@ -574,6 +574,48 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
       );
   });
 
+  // M9 rivals (section 16): answers name real verb categories and verbs.
+  const categories = new Set(data.verbs.map((v) => v.category));
+  data.dossier.rivals.answers.forEach((a, i) => {
+    if (!categories.has(a.category))
+      err(
+        'dangling-ref',
+        'dossier',
+        `rivals.answers.${i}.category`,
+        `no verb has category "${a.category}"`,
+      );
+    for (const v of a.verbs)
+      if (!data.verbs.some((x) => x.id === v))
+        err('dangling-ref', 'dossier', `rivals.answers.${i}.verbs`, `unknown verb "${v}"`);
+  });
+
+  // M9 baits (section 16): a real interrupt never drawn by chance, a tell, a non-habitual
+  // alternative listed first (the default), and a trap that becomes a story.
+  for (const d of dupes(data.baits.map((b) => b.id)))
+    err('duplicate-id', `baits/${d}`, 'id', `duplicate bait id "${d}"`);
+  for (const b of data.baits) {
+    const file = `baits/${b.id}`;
+    needString(file, 'labelKey', b.labelKey);
+    needString(file, 'tellKey', b.tellKey);
+    if (b.when.gte === undefined && b.when.lte === undefined)
+      err('structure', file, 'when', 'a bait needs gte or lte on its axis');
+    const t = data.events.find((e) => e.id === b.template);
+    const opts = t?.generator?.interrupt?.options ?? [];
+    if (!t) err('dangling-ref', file, 'template', `unknown event "${b.template}"`);
+    else if (opts.length < 2)
+      err('structure', file, 'template', `"${b.template}" needs an interrupt with two options`);
+    else {
+      if ((t.generator?.weight ?? 0) !== 0)
+        err('structure', file, 'template', `"${b.template}" must have generator weight 0`);
+      if (!opts.some((o) => o.id === b.habitOption))
+        err('dangling-ref', file, 'habitOption', `"${b.habitOption}" is not an option`);
+      if (opts[0]?.id === b.habitOption)
+        err('structure', file, 'habitOption', 'the habit option must not be first (the default)');
+    }
+    if (!data.events.some((e) => e.id === b.trap.template))
+      err('dangling-ref', file, 'trap.template', `unknown event "${b.trap.template}"`);
+  }
+
   // M9 counters (section 16): real templates, verbs, and tags; three channels only (schema).
   const eventIds = new Set(data.events.map((e) => e.id));
   for (const d of dupes(data.counters.map((c) => c.id)))

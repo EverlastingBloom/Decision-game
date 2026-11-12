@@ -1,0 +1,32 @@
+# Feint (section 16 deception): act out a habit you do not have for one observer, poisoning its
+# read of you. Params: axis (a dossier axis) and lean (high or low); without them, the feint
+# leans against your most pronounced habit. Seen through, it teaches them you lie.
+id: feint
+category: deception
+label: Feint
+tags: [feint, deceptive, covert]
+targets: [actor, party, faction, nation, public]
+cost: { attention: 1, capital: 3 }
+check:
+  kind: contested
+  base: 45
+  skill: intrigue
+  modifiers:
+    - { actorTrait: paranoia, sign: -1, weight: 0.15 }
+    - { actorTrait: competence, sign: -1, weight: 0.1 }
+difficultyClass: TETH
+outcomes:
+  critical_success:
+    - { effect: feint, strength: 4 }
+  success:
+    - { effect: feint, strength: 3 }
+  partial:
+    - { effect: feint, strength: 1 }
+  failure:
+    - { effect: feint, strength: 0, exposed: true }
+  critical_failure:
+    - { effect: feint, strength: 0, exposed: true }
+    - { effect: adjustRelation, who: target, field: trust, delta: -10 }
+    - { effect: plantFlag, key: 'liar:{actor}', visible: true, strength: 0.6, ttl: 8 }
+exposure: { base: 15, tracedBy: [target] }
+dossierSignals: { risk: 1 }

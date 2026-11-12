@@ -997,6 +997,8 @@ export interface Decision {
   actionsRemaining: number;
   createdTick: Tick;
   causedBy: EventId | null;
+  /** Added (M9): a bait's visible tell (strings key), shown with the decision. */
+  tellKey?: string;
 }
 export interface ScheduledItem {
   id: ScheduledId;
@@ -1228,6 +1230,36 @@ export interface DossierState {
   truthSequences: SequenceModel;
   /** Added (M9 slice 2): counters the world has switched on, and what they did. */
   counters: CounterState;
+  /** Added (M9 slice 3): what counterintelligence found out about who reads you. */
+  intel: CounterintelReport[];
+  /** Added (M9 slice 3): baits set for your habits, and traps still to spring. */
+  baits: BaitState;
+}
+
+/** One observer's view of you as counterintelligence reported it (section 16). */
+export interface CounterintelReport {
+  tick: Tick;
+  observer: string;
+  /** 0..1: how close their view is to the truth, weighted by their confidence. */
+  accuracy: number;
+  /** Their beliefs, reported in a band of +/- blur points (axes they hold with confidence). */
+  axes: { axis: AxisId; low: number; high: number; confidence: number }[];
+  blur: number;
+}
+
+export interface BaitRecord {
+  tick: Tick;
+  bait: string;
+  decisionId: string;
+  /** null until answered; true when the habit option (the trap) was taken. */
+  taken: boolean | null;
+}
+
+export interface BaitState {
+  lastTick: Tick | null;
+  log: BaitRecord[];
+  /** Traps that will spring (taken baits), with their severity scale fixed when taken. */
+  pending: { bait: string; dueTick: Tick; scale: number }[];
 }
 
 /** A counter some observer's belief has switched on (section 16). */
@@ -1242,7 +1274,7 @@ export interface ActiveCounter {
 export interface CounterFiring {
   tick: Tick;
   counter: string;
-  channel: 'eventWeight' | 'npcAction' | 'checkModifier';
+  channel: 'eventWeight' | 'npcAction' | 'checkModifier' | 'misfire';
   /** The template drawn, `actor|verb`, or the check id. */
   detail: string;
   /** The multiplier, utility bonus, or check points it contributed. */

@@ -28,7 +28,7 @@ function afterResolved(ctx: VerbCtx, parent: GameEvent, resolved: readonly Resol
     overreactionAfterVerb(ctx.state, ctx.content, r.item, ctx.emitter, parent);
     attributionAfterVerb(ctx.state, ctx.content, r.item, r.tier, ctx.emitter, parent);
     recordNotebook(ctx.state, ctx.content, r.item, r.tier);
-    dossierAfterVerb(ctx.state, ctx.content, r.item, ctx.emitter.all());
+    dossierAfterVerb(ctx.state, ctx.content, r.item, ctx.emitter.all(), r.tier);
   }
   if (resolved.some((r) => r.item.planId !== null)) schedulePlans(ctx, parent);
   evaluateContingencies(ctx, parent);

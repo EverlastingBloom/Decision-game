@@ -1,0 +1,30 @@
+# Counterintelligence (section 16 deception): find out who holds a view of you and how close it
+# is. Aimed at one observer it maps that one first; aimed at the public it sweeps widely.
+# A mapped observer is easier to feed a feint. Caught at it, it is a scandal of its own.
+id: counterintel
+category: information
+label: Counterintelligence
+tags: [counterintel, information, covert]
+targets: [actor, party, faction, nation, institution, public]
+cost: { attention: 1, capital: 4 }
+check:
+  kind: simple
+  base: 50
+  skill: intrigue
+difficultyClass: TETH
+outcomes:
+  critical_success:
+    - { effect: counterintel, reach: 6, blur: 5 }
+  success:
+    - { effect: counterintel, reach: 4, blur: 10 }
+  partial:
+    - { effect: counterintel, reach: 2, blur: 20 }
+  failure:
+    - { effect: counterintel, reach: 1, blur: 35 }
+    - { effect: plantFlag, key: 'surveillance:{actor}', visible: false, strength: 0.4, ttl: 6 }
+  critical_failure:
+    - { effect: counterintel, reach: 0, blur: 50 }
+    - { effect: plantFlag, key: 'surveillance:{actor}', visible: true, strength: 0.7, ttl: 8 }
+    - { effect: modifyMetric, metric: society.institutionalTrust, delta: -2 }
+exposure: { base: 30, tracedBy: [press, rival_intel] }
+dossierSignals: { centralization: 1 }

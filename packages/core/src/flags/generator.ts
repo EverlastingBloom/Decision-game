@@ -13,6 +13,7 @@
 import type { ContentBundle, EventTemplateDef } from '@mandate/content/schema';
 import type { Emitter } from '../engine/bus';
 import type { GameEvent } from '../engine/events';
+import { baitChoice } from '../dossier/baits';
 import { eventWeightFactor, noteFired, type CounterTerm } from '../dossier/counters';
 import { clamp } from '../math';
 import { evaluate, parseCondition } from '../plans/condition';
@@ -115,26 +116,37 @@ export function generatorUpkeep(
       tick: s.tick,
       subject: null,
     });
-    const intr = t.generator?.interrupt;
-    if (intr) {
-      const d: Decision = {
-        id: brand<DecisionId>(`dec:event:${s.butterfly.nextSeq++}`),
-        kind: `event:${t.id}`,
-        promptKey: intr.promptKey,
-        options: intr.options.map((o) => ({
-          id: o.id,
-          labelKey: o.labelKey,
-          irreversible: o.irreversible,
-        })),
-        actionsRemaining: 0,
-        createdTick: s.tick,
-        causedBy: e?.id ?? null,
-      };
-      s.pendingDecisions.push(d);
-    }
+    openInterrupt(s, t, e?.id ?? null);
     drawn.push(t.id);
   }
   return drawn;
+}
+
+/** Open the decision of an interrupt template (section 3). Returns it, or null for none. */
+export function openInterrupt(
+  s: WorldState,
+  t: EventTemplateDef,
+  causedBy: Decision['causedBy'],
+  tellKey?: string,
+): Decision | null {
+  const intr = t.generator?.interrupt;
+  if (!intr) return null;
+  const d: Decision = {
+    id: brand<DecisionId>(`dec:event:${s.butterfly.nextSeq++}`),
+    kind: `event:${t.id}`,
+    promptKey: intr.promptKey,
+    options: intr.options.map((o) => ({
+      id: o.id,
+      labelKey: o.labelKey,
+      irreversible: o.irreversible,
+    })),
+    actionsRemaining: 0,
+    createdTick: s.tick,
+    causedBy,
+    ...(tellKey !== undefined ? { tellKey } : {}),
+  };
+  s.pendingDecisions.push(d);
+  return d;
 }
 
 /** Apply the chosen option of an event decision (player choice or the default). */
@@ -149,6 +161,8 @@ export function resolveEventDecision(
   const opt = t?.generator?.interrupt?.options.find((o) => o.id === optionId);
   if (!opt) return false;
   applyEffects(s, content, opt.effects, {}, [], d.causedBy);
+  // M9: a bait's habit option arms its trap (section 16).
+  baitChoice(s, content, d.id, optionId);
   return true;
 }
 

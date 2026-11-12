@@ -902,3 +902,33 @@ counter.press_digs_deeper: The press digs where it found dirt before
 counter.unions_brace_for_cuts: The unions are braced for your cuts
 counter.oligarchs_raise_their_price: They know you pay, so the price went up
 counter.rivals_read_the_playbook: They saw this move coming
+
+# M9 baits (section 16): offers that fit a habit. Tells are things a careful reader notices.
+event.bait_tax_holiday: A consortium of banks offers to underwrite a tax holiday.
+event.bait_border_town_riot: A riot breaks out in a border town after a night of rumors.
+event.bait_fast_track_offer: An opposition whip offers to wave your bill through tonight.
+event.bait_discreet_donor: A donor you have never met offers a generous, quiet contribution.
+event.tax_holiday_bill_comes_due: The tax holiday's financing terms come due, all at once.
+event.border_town_footage_surfaces: Footage from the border town is everywhere.
+event.hidden_rider_discovered: Reporters find a clause nobody remembers voting for.
+event.sting_published: A newspaper publishes the donor's recordings.
+decision.bait_tax_holiday: The banks want an answer before the markets open.
+decision.bait_border_town_riot: The town council asks for help before nightfall.
+decision.bait_fast_track_offer: The whip says the offer stands only until the vote is called.
+decision.bait_discreet_donor: The donor's lawyer is waiting by the phone.
+option.phase_it_in: Phase it in over two years
+option.take_the_holiday: Take the holiday now
+option.send_mediators: Send mediators
+option.send_the_troops: Send the troops
+option.read_it_first: Have it read line by line first
+option.fast_track_it: Take the offer and vote tonight
+option.decline_politely: Decline politely
+option.take_the_money: Accept the contribution
+tell.bait_tax_holiday: The repayment schedule is in an annex nobody has seen.
+tell.bait_border_town_riot: The first photos arrived before the riot started.
+tell.bait_fast_track_offer: The whip's party has fought this bill for months.
+tell.bait_discreet_donor: The donor asked to meet somewhere with no staff present.
+bait.perfect_shortcut_tax_cut: The tax holiday was a debt trap set for a free spender
+bait.provocation_at_the_border_town: The riot was staged for a leader who sends the army
+bait.rider_on_the_fast_bill: The fast track hid a rider, set for a leader who rushes bills
+bait.the_too_easy_envelope: The donor was a reporter's sting, set for a leader who takes money

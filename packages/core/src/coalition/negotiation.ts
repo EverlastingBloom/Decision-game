@@ -19,7 +19,9 @@ import type { ContentBundle } from '@mandate/content/schema';
 import { checkIdFor, resolveCheck, type CheckResult } from '../checks';
 import type { Emitter } from '../engine/bus';
 import type { OpenNegotiationArgs, Offer } from '../engine/commands';
-import { adaptTerms, noteCheckFirings } from '../dossier/counters';
+import { checkAdaptation, noteCheckFirings } from '../dossier/counters';
+import { misreadAfterCheck } from '../dossier/rivals';
+import { actionClassOf } from '../dossier';
 import { plantFlag } from '../flags';
 import { clamp } from '../math';
 import { playerParty } from '../politics/procedure';
@@ -650,6 +652,15 @@ function check(
   const C = content.coalition;
   const ref = { kind: 'party' as const, id: target };
   const cred = s.coalitionSys.credibility[target] ?? 50;
+  // M9: partners who think you break deals make you pay for it (section 16); the action class is
+  // that of the negotiate verb aimed at a party (so a habit of negotiating is predictable).
+  const adapt = checkAdaptation(
+    s,
+    content,
+    `negotiation.${kind}`,
+    [kind, 'negotiate'],
+    actionClassOf(content, 'negotiate', 'party'),
+  );
   const r = resolveCheck(
     s,
     content,
@@ -670,9 +681,9 @@ function check(
       observation: observationOf(s, ref),
       extraResistance: [],
       adapt: 0,
-      // M9: partners who think you break deals make you pay for it (section 16).
-      adaptTerms: adaptTerms(s, content, `negotiation.${kind}`, [kind, 'negotiate']),
+      adaptTerms: adapt.terms,
       extra: [
+        ...adapt.surprise.map((t) => ({ term: 'A' as const, ...t, visibleToPlayer: false })),
         {
           term: 'R',
           source: 'credibility',
@@ -702,6 +713,7 @@ function check(
     { actors: [s.player.actorId, target] },
   );
   noteCheckFirings(s, content, r.spec.id, r.modifiers);
+  misreadAfterCheck(s, content, r.spec.id, r.modifiers);
   return r;
 }
 

@@ -856,6 +856,8 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       public: emptyView(),
       truthSequences: { counts: {} },
       counters: { active: {}, fired: [] },
+      intel: [],
+      baits: { lastTick: null, log: [], pending: [] },
     },
     tension,
     log: { nextSeq: 0, count: 0 },

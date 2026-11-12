@@ -240,6 +240,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     const s = raw as unknown as WorldState;
     s.dossier.truthSequences ??= { counts: {} };
     s.dossier.counters ??= { active: {}, fired: [] };
+    s.dossier.intel ??= [];
+    s.dossier.baits ??= { lastTick: null, log: [], pending: [] };
     return s as unknown as Record<string, unknown>;
   },
 };
