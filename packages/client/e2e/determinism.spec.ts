@@ -27,6 +27,7 @@ test('a full cycle can be played with the keyboard only', async ({ page }) => {
   const ok = page.getByRole('button', { name: 'OK' });
   if (await ok.isVisible()) await ok.press('Enter');
   for (let i = 0; i < 5; i++) await page.keyboard.press('Space');
-  await expect(page.getByRole('region', { name: 'Telemetry terminal' })).toContainText('Briefing');
-  await expect(page.getByRole('region', { name: 'Telemetry terminal' })).toContainText('cycle 2');
+  // The status bar names the phase; five presses go round one full cycle back to Briefing.
+  await expect(page.getByRole('banner', { name: 'Status' })).toContainText('Briefing');
+  await expect(page.getByRole('banner', { name: 'Status' })).toContainText('Cycle 2');
 });

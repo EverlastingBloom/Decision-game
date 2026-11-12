@@ -393,3 +393,72 @@ gameover.noConfidence: You lost a vote of confidence.
 gameover.termLimit: Your time ran out.
 gameover.assassination: You were assassinated.
 gameover.other: The run ended.
+
+# Game screen (M7 redesign): scenes, top bar, inbox, settings
+ui.status: Status
+ui.scene.desk: Desk
+ui.scene.briefing: Briefing
+ui.scene.parliament: Parliament
+ui.scene.negotiation: Negotiation
+ui.scene.laws: Law workshop
+ui.scene.actions: Actions
+ui.cycle: Cycle
+ui.term: Term
+ui.of: of
+ui.attention: Attention
+ui.capital.public: Public capital
+ui.capital.elite: Elite capital
+ui.advance: Next phase
+ui.advance.hint: Space or Enter
+ui.inbox: Inbox
+ui.nothingWaiting: Nothing needs you right now.
+ui.settings: Settings
+ui.crt: CRT screen
+ui.guide: Guide
+ui.about: Build
+ui.close: Close
+ui.gameover.title: The run is over
+ui.gameover.newRun: Reload to start again
+ui.desk.title: "The leader's desk"
+ui.desk.hint: The papers, the red folder, and your allies are a click away.
+ui.desk.approval: Approval
+ui.desk.stability: Stability
+ui.desk.government: Government
+ui.desk.seats: seats
+ui.desk.election: Next election
+ui.desk.cycle: cycle
+ui.desk.headline: "Today's front page"
+ui.economy: Economy
+ui.society: Society
+ui.lag: reported late
+ui.seats: Seats
+ui.majority: Majority
+ui.lastVote: Last vote
+ui.carried: carried
+ui.defeated: defeated
+ui.absent: absent
+ui.motions: Motions
+ui.whip.yes: Yes
+ui.whip.leanYes: Lean yes
+ui.whip.undecided: Undecided
+ui.whip.leanNo: Lean no
+ui.whip.no: No
+ui.whip.unknown: Unknown
+ui.voteCycle: vote in cycle
+ui.bills: Bills
+ui.electionCalled: election called
+metric.econ.bondYield: Bond yield
+metric.econ.centralBankRate: Central bank rate
+metric.econ.currency: Currency
+metric.econ.debtToGdp: Debt to GDP
+metric.econ.deficit: Deficit
+metric.econ.gdpGrowth: GDP growth
+metric.econ.inflation: Inflation
+metric.econ.tradeBalance: Trade balance
+metric.econ.unemployment: Unemployment
+metric.society.approval: Approval
+metric.society.corruption: Corruption
+metric.society.institutionalTrust: Trust in institutions
+metric.society.mediaFreedom: Media freedom
+metric.society.stability: Stability
+metric.society.unrest: Unrest

@@ -6,21 +6,19 @@ import { useState } from 'preact/hooks';
 import type { Command, DecisionId, PlanStep, TargetRef, VerbId } from '@mandate/core';
 import { t, type SessionSnapshot } from './session';
 
-export function NewsPanel({ snap }: { snap: SessionSnapshot }) {
-  const news = snap.view.news;
+export function NewsPanel({ snap, limit }: { snap: SessionSnapshot; limit?: number }) {
+  const news = limit ? snap.view.news.slice(0, limit) : snap.view.news;
   return (
     <section class="panel" aria-label={t('news.panel')}>
       <h3>{t('news.panel')}</h3>
       {news.length === 0 ? (
         <p class="note">{t('news.empty')}</p>
       ) : (
-        <ul>
+        <ul class="newslist">
           {news.map((n, i) => (
             <li key={`${n.tick}:${i}`}>
-              <span class="note">
-                {n.tick} · {n.domain}
-                {n.warning ? ` · ${t('news.warning')}` : ''}
-              </span>{' '}
+              <span class="chip">{n.tick}</span>
+              {n.warning && <span class="chip rumor">{t('news.warning')}</span>}
               {t(n.labelKey)}
             </li>
           ))}
@@ -40,7 +38,7 @@ export function DecisionsPanel({
   const decisions = snap.view.pendingDecisions;
   if (decisions.length === 0) return null;
   return (
-    <section class="panel" aria-label={t('decisions.panel')}>
+    <section class="panel crisis" aria-label={t('decisions.panel')}>
       <h3>{t('decisions.panel')}</h3>
       {decisions.map((d) => (
         <div key={d.id}>
