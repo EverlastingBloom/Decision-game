@@ -368,3 +368,28 @@ option.negotiate_release: Negotiate their release
 option.storm_the_site: Storm the building
 option.modest_relief: Send what the budget allows
 option.emergency_aid: Send everything they need
+
+# M7 vertical slice panels
+news.panel: The morning papers
+news.empty: A quiet day.
+news.warning: Rumor
+decisions.panel: Decisions
+postmortem.panel: Post-mortem
+postmortem.ended: The run has ended
+postmortem.cause: Cause
+postmortem.pivotal: Your pivotal choices
+postmortem.contribution: weight
+postmortem.via: led to
+postmortem.instead: you could have tried
+postmortem.scenarios: What unfolded
+plans.panel: Plan board
+plans.add: Add the current verb as a step
+plans.commit: Commit the plan
+plans.clear: Clear
+plans.empty: No plans in motion.
+gameover.coup: The army took power.
+gameover.removed: You were removed from office.
+gameover.noConfidence: You lost a vote of confidence.
+gameover.termLimit: Your time ran out.
+gameover.assassination: You were assassinated.
+gameover.other: The run ended.

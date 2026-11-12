@@ -196,12 +196,16 @@ export interface FoggedView {
   coalitionDetail: CoalitionView;
   /** M5: the clause catalog and the statute book (section 10). */
   laws: LawView;
+  /** M6: the news, most recent first (what the briefing reports; warnings flagged). */
+  news: { tick: number; labelKey: string; domain: string; severity: string; warning: boolean }[];
   /** M6: once the run has ended, the post-mortem (pivotal choices and what they led to). */
   postMortem: PostMortem | null;
   /** M5: a government being formed (the player's party leads it), with starting sets. */
   formation: { formateur: string; deadline: number; options: string[][] } | null;
 }
 
+/** News items the briefing shows. */
+const NEWS_ITEMS = 12;
 /** Noise scale (in party cohesion points) for the party cohesion readout. */
 const COHESION_NOISE_SCALE = 8;
 /** Noise scale (in tension points) for faction tension bands (section 17). */
@@ -473,6 +477,19 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
     negotiations: buildNegotiationsView(s, content),
     laws: buildLawView(s, content),
     postMortem: s.gameOver ? buildPostMortem(s, content) : null,
+    news: [...s.butterfly.events.history]
+      .reverse()
+      .slice(0, NEWS_ITEMS)
+      .map((h) => {
+        const t = content.events.find((e) => e.id === h.template);
+        return {
+          tick: h.tick,
+          labelKey: t?.labelKey ?? h.template,
+          domain: h.domain,
+          severity: t?.severity ?? 'low',
+          warning: t?.warning ?? false,
+        };
+      }),
     coalitionDetail: buildCoalitionView(s, content),
     formation: s.coalitionSys.formation
       ? {

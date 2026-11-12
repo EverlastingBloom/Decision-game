@@ -43,4 +43,4 @@ Game-direction notes (design graph of choices and consequences) live in David's 
 
 ## Current milestone
 
-M6 - Flags, Scenarios, Systemic Events (gate passed 2026-11-12). Next: M7 - Vertical Slice (playtest gate).
+M7 - Vertical Slice (built 2026-11-12; gate waits on David's playtest feedback in docs/DECISIONS.md). Next: M8 - Information Warfare, after that feedback.

@@ -1,6 +1,11 @@
 # Status
 
-**Date:** 2026-11-12 · **Milestone:** M6 gate passed (M0 to M5 done) · **Next:** M7 (Vertical Slice, playtest gate)
+**Date:** 2026-11-12 · **Milestone:** M7 built, waiting on David's playtest (M0 to M6 done) · **Next:** David plays a full term and writes feedback into DECISIONS.md; then M8 (Information Warfare)
+
+## M7: Vertical Slice (D-073)
+
+- **Built:** the morning papers, decision interrupts, a basic Plan Board, and the text Post-Mortem join the M1 to M5 panels; the keyboard-only cycle works (verified in the desktop app browser, no console errors).
+- **Gate (human):** David plays a full term in the browser client (`pnpm dev`), reads the Post-Mortem, and writes feedback into `docs/DECISIONS.md` before M8 begins.
 
 ## M6: Flags, Scenarios, Systemic Events (plan: D-067)
 
@@ -76,9 +81,9 @@
 
 ## Next three tasks
 
-1. M7 vertical slice: a playable 2-term run of Valdoria with the placeholder art, the M5 and M6 systems surfaced in the client (briefing events, scenario warnings, decisions, the post-mortem screen in data form), and the onboarding the spec asks for.
-2. M7 playtest instrumentation: the telemetry and session logs a playtest needs, and the UI lint for value-judging labels (section 1A).
-3. Balance pass on the M5 and M6 first guesses (negotiation weights, sprout odds, generator weights), since every number there is untested by play.
+1. David's M7 playtest: a full term in the browser client, then feedback in `docs/DECISIONS.md` (the M7 gate).
+2. A balance pass from that feedback (negotiation weights, sprout odds, generator weights such as the frequent border incidents).
+3. M8 Information Warfare (section 14) once the feedback is in.
 
 ## Questions for David
 

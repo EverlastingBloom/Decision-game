@@ -2,6 +2,7 @@
  * Mandate client (placeholder skin, M0-M4). Thin layer over core: reads FoggedView, sends
  * Commands. Full scenes arrive in M7 (vertical slice).
  */
+import { DecisionsPanel, NewsPanel, PlanBoard, PostMortemPanel } from './slice';
 import { CoalitionPanel, TalksPanel } from './coalition';
 import { LawPanel } from './law';
 import { render } from 'preact';
@@ -248,6 +249,9 @@ function App() {
       </header>
       <div class="stage" ref={host} />
       <div class="panels">
+        <PostMortemPanel snap={snap} />
+        <DecisionsPanel snap={snap} send={(c) => setSnap(session.send(c))} />
+        <NewsPanel snap={snap} />
         <Terminal snap={snap} />
         <Player snap={snap} />
         <Parliament snap={snap} />
@@ -255,6 +259,7 @@ function App() {
         <CoalitionPanel snap={snap} />
         <TalksPanel snap={snap} send={(c) => setSnap(session.send(c))} />
         <LawPanel snap={snap} send={(c) => setSnap(session.send(c))} />
+        <PlanBoard snap={snap} send={(c) => setSnap(session.send(c))} />
         <Advice snap={snap} />
         <Determinism />
       </div>
