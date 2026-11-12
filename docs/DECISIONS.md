@@ -384,3 +384,58 @@ Section 1A places "UI lint for no value-judging labels" in M7: the UI must not l
 `fafo-ui.test.ts` checks that the shipped strings, verbs, clauses, and client pass. It also checks that planted defects fail: a recommending UI label, a "best" decision option, an "optimal" verb, good/bad CSS and class names, and a judging literal. An advisor's opinion passes. The outcome-tier class on the action log (`tier-success` and the like) was removed; outcome words stay as text.
 
 With this, M7's scope is complete. The gate remains David's playtest of a full term with the Post-Mortem; the UI feedback so far is in D-074 to D-076.
+
+## D-078 · M7 gate: playtest verdict
+
+**David, after playing on the redesigned client (2026-11-12):** "Ok it was good, continue." The earlier rounds of this playtest were about readability and layout (D-074 to D-076). This verdict closes the M7 gate: the slice plays, and David asked to proceed to M8. No gameplay balance notes were given this round. The one balance observation from building the slice still stands (border incidents come up often, D-073) and goes to the M11 balance pass. If later sessions bring gameplay notes, they are logged here and folded into M8 and M9 where they touch information and adaptation.
+
+## D-079 · M8 plan: Information Warfare
+
+**Scope (section 21):** observation levels and decay; intel sources and reports; log-odds belief combination; circular reporting; planted intel; rumor spread and self-fulfilling rules; press outlets and framing; the front-page generator; secrets and leaks; advisor lies with tells (M4, kept); portrait tells; Field Manual v1. Hooks from the cross-reference: the Lab Notebook and Hypothesis Board (FAFO), `heat` and `salience` on press events (Y5), and all five probe verbs. **Gate:** section 14 acceptance tests 1 to 4; the UI shows fog for odds, whip counts, and statistics.
+
+**What exists:** the `InfoState` shapes (M0), inline actor observation and records for parties and factions (no decay), rumors from verb exposure (they only fade), secrets seeded and used by verbs (M4), advisor lies with surfaced tells (M4), hash-based fog noise in `view()` (M1), and three probes (poll, sound out, trial balloon).
+
+**State v7 (one bump for the milestone).** Every M8 field lives under `info` or `knowledge`. A single v6 → v7 migration fills defaults and is extended slice by slice; no v7 save ships before the milestone closes. `CONTENT_SCHEMA_VERSION` 8 adds `content/info/` (the sources, report topics, decay, rumor spread, press, leaks, and attention tunables) and `content/outlets/`.
+
+**Slices**
+
+1. **Observation decay; sources, reports, beliefs.**
+   - Staleness rises each cycle. A level drops one step after `dropAfter` cycles without a refresh, never below the floor known at the start.
+   - Sources are generated per run from content: spies, ministry, journalists, advisors, a foreign agency, and public data. Each has a hidden reliability, an independence group, and a compromised flag.
+   - Each Briefing issues reports on hidden claims read from the true state: plots, partner defection, coup preparation, bank stress, secrets. A source asserts the truth with its reliability. Compromised sources plant false claims aimed at provoking an overreaction.
+   - Beliefs are combined in log-odds, and later reports from the same independence group are discounted by `overlap`.
+   - `VerifyReport` spends Attention to cross-check with an independent source and moves the player's reliability estimate.
+   - A hostile verb on the subject of an unverified planted report plants `overreaction:<topic>`.
+   - Tests: section 14 tests 1 and 2.
+2. **Rumors.**
+   - SIR spread: reach grows with contacts and credibility and falls with denial.
+   - Mutation: details drift and targets shift.
+   - Self-fulfilling rules emit flags or scenario requests. A bank-insolvency rumor past its threshold requests the bank run.
+   - Player responses: deny (may backfire if untrue), counter-rumor, investigate the source, leak the truth.
+   - Test: section 14 test 3 over 500 runs, with the band documented.
+3. **Press and the attention economy (Y5).**
+   - Four outlets in content (owner, ideology, circulation, independence, access, credibility, frame bias).
+   - The tone function frames each story, and stories live in `info.attention` (heat, decay by topic, novelty, salience).
+   - The front page is generated at Aftermath per outlet: the top stories by share, headlines keyed by topic, tone, and severity, and one spun or misreported headline with a hint at high observation.
+   - Press actions: grant or deny access, exclusive, threaten, regulate, ignore.
+   - Approval by bloc follows the framed story weighted by reach.
+   - Y5 acceptance: crowded days soften impact, repeats lose novelty, shares sum to 1, and burials that surface carry `cover_up`.
+4. **Secrets and leaks.**
+   - Per-holder leak chance = base + grudge + price + streak + press pressure − loyalty − fear.
+   - A leak becomes a rumor (low evidence) or a scandal (high evidence) and plants flags.
+   - Secrets age.
+   - Pre-empt, bury (traceable, feeds `cover_up`), or discredit the source.
+   - Attribution of the player's own leaks against `playerPokerFace` plants a dossier signal for M9.
+5. **FAFO knowledge.**
+   - The Lab Notebook records every action and the outcome the player saw (tallies only).
+   - The Hypothesis Board pins beliefs and attaches evidence as supporting, contradicting, or unrelated. Five consistent observations make an entry eligible for player confirmation.
+   - Field Manual v1 (`knowledge`) holds archetype, scenario, sprout, and tell notes, written only after the player witnessed them. Notes change visibility only.
+   - Probes four and five: pilot program and tabletop exercise.
+   - A dev-only truth overlay; section 14 test 4 (fog determinism).
+6. **Client and gate.**
+   - New screens: intel (reports, belief bars, shared-origin hints, verify), a press room (front pages per outlet and the crowding meter), a rumor board with responses, a secrets ledger, the Lab Notebook, the Hypothesis Board, and the Field Manual.
+   - Portrait tells animate on lies with imperfect reliability.
+   - Fog shown for check odds in the target drawer (words and bands), for whip counts, and for statistics.
+   - Gate review.
+
+**Risks.** Breadth again; rumor and leak volume turning into noise (caps per cycle, merged duplicates); planted intel feeling unfair (the telegraph rule still holds: a planted report is never the only warning of a real catastrophe); performance (per-cycle work bounded by caps).

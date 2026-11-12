@@ -43,4 +43,4 @@ Game-direction notes (design graph of choices and consequences) live in David's 
 
 ## Current milestone
 
-M7 - Vertical Slice (built 2026-11-12; gate waits on David's playtest feedback in docs/DECISIONS.md). Next: M8 - Information Warfare, after that feedback.
+M8 - Information Warfare (M7 gate passed 2026-11-12, D-078). Next: M9 - Adaptive Opposition and Difficulty.
