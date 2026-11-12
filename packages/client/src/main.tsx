@@ -30,6 +30,10 @@ import { SettingsDialog, useSettings } from './settings';
 import { DecisionsPanel, NewsPanel, PlanBoard, PostMortemPanel } from './slice';
 import { Delta, Sparkline, tf } from './ui';
 import { VerbLog, VerbPanel } from './verbs';
+import { installDesktopFeel } from './desktop';
+import { installGameScrollbars } from './scrollbars';
+import { ActionWheel, wheelHasActions } from './wheel';
+import { clampCentre } from './wheel-geom';
 import './style.css';
 
 const GUIDE_KEY = 'mandate.guideDismissed';
@@ -53,6 +57,31 @@ type Scene = (typeof SCENES)[number];
 const TALK_PHASES = ['Agenda', 'Negotiation'];
 /** How long an error note stays up, in milliseconds. */
 const TOAST_MS = 6000;
+/** How long the "queued" note floats up from the wheel, in milliseconds. */
+const FLOAT_MS = 1100;
+
+/**
+ * Where the current mouse click happened (D-088). Set in the capture phase and cleared once the
+ * click has been handled, so `select` can tell a mouse click (open the wheel there) from a key
+ * press on the same button (open the file, as before).
+ */
+let lastClick: { x: number; y: number } | null = null;
+window.addEventListener(
+  'click',
+  (e) => {
+    lastClick = e.detail > 0 ? { x: e.clientX, y: e.clientY } : null;
+    setTimeout(() => {
+      lastClick = null;
+    }, 0);
+  },
+  { capture: true },
+);
+
+/** Page CSS pixels per screen pixel under the interface-size setting (CSS zoom on the root). */
+function pageZoom(): number {
+  const z = parseFloat(getComputedStyle(document.documentElement).zoom || '1');
+  return Number.isFinite(z) && z > 0 ? z : 1;
+}
 
 /** A readable sentence for a refused command; phase rules get one line per command. */
 function errorText(cmd: Command, e: CommandError): string {
@@ -428,6 +457,12 @@ function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [target, setTarget] = useState<TargetRef | null>(null);
   const [toast, setToast] = useState<{ text: string; n: number } | null>(null);
+  const [wheel, setWheel] = useState<{ target: TargetRef; at: { x: number; y: number } } | null>(
+    null,
+  );
+  const [floater, setFloater] = useState<{ text: string; x: number; y: number; n: number } | null>(
+    null,
+  );
   const toastN = useRef(0);
 
   const take = (cmd: Command, next: SessionSnapshot): void => {
@@ -444,6 +479,12 @@ function App() {
   const advance = (): void => take({ t: 'AdvancePhase' }, session.send({ t: 'AdvancePhase' }));
 
   useEffect(() => {
+    if (!floater) return;
+    const id = setTimeout(() => setFloater((cur) => (cur?.n === floater.n ? null : cur)), FLOAT_MS);
+    return () => clearTimeout(id);
+  }, [floater]);
+
+  useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToast((cur) => (cur?.n === toast.n ? null : cur)), TOAST_MS);
     return () => clearTimeout(id);
@@ -451,11 +492,24 @@ function App() {
 
   const ui: UiActions = {
     odds: (verb, tg) => session.odds(verb, tg),
-    select: (tg) => setTarget(tg),
+    select: (tg) => {
+      const at = lastClick;
+      if (at && wheelHasActions(snap.view, tg)) {
+        const z = pageZoom();
+        setWheel({
+          target: tg,
+          at: clampCentre(at.x / z, at.y / z, window.innerWidth / z, window.innerHeight / z),
+        });
+      } else {
+        setWheel(null);
+        setTarget(tg);
+      }
+    },
     go: (s) => {
       if ((SCENES as readonly string[]).includes(s)) {
         setScene(s as Scene);
         setTarget(null);
+        setWheel(null);
       }
     },
   };
@@ -465,14 +519,17 @@ function App() {
   modal.current = guide || showSettings;
   const drawerOpen = useRef(false);
   drawerOpen.current = target !== null;
+  const wheelOpen = useRef(false);
+  wheelOpen.current = wheel !== null;
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
-        if (drawerOpen.current) setTarget(null);
+        if (wheelOpen.current) setWheel(null);
+        else if (drawerOpen.current) setTarget(null);
         else setShowSettings(false);
         return;
       }
-      if (modal.current) return;
+      if (modal.current || wheelOpen.current) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -492,7 +549,20 @@ function App() {
       advance();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // Close the wheel only when the window really changes size (WebView2 can fire spurious
+    // resize events, for example on focus or DPI changes).
+    let size = `${window.innerWidth}x${window.innerHeight}`;
+    const closeWheel = (): void => {
+      const now = `${window.innerWidth}x${window.innerHeight}`;
+      if (now === size) return;
+      size = now;
+      setWheel(null);
+    };
+    window.addEventListener('resize', closeWheel);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', closeWheel);
+    };
   }, []);
 
   const closeGuide = (): void => {
@@ -535,6 +605,39 @@ function App() {
             <TargetDrawer snap={snap} target={target} send={send} onClose={() => setTarget(null)} />
           </>
         )}
+        {wheel && (
+          <ActionWheel
+            key={`${wheel.target.kind}:${String(wheel.target.id)}`}
+            snap={snap}
+            target={wheel.target}
+            at={wheel.at}
+            send={send}
+            onClose={() => setWheel(null)}
+            onDossier={() => {
+              setTarget(wheel.target);
+              setWheel(null);
+            }}
+            onQueued={(label) => {
+              setFloater((cur) => ({
+                text: t('ui.wheel.queued').replace('{verb}', label),
+                x: wheel.at.x,
+                y: wheel.at.y,
+                n: (cur?.n ?? 0) + 1,
+              }));
+              setWheel(null);
+            }}
+          />
+        )}
+        {floater && (
+          <div
+            key={floater.n}
+            class="floater"
+            style={{ left: `${floater.x}px`, top: `${floater.y}px` }}
+            aria-live="polite"
+          >
+            {floater.text}
+          </div>
+        )}
         {toast && (
           <div class="toast" role="alert">
             <span>{toast.text}</span>
@@ -567,5 +670,9 @@ function App() {
   );
 }
 
+installDesktopFeel({ blockKeys: import.meta.env.PROD, dev: import.meta.env.DEV });
 const root = document.getElementById('app');
-if (root) render(<App />, root);
+if (root) {
+  render(<App />, root);
+  installGameScrollbars(root);
+}

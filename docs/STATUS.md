@@ -65,6 +65,7 @@
 
 - The game ships as a Windows .exe, not a website. The Tauri v2 shell is in `packages/client/src-tauri` with `pnpm desktop:dev` and `pnpm desktop:build` (Rust 1.99.1, VS Build Tools 2022 with the C++ workload, WebView2). Build from PowerShell or cmd: Git Bash shadows MSVC `link.exe` with its own `link`.
 - **Desktop port done (D-086, 2026-11-12):** `pnpm desktop:build` produces `target/release/mandate.exe` (4.2 MB) and `bundle/nsis/Mandate_0.1.0_x64-setup.exe` (2.3 MB). The .exe opens the game window and renders the full layout at 150% display scaling. WebView2's classic scrollbars made the scene rail overflow sideways; fixed with thin, palette-coloured scrollbars and no horizontal overflow on the rail. Signing, a strict CSP, and final icon art wait for M11.
+- **Desktop feel (D-088):** a left click on any target opens an action wheel (categories in a ring, actions with cost and fogged odds beside it, the centre opens the file); native scrollbars are replaced by the game's own pixel thumbs with edge fades; the browser right-click menu, text selection, dragging, and (in release) browser shortcuts are off. `packages/client/test/desktop-feel.test.ts` (12 tests).
 
 ## Test results (actual output, 2026-11-12, Node 18.16, Windows 11)
 

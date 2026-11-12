@@ -6,7 +6,7 @@
  * ranked, recommended, or coloured as good or bad (section 1A).
  */
 import { useContext, useEffect, useRef } from 'preact/hooks';
-import type { Command, FoggedView, TargetRef, VerbId } from '@mandate/core';
+import type { Command, FoggedView, OddsPreview, TargetRef, VerbId } from '@mandate/core';
 import { UiCtx } from './context';
 import { t, type SessionSnapshot } from './session';
 import { Avatar, KnownPips, Mood } from './people';
@@ -22,6 +22,7 @@ import {
   tf,
 } from './ui';
 import { costText } from './verbs';
+import { verbsForKind } from './wheel-geom';
 
 function sameTarget(a: TargetRef, b: TargetRef): boolean {
   return a.kind === b.kind && String(a.id) === String(b.id);
@@ -197,9 +198,7 @@ export function TargetDrawer({
     ref.current?.querySelector<HTMLElement>('button.close')?.focus();
   }, [target.kind, String(target.id)]);
   const targetable = v.verbs.targets.some((x) => sameTarget(x, target));
-  const verbs = v.verbs.catalog.filter(
-    (c) => c.targets.length === 0 || c.targets.includes(target.kind),
-  );
+  const verbs = verbsForKind(v.verbs.catalog, target.kind);
   const cats = [...new Set(verbs.map((c) => c.category))];
   const queued = v.verbs.queued.filter((q) => sameTarget(q.target, target));
   const name = targetName(v, target);
@@ -301,14 +300,7 @@ function OddsChip({ verb, target }: { verb: string; target: TargetRef }) {
   const p = ui.odds(verb, target);
   if (!p) return null;
   const o = p.odds;
-  const text =
-    o.kind === 'word'
-      ? t(o.wordKey)
-      : o.kind === 'band'
-        ? `${o.lo}–${o.hi}%`
-        : o.kind === 'point'
-          ? `~${o.value}%`
-          : `${o.value}%`;
+  const text = oddsLabel(p);
   const why = p.modifiers
     .map((m) => `${m.label}: ${m.value === null ? '?' : (m.value > 0 ? '+' : '') + m.value}`)
     .join('\n');
@@ -317,6 +309,18 @@ function OddsChip({ verb, target }: { verb: string; target: TargetRef }) {
       {t('ui.odds')} {text}
     </span>
   );
+}
+
+/** Fogged odds as text: a word, a band, an approximate or an exact figure. */
+export function oddsLabel(p: OddsPreview): string {
+  const o = p.odds;
+  return o.kind === 'word'
+    ? t(o.wordKey)
+    : o.kind === 'band'
+      ? `${o.lo}–${o.hi}%`
+      : o.kind === 'point'
+        ? `~${o.value}%`
+        : `${o.value}%`;
 }
 
 /** What is queued for Resolution and what it adds up to, always in view. */
