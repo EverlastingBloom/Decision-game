@@ -2329,6 +2329,21 @@ export type ScenarioDef = z.infer<typeof scenarioDefSchema>;
 /** Butterfly-system tunables. */
 export const butterflySchema = z
   .object({
+    /** The systemic event generator (section 15). */
+    generator: z
+      .object({
+        /** Events per Briefing = clamp(min + floor(volatility / perVolatility), min, max). */
+        minEvents: z.number().int().min(0),
+        maxEvents: z.number().int().min(1),
+        perVolatility: z.number().positive(),
+        /** Weight multiplier for the rest of a domain once one of its events is drawn. */
+        diversityPenalty: z.number().min(0).max(1),
+        /** High-severity events open at once, at most. */
+        maxOpenHigh: z.number().int().min(0),
+        /** Cycles an event stays open (counts toward the pileup limit). */
+        openCycles: z.number().int().min(1),
+      })
+      .strict(),
     scenarios: z
       .object({
         /** Running scenarios at most (new starts wait). */

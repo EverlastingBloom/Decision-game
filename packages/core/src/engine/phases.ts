@@ -7,6 +7,7 @@
  * flag decay and purge, term boundaries, and a placeholder election; systems from later
  * milestones plug into the marked hooks.
  */
+import { defaultEventDecisions, generatorUpkeep } from '../flags/generator';
 import { scenarioUpkeep } from '../scenarios';
 import { sproutUpkeep } from '../flags/sprouts';
 import { budgetUpkeep, sunsetUpkeep } from '../law/special';
@@ -102,6 +103,8 @@ function enterBriefing(ctx: PhaseContext, cause: GameEvent): void {
     emitter.emitFollowUp(cause, ev.kind, ev.data as never, { actors: [s.player.actorId] });
   // Economy v1 (M2): monthly sub-steps, central bank, bonds, shocks, derived indices.
   const econEvents = economyCycle(s, content, { shocks: ctx.shocks });
+  // M6: the systemic event generator draws from the fresh state (section 15).
+  generatorUpkeep(s, content, emitter, cause);
   const econRoot = emitter.emitFollowUp(cause, 'EconomyAdvanced', {
     substeps: tun.engine.economySubsteps,
   });
@@ -270,6 +273,8 @@ export function advancePhase(ctx: PhaseContext): void {
       enterBriefing(ctx, ev);
       break;
     case 'Resolution': {
+      // M6: event decisions left unanswered take their first option (doing nothing is a choice).
+      defaultEventDecisions(s, content, emitter, ev);
       // M4: queued verbs, plan steps, contested groups; then votes and bills (M3).
       emitter.emitFollowUp(ev, 'ResolutionStarted', { queued: s.verbs.queue.length });
       runVerbResolution(ctx, ev);

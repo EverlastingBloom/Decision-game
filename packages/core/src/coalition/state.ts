@@ -57,7 +57,7 @@ export function seatWeightedIdeology(
     const w = seats > 0 ? party.seats / seats : 1 / members.length;
     for (const a of AXES) out[a] += party.ideology[a] * w;
   }
-  for (const a of AXES) out[a] = Math.round(out[a] * 100) / 100;
+  for (const a of AXES) out[a] = Math.round(out[a] * 100) / 100 + 0; // no -0
   return out;
 }
 
@@ -69,7 +69,7 @@ export function shiftPolicy(
 ): void {
   for (const a of AXES) {
     const v = coalitionSys.policy[a] + (position[a] - coalitionSys.policy[a]) * share;
-    coalitionSys.policy[a] = Math.round(v * 100) / 100;
+    coalitionSys.policy[a] = Math.round(v * 100) / 100 + 0; // no -0
   }
 }
 

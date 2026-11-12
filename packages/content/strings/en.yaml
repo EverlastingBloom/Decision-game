@@ -333,3 +333,38 @@ event.outsider_movement: The outsider has founded a movement.
 event.protest_organizing: Groups are organizing for a day of protest.
 event.protest_wave: Protests spread from city to city.
 event.protest_reform: The protest movement wins concessions.
+
+# Systemic events (M6, section 15)
+event.export_boom: Exporters report record orders.
+event.investment_announcement: A large company announces new investment.
+event.currency_attack: Speculators are betting against the currency.
+event.wildcat_strike: Workers walk out without union approval.
+event.general_strike: The unions call a general strike.
+event.mass_protest: Tens of thousands march in the capital.
+event.refugee_surge: Refugees arrive at the border in large numbers.
+event.border_incident: Shots were fired at a border post.
+event.leaked_treaty_annex: A secret annex to a treaty has leaked.
+event.foreign_election_interference: Evidence of foreign meddling in local elections.
+event.cyberattack_on_grid: A cyberattack has taken down part of the power grid.
+event.assassination_attempt: Someone tried to kill you today.
+event.hostage_crisis: Armed men hold hostages in a public building.
+event.pandemic_wave: A new wave of illness is spreading.
+event.natural_disaster: Floods have hit several towns.
+event.corruption_expose: A newspaper publishes a corruption expose.
+event.oligarch_buys_outlet: An oligarch has bought a major newspaper.
+event.coalition_ultimatum: A partner sets conditions in public.
+event.leadership_challenge: Party members whisper about a leadership challenge.
+event.court_defies_government: The high court rules against the government.
+event.secession_referendum_call: A region calls for a referendum on leaving.
+decision.cyberattack_on_grid: The attackers want money to restore the grid.
+decision.assassination_attempt: How do you appear in public from now on?
+decision.hostage_crisis: The police await your order.
+decision.natural_disaster: How much do you send to the flooded towns?
+option.hold_firm: Refuse to pay
+option.pay_ransom: Pay quietly
+option.carry_on: Carry on as before
+option.tighten_security: Tighten security everywhere
+option.negotiate_release: Negotiate their release
+option.storm_the_site: Storm the building
+option.modest_relief: Send what the budget allows
+option.emergency_aid: Send everything they need

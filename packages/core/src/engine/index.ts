@@ -4,6 +4,7 @@
  * subscribers, validates invariants (dev), and returns the new state plus events. On any
  * command error the original state is returned unchanged.
  */
+import { resolveEventDecision } from '../flags/generator';
 import { decree, draftRepeal, setBudgetLines } from '../law/special';
 import { giveSpeech, resolveAmendment } from '../law/amendments';
 import { draftFromClauses } from '../law';
@@ -181,6 +182,8 @@ function handleResolveDecision(
   if (!d.options.some((o) => o.id === optionId))
     return err('InvalidPayload', `decision ${decisionId} has no option ${optionId}`);
   s.pendingDecisions.splice(idx, 1);
+  // M6: an event decision applies the chosen option's effects.
+  resolveEventDecision(s, ctx.content, d, optionId);
   emitter.emit(
     'DecisionResolved',
     { decisionId, optionId },

@@ -291,7 +291,7 @@ export function giveSpeech(
   if (r.tier === 'critical_success' || r.tier === 'success') delta = sign * strength;
   else if (r.tier === 'partial') delta = (sign * strength) / 2;
   else delta = -sign * strength * S.backfire;
-  b.publicSupport = clamp(b.publicSupport + delta, -1, 1);
+  b.publicSupport = clamp(b.publicSupport + delta, -1, 1) + 0; // no -0
   if (side === 'government') {
     b.publicSalience = clamp(b.publicSalience + S.salience[tone], 0, 100);
     if (delta > 0 && tone === 'partisan')

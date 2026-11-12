@@ -87,7 +87,8 @@ export interface EffectContext {
 
 const isPlayer = (c: EffectContext, id: ActorId | null): boolean => id === c.s.player.actorId;
 const playerSide = (c: EffectContext): boolean => c.item.side === 'player';
-const round2 = (x: number): number => Math.round(x * 100) / 100;
+/** Rounded to 2 decimals; '+ 0' keeps -0 out of state (saves have no -0). */
+const round2 = (x: number): number => Math.round(x * 100) / 100 + 0;
 
 /** Scale a magnitude that hurts the player (learning budget). */
 function harm(c: EffectContext, x: number, hurtsPlayer: boolean): number {
@@ -885,8 +886,8 @@ function probe(
   const miss = TIER_ACCURACY_SHIFT[c.tier] > 0 ? (h * 2 - 1) * half : 0;
   const centre = truth + lie + miss + (h * 2 - 1) * half * 0.5;
   const range = measure === 'position' ? [-100, 100] : [0, 100];
-  const lo = Math.round(clamp(centre - half, range[0] ?? 0, range[1] ?? 100));
-  const hi = Math.round(clamp(centre + half, range[0] ?? 0, range[1] ?? 100));
+  const lo = Math.round(clamp(centre - half, range[0] ?? 0, range[1] ?? 100)) + 0;
+  const hi = Math.round(clamp(centre + half, range[0] ?? 0, range[1] ?? 100)) + 0;
   s.verbs.probes.push({
     tick: s.tick,
     verb: c.item.verb,

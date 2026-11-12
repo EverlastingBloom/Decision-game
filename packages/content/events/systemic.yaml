@@ -1,0 +1,219 @@
+# Systemic events (section 15): the generator draws these at Briefing from the state, not a
+# script. weight = base x every multiplier whose condition holds; `requires` gates it outright.
+# Interrupt events open a decision; an unanswered one takes its first option when Resolution
+# begins (doing nothing is a choice too).
+
+- id: export_boom
+  domain: economy
+  severity: low
+  labelKey: event.export_boom
+  effects: [{ metric: { path: econ.gdpGrowth, delta: 0.2 } }]
+  generator:
+    weight: 1
+    multipliers: [{ when: 'econ.currency < 95', factor: 2 }]
+- id: investment_announcement
+  domain: economy
+  severity: low
+  labelKey: event.investment_announcement
+  effects: [{ metric: { path: econ.gdpGrowth, delta: 0.1 } }]
+  generator:
+    weight: 1
+    multipliers: [{ when: 'society.stability > 60', factor: 1.5 }]
+- id: currency_attack
+  domain: economy
+  severity: high
+  labelKey: event.currency_attack
+  effects: [{ metric: { path: econ.currency, delta: -3 } }]
+  generator:
+    weight: 1
+    requires: 'econ.bondYield > 6'
+    multipliers: [{ when: 'econ.debtToGdp > 80', factor: 2 }]
+- id: wildcat_strike
+  domain: society
+  severity: low
+  labelKey: event.wildcat_strike
+  effects:
+    - { metric: { path: econ.gdpGrowth, delta: -0.1 } }
+    - { metric: { path: society.unrest, delta: 1 } }
+  generator:
+    weight: 2
+    multipliers: [{ when: 'society.unrest > 40', factor: 2 }]
+- id: general_strike
+  domain: society
+  severity: high
+  labelKey: event.general_strike
+  effects:
+    - { metric: { path: society.unrest, delta: 3 } }
+    - { metric: { path: econ.gdpGrowth, delta: -0.4 } }
+  generator:
+    weight: 1
+    requires: 'society.unrest > 50'
+    multipliers: [{ when: 'econ.inflation > 8', factor: 2 }]
+- id: mass_protest
+  domain: society
+  severity: medium
+  labelKey: event.mass_protest
+  effects: [{ metric: { path: society.unrest, delta: 2 } }]
+  generator:
+    weight: 1.5
+    requires: 'society.unrest > 40'
+- id: refugee_surge
+  domain: foreign
+  severity: medium
+  labelKey: event.refugee_surge
+  effects:
+    - { metric: { path: society.approval, delta: -1 } }
+    - { metric: { path: society.unrest, delta: 1 } }
+  generator:
+    weight: 0.6
+- id: border_incident
+  domain: foreign
+  severity: medium
+  labelKey: event.border_incident
+  effects: [{ metric: { path: society.stability, delta: -1 } }]
+  generator:
+    weight: 0.8
+- id: leaked_treaty_annex
+  domain: foreign
+  severity: medium
+  labelKey: event.leaked_treaty_annex
+  effects: [{ metric: { path: society.approval, delta: -1 } }]
+  generator:
+    weight: 0.3
+- id: foreign_election_interference
+  domain: foreign
+  severity: medium
+  labelKey: event.foreign_election_interference
+  effects: [{ metric: { path: society.institutionalTrust, delta: -1 } }]
+  generator:
+    weight: 0.3
+- id: cyberattack_on_grid
+  domain: security
+  severity: high
+  labelKey: event.cyberattack_on_grid
+  effects: [{ metric: { path: econ.gdpGrowth, delta: -0.2 } }]
+  generator:
+    weight: 0.4
+    interrupt:
+      promptKey: decision.cyberattack_on_grid
+      options:
+        - id: hold_firm
+          labelKey: option.hold_firm
+          effects: [{ metric: { path: econ.gdpGrowth, delta: -0.3 } }]
+        - id: pay_ransom
+          labelKey: option.pay_ransom
+          effects:
+            - { metric: { path: econ.deficit, delta: 0.2 } }
+            - { metric: { path: society.approval, delta: -1 } }
+- id: assassination_attempt
+  domain: security
+  severity: high
+  labelKey: event.assassination_attempt
+  generator:
+    weight: 0.15
+    interrupt:
+      promptKey: decision.assassination_attempt
+      options:
+        - id: carry_on
+          labelKey: option.carry_on
+          effects:
+            - { metric: { path: society.approval, delta: 2 } }
+            - { metric: { path: society.stability, delta: -1 } }
+        - id: tighten_security
+          labelKey: option.tighten_security
+          irreversible: true
+          effects:
+            - { metric: { path: society.mediaFreedom, delta: -2 } }
+            - { metric: { path: society.stability, delta: 2 } }
+- id: hostage_crisis
+  domain: security
+  severity: high
+  labelKey: event.hostage_crisis
+  generator:
+    weight: 0.2
+    interrupt:
+      promptKey: decision.hostage_crisis
+      options:
+        - id: negotiate_release
+          labelKey: option.negotiate_release
+          effects: [{ metric: { path: society.approval, delta: -1 } }]
+        - id: storm_the_site
+          labelKey: option.storm_the_site
+          irreversible: true
+          effects:
+            - { metric: { path: society.approval, delta: 1 } }
+            - { metric: { path: society.unrest, delta: 2 } }
+- id: pandemic_wave
+  domain: society
+  severity: high
+  labelKey: event.pandemic_wave
+  effects:
+    - { metric: { path: econ.gdpGrowth, delta: -0.8 } }
+    - { metric: { path: society.approval, delta: -2 } }
+  generator:
+    weight: 0.1
+- id: natural_disaster
+  domain: society
+  severity: high
+  labelKey: event.natural_disaster
+  effects: [{ metric: { path: econ.gdpGrowth, delta: -0.3 } }]
+  generator:
+    weight: 0.4
+    interrupt:
+      promptKey: decision.natural_disaster
+      options:
+        - id: modest_relief
+          labelKey: option.modest_relief
+          effects: [{ metric: { path: society.approval, delta: -1 } }]
+        - id: emergency_aid
+          labelKey: option.emergency_aid
+          effects:
+            - { metric: { path: econ.deficit, delta: 0.5 } }
+            - { metric: { path: society.approval, delta: 2 } }
+- id: corruption_expose
+  domain: media
+  severity: medium
+  labelKey: event.corruption_expose
+  effects: [{ metric: { path: society.approval, delta: -2 } }]
+  generator:
+    weight: 1
+    requires: 'society.corruption > 45'
+    multipliers: [{ when: 'society.mediaFreedom > 55', factor: 1.5 }]
+- id: oligarch_buys_outlet
+  domain: media
+  severity: low
+  labelKey: event.oligarch_buys_outlet
+  effects: [{ metric: { path: society.mediaFreedom, delta: -1 } }]
+  generator:
+    weight: 0.6
+- id: coalition_ultimatum
+  domain: politics
+  severity: medium
+  labelKey: event.coalition_ultimatum
+  effects: [{ metric: { path: society.approval, delta: -0.5 } }]
+  generator:
+    weight: 0.8
+    requires: 'coalition.seats > 0'
+- id: leadership_challenge
+  domain: politics
+  severity: medium
+  labelKey: event.leadership_challenge
+  effects: [{ metric: { path: society.approval, delta: -1 } }]
+  generator:
+    weight: 1
+    requires: 'society.approval < 35'
+- id: court_defies_government
+  domain: politics
+  severity: medium
+  labelKey: event.court_defies_government
+  effects: [{ metric: { path: society.institutionalTrust, delta: 1 } }]
+  generator:
+    weight: 0.4
+- id: secession_referendum_call
+  domain: politics
+  severity: high
+  labelKey: event.secession_referendum_call
+  effects: [{ metric: { path: society.stability, delta: -2 } }]
+  generator:
+    weight: 0.4
+    requires: 'society.stability < 40'

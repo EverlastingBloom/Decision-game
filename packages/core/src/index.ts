@@ -79,6 +79,7 @@ export * from './law/special';
 export * from './flags/sprouts';
 export * from './flags/templates';
 export * from './scenarios';
+export * from './flags/generator';
 // M4: verbs, actors, plans (sections 6 and 7)
 export * from './verbs/targets';
 export {

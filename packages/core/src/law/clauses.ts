@@ -30,7 +30,7 @@ export function billPosition(
       ratios.length === 0 ? 1 : clamp(ratios.reduce((a, b) => a + b, 0) / ratios.length, 0.25, 2);
     for (const a of AXES) out[a] += (def.ideology[a] * intensity) / clauses.length;
   }
-  for (const a of AXES) out[a] = Math.round(clamp(out[a], -100, 100) * 10) / 10;
+  for (const a of AXES) out[a] = Math.round(clamp(out[a], -100, 100) * 10) / 10 + 0; // no -0
   return out;
 }
 

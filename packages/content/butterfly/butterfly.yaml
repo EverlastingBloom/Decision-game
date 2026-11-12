@@ -1,4 +1,15 @@
 # The Butterfly System (section 15) tunables.
+# Systemic events (section 15): drawn at Briefing from the state, not a script.
+generator:
+  # Events per Briefing = clamp(min + floor(volatility / perVolatility), min, max).
+  minEvents: 1
+  maxEvents: 4
+  perVolatility: 33
+  # Once a domain is drawn, the rest of that domain weighs this much less.
+  diversityPenalty: 0.35
+  # At most this many high-severity events open at once.
+  maxOpenHigh: 2
+  openCycles: 2
 scenarios:
   # At most this many scenarios run at once; further starts wait for a slot.
   maxActive: 4

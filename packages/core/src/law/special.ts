@@ -142,7 +142,7 @@ function budgetPosition(s: WorldState, content: ContentBundle, lines: BudgetLine
       (lines.taxAdjust - base.taxAdjust));
   const out = { ...s.coalitionSys.policy };
   out.economic = clamp(out.economic - lean, -100, 100);
-  for (const a of AXES) out[a] = Math.round(out[a] * 10) / 10;
+  for (const a of AXES) out[a] = Math.round(out[a] * 10) / 10 + 0; // no -0
   return out;
 }
 
@@ -338,10 +338,11 @@ export function draftRepeal(s: WorldState, content: ContentBundle, target: BillI
   const pos = law.position;
   const position = pos
     ? {
-        economic: -pos.economic,
-        social: -pos.social,
-        national: -pos.national,
-        authority: -pos.authority,
+        // '+ 0': mirroring a zero must not give -0 (saves have no -0).
+        economic: -pos.economic + 0,
+        social: -pos.social + 0,
+        national: -pos.national + 0,
+        authority: -pos.authority + 0,
       }
     : null;
   const b = blankBill(

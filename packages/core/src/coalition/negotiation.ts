@@ -553,7 +553,7 @@ function counterFor(
   if (best && best.need > 1e-6) {
     const ideal = partyIdeal(s, content, p, best.issue);
     const cur = numeric(offer[best.issue.id]);
-    const position = Math.round(ideal + (cur - ideal) * C.ai.concession * clock);
+    const position = Math.round(ideal + (cur - ideal) * C.ai.concession * clock) + 0; // no -0
     const trade = scored
       .filter((x) => x.issue.id !== best.issue.id && x.w <= best.w - C.ai.logrollGap)
       .sort((a, b) => a.w - b.w || (a.issue.id < b.issue.id ? -1 : 1))[0];

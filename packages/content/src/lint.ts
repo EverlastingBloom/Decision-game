@@ -331,6 +331,14 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
   for (const d of dupes(data.sprouts.map((x) => x.id)))
     err('duplicate-id', 'sprouts', d, `duplicate sprout "${d}"`);
   for (const e of data.events) needString(`events/${e.id}`, 'labelKey', e.labelKey);
+  for (const e of data.events) {
+    const intr = e.generator?.interrupt;
+    if (!intr) continue;
+    needString(`events/${e.id}`, 'generator.interrupt.promptKey', intr.promptKey);
+    intr.options.forEach((o, i) =>
+      needString(`events/${e.id}`, `generator.interrupt.options.${i}`, o.labelKey),
+    );
+  }
   for (const sp of data.sprouts)
     sp.emit.forEach((em, i) => {
       if ('event' in em && !templateIds.has(em.event))
@@ -419,6 +427,10 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
       if (e.requires) conditionFlags(e.requires);
       if (e.if) conditionFlags(e.if);
     }
+  for (const e of data.events) {
+    if (e.generator?.requires) conditionFlags(e.generator.requires);
+    for (const m of e.generator?.multipliers ?? []) conditionFlags(m.when);
+  }
   for (const sc of data.scenarios) {
     if (sc.trigger) {
       conditionFlags(sc.trigger.when);
