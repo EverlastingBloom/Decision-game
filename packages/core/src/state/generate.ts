@@ -63,7 +63,7 @@ import type {
 } from './types';
 
 /** Save schema version for WorldState (bump + migration on every shape change, section 19). */
-export const STATE_VERSION = 7;
+export const STATE_VERSION = 8;
 
 export interface NewGameSetup {
   seed: number;
@@ -128,7 +128,7 @@ function weightedPick(r: RngStream, weights: Record<string, number>): string {
   return keys[keys.length - 1] ?? '';
 }
 
-function emptyView(): DossierView {
+export function emptyView(): DossierView {
   const axes = {} as DossierView['axes'];
   for (const a of AXIS_IDS) axes[a] = { value: 0, confidence: 0, lastSeenTick: 0 };
   return { axes, sequences: { counts: {} }, predictedPlaybook: [], legend: 0 };
@@ -850,7 +850,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       notebook: [],
       hypotheses: [],
     },
-    dossier: { truth: dossierTruth, views: {}, public: emptyView() },
+    dossier: { truth: dossierTruth, views: {}, public: emptyView(), truthSequences: { counts: {} } },
     tension,
     log: { nextSeq: 0, count: 0 },
     gameOver: null,

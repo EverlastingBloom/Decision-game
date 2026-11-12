@@ -145,6 +145,17 @@ export type { IntelView } from './engine/view-intel';
 export type { RumorView } from './engine/view-verbs';
 export type { PressView } from './engine/view-press';
 export type { KnowledgeView } from './engine/view-knowledge';
+export {
+  actionClassOf,
+  dossierAfterVerb,
+  dossierUpkeep,
+  emptyDossierView,
+  learn,
+  playbook,
+  predict,
+  predictability,
+  situationOf,
+} from './dossier';
 export type { OddsPreview } from './engine/odds-preview';
 export { truthOverlay, type TruthOverlay } from './engine/view-truth';
 export { attentionShares, storyImpact, toneOf, injectStory } from './info/press';

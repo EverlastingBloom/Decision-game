@@ -17,6 +17,7 @@ import { targetKey } from '../verbs/targets';
 import { overreactionAfterVerb } from '../info';
 import { attributionAfterVerb } from '../info/secrets';
 import { recordNotebook } from '../info/knowledge';
+import { dossierAfterVerb } from '../dossier';
 
 /** Guard against runaway delegation chains within one Resolution. */
 const MAX_RESOLUTIONS = 200;
@@ -27,6 +28,7 @@ function afterResolved(ctx: VerbCtx, parent: GameEvent, resolved: readonly Resol
     overreactionAfterVerb(ctx.state, ctx.content, r.item, ctx.emitter, parent);
     attributionAfterVerb(ctx.state, ctx.content, r.item, r.tier, ctx.emitter, parent);
     recordNotebook(ctx.state, ctx.content, r.item, r.tier);
+    dossierAfterVerb(ctx.state, ctx.content, r.item, ctx.emitter.all());
   }
   if (resolved.some((r) => r.item.planId !== null)) schedulePlans(ctx, parent);
   evaluateContingencies(ctx, parent);

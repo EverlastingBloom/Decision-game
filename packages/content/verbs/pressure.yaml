@@ -40,6 +40,6 @@ outcomes:
       { effect: spawnRumor, template: 'bully_leader' },
     ]
 exposure: { base: 30, tracedBy: [press, rival_intel], targetAware: true }
-dossierSignals: { dirty: +2, forceReflex: +1 }
+dossierSignals: { dirty: 2, force: 1 }
 # M4 additions (not in the section 6 listing): what the target remembers.
 memory: { kind: threat, magnitude: -30 }

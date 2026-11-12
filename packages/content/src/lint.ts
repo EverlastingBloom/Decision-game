@@ -6,7 +6,7 @@
  * Brief Guide limits (section 1A: at most 90 words, no numbers), orphan flags (warning until
  * sprouts exist in M6; see DECISIONS.md), every verb defines all five outcome tiers (schema).
  */
-import type { ContentData, EffectDef } from '../schema/index';
+import { AXIS_IDS, type ContentData, type EffectDef } from '../schema/index';
 import { lintUiLabels } from './ui-lint';
 
 const TIER_NAMES = [
@@ -544,6 +544,26 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
     err('dangling-ref', 'press', 'actions.pressConference.template', 'unknown event template');
   for (const t of ['hostile', 'neutral', 'friendly'])
     needString('press', 'headline', `headline.kicker.${t}`);
+
+  // M9 dossier (section 16): verb signals name real axes; situations parse as conditions.
+  for (const v of data.verbs)
+    for (const axis of Object.keys(v.dossierSignals))
+      if (!(AXIS_IDS as readonly string[]).includes(axis))
+        err('dangling-ref', `verbs/${v.id}`, 'dossierSignals', `unknown dossier axis "${axis}"`);
+  const groups = data.dossier.sequence.targetGroups;
+  for (const kind of [
+    'actor',
+    'party',
+    'faction',
+    'nation',
+    'institution',
+    'region',
+    'bill',
+    'public',
+    'secret',
+  ])
+    if (groups[kind] === undefined)
+      err('structure', 'dossier', 'sequence.targetGroups', `no target group for "${kind}"`);
 
   // M8 secrets and leaks.
   for (const [path, id] of [

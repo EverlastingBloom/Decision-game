@@ -31,6 +31,7 @@ import { rumorUpkeep, seedRumors } from '../info/rumors';
 import { pressUpkeep } from '../info/press';
 import { leakUpkeep } from '../info/secrets';
 import { manualUpkeep } from '../info/knowledge';
+import { dossierUpkeep } from '../dossier';
 import { runActorLoop } from '../actors/loop';
 import { actorUpkeep, advancePlots } from '../actors/upkeep';
 import { evaluateContingencies } from '../plans';
@@ -189,6 +190,8 @@ function enterAftermath(ctx: PhaseContext, cause: GameEvent): void {
   pressUpkeep(s, content, emitter, cause);
   // M8: the Field Manual notes what you witnessed this cycle (section 17).
   manualUpkeep(s, content, emitter, cause);
+  // M9: the world's views of you fade a little; pattern memory decays (section 16).
+  dossierUpkeep(s, content);
   // M8: what you have not refreshed goes stale (section 14).
   decayObservation(s, content, emitter, cause);
   // Opposition behaviour (M3): table no-confidence when the government looks weak.

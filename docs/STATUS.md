@@ -1,6 +1,10 @@
 # Status
 
-**Date:** 2026-11-12 · **Milestone:** M8 Information Warfare done (M0 to M8 done); the Windows .exe builds and runs (D-086) · **Next:** M9 Adaptive Opposition and Difficulty
+**Date:** 2026-11-13 · **Milestone:** M9 Adaptive Opposition and Difficulty in progress (M0 to M8 done; the Windows .exe builds and runs, D-086)
+
+## M9: Adaptive Opposition and Difficulty (plan: D-087)
+
+- **Slice 1 done:** the Shadow Dossier: a truth profile from every act, per-observer views from what each observer witnessed (proxies absorb untraced acts; parties and factions remember what their people saw), the adaptation dial, decay with a 6-cycle half-life, pattern memory with predictability and a playbook; state v8 with a v7 migration (D-089). Section 16 tests 2 and 4 pass (`dossier.test.ts`, 8 tests).
 
 ## M8: Information Warfare (plan: D-079) · done (D-085)
 

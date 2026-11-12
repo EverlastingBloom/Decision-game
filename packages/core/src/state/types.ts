@@ -1221,8 +1221,11 @@ export interface DossierView {
 }
 export interface DossierState {
   truth: PlayerProfile;
+  /** Keyed by observer: `actor:<id>`, `party:<id>`, `faction:<id>`, `outlet:<id>`, `nation:<id>`, `market`. */
   views: Record<string, DossierView>;
   public: DossierView;
+  /** Added (M9): the player's true pattern memory (for the Habit Meter and the post-mortem). */
+  truthSequences: SequenceModel;
 }
 
 export interface TensionMeter {

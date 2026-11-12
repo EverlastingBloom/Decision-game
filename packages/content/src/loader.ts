@@ -33,6 +33,7 @@ import {
   butterflySchema,
   infoSchema,
   pressSchema,
+  dossierSchema,
   verbEngineSchema,
   synergySchema,
   actorEngineSchema,
@@ -138,6 +139,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
   const butterfly = load('butterfly', butterflySchema, false);
   const info = load('info', infoSchema, false);
   const press = load('press', pressSchema, false);
+  const dossier = load('dossier', dossierSchema, false);
   const singles: [string, unknown[]][] = [
     ['economy', economy],
     ['telemetry', telemetry],
@@ -151,6 +153,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     ['butterfly', butterfly],
     ['info', info],
     ['press', press],
+    ['dossier', dossier],
   ];
   for (const [folder, items] of singles) {
     if (items.length !== 1)
@@ -223,6 +226,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     butterfly: butterfly[0],
     info: info[0],
     press: press[0],
+    dossier: dossier[0],
   };
   const parsed = bundleDataSchema.safeParse(candidate);
   if (!parsed.success)

@@ -2758,6 +2758,75 @@ export const pressSchema = z
 export type PressDef = z.infer<typeof pressSchema>;
 
 // ---------------------------------------------------------------------------------------------
+// The Shadow Dossier (section 16, M9)
+// ---------------------------------------------------------------------------------------------
+
+export const AXIS_IDS = [
+  'dirty',
+  'promise',
+  'risk',
+  'spending',
+  'force',
+  'delegation',
+  'speed',
+  'allyLoyalty',
+  'centralization',
+  'predictability',
+] as const;
+
+export const dossierSchema = z
+  .object({
+    /** Verb signals are small integers; one unit is this many axis points (-100..100). */
+    signalScale: z.number().positive(),
+    learning: z
+      .object({
+        /** Base learning rate alpha before the adaptation dial and the observer's wits. */
+        alpha: z.number().min(0).max(1),
+        /** alpha shrinks as confidence grows: alpha * (1 - damp * confidence). */
+        confidenceDamp: z.number().min(0).max(1),
+        /** Confidence gained per witnessed act at full clarity (c0). */
+        confidenceGain: z.number().min(0).max(1),
+        /** Archetypes that learn faster or slower (multiplier on alpha). */
+        archetype: z.record(z.string(), z.number().positive()).default({}),
+        /** alpha * (1 + competence * (competence/100 - 0.5)) for actors. */
+        competence: z.number().min(0),
+        /** Institutional memory: a witness's party and faction learn at this share of its clarity. */
+        institutional: z.number().min(0).max(1),
+      })
+      .strict(),
+    /** Clarity by how an act was witnessed (section 16). */
+    clarity: z.object({ attributed: z.number(), rumor: z.number(), unseen: z.number() }).strict(),
+    /** Views drift toward 0 and lose confidence with this half-life in cycles. */
+    decayHalfLife: z.number().positive(),
+    /** The adaptation setting scales learning and counters (section 16 dial). */
+    dial: z
+      .object({
+        Naive: z.number().min(0),
+        Observant: z.number().min(0),
+        Ruthless: z.number().min(0),
+        Paranoid: z.number().min(0),
+      })
+      .strict(),
+    sequence: z
+      .object({
+        /** Laplace smoothing lambda. */
+        lambda: z.number().positive(),
+        /** Counts decay by this factor each cycle. */
+        decay: z.number().min(0).max(1),
+        /** Situations a decision can be made in (condition strings; first match wins). */
+        situations: z.array(z.object({ id: z.string(), when: z.string() }).strict()).min(1),
+        /** Situation when none of the above holds. */
+        calm: z.string(),
+        /** Coarse target groups for action classes (verb category x group). */
+        targetGroups: z.record(z.string(), z.string()),
+        playbookSize: z.number().int().min(1),
+      })
+      .strict(),
+  })
+  .strict();
+export type DossierDef = z.infer<typeof dossierSchema>;
+
+// ---------------------------------------------------------------------------------------------
 // Bundle
 // ---------------------------------------------------------------------------------------------
 
@@ -2789,6 +2858,7 @@ export const bundleDataSchema = z
     butterfly: butterflySchema,
     info: infoSchema,
     press: pressSchema,
+    dossier: dossierSchema,
   })
   .strict();
 export type ContentData = z.infer<typeof bundleDataSchema>;
@@ -2800,7 +2870,7 @@ export interface ContentBundle extends ContentData {
 }
 
 /** Bumped whenever content shapes change incompatibly. */
-export const CONTENT_SCHEMA_VERSION = 8;
+export const CONTENT_SCHEMA_VERSION = 9;
 
 export const TRAIT_NAMES = traitNames;
 export const SKILL_NAMES = skillNames;

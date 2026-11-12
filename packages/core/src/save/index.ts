@@ -235,6 +235,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     seedInfo(s, content);
     return s as unknown as Record<string, unknown>;
   },
+  /** v7 -> v8 (M9): the dossier's true pattern memory, and the rest of the M9 fields. */
+  7: (raw) => {
+    const s = raw as unknown as WorldState;
+    s.dossier.truthSequences ??= { counts: {} };
+    return s as unknown as Record<string, unknown>;
+  },
 };
 
 export class SaveError extends Error {

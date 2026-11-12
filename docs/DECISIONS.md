@@ -705,3 +705,27 @@ David's playtest of the first .exe (D-086): it still felt like a website ported 
 **Tests:** `packages/client/test/desktop-feel.test.ts` (12 tests: sectors, angles, paths, list side, centre clamping, category order, the verb filter, thumb size and offset, browser keys versus game keys). A scripted run in Edge (the same engine as WebView2) checked the rest. Clicking a party opens an 11-sector wheel. Hovering fans out its actions, and the list flips into view near the left edge. Queuing adds to the tray and closes the wheel. A right-click is swallowed. Enter on a name opens the drawer, not the wheel. The centre opens the drawer. A person in the Cabinet scene opens their wheel. Panels scroll with the custom thumb, the edges fade, and native scrollbars take no width.
 
 **Not done, for later:** sound on hover and click (there is no audio system yet), a custom pixel mouse cursor, and right-click as a quick "open file".
+
+## D-089 · M9 slice 1: the Shadow Dossier's views, decay, and pattern memory
+
+`core/src/dossier/index.ts`; tunables in `content/dossier/dossier.yaml`, a new single content type. `STATE_VERSION` 8 and `CONTENT_SCHEMA_VERSION` 9. The v7 → v8 migration is tested on `fixtures/save-v7.json`, captured from the M8 code in a separate worktree (the main checkout is shared with another session, so nothing was stashed).
+
+- **Who learns.**
+  - The truth profile (`dossier.truth`, for the Habit Meter and the post-mortem) learns from every player act: a running mean of each axis signal × 25 (verb signals are small integers; one unit is 25 points of −100..100).
+  - Observer views learn only from what each observer witnessed, read from the act's `WitnessReport` events. An act attributed to the player, or traced to them, has clarity 1; a rumor 0.3; an unseen act 0.
+  - An act attributed to someone else and not traced teaches nobody about the player: the proxy absorbs it (section 16 deception table).
+  - The press as a whole teaches every outlet, the public view, the market, and, at reduced clarity, foreign nations. A witnessing person also teaches their party and faction at 0.6 of their clarity (institutional memory).
+  - Views are created when an observer first sees something.
+- **Update** (section 16 formula). value ← (1 − a) · value + a · signal, with a = 0.3 × dial × wits × clarity × (1 − 0.6 × confidence). Confidence gains 0.15 × clarity, up to 1.
+  - Wits: archetype (spymaster 1.5, fixer 1.2, technocrat 1.1, populist 0.9, zealot 0.8) × (1 + 0.5 × (competence − 50) / 100). Non-people have wits 1.
+  - The dial: Naive 0, Observant 0.5, Ruthless 1, Paranoid 1.5. Naive learns nothing.
+- **Decay.** Each Aftermath every value and confidence keeps 0.5^(1/6) of itself (half-life 6 cycles). Section 16 test 4 holds: after 12 cycles of reversed behavior, every view sits at or below half its peak.
+- **Pattern memory.**
+  - The situation is the first content rule that holds: a coup rumor (the coup scenario running), unrest above 60, approval below 40, a slump (growth below 0), debt stress (bond yield above 7), otherwise calm.
+  - The action class is the verb category × a coarse target group (person, group, state), giving K = 14 × 3 = 42.
+  - Counts N[situation][action] are kept per view (weighted by clarity) and for the truth, and decay × 0.9 a cycle.
+  - P(a | c) uses Laplace smoothing (λ 1).
+  - Predictability = 1 − H(P)/ln K, averaged over situations by weight. It sets the `predictability` axis (×200 − 100), with confidence growing with samples.
+  - The playbook is the top 3 (situation, action) predictions.
+- **Content.** The pressure verb's `forceReflex` signal, which named no axis, is now `force`. The linter rejects unknown axes and checks that every target kind has a group.
+- **Tests.** `dossier.test.ts` (8): section 16 test 2 (unseen never teaches the press; a rumor teaches less, with less confidence), proxies and tracing, institutional memory, the Naive dial, test 4 (decay), predictability and the playbook, and the v7 migration.

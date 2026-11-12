@@ -1,0 +1,51 @@
+# The Shadow Dossier (section 16): the world learns how you play, one witness at a time.
+# Every observer keeps its own view, built only from what it saw or heard.
+
+# Verb signals are small integers (dossierSignals); one unit moves an axis this far.
+signalScale: 25
+
+learning:
+  # value <- (1 - a) * value + a * signal, with a = alpha * dial * wits * clarity.
+  alpha: 0.3
+  # Stable beliefs move less: a * (1 - damp * confidence).
+  confidenceDamp: 0.6
+  # Confidence gained per witnessed act at full clarity.
+  confidenceGain: 0.15
+  # Some people read you faster than others.
+  archetype: { spymaster: 1.5, fixer: 1.2, technocrat: 1.1, zealot: 0.8, populist: 0.9 }
+  competence: 0.5
+  # A witness's party and faction learn too, at this share of the witness's clarity.
+  institutional: 0.6
+
+# How clearly an act registers, by how it was witnessed.
+clarity: { attributed: 1, rumor: 0.3, unseen: 0 }
+
+# A reformed leader can shed a reputation: views fade with this half-life (cycles).
+decayHalfLife: 6
+
+# The adaptation setting (section 16): Naive learns nothing; Paranoid learns fast.
+dial: { Naive: 0, Observant: 0.5, Ruthless: 1, Paranoid: 1.5 }
+
+sequence:
+  lambda: 1
+  decay: 0.9
+  # The situation a decision is made in; the first that holds wins.
+  situations:
+    - { id: coupRumor, when: 'scenario.military_coup.active' }
+    - { id: unrest, when: 'society.unrest > 60' }
+    - { id: lowApproval, when: 'society.approval < 40' }
+    - { id: slump, when: 'econ.gdpGrowth < 0' }
+    - { id: debtStress, when: 'econ.bondYield > 7' }
+  calm: calm
+  # Action class = verb category x target group.
+  targetGroups:
+    actor: person
+    party: group
+    faction: group
+    nation: state
+    institution: state
+    region: state
+    bill: state
+    public: state
+    secret: person
+  playbookSize: 3
