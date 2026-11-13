@@ -841,3 +841,25 @@ David said the screen still looked like a dashboard rather than a game: a top ba
 **Style.** Two styles were drawn and compared on the design canvas. David chose **"lit"**: three tones plus a highlight, edges in each material's own shadow colour, and a cool `navy4` rim light on the right, which matches the logo's light. The "inked" style (two tones and black ink lines) is kept only as concept renders in `art/src/busts/concepts/`. After the choice, grey and white hair moved to the warm paper end of the palette (it read as a steel helmet), the hairline got a shadow row and a few irregular fringe strands, and the fedora casts a hard shadow band.
 
 **Not done, for later:** the client still draws the 10x10 placeholder faces in `people.tsx`. Porting the generator to TypeScript and wiring it into `Avatar` (with the tell frames and fog states) is the next step, coordinated with whoever is editing the client. Hand-drawn parts in `content/art/portrait_parts/` can replace generated ones slot by slot later.
+
+## D-094 · Scene centrepieces: the Press room as a newsstand, Intel as a corkboard
+
+After the command HUD (D-092), the insides of the scene windows were still panels of cards. David agreed to give each scene its own centrepiece, starting with the two that gain most. Client only (`press.tsx`, `intel.tsx`, `style.css`); no content, strings, or engine changes, so the goldens stand.
+
+**Press room: a newsstand.** A striped, scalloped awning carries "The papers" and the cycle. Each outlet's front page hangs from a peg on the rack as a cream newsprint sheet: the masthead under a double rule, the lead headline in serif, the kicker in italics, then up to two more stories, each with its tone word. The papers sit at slight fixed angles and straighten when hovered or focused. The lead's tone is a rubber stamp, and the tones differ by the stamp's shape (straight: a single border; friendly: dashed and rounded; hostile: double), never by colour. A spin hint, when earned, is a pencil circle. Under each paper, a price tag gives the owner, readership, and your access, and the four outlet actions sit below it. Under the rack:
+
+- A podium (a drawn lectern and microphone) holds the press conference and regulation, a four-bar news-noise meter for crowding, and the cycles since you last spoke.
+- The voter blocs sit as an audience of figures. A figure leans in when its bloc's mood is warming, sits upright when steady, and leans back when souring, with the word and a direction arrow beside it.
+
+**Intel: a corkboard** in a wooden frame, with masking-tape labels:
+
+- **Claims:** each is a pinned, lined index card in typewriter type. "How sure you can be" is a pencil-hatched bar (a measure, never a verdict). Each report is a typed slip with its source, the claim, the cycle, and its stated confidence. "Cross-check" is a rubber-stamp button that becomes a "checked" stamp, and a shared origin is marked with red thread.
+- **Rumours:** each is a taped sticky note with its spread, the text, the origin when known, and the four responses.
+- **Secrets:** each is a manila folder with a topic tab, the subject, the evidence, age, and holders, stamps for out, buried, or in the news, and its actions.
+- **Sources:** each is a clipped ID badge with a silhouette, its kind, your estimate, and its cross-check record.
+
+**Notes.** The newsstand clips its awning with `overflow: clip`, not `hidden`. A box with `overflow: hidden` inside the window's grid can be squashed to its padding when the window holds more than it can show, and that hid the whole rack in the first test. The old press and intel rules (press bar, outlet cards, claim cards, belief bar, rumour rows) are removed; `.tight-row` stays for the notebook. The briefing's own front page keeps the `.paper` styles. Papers, cards, and notes use fixed tilts by position, so nothing is random.
+
+**Checked** in Edge at 1280x800 after six played cycles: 4 papers on the rack, 8 claim cards, 6 rumour notes, and 7 source badges. A cross-check click turned into a "checked" stamp. No console errors. Client tests, the FAFO UI lint, ESLint, and Prettier are clean. Below 1120 px the corkboard stacks into one column, and the podium and audience stack too.
+
+**Next scenes**, in the same spirit: Cabinet as a portrait gallery around the table (with the art session's busts), Negotiation as a bargaining table, Notebook as a notebook, Parliament around the chamber, Law workshop as a drafting desk, Actions as a dossier of options.
