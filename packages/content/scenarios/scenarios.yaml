@@ -26,7 +26,12 @@
       transitions:
         - { to: Dissipated, when: 'derived.cri < 35', chance: { base: 0.5 } }
         - to: PlotForming
-          chance: { base: 0.3, modifiers: [{ when: 'derived.cri > 60', add: 0.2 }] }
+          chance:
+            base: 0.3
+            modifiers:
+              - { when: 'derived.cri > 60', add: 0.2 }
+              # A pardoned general feels untouchable (section 17 test 4's pivotal pardon).
+              - { when: 'flag:pardoned:{plotter} > 0', add: 0.2 }
           minCycles: 1
       outs: [{ verbs: [reward, concede, persuade], role: plotter, to: Dissipated }]
     PlotForming:

@@ -953,3 +953,44 @@ decision.ultimatum.business: The business lobby wants an answer before it reloca
 decision.ultimatum.regions: The regions want an answer before they block the roads.
 option.meet_demands: Meet their demands
 option.refuse_demands: Refuse
+
+# M9 counters 9 to 28 (section 16): labels say why, not whether it was right
+event.crackdown_footage: Phone footage of the security forces spreads overnight.
+event.trade_sanctions_threat: A neighbour hints at sanctions on your exports.
+event.budget_standoff: The budget committee adjourns again without a vote.
+event.regional_defiance: A regional assembly refuses to apply a national order.
+event.civil_service_slowdown: Ministries wait for instructions before doing anything.
+event.partner_back_channel: A partner's envoys are seen talking to the opposition.
+event.spread_blowout: The gap between your bonds and your neighbours' widens.
+event.capital_strike: Big employers postpone their investment plans.
+event.farm_lobby_blockade: Tractors block the main roads into the capital.
+event.sermon_against_graft: Sunday sermons speak of corruption in high places.
+event.prosecutor_widens_probe: Prosecutors widen an inquiry into public contracts.
+event.student_satire_campaign: Students circulate a parody of the leader's speeches.
+event.analysts_stalling: Commentators say the government waits until it is too late.
+event.analysts_power_grab: Columnists count the powers moving to the leader's office.
+event.analysts_micromanager: Officials say every decision now goes through one desk.
+event.analysts_hands_off: Insiders say the leader signs whatever the staff prepare.
+event.analysts_fair_weather: Party veterans say the leader drops allies when it suits.
+event.analysts_loyal_to_a_fault: Reporters note the leader stands by friends in trouble.
+event.analysts_gambler: Market notes call the government a gambler.
+counter.army_names_its_price: The army knows you need it and charges for it
+counter.unions_strike_first: The unions strike before you can send anyone
+counter.press_films_the_crackdown: The cameras were ready for the crackdown
+counter.neighbors_brace_for_force: The neighbours brace for your next show of force
+counter.opposition_runs_out_the_clock: They run out the clock because you wait
+counter.courts_check_the_center: The courts push back on power gathered at the top
+counter.regions_resist_the_center: The regions resist orders from the centre
+counter.civil_service_slows_down: The ministries wait for you to decide everything
+counter.staff_stop_owning_it: Nobody owns a task you will hand off anyway
+counter.partners_hedge: Partners hedge because you drop allies
+counter.press_expects_a_cover_up: They expect you to protect your friends
+counter.markets_price_the_gamble: Markets price in your gambles
+counter.rivals_call_the_bluff: They have seen you bluff before
+counter.industrialists_sit_on_cash: Employers sit on their cash, expecting more cuts
+counter.farmers_want_their_share: Everyone wants a share of what you hand out
+counter.synod_preaches_against_graft: The Synod preaches about your dealings
+counter.prosecutors_follow_the_money: Prosecutors follow the money you move
+counter.students_mock_the_script: The students know your lines by heart
+counter.foreign_services_map_you: Foreign services have your playbook
+counter.press_stops_believing_you: The papers no longer take your word

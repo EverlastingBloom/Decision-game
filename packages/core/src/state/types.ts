@@ -131,6 +131,8 @@ export interface ScenarioInstance {
   startedTick: Tick;
   stateSince: Tick;
   history: { state: string; tick: Tick; p: number; breakdown: ProbabilityTerm[] }[];
+  /** Added (M9): each cycle's true chances of moving on, for the post-mortem (newest last). */
+  odds?: { tick: Tick; state: string; next: { to: string; p: number }[] }[];
   /** Tripwire warnings emitted so far, and when the last one was. */
   warnings: number;
   lastWarningTick: Tick | null;
@@ -250,6 +252,8 @@ export interface KnowledgeEntry {
   category: 'archetype' | 'scenario' | 'sprout' | 'counter' | 'tell' | 'hypothesis';
   seenCount: number;
   lastRun: number;
+  /** Added (M9): the run it was first noted in (the post-mortem's "knowledge unlocked"). */
+  firstRun?: number;
 }
 
 export type TargetRef =
@@ -1236,6 +1240,10 @@ export interface DossierState {
   intel: CounterintelReport[];
   /** Added (M9 slice 3): baits set for your habits, and traps still to spring. */
   baits: BaitState;
+  /** Added (M9 slice 5): the reputation a previous run left (section 16 legend prior). */
+  legend: { profile: PlayerProfile; weight: number } | null;
+  /** Added (M9 slice 5): the run end was written into the KnowledgeBase. */
+  runClosed?: boolean;
 }
 
 /** One observer's view of you as counterintelligence reported it (section 16). */
@@ -1575,6 +1583,8 @@ export interface VerbRecord {
   tier: OutcomeTier;
   fallback: boolean;
   event: EventId;
+  /** Added (M9): the true success chance at the time (revealed in the post-mortem). */
+  p?: number;
 }
 
 /** A fogged probe result the player saw (section 1A rule 5). */

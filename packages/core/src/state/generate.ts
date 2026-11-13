@@ -17,6 +17,7 @@ import {
 import { createFlagStore } from '../flags';
 import { issueAdvice } from '../actors/advisors';
 import { applyTierStart } from '../difficulty/tiers';
+import { startFromKnowledge } from '../dossier/legend';
 import { Emitter } from '../engine/bus';
 import type { GameEvent } from '../engine/events';
 import { emptyActorSys, emptyPlanState, emptyVerbState, seedActors } from '../actors/seed';
@@ -59,6 +60,7 @@ import type {
   Region,
   Sector,
   TensionMeter,
+  KnowledgeBase,
   Traits,
   WorldState,
 } from './types';
@@ -72,6 +74,8 @@ export interface NewGameSetup {
   difficulty: DifficultyConfig;
   /** Override the template's constitution (null = template default). */
   constitutionId: string | null;
+  /** M9: what previous runs taught (and the legend they left); omitted for a first run. */
+  knowledge?: KnowledgeBase;
 }
 
 export const AXIS_IDS: readonly AxisId[] = [
@@ -864,6 +868,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       counters: { active: {}, fired: [] },
       intel: [],
       baits: { lastTick: null, log: [], pending: [] },
+      legend: null,
     },
     tension,
     log: { nextSeq: 0, count: 0 },
@@ -914,6 +919,8 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
   computeDerived(state, content, false);
   // M9: the tier's start (advisor honesty, a captured advisor, Day 50 crises) and first quotas.
   applyTierStart(state, content);
+  // M9: persistent knowledge and the legend prior from earlier runs (sections 16 and 17).
+  startFromKnowledge(state, content, setup.knowledge);
   // M4: the first Briefing's advice (later Briefings issue it when they begin). Generation
   // returns no events, so the event counter is reset afterwards.
   const em = new Emitter(state, content.tunables.engine.eventBusMaxDepth);

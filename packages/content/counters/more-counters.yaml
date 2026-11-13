@@ -1,0 +1,183 @@
+# Counters 9 to 28 (section 16, M9 slice 5). The same rules as counters.yaml: eligible only when
+# an observer believes the habit with enough confidence, three capped channels only, each
+# telegraphed once through the press when it switches on.
+
+# --- force ---------------------------------------------------------------------------------
+- id: army_names_its_price
+  labelKey: counter.army_names_its_price
+  observer: { kind: faction, factionKind: military }
+  when: { axis: force, gte: 55, minConfidence: 0.5 }
+  channels:
+    - { type: checkModifier, verbs: [deploy], value: -4 }
+  telegraph: { template: analysts_force_reflex }
+
+- id: unions_strike_first
+  labelKey: counter.unions_strike_first
+  observer: { kind: faction, factionKind: unions }
+  when: { axis: force, gte: 40, minConfidence: 0.4 }
+  channels:
+    - { type: eventWeight, template: wildcat_strike, multiplier: 1.4 }
+    - { type: npcAction, verb: pressure, utilityBonus: 4 }
+  telegraph: { template: analysts_force_reflex }
+
+- id: press_films_the_crackdown
+  labelKey: counter.press_films_the_crackdown
+  observer: { kind: outlet }
+  when: { axis: force, gte: 45, minConfidence: 0.5 }
+  channels:
+    - { type: eventWeight, template: crackdown_footage, multiplier: 1.8 }
+  telegraph: { template: analysts_force_reflex }
+
+- id: neighbors_brace_for_force
+  labelKey: counter.neighbors_brace_for_force
+  observer: { kind: nation }
+  when: { axis: force, gte: 50, minConfidence: 0.4 }
+  channels:
+    - { type: eventWeight, template: border_incident, multiplier: 1.5 }
+    - { type: eventWeight, template: trade_sanctions_threat, multiplier: 1.4 }
+  telegraph: { template: analysts_force_reflex }
+
+# --- speed ---------------------------------------------------------------------------------
+- id: opposition_runs_out_the_clock
+  labelKey: counter.opposition_runs_out_the_clock
+  observer: { kind: party, role: opposition }
+  when: { axis: speed, lte: -30, minConfidence: 0.4 }
+  channels:
+    - { type: eventWeight, template: budget_standoff, multiplier: 1.6 }
+    - { type: checkModifier, tags: [delay], value: -3 }
+  telegraph: { template: analysts_stalling }
+
+# --- centralization ------------------------------------------------------------------------
+- id: courts_check_the_center
+  labelKey: counter.courts_check_the_center
+  observer: { kind: party, role: any }
+  when: { axis: centralization, gte: 40, minConfidence: 0.4 }
+  channels:
+    - { type: eventWeight, template: court_defies_government, multiplier: 1.8 }
+  telegraph: { template: analysts_power_grab }
+
+- id: regions_resist_the_center
+  labelKey: counter.regions_resist_the_center
+  observer: { kind: party, role: any }
+  when: { axis: centralization, gte: 50, minConfidence: 0.5 }
+  channels:
+    - { type: eventWeight, template: regional_defiance, multiplier: 1.6 }
+    - { type: eventWeight, template: secession_referendum_call, multiplier: 1.3 }
+  telegraph: { template: analysts_power_grab }
+
+# --- delegation ----------------------------------------------------------------------------
+- id: civil_service_slows_down
+  labelKey: counter.civil_service_slows_down
+  observer: { kind: public }
+  when: { axis: delegation, lte: -30, minConfidence: 0.4 }
+  channels:
+    - { type: eventWeight, template: civil_service_slowdown, multiplier: 1.6 }
+    - { type: checkModifier, tags: [management], value: -2 }
+  telegraph: { template: analysts_micromanager }
+
+- id: staff_stop_owning_it
+  labelKey: counter.staff_stop_owning_it
+  observer: { kind: party, role: partner }
+  when: { axis: delegation, gte: 40, minConfidence: 0.4 }
+  channels:
+    - { type: checkModifier, tags: [delegate], value: -3 }
+  telegraph: { template: analysts_hands_off }
+
+# --- allyLoyalty ---------------------------------------------------------------------------
+- id: partners_hedge
+  labelKey: counter.partners_hedge
+  observer: { kind: party, role: partner }
+  when: { axis: allyLoyalty, lte: -30, minConfidence: 0.4 }
+  channels:
+    - { type: eventWeight, template: partner_back_channel, multiplier: 1.6 }
+    - { type: eventWeight, template: coalition_ultimatum, multiplier: 1.3 }
+  telegraph: { template: analysts_fair_weather }
+
+- id: press_expects_a_cover_up
+  labelKey: counter.press_expects_a_cover_up
+  observer: { kind: outlet }
+  when: { axis: allyLoyalty, gte: 50, minConfidence: 0.5 }
+  channels:
+    - { type: eventWeight, template: corruption_expose, multiplier: 1.4 }
+    - { type: checkModifier, tags: [pardon], value: -4 }
+  telegraph: { template: analysts_loyal_to_a_fault }
+
+# --- risk ----------------------------------------------------------------------------------
+- id: markets_price_the_gamble
+  labelKey: counter.markets_price_the_gamble
+  observer: { kind: market }
+  when: { axis: risk, gte: 40, minConfidence: 0.5 }
+  channels:
+    - { type: eventWeight, template: spread_blowout, multiplier: 1.7 }
+    - { type: eventWeight, template: currency_attack, multiplier: 1.2 }
+  telegraph: { template: analysts_gambler }
+
+- id: rivals_call_the_bluff
+  labelKey: counter.rivals_call_the_bluff
+  observer: { kind: party, role: opposition }
+  when: { axis: risk, gte: 45, minConfidence: 0.4 }
+  channels:
+    - { type: checkModifier, tags: [bluff], value: -5 }
+  telegraph: { template: analysts_gambler }
+
+# --- spending ------------------------------------------------------------------------------
+- id: industrialists_sit_on_cash
+  labelKey: counter.industrialists_sit_on_cash
+  observer: { kind: faction, factionKind: oligarchs }
+  when: { axis: spending, lte: -40, minConfidence: 0.4 }
+  channels:
+    - { type: eventWeight, template: capital_strike, multiplier: 1.5 }
+  telegraph: { template: analysts_austerity_line }
+
+- id: farmers_want_their_share
+  labelKey: counter.farmers_want_their_share
+  observer: { kind: public }
+  when: { axis: spending, gte: 40, minConfidence: 0.5 }
+  channels:
+    - { type: eventWeight, template: farm_lobby_blockade, multiplier: 1.6 }
+  telegraph: { template: analysts_open_wallet }
+
+# --- dirty ---------------------------------------------------------------------------------
+- id: synod_preaches_against_graft
+  labelKey: counter.synod_preaches_against_graft
+  observer: { kind: faction, factionKind: church }
+  when: { axis: dirty, gte: 40, minConfidence: 0.4 }
+  channels:
+    - { type: eventWeight, template: sermon_against_graft, multiplier: 1.6 }
+  telegraph: { template: analysts_dirty_hands }
+
+- id: prosecutors_follow_the_money
+  labelKey: counter.prosecutors_follow_the_money
+  observer: { kind: public }
+  when: { axis: dirty, gte: 55, minConfidence: 0.5 }
+  channels:
+    - { type: eventWeight, template: prosecutor_widens_probe, multiplier: 1.7 }
+    - { type: checkModifier, tags: [bribe], value: -3 }
+  telegraph: { template: analysts_dirty_hands }
+
+# --- predictability ------------------------------------------------------------------------
+- id: students_mock_the_script
+  labelKey: counter.students_mock_the_script
+  observer: { kind: faction, factionKind: students }
+  when: { axis: predictability, gte: 30, minConfidence: 0.5 }
+  channels:
+    - { type: eventWeight, template: student_satire_campaign, multiplier: 1.5 }
+  telegraph: { template: analysts_predictable }
+
+- id: foreign_services_map_you
+  labelKey: counter.foreign_services_map_you
+  observer: { kind: nation }
+  when: { axis: predictability, gte: 30, minConfidence: 0.5 }
+  channels:
+    - { type: eventWeight, template: foreign_election_interference, multiplier: 1.5 }
+    - { type: eventWeight, template: leaked_treaty_annex, multiplier: 1.3 }
+  telegraph: { template: analysts_predictable }
+
+# --- promise -------------------------------------------------------------------------------
+- id: press_stops_believing_you
+  labelKey: counter.press_stops_believing_you
+  observer: { kind: outlet }
+  when: { axis: promise, lte: -25, minConfidence: 0.4 }
+  channels:
+    - { type: checkModifier, tags: [declare], value: -4 }
+  telegraph: { template: analysts_broken_promises }

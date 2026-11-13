@@ -1,0 +1,131 @@
+# Events the later counters lean on (section 16, M9 slice 5). Low base weights: they show up now
+# and then on their own, and more often once a counter is behind them. Telegraphs follow.
+
+- id: crackdown_footage
+  domain: media
+  severity: medium
+  labelKey: event.crackdown_footage
+  effects: [{ metric: { path: society.institutionalTrust, delta: -1 } }]
+  generator:
+    weight: 0.25
+    multipliers: [{ when: 'society.unrest > 50', factor: 1.5 }]
+- id: trade_sanctions_threat
+  domain: foreign
+  severity: medium
+  labelKey: event.trade_sanctions_threat
+  effects: [{ metric: { path: econ.gdpGrowth, delta: -0.1 } }]
+  generator:
+    weight: 0.2
+- id: budget_standoff
+  domain: politics
+  severity: low
+  labelKey: event.budget_standoff
+  effects: [{ metric: { path: society.institutionalTrust, delta: -0.5 } }]
+  generator:
+    weight: 0.25
+- id: regional_defiance
+  domain: politics
+  severity: medium
+  labelKey: event.regional_defiance
+  effects: [{ metric: { path: society.stability, delta: -1 } }]
+  generator:
+    weight: 0.2
+- id: civil_service_slowdown
+  domain: politics
+  severity: low
+  labelKey: event.civil_service_slowdown
+  effects: [{ metric: { path: econ.gdpGrowth, delta: -0.05 } }]
+  generator:
+    weight: 0.25
+- id: partner_back_channel
+  domain: politics
+  severity: low
+  labelKey: event.partner_back_channel
+  effects: [{ metric: { path: society.institutionalTrust, delta: -0.5 } }]
+  generator:
+    weight: 0.25
+- id: spread_blowout
+  domain: economy
+  severity: medium
+  labelKey: event.spread_blowout
+  effects: [{ metric: { path: econ.bondYield, delta: 0.3 } }]
+  generator:
+    weight: 0.2
+    multipliers: [{ when: 'econ.deficit > 4', factor: 1.5 }]
+- id: capital_strike
+  domain: economy
+  severity: medium
+  labelKey: event.capital_strike
+  effects: [{ metric: { path: econ.gdpGrowth, delta: -0.15 } }]
+  generator:
+    weight: 0.2
+- id: farm_lobby_blockade
+  domain: society
+  severity: low
+  labelKey: event.farm_lobby_blockade
+  effects: [{ metric: { path: society.unrest, delta: 1 } }]
+  generator:
+    weight: 0.25
+- id: sermon_against_graft
+  domain: society
+  severity: low
+  labelKey: event.sermon_against_graft
+  effects: [{ metric: { path: society.approval, delta: -0.5 } }]
+  generator:
+    weight: 0.25
+- id: prosecutor_widens_probe
+  domain: politics
+  severity: medium
+  labelKey: event.prosecutor_widens_probe
+  effects:
+    [
+      { metric: { path: society.institutionalTrust, delta: 0.5 } },
+      { metric: { path: society.approval, delta: -1 } },
+    ]
+  generator:
+    weight: 0.2
+    multipliers: [{ when: 'society.corruption > 50', factor: 1.5 }]
+- id: student_satire_campaign
+  domain: media
+  severity: low
+  labelKey: event.student_satire_campaign
+  effects: [{ metric: { path: society.approval, delta: -0.5 } }]
+  generator:
+    weight: 0.25
+
+# Telegraphs for the axes the first eight counters did not cover.
+- id: analysts_stalling
+  domain: media
+  severity: low
+  labelKey: event.analysts_stalling
+  valence: -0.1
+- id: analysts_power_grab
+  domain: media
+  severity: low
+  labelKey: event.analysts_power_grab
+  valence: -0.3
+- id: analysts_micromanager
+  domain: media
+  severity: low
+  labelKey: event.analysts_micromanager
+  valence: -0.1
+- id: analysts_hands_off
+  domain: media
+  severity: low
+  labelKey: event.analysts_hands_off
+  valence: -0.1
+- id: analysts_fair_weather
+  domain: media
+  severity: low
+  labelKey: event.analysts_fair_weather
+  valence: -0.2
+- id: analysts_loyal_to_a_fault
+  domain: media
+  severity: low
+  labelKey: event.analysts_loyal_to_a_fault
+  valence: -0.2
+- id: analysts_gambler
+  domain: media
+  severity: low
+  labelKey: event.analysts_gambler
+  valence: -0.2

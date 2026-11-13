@@ -684,8 +684,17 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
       if (ch.type === 'checkModifier') {
         for (const v of ch.verbs)
           if (!verbIds.has(v)) err('dangling-ref', file, `${path}.verbs`, `unknown verb "${v}"`);
+        // A tag no verb carries matches nothing (a verb file was removed): a warning, so removing
+        // a verb never needs a code or counter change (section 6 acceptance 4).
         for (const t of ch.tags)
-          if (!verbTags.has(t)) err('dangling-ref', file, `${path}.tags`, `no verb has tag "${t}"`);
+          if (!verbTags.has(t))
+            warnings.push({
+              rule: 'unused-tag',
+              file,
+              path: `${path}.tags`,
+              message: `no verb has tag "${t}"; this modifier matches nothing`,
+              suggestion: null,
+            });
       }
     });
   }

@@ -100,3 +100,7 @@ deception:
   # A feint lands at this clarity; better when counterintelligence mapped the observer lately.
   feint: { clarity: 0.6, mapped: 1, mappedFor: 4, liarSignal: -3 }
   intelKeep: 12
+
+# Cross-run reputation (section 16): a new run's observers start from the last run's habits,
+# scaled by the legend weight, at low confidence, so new behaviour overwrites it quickly.
+legend: { weight: 0.5, confidence: 0.15 }

@@ -927,3 +927,40 @@ After the command HUD (D-092), the insides of the scene windows were still panel
   - the tension lines and ultimatums: hint, warning once, ultimatum deadline in actions, refuse and meet, the army's breakpoint, and the cooldown.
   - successors, including an office already filled by appointment.
   - the tier table: honesty, Day 50, intel costs, Habit Meter visibility, policies in the view, and baseless rumors.
+
+## D-099 · M9 slice 5: the KnowledgeBase across runs, the legend prior, the full Post-Mortem, 28 counters
+
+`core/src/dossier/legend.ts`; the Post-Mortem builder in `scenarios/postmortem.ts` is extended. State v8 still: the migration adds `dossier.legend`; `runClosed`, `VerbRecord.p`, `ScenarioInstance.odds`, and `KnowledgeEntry.firstRun` are optional fields. (D-098 is reserved for the client session.)
+
+- **Run end (section 17).** Entering GameOver closes the run, once: every counter that fired and every bait that was set becomes a Field Manual note (once per run), the final true profile becomes `legendProfile`, and `runsCompleted` grows. The view's new `carryOver` gives the client the KnowledgeBase at GameOver, to keep through its `StorageAdapter` (slice 6).
+- **A new run.** `NewGameSetup.knowledge` takes the KnowledgeBase; generation copies it, never sharing it. With a legend, `dossier.legend` is { profile, weight 0.5 }, and every view (the public view at once, others when an observer first sees you) starts at value = weight × old axis, confidence 0.15 on the axes the old run had samples on, with `view.legend` = weight. Low confidence means fast learning, so a leader who plays differently overwrites it within a few acts (the spec's "decaying quickly if the new behaviour differs"). Predictability is not carried over (it comes from the sequence model). **Not done:** dialogue and press strings gated on the legend ("the last leader who tried this").
+- **The full Post-Mortem.** Added to `buildPostMortem`:
+  - **The timeline:** systemic events, scenario steps, and the pivotal choices, by cycle. **Not done:** `causedBy` links; events are not kept in state, and the pivotal choices carry their `via`.
+  - **Habits that killed you:** each true axis at least 20 from neutral, with the four most confident observers that learned it (confidence ≥ 0.3), their value, and when they last saw it. Also the counters that fired: label, count, first cycle, and channels.
+  - **What you did not know:**
+    - for each pivotal choice, its true check chance (`VerbRecord.p`, now recorded for every resolved verb);
+    - every scenario's true chances that cycle: `ScenarioInstance.odds`, each cycle's state and the chance of each transition tried, keeping 40 cycles;
+    - planted intel reports, hidden goals (top 8), and the baits set for you, with their labels and whether you took them.
+  - **Knowledge unlocked:** notes first made this run (`firstRun`).
+- **Section 17 test 4.** The coup's Grievance → PlotForming step gains "a pardoned general feels untouchable": +0.2 while `pardoned:{plotter}` is up. The post-mortem walks that flag back to the pardon verb, which is then a top-5 pivotal choice. Its `atChoices` entry shows the pardon's true chance and the coup's true chance of forming a plot that very cycle, equal to the probability the step used.
+- **Counters 9 to 28** (`content/counters/more-counters.yaml`). Every axis now has one, and so does every observer kind except foreign governments' parties:
+  - **force:** the army charges for deployments; unions strike first; cameras ready for the crackdown; neighbours brace.
+  - **speed:** stalling makes the opposition run out the clock.
+  - **centralization:** courts check the centre; the regions resist.
+  - **delegation:** micromanaging slows the ministries; delegating means nobody owns a task.
+  - **allyLoyalty:** dropping allies makes partners hedge; protecting them makes the press expect a cover-up.
+  - **risk:** markets price the gambles; rivals call the bluffs.
+  - **spending:** austerity makes employers sit on cash; a free hand means everyone wants a share.
+  - **dirty:** the Synod preaches; prosecutors follow the money.
+  - **predictability:** students mock the script; foreign services map you.
+  - **promise:** the papers stop taking your word.
+  - **New templates.** They lean on 12 new low-weight templates (`events/more-counters.yaml`, base weights 0.2 to 0.25), so existing event rates do not change, plus 7 new press telegraphs for the axes the first eight did not cover.
+  - **Tuning.** `army_names_its_price` needs force ≥ 55, not 60: with decay and confidence damping, a deploy every cycle levels the army's belief at about 59.6.
+- **Lint.** A counter's check-modifier tag that no verb carries is now a warning (`unused-tag`), not an error. Removing a verb file must still need no other change (section 6 acceptance 4): the cover-up counter matches `pardon`.
+- **Goldens.** The determinism probe and both replays were regenerated. The seed 7 random run now loses at the end of term 2, at cycle 32.
+- **Tests.** `legend.test.ts` (7):
+  - the run end (legend, counter notes, the run count, written once); nothing carried before the end;
+  - the legend prior on a new run and on observers met later; new behaviour overwriting it; the KnowledgeBase not shared with the new run;
+  - the Post-Mortem's habits, counters, unlocked knowledge, timeline order, hidden goals, and planted intel;
+  - section 17 test 4 (the scripted coup run).
+  - `counters.test.ts`'s cap test now counts only the counters an observer can hold, since opposite beliefs on one observer cannot both hold and not every observer exists in every world.

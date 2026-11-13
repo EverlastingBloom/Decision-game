@@ -3,6 +3,12 @@
 postMortem:
   top: 5
   fallbackAlternatives: [negotiate, concede, delay]
+  # M9 (section 17): habits that killed you, what you did not know, the timeline.
+  habitMin: 20
+  learnedMinConfidence: 0.3
+  learnedPerHabit: 4
+  secretGoals: 8
+  timeline: 60
 
 # Systemic events (section 15): drawn at Briefing from the state, not a script.
 generator:
@@ -20,6 +26,8 @@ scenarios:
   maxActive: 4
   # Ended scenarios kept for the post-mortem.
   keepEnded: 12
+  # Cycles of each scenario's true chances kept, revealed in the post-mortem (M9).
+  oddsKeep: 40
 sprouts:
   # Most variable bindings a rule considers per cycle (one per matching flag, capped).
   maxBindings: 8

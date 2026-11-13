@@ -2507,6 +2507,15 @@ export const butterflySchema = z
         top: z.number().int().min(1),
         /** Alternatives shown when no scenario ran (verb ids). */
         fallbackAlternatives: z.array(z.string()).min(1),
+        // ---- M9 (section 17): the full Post-Mortem ----
+        /** Habits listed: true axes at least this far from neutral. */
+        habitMin: z.number().min(0).max(100),
+        /** Observers listed per habit: their confidence at least this, most confident first. */
+        learnedMinConfidence: z.number().min(0).max(1),
+        learnedPerHabit: z.number().int().min(1),
+        /** Hidden goals revealed at most, and timeline entries kept. */
+        secretGoals: z.number().int().min(0),
+        timeline: z.number().int().min(1),
       })
       .strict(),
     /** The systemic event generator (section 15). */
@@ -2530,6 +2539,8 @@ export const butterflySchema = z
         maxActive: z.number().int().min(1),
         /** Ended scenarios kept in state for the post-mortem. */
         keepEnded: z.number().int().min(0),
+        /** Cycles of true transition chances kept per scenario (M9 post-mortem). */
+        oddsKeep: z.number().int().min(0),
       })
       .strict(),
     sprouts: z
@@ -3074,6 +3085,10 @@ export const dossierSchema = z
         /** Counterintel reports kept (newest last). */
         intelKeep: z.number().int().min(1),
       })
+      .strict(),
+    /** Cross-run reputation (section 16): the legend prior a new run starts from. */
+    legend: z
+      .object({ weight: z.number().min(0).max(1), confidence: z.number().min(0).max(1) })
       .strict(),
   })
   .strict();

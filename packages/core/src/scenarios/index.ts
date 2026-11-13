@@ -354,7 +354,9 @@ function step(x: Ctx, inst: ScenarioInstance, def: ScenarioDef): void {
     if (fork.next() < t.chance)
       warn(x, inst, def, t.event, t.subject ? fill(t.subject, inst.roles) : null);
   }
-  // Transitions, in order.
+  // Transitions, in order. The true chance of each one tried is kept for the post-mortem.
+  const odds = { tick: s.tick, state: inst.state, next: [] as { to: string; p: number }[] };
+  inst.odds = [...(inst.odds ?? []), odds].slice(-x.content.butterfly.scenarios.oddsKeep);
   for (const tr of st.transitions) {
     if (s.tick - inst.stateSince < tr.minCycles) continue;
     if (!holds(s, tr.when, inst.roles)) continue;
@@ -366,6 +368,7 @@ function step(x: Ctx, inst: ScenarioInstance, def: ScenarioDef): void {
       0,
       1,
     );
+    odds.next.push({ to: tr.to, p: Math.round(p * 1000) / 1000 });
     if (fork.next() >= p) continue;
     const target = def.states[tr.to];
     if (

@@ -30,6 +30,7 @@ import type {
 import { counterUpkeep, noteCheckFirings } from './counters';
 import { decoyAs, pokerClarity, pokerFaceUpkeep } from './deception';
 import { misreadAfterCheck } from './rivals';
+import { applyLegend } from './legend';
 
 export { AXIS_IDS } from './axes';
 import { AXIS_IDS } from './axes';
@@ -135,11 +136,13 @@ function count(seq: SequenceModel, situation: string, action: string, w: number)
   row[action] = roundTo((row[action] ?? 0) + w, 4);
 }
 
-function viewOf(s: WorldState, key: string): DossierView {
+function viewOf(s: WorldState, content: ContentBundle, key: string): DossierView {
   if (key === PUBLIC_KEY) return s.dossier.public;
   const v = s.dossier.views[key];
   if (v) return v;
   const fresh = emptyDossierView();
+  // M9: a new observer starts from the legend a previous run left (section 16).
+  applyLegend(s, content, fresh);
   s.dossier.views[key] = fresh;
   return fresh;
 }
@@ -167,7 +170,7 @@ export function learn(
   if (clarity <= 0) return;
   const L = content.dossier.learning;
   const dial = dialOf(s, content);
-  const v = viewOf(s, key);
+  const v = viewOf(s, content, key);
   const base = L.alpha * dial * wits(s, content, key) * clarity;
   for (const [axis, sig] of Object.entries(signals)) {
     if (!(AXIS_IDS as readonly string[]).includes(axis)) continue;

@@ -250,6 +250,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       m.breakpointTick ??= null;
     }
     s.pressure ??= { quota: { term: 1, targets: {}, strikes: 0, history: [] }, vacancies: [] };
+    s.dossier.legend ??= null;
     return s as unknown as Record<string, unknown>;
   },
 };

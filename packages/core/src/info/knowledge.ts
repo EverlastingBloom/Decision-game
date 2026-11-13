@@ -33,7 +33,8 @@ export function note(s: WorldState, id: string, category: KnowledgeEntry['catego
     e.lastRun = s.player.knowledge.runsCompleted;
     return false;
   }
-  s.player.knowledge.entries[id] = { id, category, seenCount: 1, lastRun: s.player.knowledge.runsCompleted };
+  const run = s.player.knowledge.runsCompleted;
+  s.player.knowledge.entries[id] = { id, category, seenCount: 1, lastRun: run, firstRun: run };
   return true;
 }
 

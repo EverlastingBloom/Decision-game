@@ -735,6 +735,11 @@ export function resolveOne(
     tier,
     fallback,
     event: applied.id,
+    // M9: the true chance, for the post-mortem's "what you did not know".
+    p:
+      checkData?.p ??
+      (forced?.check.kind === 'CheckResolved' ? forced.check.data.p : undefined) ??
+      1,
   });
   if (item.side === 'npc') s.actorSys.stats.npcActions += 1;
   // M5: poaching. A successful Reward, Persuade, or Bribe with `poach: true` on a seated

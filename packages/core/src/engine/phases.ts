@@ -32,6 +32,7 @@ import { pressUpkeep } from '../info/press';
 import { leakUpkeep } from '../info/secrets';
 import { manualUpkeep } from '../info/knowledge';
 import { dossierUpkeep } from '../dossier';
+import { closeRun } from '../dossier/legend';
 import { baitUpkeep } from '../dossier/baits';
 import { quotaUpkeep } from '../difficulty/quotas';
 import { successorUpkeep } from '../difficulty/successors';
@@ -246,6 +247,8 @@ export function enterGameOver(
     ? emitter.emitFollowUp(parent, 'GameOver', { cause })
     : emitter.emit('GameOver', { cause }, { actors: [s.player.actorId] });
   s.gameOver = { tick: s.tick, cause, terminalEvent: ev.id };
+  // M9: knowledge persists across runs (section 17); the legend is this run's habits.
+  closeRun(s);
 }
 
 /** Compute the next phase from the current one (pure). */

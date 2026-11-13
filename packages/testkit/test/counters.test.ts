@@ -16,6 +16,7 @@ import {
   eventWeightFactor,
   npcBonus,
   observerKeys,
+  viewQualifies,
   type Command,
   type GameEvent,
   type TargetRef,
@@ -197,7 +198,17 @@ describe('section 16 test 3: caps at Ruthless', () => {
     const s = world('Ruthless');
     believeEverything(s, C);
     counterUpkeep(s, C, null, null);
-    expect(Object.keys(s.dossier.counters.active).length).toBe(C.counters.length);
+    // Every counter whose observer exists and holds the belief is on (opposite beliefs on one
+    // observer and axis cannot both hold, and some observers do not exist in every world).
+    const supported = C.counters.filter((k) =>
+      observerKeys(s, k.observer).some((key) =>
+        viewQualifies(key === 'public' ? s.dossier.public : s.dossier.views[key], k.when),
+      ),
+    );
+    expect(supported.length).toBeGreaterThan(C.counters.length / 2);
+    expect(Object.keys(s.dossier.counters.active).sort()).toEqual(
+      supported.map((k) => k.id).sort(),
+    );
     for (const t of C.events) expect(eventWeightFactor(s, C, t.id).factor).toBeLessThanOrEqual(2.2);
     for (const v of C.verbs) {
       const total = adaptTerms(s, C, v.id, v.tags).reduce((n, x) => n + x.value, 0);

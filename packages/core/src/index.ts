@@ -216,3 +216,6 @@ export {
   tierOf,
 } from './difficulty/tiers';
 export type { DifficultyView } from './engine/view-difficulty';
+// M9 slice 5: persistent knowledge and the legend prior (sections 16 and 17).
+export { applyLegend, closeRun, emptyKnowledge, startFromKnowledge } from './dossier/legend';
+export type { ScenarioOdds } from './scenarios/postmortem';

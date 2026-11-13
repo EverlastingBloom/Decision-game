@@ -4,6 +4,7 @@
  * Displayed noise is deterministic: `hash(target, metric, tick, level)`, never the live RNG,
  * so reopening a screen never re-rolls uncertainty. Hidden values are `null` (shown as "?").
  */
+import { cloneJson } from '../save/canonical';
 import { buildDifficultyView, type DifficultyView } from './view-difficulty';
 import { buildPostMortem, type PostMortem } from '../scenarios/postmortem';
 import { formationOptions } from '../coalition/government';
@@ -29,6 +30,7 @@ import type {
   FactionKind,
   GameOverRecord,
   Ideology,
+  KnowledgeBase,
   ObservationLevel,
   Phase,
   TargetRef,
@@ -213,6 +215,8 @@ export interface FoggedView {
   news: { tick: number; labelKey: string; domain: string; severity: string; warning: boolean }[];
   /** M6: once the run has ended, the post-mortem (pivotal choices and what they led to). */
   postMortem: PostMortem | null;
+  /** M9: once the run ends, the KnowledgeBase to keep for the next run (StorageAdapter). */
+  carryOver: KnowledgeBase | null;
   /** M5: a government being formed (the player's party leads it), with starting sets. */
   formation: { formateur: string; deadline: number; options: string[][] } | null;
   /** M8: intel reports, beliefs, and sources as the player sees them (section 14). */
@@ -499,6 +503,7 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
     negotiations: buildNegotiationsView(s, content),
     laws: buildLawView(s, content),
     postMortem: s.gameOver ? buildPostMortem(s, content) : null,
+    carryOver: s.gameOver ? cloneJson(s.player.knowledge) : null,
     intel: buildIntelView(s, content),
     press: buildPressView(s, content),
     knowledge: buildKnowledgeView(s, content),
