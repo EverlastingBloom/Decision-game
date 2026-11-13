@@ -25,6 +25,8 @@ pnpm install
 pnpm content:build
 pnpm test
 pnpm sim:run --seed 42 --cycles 20 --bot random
+pnpm sim:balance --runs 40   # survival by tier and bot (docs/BALANCE.md)
+pnpm sim:adapt                # how the world learns a habit, and answers it
 pnpm dev
 ```
 

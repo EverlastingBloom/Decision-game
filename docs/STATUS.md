@@ -1,6 +1,6 @@
 # Status
 
-**Date:** 2026-11-13 · **Milestone:** M9 Adaptive Opposition and Difficulty in progress (M0 to M8 done; the Windows .exe builds and runs, D-086)
+**Date:** 2026-11-14 · **Milestone:** M9 Adaptive Opposition and Difficulty: systems done (slices 1 to 7), balance gate open (D-101)
 
 ## M9: Adaptive Opposition and Difficulty (plan: D-087)
 
@@ -10,6 +10,8 @@
 - **Slice 4 done:** the rest of the tier table (advisor honesty, a captured advisor on Day 50, the rumor false-rate, intel costs, Habit Meter visibility, save and curiosity policies, the Day 50 start); faction tension meters with neglect, demands, grievances, provocation, relief, and lines at 40, 60, 80, and 100 (hint, warning, an ultimatum with a deadline in actions, a breakpoint by faction kind); quotas per term and the punishment ladder; successors for permanent losses (D-097). Section 17 tests 1 to 3 pass (`difficulty.test.ts`, 19 tests).
 - **Slice 5 done:** the run end writes the KnowledgeBase (legend profile, counter and bait notes, runs completed) and the view carries it out at GameOver; a new run takes it and starts its observers from the legend prior; the full Post-Mortem data (timeline, habits and who learned them, counters fired, true odds at each pivotal choice and every scenario's true chances that cycle, planted intel, hidden goals, baits, knowledge unlocked); counters grow to 28 (D-099). Section 17 test 4 passes (`legend.test.ts`, 7 tests).
 - **Slice 6 done:** the client screens: a new-game screen with the difficulty choice (and the legend note, or a clean slate), the Habit Meter and What They Think of You in the Notebook (gated by tier and intel), the Out of Character mark on actions, the full Post-Mortem screen that saves the KnowledgeBase through a new `StorageAdapter`, and a dev Dossier Inspector (D-100). `reputation.test.ts` (6) and `client/test/storage.test.ts` (3).
+- **Slice 7 done:** the Heuristic Competent, Habitual, and Oracle bots; `pnpm sim:adapt` (how fast the world reads a habit, which counters fire); `pnpm sim:balance` (survival by tier and bot) (D-101). `bots.test.ts` (4).
+- **Gate review:** section 16 tests 1 to 5 and section 17 tests 1 to 4 pass. The balance harness runs but is **not within the targets**. Survival is decided by the founding seat margin and the election noise, not by play or tier (Competent = Oracle = 65% on every tier). The levers are in `docs/BALANCE.md` and await a design decision.
 
 ## M8: Information Warfare (plan: D-079) · done (D-085)
 

@@ -10,14 +10,21 @@ import {
   type BillId,
   type FoggedView,
   type PartyId,
+  type TargetRef,
   type RngStream,
   type VerbId,
+  type WorldState,
 } from '@mandate/core';
+import type { ContentBundle } from '@mandate/content/schema';
 
 export interface Bot {
   readonly name: string;
-  /** Choose the next command given what the player can see. */
-  choose(view: FoggedView): Command;
+  /**
+   * Choose the next command given what the player can see. The true state and the content are
+   * passed to every bot, but only the Oracle may read them (section 20: an upper bound, not a
+   * player).
+   */
+  choose(view: FoggedView, truth?: WorldState, content?: ContentBundle): Command;
 }
 
 /** Probability the random bot sets an agenda when it is in the Agenda phase. */
@@ -189,6 +196,244 @@ export function randomBot(seed: number): Bot {
   };
 }
 
+// ---------------------------------------------------------------------------------------------
+// M9 slice 7 (section 20): Heuristic Competent, Habitual, and Oracle. One skeleton: answer
+// decisions sensibly, form a government after an election, accept counter-offers, then one
+// action a cycle chosen by the bot's policy. None drafts laws (a separate skill).
+// ---------------------------------------------------------------------------------------------
+
+type Action = { verb: string; target: TargetRef } | null;
+
+interface Policy {
+  name: string;
+  /** The cycle's action (one), or null to do nothing. */
+  act(view: FoggedView, truth: WorldState | undefined): Action;
+  /** Factions to put on the agenda (attention), most urgent first. */
+  focus(view: FoggedView, truth: WorldState | undefined): TargetRef[];
+}
+
+/** A target the view lists (so the command is always one the player could issue). */
+function listed(view: FoggedView, kind: string, id?: string): TargetRef | null {
+  return (
+    view.verbs.targets.find((t) => t.kind === kind && (id === undefined || String(t.id) === id)) ??
+    null
+  );
+}
+
+function affordable(view: FoggedView, verb: string): boolean {
+  const v = view.verbs.catalog.find((x) => x.id === verb);
+  if (!v) return false;
+  return (
+    v.cost.attention <= view.player.attention &&
+    v.cost.capital <= view.player.capital &&
+    Object.entries(v.cost.capitals).every(
+      ([k, n]) => n <= (view.player.capitals[k as keyof typeof view.player.capitals] ?? 0),
+    )
+  );
+}
+
+/** Factions by shown tension, most tense first (unknown counts as middling). */
+function tenseFactions(view: FoggedView): { id: string; tension: number }[] {
+  return view.factions
+    .map((f) => ({ id: String(f.id), tension: f.tension.shown ?? UNKNOWN_TENSION }))
+    .sort((a, b) => b.tension - a.tension || (a.id < b.id ? -1 : 1));
+}
+const UNKNOWN_TENSION = 35;
+/** Tension at which the competent bot goes to see a faction. */
+const TEND_FACTION_AT = 45;
+/** Approval under which the competent bot speaks to the public. */
+const COURT_PUBLIC_BELOW = 50;
+/** Talk moves per Negotiation phase. */
+const TALK_MOVES = 4;
+
+function strategicBot(policy: Policy): Bot {
+  let agendaTick = -1;
+  let actedTick = -1;
+  const talkMoves = new Map<number, number>();
+  return {
+    name: policy.name,
+    choose(view: FoggedView, truth?: WorldState): Command {
+      // Decisions: meet an ultimatum when it can be afforded; otherwise the first option
+      // (the default, which for a bait is the alternative that does not fit any habit).
+      const d = view.pendingDecisions[0];
+      if (d && d.options.length > 0) {
+        const meet = d.options.find((o) => o.id === 'meet');
+        const first = d.options[0];
+        const pick = meet && view.player.capitals.elite >= ULTIMATUM_COST ? meet : first;
+        if (pick)
+          return { t: 'ResolveDecision', decisionId: brand<DecisionId>(d.id), optionId: pick.id };
+      }
+      // Form a government after an election: talk to the first workable set, accept counters.
+      if (view.phase === 'Negotiation' && (talkMoves.get(view.tick) ?? 0) < TALK_MOVES) {
+        const open = view.negotiations.find((n) => n.status === 'open');
+        if (open) {
+          talkMoves.set(view.tick, (talkMoves.get(view.tick) ?? 0) + 1);
+          const counter = open.parties.find((p) => open.lastWord[p]?.move === 'Counter');
+          if (counter)
+            return {
+              t: 'Negotiate',
+              session: brand(open.id),
+              offer: { t: 'Accept', from: brand<PartyId>(counter) },
+            };
+          const issue = open.issues[0];
+          if (issue)
+            return {
+              t: 'Negotiate',
+              session: brand(open.id),
+              offer: {
+                issue: issue.id,
+                position: issue.kind === 'portfolio' ? (open.parties[0] as string) : 0,
+              },
+            };
+        }
+        const mine = view.parties.find((p) => p.leader === view.player.actorId)?.id;
+        const firstSet = view.formation?.options[0]?.filter((p) => p !== mine) ?? [];
+        if (!open && view.formation && firstSet.length > 0) {
+          talkMoves.set(view.tick, (talkMoves.get(view.tick) ?? 0) + 1);
+          return { t: 'OpenNegotiation', parties: firstSet as PartyId[], purpose: 'formation' };
+        }
+      }
+      if (view.phase === 'Agenda' && actedTick !== view.tick) {
+        actedTick = view.tick;
+        const a = policy.act(view, truth);
+        if (a && affordable(view, a.verb))
+          return {
+            t: 'ApplyVerb',
+            verb: brand<VerbId>(a.verb),
+            actor: { kind: 'player' },
+            target: a.target,
+            params: {},
+          };
+      }
+      if (view.phase === 'Agenda' && agendaTick !== view.tick) {
+        agendaTick = view.tick;
+        const items = policy
+          .focus(view, truth)
+          .slice(0, Math.max(0, view.player.attention - 1))
+          .map((target) => ({ kind: 'focus' as const, target }));
+        if (items.length > 0) return { t: 'SetAgenda', items };
+      }
+      return { t: 'AdvancePhase' };
+    },
+  };
+}
+/** Elite capital the bots keep for meeting an ultimatum (content: tension.ultimatum.meetCost). */
+const ULTIMATUM_COST = 6;
+
+/** Heuristic Competent: reads the fogged view, tends tense factions and the public, varies. */
+export function competentBot(seed: number): Bot {
+  const rng = detachedStream(seed, 'bot.competent');
+  let turn = 0;
+  return strategicBot({
+    name: 'competent',
+    act(view) {
+      turn += 1;
+      const worst = tenseFactions(view)[0];
+      const approval = view.nation.telemetry['society.approval']?.shown ?? 50;
+      // A tense faction first: meet it (summon), or pay it (reward), alternating.
+      if (worst && worst.tension >= TEND_FACTION_AT) {
+        const t = listed(view, 'faction', worst.id);
+        if (t) return { verb: turn % 2 === 0 ? 'reward' : 'summon', target: t };
+      }
+      // Then the public, by whichever means it has not used lately (no habit to read).
+      const pub = listed(view, 'public');
+      if (pub && approval < COURT_PUBLIC_BELOW)
+        return { verb: rng.pick(['persuade', 'declare', 'poll']), target: pub };
+      // Otherwise a partner or the most tense faction, kept warm.
+      const partner = view.parties.find((p) => p.inGovernment && p.leader !== view.player.actorId);
+      const pt = partner ? listed(view, 'party', String(partner.id)) : null;
+      if (pt && rng.chance(0.5)) return { verb: rng.pick(['reward', 'negotiate']), target: pt };
+      const ft = worst ? listed(view, 'faction', worst.id) : null;
+      return ft ? { verb: 'summon', target: ft } : null;
+    },
+    focus(view) {
+      return tenseFactions(view)
+        .slice(0, 2)
+        .flatMap((f) => {
+          const t = listed(view, 'faction', f.id);
+          return t ? [t] : [];
+        });
+    },
+  });
+}
+
+/** Habitual: one style, every cycle (default force: deploy to a region). */
+export function habitualBot(seed: number, style = 'force'): Bot {
+  void seed;
+  // Each style: its signature move, then a fallback in the same style when that cannot be paid
+  // (there is no military capital income, so deployments alone run dry after a few cycles; force
+  // falls back to arrests, the other strong force signal).
+  const styles: Record<string, { verb: string; kind: string }[]> = {
+    force: [
+      { verb: 'deploy', kind: 'region' },
+      { verb: 'arrest', kind: 'actor' },
+    ],
+    dirty: [
+      { verb: 'bribe', kind: 'faction' },
+      { verb: 'pressure', kind: 'faction' },
+    ],
+    speed: [{ verb: 'legislate', kind: 'public' }],
+    spending: [{ verb: 'reward', kind: 'faction' }],
+  };
+  const moves = styles[style] ?? styles['force'] ?? [];
+  return strategicBot({
+    name: `habitual:${style}`,
+    act(view) {
+      for (const m of moves) {
+        // Never at yourself: the first other person, party, or place the view lists.
+        const t =
+          view.verbs.targets.find(
+            (x) => x.kind === m.kind && String(x.id) !== String(view.player.actorId),
+          ) ?? null;
+        if (t && affordable(view, m.verb)) return { verb: m.verb, target: t };
+      }
+      return null;
+    },
+    focus: () => [],
+  });
+}
+
+/** Oracle: the competent policy, but reading the true state (an upper bound, section 20). */
+export function oracleBot(seed: number): Bot {
+  const rng = detachedStream(seed, 'bot.oracle');
+  let turn = 0;
+  const trueTense = (truth: WorldState): { id: string; tension: number }[] =>
+    Object.keys(truth.tension)
+      .sort()
+      .map((id) => ({ id, tension: truth.tension[id as keyof typeof truth.tension]?.value ?? 0 }))
+      .sort((a, b) => b.tension - a.tension || (a.id < b.id ? -1 : 1));
+  return strategicBot({
+    name: 'oracle',
+    act(view, truth) {
+      if (!truth) return null;
+      turn += 1;
+      const worst = trueTense(truth)[0];
+      if (worst && worst.tension >= TEND_FACTION_AT) {
+        const t = listed(view, 'faction', worst.id);
+        if (t) return { verb: turn % 2 === 0 ? 'reward' : 'summon', target: t };
+      }
+      const pub = listed(view, 'public');
+      // It knows the true approval, and when the next election is.
+      const toElection = view.legislature.nextElectionTick - view.tick;
+      if (pub && (truth.nation.society.approval < COURT_PUBLIC_BELOW + 5 || toElection <= 4))
+        return { verb: rng.pick(['persuade', 'declare']), target: pub };
+      const partner = view.parties.find((p) => p.inGovernment && p.leader !== view.player.actorId);
+      const pt = partner ? listed(view, 'party', String(partner.id)) : null;
+      if (pt) return { verb: rng.pick(['reward', 'negotiate']), target: pt };
+      return pub ? { verb: 'persuade', target: pub } : null;
+    },
+    focus(view, truth) {
+      if (!truth) return [];
+      return trueTense(truth)
+        .slice(0, 2)
+        .flatMap((f) => {
+          const t = listed(view, 'faction', f.id);
+          return t ? [t] : [];
+        });
+    },
+  });
+}
+
 /** Never acts: only advances phases (NPC-only simulations, the M4 gate). */
 export function passiveBot(): Bot {
   return { name: 'passive', choose: () => ({ t: 'AdvancePhase' }) };
@@ -200,7 +445,15 @@ export function makeBot(name: string, seed: number): Bot {
       return randomBot(seed);
     case 'passive':
       return passiveBot();
+    case 'competent':
+      return competentBot(seed);
+    case 'oracle':
+      return oracleBot(seed);
     default:
-      throw new Error(`unknown bot "${name}" (ships: random, passive)`);
+      if (name === 'habitual' || name.startsWith('habitual:'))
+        return habitualBot(seed, name.split(':')[1] ?? 'force');
+      throw new Error(
+        `unknown bot "${name}" (ships: random, passive, competent, habitual[:style], oracle)`,
+      );
   }
 }

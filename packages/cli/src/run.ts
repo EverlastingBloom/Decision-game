@@ -47,6 +47,9 @@ export interface RunOptions {
   /** Validate invariants inside the engine after every dispatch (throws on failure). */
   validateEachDispatch: boolean;
   roundTripEachDispatch: boolean;
+  /** M9: the difficulty tier and adaptation setting (default Statesman, Observant). */
+  tier?: WorldState['difficulty']['tier'];
+  adaptation?: WorldState['difficulty']['adaptation'];
 }
 
 export function makeEngine(
@@ -60,7 +63,15 @@ export function makeEngine(
 
 /** Play `cycles` full cycles (or until GameOver) with a bot, recording a replay. */
 export function runGame(engine: Engine, opts: RunOptions): RunResult {
-  const rec = recordReplay(engine, defaultSetup(opts.seed));
+  const base = defaultSetup(opts.seed);
+  const rec = recordReplay(engine, {
+    ...base,
+    difficulty: {
+      ...base.difficulty,
+      ...(opts.tier ? { tier: opts.tier } : {}),
+      ...(opts.adaptation ? { adaptation: opts.adaptation } : {}),
+    },
+  });
   const bot = makeBot(opts.bot, opts.seed);
   const cycles: CycleSummary[] = [];
   let events = 0;
@@ -74,7 +85,8 @@ export function runGame(engine: Engine, opts: RunOptions): RunResult {
       let n = 0;
       while (rec.state.tick === tickAtStart && !isOver()) {
         const view = engine.view(rec.state, 'player');
-        const r = rec.dispatch(bot.choose(view));
+        // The Oracle bot alone may read the truth (section 20); every other bot ignores it.
+        const r = rec.dispatch(bot.choose(view, rec.state, engine.content));
         events += r.events.length;
         if (r.errors.length > 0) {
           // A rejected command is legal feedback; fall back to advancing.

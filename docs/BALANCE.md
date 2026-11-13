@@ -91,3 +91,37 @@ Tables live in `packages/content/verbengine/verbengine.yaml`, `actors/actors.yam
 ## Tuning history
 
 - 2026-11-12 (M4): first NPC loop let 6 actors act every cycle (594 NPC actions per 100 cycles, the cap every cycle), with friendly persuasion draining the player's capital and NPC "bribes" of the leader landing on the player's favor ledger. Cap cut to 4, minimum utility raised to 3, friendly pushes on the leader now buy informal influence instead, and NPC favors stay in their own relations. Measured (20 seeds x 100 cycles, passive player): ~390 NPC actions per run, betrayals in 16 of 20 runs, ~17 ms per cycle without validation. Bribery dominates NPC choices (enrichSelf); revisit with the M9 balance harness.
+
+## M9 balance harness (section 17, D-101)
+
+`pnpm sim:balance --runs 40` (seeds 1 to 40; each tier with its own adaptation setting: Observer Naive, Statesman Observant, Realpolitik Ruthless, Day 50 Paranoid). Survival means reaching the end of the judged terms (5; the random bot 3) without a game over. 1,724 s for 640 runs.
+
+| Bot                       | Observer                 | Statesman                | Realpolitik             | Day 50                 |
+| ------------------------- | ------------------------ | ------------------------ | ----------------------- | ---------------------- |
+| Competent (5 terms)       | **65%** (55 to 70) in    | **65%** (30 to 45) high  | **65%** (10 to 25) high | **63%** (3 to 10) high |
+| Random (3 terms)          | **50%** (10 to 25) high  | **45%** (below 8) high   | **48%** (below 2) high  | **50%** (below 1) high |
+| Habitual, force (5 terms) | **10%** (25 to 45) low   | **5%** (10 to 25) low    | **8%** (3 to 12) in     | **5%** (below 4) high  |
+| Oracle (5 terms)          | **65%** (70 or more) low | **65%** (70 or more) low | 65%                     | 65%                    |
+
+Every loss is "removed" (the player's party stopped being the largest at an election), except one coup per habitual tier.
+
+### What the numbers say
+
+1. **Survival is decided by the electoral structure at generation, not by play or tier.** The Competent and Oracle bots lose the same 14 seeds on every tier. A probe of the Oracle's runs shows every loss comes at an election where the founding lead was razor thin (101 to 100 seats, 108 to 105). The rival overtakes even when the player's approval is high (seed 4 lost at 61 approval).
+2. **Play does move approval, but not enough to beat the election noise.** After 15 cycles the Competent bot is 3 to 7 approval points above a passive one, and the Oracle 10 to 15. That is worth +0.1 to +0.45 of party utility (`incumbencyApproval` 0.03 a point). The election noise is 0.3 of utility per party at normal volatility, so a close seed is a coin flip whatever the player does.
+3. **Tiers do not reach the decisive mechanism.** They change observation, odds, hidden resistance, adaptation, quotas, tension, advisors, rumours, and intel costs. None of these changes election results enough to show.
+4. **Habits are punished:** the force-habit bot (deploy, then arrest) is removed in 90 to 95% of runs, mostly at the second election. The adaptive opposition and the consequences of force do their job.
+5. **Information has no measured value yet:** Oracle = Competent. That is the spec's warning sign ("a gap between Oracle and Competent that is too small means information has no value").
+6. **Resource gaps found by `sim:adapt`:** military and donor capital have no income (`player.incomePerCycle` has public and elite only). A force or dirty style runs dry after three or so uses, so those habits can only be kept up through weaker fallback verbs.
+
+### Gaps against the targets, and the levers (not applied; a design decision)
+
+The balance gate is **not met**. Candidate levers, in order of how directly they hit the cause:
+
+- **The removal rule.** Today you lose office when your party is not the largest after an election. Losing office only when your camp cannot form a government (the formation rules already exist) would end coin-flip removals of governments that still hold a majority.
+- **Election noise by tier.** Scale `politics.election.noise` by the tier's volatility (0.8 to 1.5). Harder tiers get less predictable elections; Observer gets steadier ones.
+- **Play's weight at the polls.** Raise `incumbencyApproval` (for example 0.03 to 0.06) so that approval and the economy, which play does move, decide more than noise. That also gives information value, which Oracle versus Competent should show.
+- **Founding margin by tier.** Generate the player's starting lead by tier: comfortable on Observer, thin on Day 50.
+- **Resource income.** Give military and donor capital small income, or deliberate sources, so every style can be played as a style.
+
+Each lever needs a harness run (about 30 minutes for the full table) after it is applied.

@@ -14,6 +14,8 @@ Art, characters, logo, and 3D pixel art assets: the creative role and its rules 
 - pnpm content:build && pnpm content:lint
 - pnpm sim:run --seed 42 --cycles 20 --bot random
 - pnpm sim:soak --runs 500 --cycles 40
+- pnpm sim:balance --runs 40 # survival by tier and bot vs the section 17 targets (bots: competent, random, habitual[:style], oracle, passive; ~30 min)
+- pnpm sim:adapt # habit bots: how fast each observer learns, which counters fire (section 16)
 - pnpm replay:verify # golden replays in packages/testkit/replays
 - pnpm determinism:golden # regenerate after any content change
 - pnpm dev # client in a browser, dev harness only (http://localhost:5173)

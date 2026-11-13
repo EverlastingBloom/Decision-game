@@ -999,3 +999,27 @@ Client work done in the M9 session at the user's request. The client session tha
 - **Tests.**
   - `reputation.test.ts` (6): bands never exact, people gated by observation and narrowing, hard tiers showing only counterintelligence (and earning the screen), Out of Character tags gated by the Habit Meter, the view, and the inspector.
   - `client/test/storage.test.ts` (3): the KnowledgeBase round trip, unreadable or foreign records ignored, and the clean slate.
+
+## D-101 · M9 slice 7: bots, `sim:adapt`, the balance harness, and the M9 gate review
+
+- **Bots** (`testkit/src/bots.ts`; `makeBot` names `competent`, `habitual[:style]`, `oracle`, alongside `random` and `passive`). They share one skeleton:
+  - **Decisions:** meet an ultimatum when elite capital allows; otherwise take the first option, which for a bait is the alternative.
+  - **Talks:** form a government after an election by talking to the first workable set and accepting counters.
+  - **Then one action a cycle by policy:**
+    - **Heuristic Competent** reads the fogged view: it tends the most tense faction (summon and reward, alternating), the public when approval is under 50 (persuade, declare, or poll, at random so it builds no habit), and partners. It puts the most tense factions on the agenda.
+    - **Habitual** repeats one style: force deploys and falls back to arrests; dirty bribes and falls back to pressure; also speed and spending.
+    - **Oracle** follows the competent policy on the truth: true tension, true approval, and the election date. Only the Oracle reads the true state. `Bot.choose` now receives the true state and content, and `runGame` passes them.
+- **`pnpm sim:adapt`.** Scripted habit bots at Ruthless. For each observer it reports the first cycle its view holds the style's axis at 45 or more with confidence 0.5, and its peak belief. It also reports when each counter switches on and which counters fired, on which channel. A force habit is read by the army (about 50) and the press (about 45) by cycle 6, and `price_in_the_army` switches on at cycle 5. The varied competent player is read by nobody.
+- **`pnpm sim:balance`.** Survival by tier and bot against the section 17 targets, with the causes of each loss and a JSON option. `runGame` now takes a tier and an adaptation setting.
+- **Results** (40 runs per cell; the table and analysis are in `docs/BALANCE.md`). Competent 65% and Oracle 65% on every tier. Random 45 to 50% over 3 terms. Habitual 5 to 10%. Survival is decided by the founding seat margin and the election noise, not by play or tier. The balance gate is not met. The candidate levers are listed in BALANCE.md and are left to a design decision. They change the core rules of losing office, so they are not tuning to apply silently.
+- **Gaps found along the way, recorded and not fixed:**
+  - military and donor capital have no income, so the force and dirty styles run dry;
+  - the post-mortem's true odds for a pivotal verb are `null` once its record falls out of the verb history window (`verbEngine.historyCycles`).
+- **Tests.** `bots.test.ts` (4): competent varies and is rarely refused; habitual keeps to its style; the oracle needs the truth; a habit is read and a varied player much less.
+
+### M9 gate review
+
+- **Section 16 acceptance tests:** 1 (the habit bot), 2 (witnesses), 3 (caps), 4 (decay), and 5 (Out of Character) all pass: `counters.test.ts`, `dossier.test.ts`, `rivals.test.ts`.
+- **Section 17 acceptance tests:** 1 (tension), 2 (anti-save-scumming), 3 (the quota ladder), and 4 (the Post-Mortem builder) all pass: `difficulty.test.ts`, `legend.test.ts`.
+- **Balance harness:** it prints survival per tier and bot, but **not within or near the targets**. The gaps and levers are documented in `docs/BALANCE.md`.
+- **Verdict:** M9's systems are complete and tested. The balance part of the gate stays open until a balance pass, which needs the user's call on the levers (the removal rule above all).
