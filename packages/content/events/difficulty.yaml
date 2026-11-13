@@ -1,0 +1,56 @@
+# Difficulty templates (section 17). Tension lines and the quota punishment ladder. Weight-free:
+# only the tension and quota systems emit them, never the random generator.
+
+- id: faction_restless
+  domain: society
+  severity: low
+  labelKey: event.faction_restless
+  valence: -0.2
+- id: faction_ultimatum
+  domain: politics
+  severity: high
+  labelKey: event.faction_ultimatum
+  valence: -0.4
+
+# The punishment ladder: 1 strike, 2 strikes, 3 strikes.
+- id: quota_coalition_warns
+  domain: politics
+  severity: low
+  labelKey: event.quota_coalition_warns
+  valence: -0.2
+- id: quota_press_warns
+  domain: media
+  severity: low
+  labelKey: event.quota_press_warns
+  valence: -0.3
+- id: quota_confidence_motion
+  domain: politics
+  severity: high
+  labelKey: event.quota_confidence_motion
+  valence: -0.5
+- id: quota_party_spill
+  domain: politics
+  severity: medium
+  labelKey: event.quota_party_spill
+  effects: [{ metric: { path: society.approval, delta: -1 } }]
+  valence: -0.4
+- id: imf_conditions
+  domain: economy
+  severity: high
+  labelKey: event.imf_conditions
+  effects:
+    - { metric: { path: econ.deficit, delta: -1.5 } }
+    - { metric: { path: society.approval, delta: -4 } }
+    - { metric: { path: society.unrest, delta: 4 } }
+  valence: -0.6
+- id: military_quota_ultimatum
+  domain: security
+  severity: high
+  labelKey: event.military_quota_ultimatum
+  effects: [{ metric: { path: society.stability, delta: -3 } }]
+  valence: -0.6
+- id: forced_early_election
+  domain: politics
+  severity: high
+  labelKey: event.forced_early_election
+  valence: -0.5

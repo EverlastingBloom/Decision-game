@@ -4,6 +4,7 @@
  * results, advice as claimed (never the truth), rumors heard, plans, and the favor ledger.
  * Nothing here labels a choice good or bad (section 1A).
  */
+import { intelCostScale } from '../difficulty/tiers';
 import type { ContentBundle } from '@mandate/content/schema';
 import type { ProbeReport, TargetRef, WorldState } from '../state/types';
 import { allTargets, parseTargetKey } from '../verbs/targets';
@@ -59,6 +60,8 @@ export interface PlanView {
 
 const RECENT = 12;
 
+const roundCost = (x: number): number => Math.round(x * 100) / 100;
+
 export function buildVerbsView(s: WorldState, content: ContentBundle): VerbsView {
   return {
     catalog: content.verbs
@@ -67,11 +70,14 @@ export function buildVerbsView(s: WorldState, content: ContentBundle): VerbsView
         label: v.label,
         category: v.category,
         targets: [...v.targets],
+        // M9: intel verbs cost more on harder tiers (section 17); the panel shows the real price.
         cost: {
           attention: v.cost.attention,
-          capital: v.cost.capital,
+          capital: roundCost(v.cost.capital * intelCostScale(s, content, v)),
           capitals: Object.fromEntries(
-            Object.entries(v.cost.capitals).filter(([, n]) => (n ?? 0) > 0),
+            Object.entries(v.cost.capitals)
+              .filter(([, n]) => (n ?? 0) > 0)
+              .map(([k, n]) => [k, roundCost((n ?? 0) * intelCostScale(s, content, v))]),
           ) as Record<string, number>,
         },
         irreversible: v.irreversible,

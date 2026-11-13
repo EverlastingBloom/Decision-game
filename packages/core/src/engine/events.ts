@@ -216,6 +216,8 @@ export interface EventDataMap {
   };
   ScenarioEnded: { scenario: string; def: string; outcome: string };
   // M2: checks (section 5, step 6). Carries the full breakdown for the "why" tooltip and post-mortem.
+  /** M9 (section 17): a generated successor took an office lost to a permanent loss. */
+  SuccessorTookOffice: { office: string; actor: string; predecessor: string };
   CheckResolved: {
     checkId: string;
     kind: string;

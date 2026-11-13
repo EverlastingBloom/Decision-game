@@ -1,4 +1,5 @@
-# Difficulty tiers (section 17). Values are tunable; more parameters arrive with M9.
+# Difficulty tiers (section 17). Values are tunable. Hard because you do not know the rules yet
+# and mistakes compound, never because of arbitrary numbers.
 tiers:
   Observer:
     startingObservation: 3
@@ -7,6 +8,15 @@ tiers:
     hiddenResistanceScale: 0.8
     volatilityScale: 0.8
     cascadeCoupling: 0.8
+    advisorHonestyShift: 15 # high
+    capturedAdvisor: false
+    baselessRumorChance: 0.1 # rumor false-rate 20%
+    quotaGrowth: 1.0
+    intelCostScale: 0.7
+    habitMeter: visible
+    savePolicy: free
+    curiosityPrompts: 'on'
+    start: { quotaTermOffset: 0, crises: [] }
   Statesman:
     startingObservation: 2
     oddsLevelShift: 0
@@ -14,6 +24,15 @@ tiers:
     hiddenResistanceScale: 1.0
     volatilityScale: 1.0
     cascadeCoupling: 1.0
+    advisorHonestyShift: 0 # medium
+    capturedAdvisor: false
+    baselessRumorChance: 0.18 # 35%
+    quotaGrowth: 1.5
+    intelCostScale: 1.0
+    habitMeter: afterFirstTerm
+    savePolicy: termCheckpoint
+    curiosityPrompts: optional
+    start: { quotaTermOffset: 0, crises: [] }
   Realpolitik:
     startingObservation: 1
     oddsLevelShift: 0
@@ -21,6 +40,15 @@ tiers:
     hiddenResistanceScale: 1.2
     volatilityScale: 1.2
     cascadeCoupling: 1.2
+    advisorHonestyShift: -15 # low
+    capturedAdvisor: false
+    baselessRumorChance: 0.25 # 50%
+    quotaGrowth: 2.0
+    intelCostScale: 1.3
+    habitMeter: intel
+    savePolicy: autosavePhase
+    curiosityPrompts: 'off'
+    start: { quotaTermOffset: 0, crises: [] }
   Day50:
     startingObservation: 0
     oddsLevelShift: 0
@@ -28,3 +56,87 @@ tiers:
     hiddenResistanceScale: 1.4
     volatilityScale: 1.5
     cascadeCoupling: 1.4
+    advisorHonestyShift: -25 # very low
+    capturedAdvisor: true # one captured advisor guaranteed
+    baselessRumorChance: 0.3 # 60%
+    quotaGrowth: 3.0
+    intelCostScale: 1.6
+    habitMeter: intel
+    savePolicy: singleAutosave
+    curiosityPrompts: 'off'
+    # The hardcore mode: quotas of term 3, two crises already live.
+    start: { quotaTermOffset: 2, crises: [bank_run, mass_protest_wave] }
+
+# Information costs: these verbs' capital cost scales with the tier's intelCostScale.
+intelTags: [information, probe, counterintel]
+
+# Tension meters (section 17): every faction's hidden meltdown counter.
+tension:
+  neglectAfter: 3 # cycles without your attention before neglect starts (ramping in over neglectCap)
+  neglectCap: 6
+  k: { neglect: 8, grievance: 1.5, provocation: 4, unmetDemand: 2, relief: 8, damping: 1 }
+  dampingFrom: 40
+  dampingRate: 0.05
+  grievancePerProvocation: 1
+  grievanceDecay: 0.8
+  provokeTags: [hostile, coercive]
+  reliefTags: [reward, concede, summon]
+  thresholds: { hint: 40, warning: 60, ultimatum: 80, breakpoint: 100 }
+  hysteresis: 5
+  # Above the hint line their mood costs you on checks against them.
+  hint: { perPoint: 0.1, cap: 4 }
+  ultimatum:
+    actions: 3
+    meetRelief: 30
+    refuseAnger: 12
+    meetCost: { capital: elite, amount: 6 }
+  breakpoint: { ventTo: 65, cooldown: 4 }
+  byKind:
+    military:
+      {
+        warning: officers_expect_more,
+        breakpoint: officers_demand_autonomy,
+        scenario: military_coup,
+      }
+    unions: { warning: general_strike_threat, breakpoint: general_strike }
+    oligarchs: { warning: oligarchs_mobilize, breakpoint: capital_flight }
+    church: { warning: faction_restless, breakpoint: mass_protest }
+    press: { warning: press_digs_deeper, breakpoint: investigative_wave }
+    students: { warning: protest_organizing, breakpoint: mass_protest }
+    business: { warning: faction_restless, breakpoint: industry_relocation }
+    regions: { warning: faction_restless, breakpoint: rural_blockades }
+  defaultKind: { warning: faction_restless, breakpoint: mass_protest }
+  # Standing demands: open while the condition holds, met when it stops holding.
+  demands:
+    - { factionKind: unions, id: jobs, when: 'econ.unemployment > 8' }
+    - { factionKind: unions, id: prices, when: 'econ.inflation > 6' }
+    - { factionKind: military, id: order, when: 'society.unrest > 55' }
+    - { factionKind: oligarchs, id: stable_money, when: 'econ.bondYield > 7' }
+    - { factionKind: church, id: clean_hands, when: 'society.corruption > 55' }
+    - { factionKind: press, id: free_press, when: 'society.mediaFreedom < 50' }
+    - { factionKind: students, id: futures, when: 'econ.unemployment > 10' }
+    - { factionKind: business, id: growth, when: 'econ.gdpGrowth < 0' }
+    - { factionKind: regions, id: calm, when: 'society.unrest > 50' }
+
+# Escalating quotas (section 17): minimum targets each term; a term that misses any is a strike.
+# Statesman (quotaGrowth 1.5 = growthUnit) reproduces the spec's example table.
+quotas:
+  growthUnit: 1.5
+  metrics:
+    - { id: approval, path: society.approval, base: 40, perTerm: 2, direction: min, limit: 60 }
+    - { id: stability, path: society.stability, base: 50, perTerm: 2, direction: min, limit: 70 }
+    - { id: gdpGrowth, path: econ.gdpGrowth, base: 1.0, perTerm: 0.4, direction: min, limit: 3 }
+    - { id: debtToGdp, path: econ.debtToGdp, base: 75, perTerm: -2, direction: max, limit: 60 }
+    - { id: coalitionCohesion, base: 55, perTerm: 2.25, direction: min, limit: 70 }
+  ladder:
+    warning: [quota_coalition_warns, quota_press_warns]
+    noConfidence: quota_confidence_motion
+    spillThreat: quota_party_spill
+    imf: imf_conditions
+    militaryUltimatum: military_quota_ultimatum
+    forcedElection: forced_early_election
+
+# Permanent losses (section 17): these do not return within the run; successors take their seats.
+successors:
+  statuses: [dead, jailed, exiled, defected]
+  delay: 1

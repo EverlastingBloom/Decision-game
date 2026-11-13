@@ -883,3 +883,47 @@ After the command HUD (D-092), the insides of the scene windows were still panel
 **Tests.** `packages/client/test/portrait.test.ts` (7): determinism; palette-only pixels for every archetype, level and tell; no archetype below observation 3; the archetype shows from 3; the face survives the reveal; six frames per tell, each visibly different; fog levels. Checked in Edge (the WebView2 engine) on the Cabinet scene: greys at observation 2, the player in full colour, silhouettes for strangers, and the computed tell animation, including the held peak frame under `calm`.
 
 **Keep in sync:** `art/scripts/busts.cjs` renders the reference sheets and `portrait.ts` renders the game. A change to one must be made in the other.
+
+## D-097 · M9 slice 4: difficulty tiers, tension meters, quotas, and successors
+
+`core/src/difficulty/` (`tiers.ts`, `tension.ts`, `quotas.ts`, `successors.ts`) and `engine/view-difficulty.ts`. All tunables are in `content/difficulty/difficulty.yaml`; the new templates are in `events/difficulty.yaml`. State v8 still: the migration fills the new `TensionMeter` fields and the new top-level `pressure` (quotas, strikes, vacancies).
+
+- **The tier table (section 17), the rest of it.** Observation, odds, hidden resistance, volatility, and cascade coupling were already wired.
+  - **Advisor honesty:** advisors' honesty shifts by +15, 0, −15, or −25 at generation.
+  - **The captured advisor:** on Day 50 the first advisor (by office) gets foreign influence past the long-con line and a hidden `serveForeignPatron` goal, added through `adoptGoal` so the goal cap of 4 holds.
+  - **Rumor false-rate:** each Briefing, with `baselessRumorChance` (0.10, 0.18, 0.25, 0.30), a false rumor starts on a seed topic whose claim does not hold. **Approximation:** the spec gives a false _share_ (20 to 60%). Rumors with a basis come from facts, so the share is not set directly. These chances are half the spec's rates, and slice 7 will measure the real share.
+  - **Quota growth:** see below.
+  - **Intel costs:** the capital cost of verbs tagged `information`, `probe`, or `counterintel` scales by 0.7, 1, 1.3, or 1.6, in the queue and in the verb panel. Verification costs attention, a whole number, so it is not scaled.
+  - **Habit Meter:** always visible on Observer, from term 2 on Statesman, and on Realpolitik and Day 50 only once counterintelligence has mapped someone.
+  - **Save policy and curiosity prompts:** in the view, for the client's `StorageAdapter` to enforce (slice 6).
+  - **Day 50:** quotas start at term 3, and `bank_run` and `mass_protest_wave` are live from the start. **Deviation:** the calendar still starts at cycle 1, because elections and terms run off the tick. The spec's "mid-level cast" is not modelled.
+- **Tension meters.** For factions; parties already have cohesion and coalition patience.
+  - The spec's formula, each Aftermath: dT = 8·neglect + 1.5·Σgrievances + 4·provocations + 2·demands − 8·reliefs − (T − 40)⁺·0.05.
+  - **Neglect** ramps from 0 to 1 over 6 cycles. It starts once the faction has gone 3 cycles without attention (an agenda focus, or any player act aimed at it or its people) while it has an unmet demand.
+  - **Provocations** are hostile or coercive acts aimed at it; each also adds a grievance, and grievances fade × 0.8 a cycle. **Reliefs** are rewards, concessions, and meetings that did not fail.
+  - **Standing demands** come from content, by faction kind: unions want jobs and stable prices, the army order, and so on. A demand is open while its condition holds, and when it stops holding the demand is met, which counts as a relief.
+  - The addTension effects from earlier milestones still apply directly.
+- **Lines.** Each fires once per crossing, with 5 points of hysteresis.
+  - **40:** a hidden "They are restless" penalty on the player's checks against them, 0.1 a point up to 4. The mood icon was already in the view from observation 2.
+  - **60:** a warning story, by kind.
+  - **80:** an ultimatum story and decision (refuse or meet), plus an ultimatum demand. Its deadline is measured in player actions: 3, counted down by every player action and refused at zero. An ultimatum still open when Resolution begins is refused, like an unanswered event, so play never stalls. Refusing adds 12; meeting takes 30 off and costs 6 elite capital.
+  - **100:** the breakpoint by kind. Unions call a general strike; oligarchs, capital flight; the army starts the coup plot scenario; and so on. Tension then vents to 65, with a 4-cycle cooldown.
+- **Quotas.** Each term's target is base + perTerm × (quotaGrowth / 1.5) × (term − 1), never past the metric's limit.
+  - Statesman reproduces the spec table for approval and stability. Growth, debt, and cohesion follow a straight line close to the table's.
+  - **Coalition cohesion** is the seat-weighted cohesion of the governing parties.
+  - **Strikes.** A term judged at its last cycle that misses any target is one strike, up to 3. This is a reading of the spec: several misses in one term are still one strike, so the ladder climbs term by term. A successful term takes one strike off.
+  - **The ladder.**
+    - 1 strike: coalition and press warnings.
+    - 2 strikes: a no-confidence motion tabled for next cycle, or a party spill threat where there are no confidence votes.
+    - 3 strikes: lenders impose conditions when growth or debt was missed; the generals deliver an ultimatum when only stability was; otherwise a forced early election.
+  - The view shows the targets, the strikes, and the history; it does not show the consequences.
+- **Successors.** Office holders who are dead, jailed, exiled, or defected lose their office; the jail and exile effect records the vacancy. After 1 cycle, a generated successor takes the office: same party, faction, and role, a different archetype where the cast offers one, a new name, and observation 0 (a new face). An office the player fills meanwhile is left alone. The generator's actor helpers are now exported for this.
+- **Anti-save-scumming.** Already in place since M1: checks fork on tick, actor, kind, target, `commandSeq`, and check id. Test 2 now checks it at engine level, through save and reload.
+- **Goldens.** The determinism probe and both replays were regenerated.
+- **Tests.** `difficulty.test.ts` (19):
+  - test 1 over 20 seeds: ignored with a demand, the faction crosses 60 within 8 cycles and breaks by cycle 14; summoned every 3 cycles, it stays under 60.
+  - test 2: 200 reloaded commands repeat exactly, and a bumped `commandSeq` changes at least 190 of them.
+  - test 3: three missed terms give warnings, then a motion, then lender conditions, in order. A good term removes a strike. Mid-term nothing is judged, Statesman targets match the spec, and a stability-only third strike brings the generals.
+  - the tension lines and ultimatums: hint, warning once, ultimatum deadline in actions, refuse and meet, the army's breakpoint, and the cooldown.
+  - successors, including an office already filled by appointment.
+  - the tier table: honesty, Day 50, intel costs, Habit Meter visibility, policies in the view, and baseless rumors.

@@ -932,3 +932,24 @@ bait.perfect_shortcut_tax_cut: The tax holiday was a debt trap set for a free sp
 bait.provocation_at_the_border_town: The riot was staged for a leader who sends the army
 bait.rider_on_the_fast_bill: The fast track hid a rider, set for a leader who rushes bills
 bait.the_too_easy_envelope: The donor was a reporter's sting, set for a leader who takes money
+
+# M9 difficulty (section 17): tension lines and the quota ladder
+event.faction_restless: Their leaders are heard complaining about being ignored.
+event.faction_ultimatum: They issue an ultimatum, with a deadline.
+event.quota_coalition_warns: Coalition partners say the government is falling short.
+event.quota_press_warns: Editorials list the targets the government has missed.
+event.quota_confidence_motion: The opposition cites the missed targets in a no-confidence motion.
+event.quota_party_spill: Party members openly discuss replacing the leader.
+event.imf_conditions: International lenders impose conditions on new credit.
+event.military_quota_ultimatum: The general staff demands order be restored.
+event.forced_early_election: The government is forced into an early election.
+decision.ultimatum.military: The officers want their demands met before they act.
+decision.ultimatum.unions: The unions want an answer before they vote on a strike.
+decision.ultimatum.oligarchs: The industrialists want guarantees before they move their money.
+decision.ultimatum.church: The Synod wants an answer before Sunday.
+decision.ultimatum.press: The press barons want an answer before the next edition.
+decision.ultimatum.students: The student assemblies want an answer before they march.
+decision.ultimatum.business: The business lobby wants an answer before it relocates.
+decision.ultimatum.regions: The regions want an answer before they block the roads.
+option.meet_demands: Meet their demands
+option.refuse_demands: Refuse

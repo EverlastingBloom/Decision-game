@@ -99,6 +99,8 @@ export interface WorldState {
   coalitionSys: CoalitionSystemState;
   /** Added (M6): sprouts, scenarios, systemic events (section 15). */
   butterfly: ButterflyState;
+  /** Added (M9): quotas, strikes, and successors (section 17). */
+  pressure: PressureState;
 }
 
 /** A labelled contribution to a probability (section 15 "everything traceable"). */
@@ -1291,6 +1293,33 @@ export interface TensionMeter {
   value: number;
   neglectCycles: number;
   lastAttendedTick: Tick | null;
+  // ---- Added (M9, section 17): the full tension model ----
+  /** The highest line crossed (0, hint, warning, ultimatum, breakpoint): lines fire once. */
+  level: number;
+  /** Unmet demands: standing ones (open while their condition holds) and ultimatums. */
+  demands: { id: string; sinceTick: Tick; ultimatum: boolean }[];
+  /** Provoking and relieving acts aimed at the faction since the last Aftermath. */
+  provocation: number;
+  relief: number;
+  /** Last breakpoint (its cooldown runs from here). */
+  breakpointTick: Tick | null;
+}
+
+/** One term's quota result (section 17). */
+export interface QuotaRecord {
+  term: number;
+  targets: Record<string, number>;
+  /** Metric ids missed (empty: a successful term). */
+  missed: string[];
+  /** Strikes after this term, and the ladder rung that fired (0: none). */
+  strikes: number;
+  rung: number;
+}
+
+/** Added (M9, section 17): quotas, strikes, and offices waiting for successors. */
+export interface PressureState {
+  quota: { term: number; targets: Record<string, number>; strikes: number; history: QuotaRecord[] };
+  vacancies: { office: OfficeId; predecessor: ActorId; sinceTick: Tick }[];
 }
 
 // ---------------------------------------------------------------------------------------------

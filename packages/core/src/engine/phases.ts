@@ -33,6 +33,10 @@ import { leakUpkeep } from '../info/secrets';
 import { manualUpkeep } from '../info/knowledge';
 import { dossierUpkeep } from '../dossier';
 import { baitUpkeep } from '../dossier/baits';
+import { quotaUpkeep } from '../difficulty/quotas';
+import { successorUpkeep } from '../difficulty/successors';
+import { refuseUltimatums, tensionUpkeep } from '../difficulty/tension';
+import { baselessRumor } from '../difficulty/tiers';
 import { runActorLoop } from '../actors/loop';
 import { actorUpkeep, advancePlots } from '../actors/upkeep';
 import { evaluateContingencies } from '../plans';
@@ -143,6 +147,8 @@ function enterBriefing(ctx: PhaseContext, cause: GameEvent): void {
   // M8: intel sources file this cycle's reports (section 14).
   const reports = issueReports(s, content, emitter, cause);
   seedRumors(s, content, emitter, cause);
+  // M9: the tier's rumor false-rate: now and then a rumor with nothing behind it (section 17).
+  baselessRumor(s, content, emitter, cause);
   emitter.emitFollowUp(cause, 'BriefingIssued', { reports });
 }
 
@@ -154,18 +160,10 @@ function enterAftermath(ctx: PhaseContext, cause: GameEvent): void {
   for (const f of purgeFlags(s.flags, s.tick, content.tunables.flags.purgeBelowStrength)) {
     emitter.emitFollowUp(cause, 'FlagExpired', { flagId: f.id, key: f.key });
   }
-  // Tension neglect bookkeeping (full model in M9): unattended factions accrue neglect.
-  const attended = new Set(
-    s.player.agenda.filter((a) => a.target.kind === 'faction').map((a) => a.target.id as string),
-  );
-  for (const fid of Object.keys(s.tension).sort()) {
-    const t = s.tension[fid as keyof typeof s.tension];
-    if (!t) continue;
-    if (attended.has(fid)) {
-      t.neglectCycles = 0;
-      t.lastAttendedTick = s.tick;
-    } else t.neglectCycles += 1;
-  }
+  // M9: tension meters (section 17): neglect, demands, grievances, and the lines they cross.
+  tensionUpkeep(s, content, emitter, cause);
+  // M9: offices lost to permanent losses are refilled by successors (section 17).
+  successorUpkeep(s, content, emitter, cause);
   // M4: actors remember, forget, plot, judge their advice, and decide what to do next cycle.
   actorUpkeep(ctx, cause);
   advancePlots(ctx, cause);
@@ -198,6 +196,8 @@ function enterAftermath(ctx: PhaseContext, cause: GameEvent): void {
   dossierUpkeep(s, content, emitter, cause);
   // M8: what you have not refreshed goes stale (section 14).
   decayObservation(s, content, emitter, cause);
+  // M9: at a term's end its quotas are judged and the punishment ladder climbs (section 17).
+  emitPolitics(ctx, cause, quotaUpkeep(s, content, emitter, cause).politics);
   // Opposition behaviour (M3): table no-confidence when the government looks weak.
   emitPolitics(ctx, cause, maybeTableOpposition(s, content));
   emitter.emitFollowUp(cause, 'AftermathApplied', { flagsDecayed: decaying });
@@ -299,6 +299,8 @@ export function advancePhase(ctx: PhaseContext): void {
     case 'Resolution': {
       // M6: event decisions left unanswered take their first option (doing nothing is a choice).
       defaultEventDecisions(s, content, emitter, ev);
+      // M9: an ultimatum left unanswered is refused (section 17).
+      refuseUltimatums(s, content, emitter, ev, false);
       // M4: queued verbs, plan steps, contested groups; then votes and bills (M3).
       emitter.emitFollowUp(ev, 'ResolutionStarted', { queued: s.verbs.queue.length });
       runVerbResolution(ctx, ev);

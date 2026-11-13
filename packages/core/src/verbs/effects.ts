@@ -7,6 +7,7 @@
  */
 import type { ContentBundle, EffectDef, VerbDef } from '@mandate/content/schema';
 import { applyComposure, applyCounterintel, applyFeint } from '../dossier/deception';
+import { noteVacancy } from '../difficulty/successors';
 import { getFlag, plantFlag } from '../flags';
 import { hashToUnit } from '../hash';
 import { clamp } from '../math';
@@ -543,8 +544,9 @@ export function applyEffect(c: EffectContext, e: Effect): EffectOutcome {
         c.notes.push({ kind: 'StatusChanged', data: { actor: a.id, from: before, to: a.status } });
         return out(`${a.id} ${before} -> ${a.status}`);
       }
-      // jailed / exiled: they lose office, and remember.
+      // jailed / exiled: they lose office, and remember; a successor takes it (section 17).
       const office = vacate(s, a.id);
+      if (office !== null) noteVacancy(s, office, a.id);
       a.status = e.status;
       if (!a.scars.includes(e.status)) a.scars.push(e.status);
       a.comeback = {

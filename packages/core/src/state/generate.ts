@@ -16,6 +16,7 @@ import {
 } from '../politics/elections';
 import { createFlagStore } from '../flags';
 import { issueAdvice } from '../actors/advisors';
+import { applyTierStart } from '../difficulty/tiers';
 import { Emitter } from '../engine/bus';
 import type { GameEvent } from '../engine/events';
 import { emptyActorSys, emptyPlanState, emptyVerbState, seedActors } from '../actors/seed';
@@ -105,19 +106,19 @@ const KIN_PAIR_FRACTION = 1 / 10;
 function sample(r: RngStream, [lo, hi]: Range): number {
   return lo + (hi - lo) * r.next();
 }
-function sampleInt(r: RngStream, [lo, hi]: Range): number {
+export function sampleInt(r: RngStream, [lo, hi]: Range): number {
   return Math.floor(lo) + r.int(Math.floor(hi) - Math.floor(lo) + 1);
 }
 function round1(x: number): number {
   return Math.round(x * 10) / 10;
 }
-function slug(s: string): string {
+export function slug(s: string): string {
   return s
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '');
 }
-function weightedPick(r: RngStream, weights: Record<string, number>): string {
+export function weightedPick(r: RngStream, weights: Record<string, number>): string {
   const keys = Object.keys(weights).sort();
   const total = keys.reduce((s, k) => s + (weights[k] ?? 0), 0);
   let x = r.next() * total;
@@ -134,7 +135,7 @@ export function emptyView(): DossierView {
   return { axes, sequences: { counts: {} }, predictedPlaybook: [], legend: 0 };
 }
 
-function sampleTraits(r: RngStream, a: ArchetypeDef): Traits {
+export function sampleTraits(r: RngStream, a: ArchetypeDef): Traits {
   const t = a.traits;
   return {
     corruption: sampleInt(r, t.corruption),
@@ -151,7 +152,7 @@ function sampleTraits(r: RngStream, a: ArchetypeDef): Traits {
 }
 
 /** Goals are derived from traits and circumstance (section 7); capped at 4. */
-function deriveGoals(traits: Traits, archetype: string, office: OfficeId | null): Goal[] {
+export function deriveGoals(traits: Traits, archetype: string, office: OfficeId | null): Goal[] {
   const goals: Goal[] = [];
   const add = (kind: Goal['kind'], weight: number, hidden: boolean): void => {
     goals.push({
@@ -172,7 +173,7 @@ function deriveGoals(traits: Traits, archetype: string, office: OfficeId | null)
   return goals.sort((a, b) => b.weight - a.weight || (a.kind < b.kind ? -1 : 1)).slice(0, 4);
 }
 
-function deriveFears(traits: Traits): Fear[] {
+export function deriveFears(traits: Traits): Fear[] {
   const fears: Fear[] = [];
   if (traits.corruption >= 50)
     fears.push({ kind: 'exposure', severity: traits.corruption, linkedSecret: null });
@@ -361,6 +362,11 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       value: Math.round(sample(wg, f.tension)),
       neglectCycles: 0,
       lastAttendedTick: null,
+      level: 0,
+      demands: [],
+      provocation: 0,
+      relief: 0,
+      breakpointTick: null,
     };
   }
 
@@ -896,6 +902,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
     actorSys: emptyActorSys(),
     coalitionSys: emptyCoalitionSys(parties, content),
     butterfly: emptyButterfly(),
+    pressure: { quota: { term: 1, targets: {}, strikes: 0, history: [] }, vacancies: [] },
   };
   // M4: relations from the edge table, rivalry goals, secrets, informal influence.
   seedActors(state, content);
@@ -905,6 +912,8 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
   seatLegislators(state, content, founding);
   calibrateEconomy(state, content, Math.round(sample(wg, e.bankFragility)));
   computeDerived(state, content, false);
+  // M9: the tier's start (advisor honesty, a captured advisor, Day 50 crises) and first quotas.
+  applyTierStart(state, content);
   // M4: the first Briefing's advice (later Briefings issue it when they begin). Generation
   // returns no events, so the event counter is reset afterwards.
   const em = new Emitter(state, content.tunables.engine.eventBusMaxDepth);

@@ -191,3 +191,28 @@ export type { OddsPreview } from './engine/odds-preview';
 export { truthOverlay, type TruthOverlay } from './engine/view-truth';
 export { attentionShares, storyImpact, toneOf, injectStory } from './info/press';
 export { combineBelief } from './info';
+// M9 slice 4: difficulty (section 17).
+export {
+  coalitionCohesion,
+  isLastCycleOfTerm,
+  quotaMisses,
+  quotaTargets,
+  quotaTerm,
+  quotaUpkeep,
+  termNumber,
+} from './difficulty/quotas';
+export {
+  resolveUltimatum,
+  tensionAfterVerb,
+  tensionHint,
+  tensionUpkeep,
+} from './difficulty/tension';
+export { noteVacancy, spawnSuccessor, successorUpkeep } from './difficulty/successors';
+export {
+  applyTierStart,
+  baselessRumor,
+  habitMeterVisible,
+  intelCostScale,
+  tierOf,
+} from './difficulty/tiers';
+export type { DifficultyView } from './engine/view-difficulty';

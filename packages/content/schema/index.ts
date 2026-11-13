@@ -11,6 +11,7 @@ export type Range = z.infer<typeof range>;
 const pos0 = z.number().min(0);
 const num = z.number();
 const pos = z.number().min(0);
+const nonNegNum = z.number().min(0);
 
 const traitNames = [
   'corruption',
@@ -1540,8 +1541,140 @@ const tierSchema = z
     hiddenResistanceScale: pos,
     volatilityScale: pos,
     cascadeCoupling: pos,
+    // ---- M9 (section 17), the rest of the tier table ----
+    /** Added to every advisor's honesty at generation (high / medium / low / very low). */
+    advisorHonestyShift: z.number(),
+    /** One advisor starts captured by a foreign patron (Day 50). */
+    capturedAdvisor: z.boolean(),
+    /** Chance per Briefing that a baseless (false) rumor starts (the tier's rumor false-rate). */
+    baselessRumorChance: z.number().min(0).max(1),
+    /** Quota tightening per term, relative to quotas.growthUnit (Statesman 1.5 = the table). */
+    quotaGrowth: pos,
+    /** Capital cost scale of intel verbs (tags in difficulty.intelTags). */
+    intelCostScale: pos,
+    /** When the Habit Meter and What They Think show (section 16 fairness 1). */
+    habitMeter: z.enum(['visible', 'afterFirstTerm', 'intel']),
+    /** Save policy (the client enforces it through its StorageAdapter). */
+    savePolicy: z.enum(['free', 'termCheckpoint', 'autosavePhase', 'singleAutosave']),
+    /** Optional curiosity nudges (never instructions; section 1A). */
+    curiosityPrompts: z.enum(['on', 'optional', 'off']),
+    /** Day 50: quotas as if this many terms in, and these crises already live. */
+    start: z
+      .object({ quotaTermOffset: z.number().int().min(0), crises: z.array(z.string()) })
+      .strict(),
   })
   .strict();
+
+const tensionKindSchema = z
+  .object({
+    /** Template emitted (subject: the faction) when tension first crosses the warning line. */
+    warning: z.string(),
+    /** Template emitted at the breakpoint. */
+    breakpoint: z.string(),
+    /** A scenario the breakpoint starts (the army's coup plot). */
+    scenario: z.string().optional(),
+  })
+  .strict();
+
+/** Tension meters (section 17): the meltdown counters. */
+const tensionSchema = z
+  .object({
+    /** Cycles without attention before neglect accrues. */
+    neglectAfter: z.number().int().min(0),
+    /** Neglect counts at most this many cycles beyond neglectAfter. */
+    neglectCap: z.number().int().min(1),
+    /** Delta T = k.neglect * neglect + k.grievance * sum(grievances) + k.provocation * acts
+     *  + k.unmetDemand * demands - k.relief * acts - k.damping * (T - dampingFrom)+ * 0.05 */
+    k: z
+      .object({
+        neglect: nonNegNum,
+        grievance: nonNegNum,
+        provocation: nonNegNum,
+        unmetDemand: nonNegNum,
+        relief: nonNegNum,
+        damping: nonNegNum,
+      })
+      .strict(),
+    dampingFrom: z.number(),
+    dampingRate: nonNegNum,
+    /** Grievance weight added per provocation; grievances fade by this factor a cycle. */
+    grievancePerProvocation: nonNegNum,
+    grievanceDecay: z.number().min(0).max(1),
+    /** Verb tags that provoke or relieve a faction when aimed at it or its people. */
+    provokeTags: z.array(z.string()),
+    reliefTags: z.array(z.string()),
+    thresholds: z
+      .object({
+        hint: z.number(),
+        warning: z.number(),
+        ultimatum: z.number(),
+        breakpoint: z.number(),
+      })
+      .strict(),
+    /** Tension must fall this far below a line before crossing it again counts. */
+    hysteresis: nonNegNum,
+    /** Above the hint line: points off the player's checks against the faction, capped. */
+    hint: z.object({ perPoint: nonNegNum, cap: nonNegNum }).strict(),
+    ultimatum: z
+      .object({
+        /** The deadline in player actions (unanswered at Resolution: refused). */
+        actions: z.number().int().min(1),
+        meetRelief: nonNegNum,
+        refuseAnger: nonNegNum,
+        meetCost: z.object({ capital: capitalName, amount: nonNegNum }).strict(),
+      })
+      .strict(),
+    breakpoint: z
+      .object({ ventTo: z.number().min(0).max(100), cooldown: z.number().int().min(0) })
+      .strict(),
+    byKind: z.record(z.string(), tensionKindSchema),
+    defaultKind: tensionKindSchema,
+    /** Standing demands: open while their condition holds; met when it stops holding. */
+    demands: z
+      .array(
+        z
+          .object({ factionKind: z.string(), id: z.string().regex(/^[a-z_]+$/), when: z.string() })
+          .strict(),
+      )
+      .default([]),
+  })
+  .strict();
+
+const quotaMetricSchema = z
+  .object({
+    id: z.enum(['approval', 'stability', 'gdpGrowth', 'debtToGdp', 'coalitionCohesion']),
+    /** Metric path (coalitionCohesion is computed: seat-weighted government cohesion). */
+    path: z.string().optional(),
+    base: z.number(),
+    perTerm: z.number(),
+    /** min: stay at or above; max: stay at or below. */
+    direction: z.enum(['min', 'max']),
+    /** The quota never tightens past this. */
+    limit: z.number(),
+  })
+  .strict();
+
+/** Escalating quotas and the punishment ladder (section 17). */
+const quotasSchema = z
+  .object({
+    metrics: z.array(quotaMetricSchema).min(1),
+    growthUnit: pos,
+    ladder: z
+      .object({
+        /** 1 strike: coalition and press warn. */
+        warning: z.array(z.string()).min(1),
+        /** 2 strikes: a no-confidence motion is tabled (or a party spill threat without one). */
+        noConfidence: z.string(),
+        spillThreat: z.string(),
+        /** 3 strikes: external intervention by what was missed, else a forced early election. */
+        imf: z.string(),
+        militaryUltimatum: z.string(),
+        forcedElection: z.string(),
+      })
+      .strict(),
+  })
+  .strict();
+
 export const difficultySchema = z
   .object({
     tiers: z
@@ -1550,6 +1683,18 @@ export const difficultySchema = z
         Statesman: tierSchema,
         Realpolitik: tierSchema,
         Day50: tierSchema,
+      })
+      .strict(),
+    /** Verbs whose capital cost scales with intelCostScale. */
+    intelTags: z.array(z.string()),
+    tension: tensionSchema,
+    quotas: quotasSchema,
+    /** Permanent losses (section 17): their offices are refilled by generated successors. */
+    successors: z
+      .object({
+        statuses: z.array(z.enum(['dead', 'jailed', 'exiled', 'defected'])),
+        /** Cycles an office stays empty before a successor takes it. */
+        delay: z.number().int().min(0),
       })
       .strict(),
   })

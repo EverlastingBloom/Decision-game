@@ -574,6 +574,47 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
       );
   });
 
+  // M9 difficulty (section 17): every template, scenario, and string it names exists.
+  {
+    const T = data.difficulty.tension;
+    const L = data.difficulty.quotas.ladder;
+    const eventRefs: [string, string][] = [
+      ['tension.defaultKind.warning', T.defaultKind.warning],
+      ['tension.defaultKind.breakpoint', T.defaultKind.breakpoint],
+      ...Object.entries(T.byKind).flatMap(([k, v]): [string, string][] => [
+        [`tension.byKind.${k}.warning`, v.warning],
+        [`tension.byKind.${k}.breakpoint`, v.breakpoint],
+      ]),
+      ...L.warning.map((w, i): [string, string] => [`quotas.ladder.warning.${i}`, w]),
+      ['quotas.ladder.noConfidence', L.noConfidence],
+      ['quotas.ladder.spillThreat', L.spillThreat],
+      ['quotas.ladder.imf', L.imf],
+      ['quotas.ladder.militaryUltimatum', L.militaryUltimatum],
+      ['quotas.ladder.forcedElection', L.forcedElection],
+    ];
+    for (const [path, id] of eventRefs)
+      if (!data.events.some((e) => e.id === id))
+        err('dangling-ref', 'difficulty', path, `unknown event template "${id}"`);
+    const scenarioRefs: [string, string][] = [
+      ...Object.entries(T.byKind).flatMap(([k, v]): [string, string][] =>
+        v.scenario ? [[`tension.byKind.${k}.scenario`, v.scenario]] : [],
+      ),
+      ...Object.entries(data.difficulty.tiers).flatMap(([tier, v]) =>
+        v.start.crises.map((c, i): [string, string] => [`tiers.${tier}.start.crises.${i}`, c]),
+      ),
+    ];
+    for (const [path, id] of scenarioRefs)
+      if (!data.scenarios.some((sc) => sc.id === id))
+        err('dangling-ref', 'difficulty', path, `unknown scenario "${id}"`);
+    for (const k of Object.keys(T.byKind))
+      needString('difficulty', `tension.byKind.${k}`, `decision.ultimatum.${k}`);
+    needString('difficulty', 'tension.ultimatum', 'option.meet_demands');
+    needString('difficulty', 'tension.ultimatum', 'option.refuse_demands');
+    for (const m of data.difficulty.quotas.metrics)
+      if (m.id !== 'coalitionCohesion' && m.path === undefined)
+        err('structure', 'difficulty', `quotas.metrics.${m.id}`, 'a quota metric needs a path');
+  }
+
   // M9 rivals (section 16): answers name real verb categories and verbs.
   const categories = new Set(data.verbs.map((v) => v.category));
   data.dossier.rivals.answers.forEach((a, i) => {

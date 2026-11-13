@@ -242,6 +242,14 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     s.dossier.counters ??= { active: {}, fired: [] };
     s.dossier.intel ??= [];
     s.dossier.baits ??= { lastTick: null, log: [], pending: [] };
+    for (const m of Object.values(s.tension)) {
+      m.level ??= 0;
+      m.demands ??= [];
+      m.provocation ??= 0;
+      m.relief ??= 0;
+      m.breakpointTick ??= null;
+    }
+    s.pressure ??= { quota: { term: 1, targets: {}, strikes: 0, history: [] }, vacancies: [] };
     return s as unknown as Record<string, unknown>;
   },
 };

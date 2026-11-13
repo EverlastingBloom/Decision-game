@@ -26,6 +26,8 @@ import {
   type DifficultyClass,
 } from '../checks';
 import { checkAdaptation } from '../dossier/counters';
+import { tensionHint } from '../difficulty/tension';
+import { intelCostScale } from '../difficulty/tiers';
 import { actionClassOf } from '../dossier';
 import { outOfCharacter } from '../dossier/rivals';
 import { plantFlag } from '../flags';
@@ -135,7 +137,8 @@ export function queueVerb(ctx: VerbCtx, a: QueueArgs): QueueResult {
     return { ok: false, code: 'InvalidPayload', message: `${a.actor} cannot act` };
   if (s.verbs.queue.length >= content.verbEngine.queueMax)
     return { ok: false, code: 'InvalidPayload', message: 'the verb queue is full this cycle' };
-  const scale = a.capitalScale ?? 1;
+  // M9: intel verbs cost the player more on harder tiers (section 17).
+  const scale = (a.capitalScale ?? 1) * (a.side === 'player' ? intelCostScale(s, content, def) : 1);
   const extra = typeof a.params['spend'] === 'number' ? Math.max(0, a.params['spend']) : 0;
   const capital = def.cost.capital * scale + extra;
   const typed: Partial<Capitals> = {};
@@ -366,6 +369,11 @@ export function prepareVerb(
       value: adj.value,
       visibleToPlayer: true,
     });
+  // M9 (section 17): a restless faction is harder to deal with (above its hint line).
+  if (item.side === 'player') {
+    const hint = tensionHint(s, content, item.target);
+    if (hint) extra.push(hint);
+  }
   // M9 (section 16): breaking your own established habit costs a little practice.
   if (item.side === 'player' && outOfCharacter(s, content, item.verb, item.target.kind))
     extra.push({

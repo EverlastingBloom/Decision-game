@@ -5,6 +5,7 @@
  * command error the original state is returned unchanged.
  */
 import { resolveEventDecision } from '../flags/generator';
+import { resolveUltimatum, ultimatumAfterAction } from '../difficulty/tension';
 import { decree, draftRepeal, setBudgetLines } from '../law/special';
 import { giveSpeech, resolveAmendment } from '../law/amendments';
 import { draftFromClauses } from '../law';
@@ -133,6 +134,8 @@ function handleApplyVerb(
     },
     { actors: [s.player.actorId] },
   );
+  // M9: an ultimatum's deadline is measured in player actions (section 17).
+  ultimatumAfterAction(s, content, ctx.emitter, queued);
   if (s.phase === 'Resolution') {
     if (improvised && s.player.attention >= 1)
       r.item.checkAdjust.push({
@@ -191,8 +194,9 @@ function handleResolveDecision(
   if (!d.options.some((o) => o.id === optionId))
     return err('InvalidPayload', `decision ${decisionId} has no option ${optionId}`);
   s.pendingDecisions.splice(idx, 1);
-  // M6: an event decision applies the chosen option's effects.
-  resolveEventDecision(s, ctx.content, d, optionId);
+  // M6: an event decision applies the chosen option's effects; M9: or answers an ultimatum.
+  if (!resolveEventDecision(s, ctx.content, d, optionId))
+    resolveUltimatum(s, ctx.content, d, optionId);
   emitter.emit(
     'DecisionResolved',
     { decisionId, optionId },

@@ -4,6 +4,7 @@
  * Displayed noise is deterministic: `hash(target, metric, tick, level)`, never the live RNG,
  * so reopening a screen never re-rolls uncertainty. Hidden values are `null` (shown as "?").
  */
+import { buildDifficultyView, type DifficultyView } from './view-difficulty';
 import { buildPostMortem, type PostMortem } from '../scenarios/postmortem';
 import { formationOptions } from '../coalition/government';
 import {
@@ -186,6 +187,9 @@ export interface FoggedView {
   }[];
   /** M9: what counterintelligence found out about who reads you (section 16), newest last. */
   counterintel: CounterintelReport[];
+  /** M9 (section 17): the tier's rules the player lives by, the term's quotas, and the Habit
+   *  Meter once it is visible (by tier: always, after the first term, or earned through intel). */
+  difficulty: DifficultyView;
   /** Targets the player may put on the agenda this cycle. */
   agendaOptions: TargetRef[];
   gameOver: GameOverRecord | null;
@@ -479,6 +483,7 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
       ...(d.tellKey !== undefined ? { tellKey: d.tellKey } : {}),
     })),
     counterintel: s.dossier.intel.map((r) => ({ ...r, axes: r.axes.map((a) => ({ ...a })) })),
+    difficulty: buildDifficultyView(s, content),
     agendaOptions,
     gameOver: s.gameOver ? { ...s.gameOver } : null,
     verbs: buildVerbsView(s, content),
