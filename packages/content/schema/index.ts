@@ -3086,6 +3086,15 @@ export const dossierSchema = z
         intelKeep: z.number().int().min(1),
       })
       .strict(),
+    /** What They Think of You: band half-widths by observation level, and who can be read. */
+    reputation: z
+      .object({
+        bands: z.array(z.number().min(0)).length(5),
+        publicBand: z.number().min(0),
+        readFrom: z.number().int().min(0).max(4),
+        minConfidence: z.number().min(0).max(1),
+      })
+      .strict(),
     /** Cross-run reputation (section 16): the legend prior a new run starts from. */
     legend: z
       .object({ weight: z.number().min(0).max(1), confidence: z.number().min(0).max(1) })

@@ -994,3 +994,109 @@ counter.prosecutors_follow_the_money: Prosecutors follow the money you move
 counter.students_mock_the_script: The students know your lines by heart
 counter.foreign_services_map_you: Foreign services have your playbook
 counter.press_stops_believing_you: The papers no longer take your word
+
+# M9 slice 6 (sections 16 and 17): the Habit Meter, What They Think, the new-game screen, and the
+# Post-Mortem. They describe; they never grade a choice.
+habit.dirty: Clean or dirty
+habit.dirty.low: Clean
+habit.dirty.high: Dirty
+habit.promise: Your word
+habit.promise.low: Breaks promises
+habit.promise.high: Keeps promises
+habit.risk: Appetite for odds
+habit.risk.low: Cautious
+habit.risk.high: Gambler
+habit.spending: Spending
+habit.spending.low: Austere
+habit.spending.high: Free-spender
+habit.force: Dialogue or force
+habit.force.low: Dialogue
+habit.force.high: Force
+habit.delegation: Delegation
+habit.delegation.low: Micromanages
+habit.delegation.high: Delegates
+habit.speed: Pace
+habit.speed.low: Stalls
+habit.speed.high: Rushes
+habit.allyLoyalty: Allies
+habit.allyLoyalty.low: Sells out
+habit.allyLoyalty.high: Protects
+habit.centralization: Power
+habit.centralization.low: Shares power
+habit.centralization.high: Hoards power
+habit.predictability: Predictability
+habit.predictability.low: Erratic
+habit.predictability.high: Repeats
+situation.coupRumor: talk of a coup
+situation.unrest: unrest
+situation.lowApproval: low approval
+situation.slump: a slump
+situation.debtStress: debt stress
+situation.calm: calm times
+group.person: a person
+group.group: a group
+group.state: the state
+ui.habit.title: Habit Meter
+ui.habit.hint: How you have actually played, as the world could learn it.
+ui.habit.playbook: What you tend to do
+ui.habit.when: In
+ui.habit.hidden.Observer: You cannot read your own habits yet.
+ui.habit.hidden.Statesman: You will be able to read your own habits from your second term.
+ui.habit.hidden.Realpolitik: Only counterintelligence shows you how you look from outside.
+ui.habit.hidden.Day50: Only counterintelligence shows you how you look from outside.
+ui.reputation.title: What they think of you
+ui.reputation.public: The public
+ui.reputation.market: The markets
+ui.reputation.kind.public: everyone
+ui.reputation.kind.market: markets
+ui.reputation.kind.outlet: newspaper
+ui.reputation.kind.party: party
+ui.reputation.kind.faction: faction
+ui.reputation.kind.nation: foreign government
+ui.reputation.kind.actor: person
+ui.reputation.watched: as you see it now
+ui.reputation.asOf: reported
+ui.reputation.now: this cycle
+ui.reputation.cyclesAgo: cycles ago
+ui.reputation.accuracy: close to the truth
+ui.reputation.sure: sure
+ui.reputation.nobody: Nobody you watch has made up their mind about you yet.
+ui.reputation.unreadable: You cannot read anyone's view of you yet. Counterintelligence can.
+ui.ooc: out of character
+ui.ooc.hint: 'Not what you usually do here: those who expect your habit may be caught out.'
+ui.newgame.pick: Choose how hard the world is.
+ui.newgame.tier: Difficulty
+ui.newgame.tier.Observer: Observer
+ui.newgame.tier.Observer.desc: You see more, advisors are franker, and the world does not learn your habits.
+ui.newgame.tier.Statesman: Statesman
+ui.newgame.tier.Statesman.desc: The standard game. The world learns how you play and answers it.
+ui.newgame.tier.Realpolitik: Realpolitik
+ui.newgame.tier.Realpolitik.desc: Less information, harder targets, and a world that learns fast.
+ui.newgame.tier.Day50: Day 50
+ui.newgame.tier.Day50.desc: Two crises already running, a captured advisor, one autosave, no free information.
+ui.newgame.legend: You have played {n} run(s). The world remembers your last leader, faintly.
+ui.newgame.cleanSlate: Start with a clean slate (forget earlier runs)
+ui.newgame.start: Begin
+postmortem.noPivotal: No single choice tipped this run.
+postmortem.trueOdds: The true chance was
+postmortem.stuck: nothing could move it that cycle
+postmortem.habits: Habits that caught up with you
+postmortem.noHabits: You kept no habit long enough for the world to read it.
+postmortem.learnedBy: Worked out by
+postmortem.counters: How they answered
+postmortem.since: from cycle
+postmortem.unknowns: What you did not know
+postmortem.planted: Planted reports
+postmortem.youChecked: you checked it
+postmortem.youDidNotCheck: you did not check it
+postmortem.secretGoals: Hidden goals
+postmortem.baits: Offers set for your habits
+postmortem.baitTaken: you took it
+postmortem.baitLeft: you passed
+postmortem.baitOpen: still open
+postmortem.noUnknowns: Nothing hidden shaped this run.
+postmortem.timeline: Timeline
+postmortem.learned: What you learned
+postmortem.learnedNothing: No new notes this run.
+postmortem.legend: 'Runs completed: {n}. Your notes carry over; your power does not.'
+postmortem.newRun: Begin a new run

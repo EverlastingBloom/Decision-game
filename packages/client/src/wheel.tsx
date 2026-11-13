@@ -243,6 +243,12 @@ export function ActionWheel({
                     <span class="wv-label">
                       {c.label}
                       {c.irreversible && <span class="wv-mark"> · {t('verb.irreversible')}</span>}
+                      {v.reputation.outOfCharacter.includes(`${c.id}:${target.kind}`) && (
+                        <span class="wv-mark ooc" title={t('ui.ooc.hint')}>
+                          {' '}
+                          · {t('ui.ooc')}
+                        </span>
+                      )}
                     </span>
                     <span class="wv-meta">{costText(c)}</span>
                     {p && (

@@ -4,7 +4,9 @@
  */
 import type { ContentBundle } from '@mandate/content/schema';
 import { readMetric } from '../telemetry';
-import type { WorldState } from '../state/types';
+import { dialOf } from '../dossier';
+import { eventWeightFactor } from '../dossier/counters';
+import type { DossierView, WorldState } from '../state/types';
 import { buildView } from './view';
 
 export interface TruthOverlay {
@@ -56,5 +58,82 @@ export function truthOverlay(s: WorldState, content: ContentBundle): TruthOverla
       evidence: x.evidence,
       revealed: x.revealedTick !== null,
     })),
+  };
+}
+
+/**
+ * Dev Dossier Inspector (section 16 "Debug and tuning tools"): the true profile against every
+ * observer's view, active counters with their effective multipliers, bait cooldowns, armed
+ * traps, and faction tension. Dev builds only.
+ */
+export interface DossierInspector {
+  dial: number;
+  truth: Record<string, number>;
+  views: { observer: string; axes: Record<string, { value: number; confidence: number }> }[];
+  counters: {
+    id: string;
+    observers: string[];
+    since: number;
+    eventWeights: { template: string; factor: number }[];
+  }[];
+  fired: { tick: number; counter: string; channel: string; detail: string; value: number }[];
+  baits: { lastTick: number | null; every: number | null; nextFrom: number | null };
+  traps: { bait: string; dueTick: number; scale: number }[];
+  tension: { faction: string; value: number; level: number; demands: string[] }[];
+}
+
+export function dossierInspector(s: WorldState, content: ContentBundle): DossierInspector {
+  const caps = content.dossier.caps[s.difficulty.adaptation];
+  const every = caps?.baitEvery ?? null;
+  const last = s.dossier.baits.lastTick;
+  const viewOf = (v: DossierView) =>
+    Object.fromEntries(
+      Object.entries(v.axes).map(([a, c]) => [a, { value: c.value, confidence: c.confidence }]),
+    );
+  return {
+    dial: dialOf(s, content),
+    truth: { ...s.dossier.truth.axes },
+    views: [
+      { observer: 'public', axes: viewOf(s.dossier.public) },
+      ...Object.keys(s.dossier.views)
+        .sort()
+        .map((k) => ({ observer: k, axes: viewOf(s.dossier.views[k] as DossierView) })),
+    ],
+    counters: Object.keys(s.dossier.counters.active)
+      .sort()
+      .map((id) => {
+        const on = s.dossier.counters.active[id] ?? { since: 0, observers: [] };
+        const def = content.counters.find((c) => c.id === id);
+        const templates = (def?.channels ?? []).flatMap((ch) =>
+          ch.type === 'eventWeight' ? [ch.template] : [],
+        );
+        return {
+          id,
+          observers: [...on.observers],
+          since: on.since,
+          eventWeights: templates.map((tpl) => ({
+            template: tpl,
+            factor: eventWeightFactor(s, content, tpl).factor,
+          })),
+        };
+      }),
+    fired: s.dossier.counters.fired.map((f) => ({ ...f })),
+    baits: {
+      lastTick: last,
+      every,
+      nextFrom: every === null ? null : last === null ? s.tick : last + every,
+    },
+    traps: s.dossier.baits.pending.map((p) => ({ ...p })),
+    tension: Object.keys(s.tension)
+      .sort()
+      .map((fid) => {
+        const m = s.tension[fid as keyof typeof s.tension];
+        return {
+          faction: fid,
+          value: m?.value ?? 0,
+          level: m?.level ?? 0,
+          demands: (m?.demands ?? []).map((d) => d.id),
+        };
+      }),
   };
 }

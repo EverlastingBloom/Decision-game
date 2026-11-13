@@ -219,3 +219,7 @@ export type { DifficultyView } from './engine/view-difficulty';
 // M9 slice 5: persistent knowledge and the legend prior (sections 16 and 17).
 export { applyLegend, closeRun, emptyKnowledge, startFromKnowledge } from './dossier/legend';
 export type { ScenarioOdds } from './scenarios/postmortem';
+// M9 slice 6: the client's reputation view and the dev Dossier Inspector.
+export type { ReputationEntry, ReputationView } from './engine/view-reputation';
+export { buildReputation } from './engine/view-reputation';
+export { dossierInspector, type DossierInspector } from './engine/view-truth';

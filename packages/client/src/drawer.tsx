@@ -264,6 +264,12 @@ export function TargetDrawer({
                         {' '}
                         · {costText(c)}
                         {c.irreversible ? ` · ${t('verb.irreversible')}` : ''}
+                        {v.reputation.outOfCharacter.includes(`${c.id}:${target.kind}`) && (
+                          <span class="ooc" title={t('ui.ooc.hint')}>
+                            {' '}
+                            · {t('ui.ooc')}
+                          </span>
+                        )}
                       </span>
                       {targetable && <OddsChip verb={c.id} target={target} />}
                     </div>

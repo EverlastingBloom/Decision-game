@@ -322,13 +322,20 @@ export function dossierUpkeep(
       0,
     );
     const cell = v.axes.predictability;
-    cell.value = roundTo(pr * 200 - 100, 3) + 0;
+    // No acts seen yet: neutral, not "erratic" (the score is 0 only for lack of data).
+    cell.value = samples > 0 ? roundTo(pr * 200 - 100, 3) + 0 : 0;
     cell.confidence = roundTo(Math.min(1, samples * D.learning.confidenceGain), 4);
     v.predictedPlaybook = playbook(content, v.sequences);
   }
   decaySequences(s.dossier.truthSequences, D.sequence.decay);
+  const truthSamples = Object.values(s.dossier.truthSequences.counts).reduce(
+    (n, row) => n + Object.values(row).reduce((m, x) => m + x, 0),
+    0,
+  );
   s.dossier.truth.axes.predictability =
-    roundTo(predictability(content, s.dossier.truthSequences) * 200 - 100, 3) + 0;
+    truthSamples > 0
+      ? roundTo(predictability(content, s.dossier.truthSequences) * 200 - 100, 3) + 0
+      : 0;
   pokerFaceUpkeep(s, content);
   counterUpkeep(s, content, emitter, cause);
 }

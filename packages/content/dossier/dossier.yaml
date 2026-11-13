@@ -104,3 +104,8 @@ deception:
 # Cross-run reputation (section 16): a new run's observers start from the last run's habits,
 # scaled by the legend weight, at low confidence, so new behaviour overwrites it quickly.
 legend: { weight: 0.5, confidence: 0.15 }
+
+# What They Think of You (section 16 fairness 1): how wide a band you read an observer's belief
+# in, by how well you observe it (levels 0 to 4; below readFrom you cannot read it at all), and
+# the band for the public, the markets, and the papers (they say what they think).
+reputation: { bands: [40, 30, 20, 12, 5], publicBand: 20, readFrom: 2, minConfidence: 0.15 }

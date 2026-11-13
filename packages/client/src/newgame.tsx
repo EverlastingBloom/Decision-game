@@ -1,0 +1,83 @@
+/**
+ * The new-game screen (section 17), M9 slice 6: choose a difficulty tier before a run. Each tier
+ * sets its adaptation (Naive, Observant, Ruthless, Paranoid). The tier's description says what
+ * it changes in plain words, never how to win. When earlier runs left a legend, the screen says
+ * the world remembers; the player may also start with a clean slate.
+ */
+import { useState } from 'preact/hooks';
+import type { KnowledgeBase } from '@mandate/core';
+import { GAME_TITLE } from '@mandate/core';
+import { t } from './session';
+
+export type Tier = 'Observer' | 'Statesman' | 'Realpolitik' | 'Day50';
+export type Adaptation = 'Naive' | 'Observant' | 'Ruthless' | 'Paranoid';
+
+export const TIERS: readonly Tier[] = ['Observer', 'Statesman', 'Realpolitik', 'Day50'];
+/** Section 17 table: each tier's adaptation setting. */
+export const ADAPTATION: Record<Tier, Adaptation> = {
+  Observer: 'Naive',
+  Statesman: 'Observant',
+  Realpolitik: 'Ruthless',
+  Day50: 'Paranoid',
+};
+
+export interface RunChoice {
+  tier: Tier;
+  adaptation: Adaptation;
+  /** Start without the knowledge and legend of earlier runs. */
+  cleanSlate: boolean;
+}
+
+export function NewGameScreen({
+  knowledge,
+  onStart,
+}: {
+  knowledge: KnowledgeBase | null;
+  onStart: (c: RunChoice) => void;
+}) {
+  const [tier, setTier] = useState<Tier>('Statesman');
+  const [cleanSlate, setCleanSlate] = useState(false);
+  const runs = knowledge?.runsCompleted ?? 0;
+  return (
+    <div class="newgame" role="main">
+      <div class="newgame-card">
+        <h1>{GAME_TITLE}</h1>
+        <p class="lede">{t('ui.newgame.pick')}</p>
+        <div class="tier-list" role="radiogroup" aria-label={t('ui.newgame.tier')}>
+          {TIERS.map((x) => (
+            <button
+              key={x}
+              role="radio"
+              aria-checked={tier === x}
+              class={`tier-card${tier === x ? ' on' : ''}`}
+              onClick={() => setTier(x)}
+            >
+              <span class="tier-name">{t(`ui.newgame.tier.${x}`)}</span>
+              <span class="tier-desc">{t(`ui.newgame.tier.${x}.desc`)}</span>
+            </button>
+          ))}
+        </div>
+        {runs > 0 && (
+          <div class="legend-note">
+            <p>{t('ui.newgame.legend').replace('{n}', String(runs))}</p>
+            <label class="check">
+              <input
+                type="checkbox"
+                checked={cleanSlate}
+                onChange={(e) => setCleanSlate((e.target as HTMLInputElement).checked)}
+              />{' '}
+              {t('ui.newgame.cleanSlate')}
+            </label>
+          </div>
+        )}
+        <button
+          class="primary newgame-start"
+          onClick={() => onStart({ tier, adaptation: ADAPTATION[tier], cleanSlate })}
+          autoFocus
+        >
+          {t('ui.newgame.start')}
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -27,7 +27,11 @@ import { NotebookScene } from './notebook';
 import { PressRoom } from './press';
 import { content, GameSession, t, type SessionSnapshot } from './session';
 import { SettingsDialog, useSettings } from './settings';
-import { DecisionsPanel, NewsPanel, PlanBoard, PostMortemPanel } from './slice';
+import { DecisionsPanel, NewsPanel, PlanBoard } from './slice';
+import { InspectorPanel } from './inspector';
+import { NewGameScreen, type RunChoice } from './newgame';
+import { PostMortemScreen } from './postmortem';
+import { forgetKnowledge, loadKnowledge, saveKnowledge } from './storage';
 import { Delta, Sparkline, tf } from './ui';
 import { VerbLog, VerbPanel } from './verbs';
 import { installDesktopFeel } from './desktop';
@@ -448,8 +452,7 @@ function BriefGuide({ onClose }: { onClose: () => void }) {
   );
 }
 
-function App() {
-  const session = useMemo(() => new GameSession(42), []);
+function Game({ session, onNewRun }: { session: GameSession; onNewRun: () => void }) {
   const [snap, setSnap] = useState<SessionSnapshot>(() => session.snapshot());
   const [scene, setScene] = useState<Scene>('desk');
   const [guide, setGuide] = useState(() => !readFlag(GUIDE_KEY));
@@ -464,6 +467,8 @@ function App() {
   const [floater, setFloater] = useState<{ text: string; x: number; y: number; n: number } | null>(
     null,
   );
+  // M9: the dev-only Dossier Inspector (F9).
+  const [inspector, setInspector] = useState(false);
   const toastN = useRef(0);
 
   const take = (cmd: Command, next: SessionSnapshot): void => {
@@ -534,6 +539,17 @@ function App() {
           setScene('desk');
           setFeedOpen(false);
         }
+        return;
+      }
+      if (import.meta.env.DEV && e.key === 'F9') {
+        e.preventDefault();
+        setInspector((o) => !o);
+        return;
+      }
+      // Dev only: end the run now, to reach the Post-Mortem without playing it out.
+      if (import.meta.env.DEV && e.key === 'F10') {
+        e.preventDefault();
+        send({ t: 'Debug', payload: { op: 'forceGameOver' } });
         return;
       }
       if (modal.current || wheelOpen.current) return;
@@ -666,19 +682,58 @@ function App() {
           />
         )}
         {v.postMortem && (
-          <div class="overlay" role="dialog" aria-modal="true" aria-label={t('postmortem.panel')}>
-            <div class="overlay-card wide">
-              <h2>{t('ui.gameover.title')}</h2>
-              <PostMortemPanel snap={snap} />
-              <p class="note" style={{ marginTop: '12px' }}>
-                {t('ui.gameover.newRun')}
-              </p>
-            </div>
-          </div>
+          <PostMortemScreen
+            snap={snap}
+            onNewRun={() => {
+              // M9: knowledge persists across runs (section 17); power does not.
+              if (v.carryOver) saveKnowledge(v.carryOver);
+              onNewRun();
+            }}
+          />
+        )}
+        {inspector && import.meta.env.DEV && (
+          <DevInspector session={session} onClose={() => setInspector(false)} />
         )}
         {guide && <BriefGuide onClose={closeGuide} />}
       </div>
     </UiCtx.Provider>
+  );
+}
+
+/** The Dossier Inspector, when the session offers it (dev builds only). */
+function DevInspector({ session, onClose }: { session: GameSession; onClose: () => void }) {
+  const data = session.inspector();
+  return data ? <InspectorPanel data={data} onClose={onClose} /> : null;
+}
+
+/**
+ * The root: the new-game screen (choose a tier), then a run. When a run ends the Post-Mortem
+ * keeps its knowledge (StorageAdapter) and the player is back at the new-game screen.
+ */
+function App() {
+  const [run, setRun] = useState<{ session: GameSession; n: number } | null>(null);
+  const [knowledge, setKnowledge] = useState(() => loadKnowledge());
+  const start = (c: RunChoice): void => {
+    if (c.cleanSlate) forgetKnowledge();
+    const kb = c.cleanSlate ? null : knowledge;
+    const session = new GameSession({
+      seed: (Date.now() >>> 0) % 2147483647,
+      tier: c.tier,
+      adaptation: c.adaptation,
+      knowledge: kb,
+    });
+    setRun((cur) => ({ session, n: (cur?.n ?? 0) + 1 }));
+  };
+  if (!run) return <NewGameScreen knowledge={knowledge} onStart={start} />;
+  return (
+    <Game
+      key={run.n}
+      session={run.session}
+      onNewRun={() => {
+        setKnowledge(loadKnowledge());
+        setRun(null);
+      }}
+    />
   );
 }
 

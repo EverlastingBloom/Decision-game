@@ -964,3 +964,38 @@ After the command HUD (D-092), the insides of the scene windows were still panel
   - the Post-Mortem's habits, counters, unlocked knowledge, timeline order, hidden goals, and planted intel;
   - section 17 test 4 (the scripted coup run).
   - `counters.test.ts`'s cap test now counts only the counters an observer can hold, since opposite beliefs on one observer cannot both hold and not every observer exists in every world.
+
+## D-100 · M9 slice 6: the client screens (What They Think, the Habit Meter, Out of Character, the Post-Mortem, the difficulty choice, the Dossier Inspector)
+
+Client work done in the M9 session at the user's request. The client session that owns `packages/client` was offline, and nothing in the client was uncommitted. To avoid collisions, slice 6 adds new files and keeps its edits to existing ones small and additive. **For the client session:**
+
+- **New files:** `storage.ts`, `reputation.tsx`, `postmortem.tsx`, `newgame.tsx`, `inspector.tsx`.
+- **Edited:**
+  - `main.tsx`: the old `App` is now `Game`; a root `App` shows the new-game screen; the Post-Mortem screen; dev keys F9 and F10.
+  - `session.ts`: `RunOptions`, `inspector()`, and `allowDebug` in dev.
+  - one line each in `notebook.tsx`, `wheel.tsx`, and `drawer.tsx`.
+  - one appended section in `style.css`.
+- (D-098 stays reserved for the client session.)
+
+- **Core view data.**
+  - **`view.reputation`** (`engine/view-reputation.ts`):
+    - **Counterintelligence:** reports are always shown, as reported then, with their age and accuracy.
+    - **Watched observers:** only where the tier makes the screen readable, which is the same rule as the Habit Meter. The public, the markets, and the papers show in a ±20 band. Parties, factions (through their leader), and people show only from observation 2, with the band narrowing by level (40, 30, 20, 12, 5 by level 0 to 4). The bands are in `dossier.yaml` `reputation`.
+    - Exact values are never shown.
+  - **`reputation.outOfCharacter`** lists the `verb:targetKind` pairs that would break your own established habit now, only when you can read your habits (section 16: the tag needs the Habit Meter).
+  - **`dossierInspector`** (dev): the true profile against every view, active counters with their effective event-weight factors, bait cooldown and traps, tension, and the last firings.
+- **Fix.** The predictability axis was −100 ("Erratic") before any act was seen, both in the truth and in a fresh view: a score of 0 for lack of data. It is now 0 (neutral) until there is data. A new leader no longer shows an "erratic" habit. Goldens were regenerated.
+- **Client.**
+  - **The new-game screen** comes before every run. You pick the tier from four cards, each with a plain description of what it changes. The adaptation follows the spec table: Observer Naive, Statesman Observant, Realpolitik Ruthless, Day 50 Paranoid. When earlier runs exist, it says the world remembers your last leader, with a clean-slate option.
+  - **The Notebook scene** gains the reputation panels.
+    - **The Habit Meter:** the ten habits between their two named ends, with no colour for either end, and your most repeated moves by situation. When hidden, the reason is given by tier.
+    - **What They Think of You:** one card per observer, with bands and how sure they are, as watched or as reported.
+    - Kept out of a new scene: the dock is full at ten scenes on keys 1 to 0.
+  - **Out of Character:** a violet "out of character" mark on matching actions in the action wheel and the target drawer.
+  - **The Post-Mortem screen** replaces the old panel at game over: how the run ended; pivotal choices with their true odds and every scenario's true chances that cycle; the alternatives; the habits that caught up with you, who worked them out, and how they answered; planted reports (checked or not), hidden goals, and the baits set for you; the timeline; and what you learned. "Begin a new run" saves the KnowledgeBase and returns to the new-game screen.
+  - **`storage.ts`** is the client's `StorageAdapter` (CLAUDE.md platform rule): `load`, `save`, and `remove`, with a web-storage default that the desktop shell can replace. It keeps the KnowledgeBase between runs. **Not done:** save games and the tier's save policy (`view.difficulty.savePolicy`), which the client does not have yet.
+  - **The dev Dossier Inspector:** F9 in dev builds. F10 in dev builds ends the run (the engine's debug command, which release builds never allow), to reach the Post-Mortem.
+- **Checked in Edge** (WebView2's engine), at 1280 × 800: the new-game screen; three cycles; the Notebook with the Habit Meter and What They Think; the inspector; the Post-Mortem; and the new-game screen again with the legend note, after the knowledge was saved. No errors apart from the dev page's missing favicon.
+- **Tests.**
+  - `reputation.test.ts` (6): bands never exact, people gated by observation and narrowing, hard tiers showing only counterintelligence (and earning the screen), Out of Character tags gated by the Habit Meter, the view, and the inspector.
+  - `client/test/storage.test.ts` (3): the KnowledgeBase round trip, unreadable or foreign records ignored, and the clean slate.

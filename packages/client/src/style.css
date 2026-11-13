@@ -3638,3 +3638,265 @@ button.stamp-btn:hover:not(:disabled) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* --------------------------------------------------------------------------------------------
+ * M9 slice 6 (sections 16 and 17): the Habit Meter, What They Think, the new-game screen, the
+ * Post-Mortem screen, and the dev Dossier Inspector. Habit tracks run between two named ends with
+ * no colour for either end: nothing here is marked as good or bad (section 1A).
+ * -------------------------------------------------------------------------------------------- */
+.reputation {
+  margin-top: 14px;
+}
+.habit-row {
+  display: grid;
+  grid-template-columns: minmax(84px, 1fr) minmax(120px, 2.4fr) minmax(84px, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin: 3px 0;
+  font-size: 13px;
+}
+.habit-end {
+  color: var(--dim);
+}
+.habit-end.hi {
+  text-align: right;
+}
+.habit-track {
+  position: relative;
+  height: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+.habit-mid {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--line-2);
+}
+.habit-band {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  background: color-mix(in srgb, var(--ink-2) 35%, transparent);
+  border-radius: 2px;
+}
+.habit-dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  background: var(--ink);
+  border: 2px solid var(--void);
+  border-radius: 50%;
+}
+.habit-meter h4,
+.what-they-think h4 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.observer-list {
+  display: grid;
+  gap: 10px;
+}
+.observer-card {
+  padding: 8px 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.observer-card p {
+  margin: 0 0 6px;
+}
+.observer-axis {
+  display: grid;
+  grid-template-columns: 1fr;
+  margin-bottom: 6px;
+}
+.observer-axis-name {
+  font-size: 12px;
+  color: var(--dim);
+}
+.wv-mark.ooc,
+.ooc {
+  color: var(--violet);
+  font-style: italic;
+}
+
+/* The new-game screen */
+.newgame {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: radial-gradient(ellipse at top, var(--panel-3), var(--void) 70%);
+}
+.newgame-card {
+  width: 100%;
+  max-width: 720px;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-top: 4px solid var(--amber);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+.newgame-card h1 {
+  font-family: var(--pixel);
+  color: var(--amber);
+  font-size: 32px;
+  margin: 0 0 6px;
+}
+.tier-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.tier-card {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  text-align: left;
+  padding: 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  cursor: pointer;
+}
+.tier-card.on {
+  border-color: var(--amber);
+  box-shadow: inset 0 0 0 1px var(--amber);
+}
+.tier-name {
+  font-family: var(--pixel);
+  font-size: 14px;
+  color: var(--amber);
+}
+.tier-desc {
+  font-size: 13px;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+.legend-note {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--violet);
+  background: var(--panel-2);
+}
+.legend-note p {
+  margin: 0 0 6px;
+}
+.legend-note .check {
+  color: var(--dim);
+  font-size: 13px;
+}
+.newgame-start {
+  min-width: 160px;
+}
+
+/* The Post-Mortem screen */
+.overlay-card.postmortem-screen {
+  max-width: 1080px;
+  border-top-color: var(--red);
+}
+.postmortem-screen h2 {
+  color: var(--red);
+}
+.pm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px 22px;
+  margin-top: 10px;
+}
+.pm-section h3 {
+  font-size: 15px;
+  color: var(--amber);
+  margin: 12px 0 6px;
+}
+.pm-section h4 {
+  font-size: 13px;
+  color: var(--dim);
+  margin: 10px 0 4px;
+}
+.pm-truth {
+  margin: 4px 0;
+  padding: 6px 8px;
+  border-left: 3px solid var(--violet);
+  background: var(--panel-2);
+  font-size: 13px;
+}
+.pm-truth p {
+  margin: 0 0 2px;
+}
+.pm-timeline {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 320px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+.pm-ev {
+  padding: 2px 0 2px 8px;
+  border-left: 3px solid var(--line-2);
+  margin-bottom: 2px;
+}
+.pm-ev.choice {
+  border-left-color: var(--amber);
+  font-weight: 600;
+}
+.pm-ev.scenario {
+  border-left-color: var(--violet);
+}
+.pm-ev.dom-economy {
+  border-left-color: var(--teal);
+}
+.pm-ev.dom-security {
+  border-left-color: var(--red);
+}
+.pm-ev.dom-politics {
+  border-left-color: var(--blue);
+}
+.pm-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+/* The dev Dossier Inspector (dev builds only, F9) */
+.inspector {
+  position: fixed;
+  right: 12px;
+  top: 64px;
+  bottom: 84px;
+  width: min(760px, calc(100vw - 24px));
+  overflow: auto;
+  z-index: 40;
+  background: rgba(12, 10, 17, 0.96);
+  border: 1px dashed var(--teal);
+  padding: 10px 12px;
+  font-size: 12px;
+}
+.inspector header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.inspector header .close {
+  margin-left: auto;
+}
+.inspector-table td,
+.inspector-table th {
+  padding: 1px 4px;
+  font-size: 11px;
+}
+.inspector-table tr.truth td {
+  color: var(--teal);
+}

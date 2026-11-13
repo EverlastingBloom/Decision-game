@@ -4,6 +4,7 @@
  * Displayed noise is deterministic: `hash(target, metric, tick, level)`, never the live RNG,
  * so reopening a screen never re-rolls uncertainty. Hidden values are `null` (shown as "?").
  */
+import { buildReputation, type ReputationView } from './view-reputation';
 import { cloneJson } from '../save/canonical';
 import { buildDifficultyView, type DifficultyView } from './view-difficulty';
 import { buildPostMortem, type PostMortem } from '../scenarios/postmortem';
@@ -192,6 +193,8 @@ export interface FoggedView {
   /** M9 (section 17): the tier's rules the player lives by, the term's quotas, and the Habit
    *  Meter once it is visible (by tier: always, after the first term, or earned through intel). */
   difficulty: DifficultyView;
+  /** M9: What They Think of You, and the Out of Character tags (section 16). */
+  reputation: ReputationView;
   /** Targets the player may put on the agenda this cycle. */
   agendaOptions: TargetRef[];
   gameOver: GameOverRecord | null;
@@ -488,6 +491,7 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
     })),
     counterintel: s.dossier.intel.map((r) => ({ ...r, axes: r.axes.map((a) => ({ ...a })) })),
     difficulty: buildDifficultyView(s, content),
+    reputation: buildReputation(s, content),
     agendaOptions,
     gameOver: s.gameOver ? { ...s.gameOver } : null,
     verbs: buildVerbsView(s, content),

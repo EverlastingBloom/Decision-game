@@ -4,6 +4,7 @@
  * when enough consistent cases exist), and the Field Manual (notes from what you witnessed).
  * Nothing here says what is true; the counts are yours to read.
  */
+import { ReputationPanel } from './reputation';
 import { useState } from 'preact/hooks';
 import type { Command, FoggedView } from '@mandate/core';
 import { content, t, type SessionSnapshot } from './session';
@@ -204,6 +205,8 @@ export function NotebookScene({
           ))
         )}
       </section>
+      {/* M9: your Habit Meter and what the world thinks of you (section 16). */}
+      <ReputationPanel snap={snap} />
     </>
   );
 }
