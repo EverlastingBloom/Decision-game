@@ -212,6 +212,7 @@ export function TargetDrawer({
           <Avatar
             name={actor.name}
             level={actor.observation}
+            archetype={actor.archetype}
             colour={actor.partyId ? colours[actor.partyId] : undefined}
           />
         ) : target.kind === 'party' ? (

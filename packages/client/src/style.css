@@ -1560,16 +1560,14 @@ dl.kv dd {
   background: var(--bg);
   overflow: hidden;
 }
-.avatar.px svg {
+/* the bust at 1:1 (portrait.ts, D-096); fog is drawn into the pixels, so no CSS filters */
+.avatar.px .pt {
+  display: block;
   width: 100%;
   height: 100%;
-  display: block;
-}
-.avatar.px.lvl-1 svg {
-  filter: blur(1.6px) saturate(0.4);
-}
-.avatar.px.lvl-2 svg {
-  filter: blur(0.6px) saturate(0.7);
+  background-repeat: no-repeat;
+  background-position: var(--px) var(--py);
+  image-rendering: pixelated;
 }
 .avatar-q {
   position: absolute;
@@ -1824,9 +1822,28 @@ kbd {
   border-style: solid;
 }
 
-/* portrait tells (section 18): a twitch when a tell surfaced; not every twitch is a lie */
-.avatar.px.tell svg {
+/* portrait tells (section 18): each person's own six-frame tell; not every tell is a lie */
+.avatar.px.tell .pt {
+  animation: tell-frames 1.1s steps(6) infinite;
+}
+@keyframes tell-frames {
+  to {
+    background-position: calc(var(--px) - 384px) var(--py);
+  }
+}
+/* a silhouette has no face to read, so it only twitches */
+.avatar.px.tell.lvl-0 .pt {
   animation: tell-twitch 1.6s ease-in-out infinite;
+}
+/* motion off: hold the tell's peak frame, so the evidence is still there to see */
+.calm .avatar.px.tell:not(.lvl-0) .pt {
+  animation: none !important;
+  background-position: calc(var(--px) - var(--peak)) var(--py);
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar.px.tell:not(.lvl-0) .pt {
+    background-position: calc(var(--px) - var(--peak)) var(--py);
+  }
 }
 @keyframes tell-twitch {
   0%,

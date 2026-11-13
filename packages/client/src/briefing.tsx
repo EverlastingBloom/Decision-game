@@ -163,6 +163,7 @@ export function AdviceMemos({ snap }: { snap: SessionSnapshot }) {
                 <Avatar
                   name={name}
                   level={who?.observation ?? 0}
+                  archetype={who?.archetype}
                   size={40}
                   tell={a.tell === 'tell.portrait'}
                 />

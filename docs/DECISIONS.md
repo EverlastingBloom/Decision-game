@@ -863,3 +863,23 @@ After the command HUD (D-092), the insides of the scene windows were still panel
 **Checked** in Edge at 1280x800 after six played cycles: 4 papers on the rack, 8 claim cards, 6 rumour notes, and 7 source badges. A cross-check click turned into a "checked" stamp. No console errors. Client tests, the FAFO UI lint, ESLint, and Prettier are clean. Below 1120 px the corkboard stacks into one column, and the podium and audience stack too.
 
 **Next scenes**, in the same spirit: Cabinet as a portrait gallery around the table (with the art session's busts), Negotiation as a bargaining table, Notebook as a notebook, Parliament around the chamber, Law workshop as a drafting desk, Actions as a dossier of options.
+
+## D-096 · Portraits in the game: the "lit" busts replace the placeholder faces
+
+`packages/client/src/portrait.ts` is the TypeScript port of `art/scripts/busts.cjs` (D-095): a pure module that turns a name, an archetype, an observation level and a tell flag into palette pixels. `Avatar` in `people.tsx` draws those pixels into a cached canvas data URL and shows the 64 x 64 bust at 1:1, cropped to the face, so the pixels stay crisp at every avatar size. The 10 x 10 placeholder faces and their CSS blur filters are gone.
+
+**Fog rules (FAFO and section 18).** The archetype is fogged in the view until observation 3, so the portrait must not show it earlier: an outfit like the Soldier's cap or the Spymaster's fedora would give it away. So:
+
+- the **face** (skin, face shape, hair style and colour, beard, stubble, glasses) is seeded from the **name alone**, and never changes when more is learned;
+- **outfit, expression and hat** come from the archetype, and only from observation 3; below that everyone wears a plain suit (colour and tie seeded from the name) with a neutral face. `Avatar` gates the archetype itself, so a caller cannot leak it by passing it early. A test checks that levels 0 to 2 render identically with and without an archetype.
+- **Observation 0** is a one-colour block silhouette with "?"; **1** is 4 px blocks in the nearest palette colours; **2** is greys only, using the four lighter greys so dark skin still reads on a dark panel (the art script now matches); **3 and up** is the person.
+
+**Tells.** Each person has their own tell, seeded from the name (glance at the door, long blink, sweat, eye twitch, tight smile, fidget), so a player can learn who does what. When a tell surfaces (`tell` on `Avatar`), the portrait plays its six frames as a CSS `steps(6)` sprite animation. When motion is off (the `calm` setting or `prefers-reduced-motion`), it holds the tell's peak frame instead of going still, so the evidence is still visible. A silhouette has no face to read and keeps the old twitch.
+
+**Cost.** About 0.6 ms per portrait and 3 ms for a six-frame tell sheet in Node; sheets are cached by name, archetype shown, level and tell.
+
+**Plumbing.** `@mandate/content` exports `./art/palette.json`. `briefing.tsx`, `drawer.tsx` and `people.tsx` pass `archetype` to `Avatar`. CSS changed in place: `.avatar.px .pt` and the tell rules.
+
+**Tests.** `packages/client/test/portrait.test.ts` (7): determinism; palette-only pixels for every archetype, level and tell; no archetype below observation 3; the archetype shows from 3; the face survives the reveal; six frames per tell, each visibly different; fog levels. Checked in Edge (the WebView2 engine) on the Cabinet scene: greys at observation 2, the player in full colour, silhouettes for strangers, and the computed tell animation, including the held peak frame under `calm`.
+
+**Keep in sync:** `art/scripts/busts.cjs` renders the reference sheets and `portrait.ts` renders the game. A change to one must be made in the other.

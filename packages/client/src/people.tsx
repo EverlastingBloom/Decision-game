@@ -7,117 +7,84 @@
 import { useContext, useState } from 'preact/hooks';
 import type { FoggedActor, FoggedMetric, FoggedView } from '@mandate/core';
 import { UiCtx } from './context';
+import { hexOf, portraitFrames, SIZE, TELL_PEAK, tellOf } from './portrait';
 import { t, type SessionSnapshot } from './session';
 import { Empty, humanize, officeName, PartyDot, partyColours, refFor, tf } from './ui';
 
-const SKIN = ['#f1c9a5', '#d9a77e', '#b9805a', '#8d5a3b', '#6a4129'];
-const HAIR = ['#2a1f1a', '#5a3a22', '#8a6a3a', '#c9b06a', '#9a9a9a', '#e6e0d4'];
-/** Hair shapes over a 10 x 10 face: H hair, S skin, E eyes, M mouth, C collar, . empty. */
-const STYLES: string[][] = [
-  [
-    '..HHHHHH..',
-    '.HHHHHHHH.',
-    '.HSSSSSSH.',
-    '.SSSSSSSS.',
-    '.SSSSSSSS.',
-    '.SEESSEES.',
-    '.SSSSSSSS.',
-    '..SSMMSS..',
-    '...SSSS...',
-    '.CCCCCCCC.',
-  ],
-  [
-    '..........',
-    '...SSSS...',
-    '..SSSSSS..',
-    '.SSSSSSSS.',
-    '.SSSSSSSS.',
-    '.SEESSEES.',
-    '.SSSSSSSS.',
-    '..SSMMSS..',
-    '...SSSS...',
-    '.CCCCCCCC.',
-  ],
-  [
-    '..HHHHHH..',
-    '.HHHHHHHH.',
-    'HHSSSSSSHH',
-    'HSSSSSSSSH',
-    'HSSSSSSSSH',
-    'HSEESSEESH',
-    'HSSSSSSSSH',
-    'H.SSMMSS.H',
-    '...SSSS...',
-    '.CCCCCCCC.',
-  ],
-  [
-    '.HHHHHHHH.',
-    'HHHHHHHHHH',
-    '.SHSSSSHS.',
-    '.SSSSSSSS.',
-    '.SSSSSSSS.',
-    '.SEESSEES.',
-    '.SSSSSSSS.',
-    '..SMMMMS..',
-    '...SSSS...',
-    '.CCCCCCCC.',
-  ],
-];
-
-/** A small string hash for picking portrait parts (display only, never game state). */
-function hash(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
+/** Frame sheets as data URLs, cached: a portrait only changes when what you know about them does. */
+const sheets = new Map<string, string>();
+function sheetUrl(name: string, archetype: string | null, level: number, tell: boolean): string {
+  const key = `${name}|${level >= 3 ? archetype : ''}|${level}|${tell ? 1 : 0}`;
+  const hit = sheets.get(key);
+  if (hit !== undefined) return hit;
+  const frames = portraitFrames(name, archetype, level, tell);
+  const canvas = document.createElement('canvas');
+  canvas.width = SIZE * frames.length;
+  canvas.height = SIZE;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+  const img = ctx.createImageData(canvas.width, SIZE);
+  frames.forEach((px, f) =>
+    px.forEach((id, i) => {
+      if (!id) return;
+      const hex = hexOf(id);
+      const o = (((i / SIZE) | 0) * canvas.width + (i % SIZE) + f * SIZE) * 4;
+      img.data[o] = parseInt(hex.slice(1, 3), 16);
+      img.data[o + 1] = parseInt(hex.slice(3, 5), 16);
+      img.data[o + 2] = parseInt(hex.slice(5, 7), 16);
+      img.data[o + 3] = 255;
+    }),
+  );
+  ctx.putImageData(img, 0, 0);
+  const url = canvas.toDataURL();
+  sheets.set(key, url);
+  return url;
 }
 
+/**
+ * A person's portrait: a 64 x 64 bust (portrait.ts) shown at 1:1 and cropped to the head, so the
+ * pixels stay crisp. Sharpness follows observation; a surfaced tell plays that person's own tell
+ * (six frames), or holds its peak frame when motion is off.
+ */
 export function Avatar({
   name,
   level,
+  archetype = null,
   colour,
   size = 44,
   tell = false,
 }: {
   name: string;
   level: number;
+  /** Shown only from observation 3; below that the portrait wears a plain suit. */
+  archetype?: string | null | undefined;
   colour?: string | undefined;
   size?: number;
-  /** A tell surfaced: the portrait twitches (evidence, not proof). */
+  /** A tell surfaced: the portrait plays a tell (evidence, not proof). */
   tell?: boolean;
 }) {
-  const h = hash(name);
-  const rows = STYLES[h % STYLES.length] ?? STYLES[0] ?? [];
-  const skin = SKIN[(h >>> 3) % SKIN.length] ?? '#ccc';
-  const hair = HAIR[(h >>> 7) % HAIR.length] ?? '#333';
-  const silhouette = level <= 0;
-  const fill = (ch: string): string | null => {
-    if (ch === '.') return null;
-    if (silhouette) return 'var(--panel-3)';
-    if (ch === 'H') return hair;
-    if (ch === 'S') return skin;
-    if (ch === 'E') return '#1a1612';
-    if (ch === 'M') return '#7a3b32';
-    if (ch === 'C') return colour ?? 'var(--line-2)';
-    return null;
+  const lvl = Math.max(0, Math.min(4, level));
+  const known = lvl >= 3 ? (archetype ?? null) : null;
+  const url = sheetUrl(name, known, lvl, tell);
+  // inner box (2 px border, 3 px padding); centre the crop on the face, a little low for the collar
+  const inner = Math.max(16, size - 10);
+  const px = -Math.round(31 - inner / 2);
+  const py = -Math.round(27 - inner / 2);
+  const style = {
+    width: `${size}px`,
+    height: `${size}px`,
+    borderColor: colour ?? 'var(--line-2)',
+  };
+  const pt = {
+    backgroundImage: url ? `url(${url})` : 'none',
+    '--px': `${px}px`,
+    '--py': `${py}px`,
+    '--peak': `${TELL_PEAK[tellOf(name)] * SIZE}px`,
   };
   return (
-    <span
-      class={`avatar px lvl-${Math.max(0, Math.min(4, level))}${tell ? ' tell' : ''}`}
-      style={{ width: `${size}px`, height: `${size}px`, borderColor: colour ?? 'var(--line-2)' }}
-      aria-hidden="true"
-    >
-      <svg viewBox="0 0 10 10" shape-rendering="crispEdges">
-        {rows.flatMap((row, y) =>
-          [...row].map((ch, x) => {
-            const f = fill(ch);
-            return f ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={f} /> : null;
-          }),
-        )}
-      </svg>
-      {silhouette && <span class="avatar-q">?</span>}
+    <span class={`avatar px lvl-${lvl}${tell ? ' tell' : ''}`} style={style} aria-hidden="true">
+      <span class="pt" style={pt} />
+      {lvl <= 0 && <span class="avatar-q">?</span>}
     </span>
   );
 }
@@ -185,6 +152,7 @@ function PersonCard({ v, a }: { v: FoggedView; a: FoggedActor }) {
       <Avatar
         name={a.name}
         level={a.observation}
+        archetype={a.archetype}
         colour={a.partyId ? colours[a.partyId] : undefined}
       />
       <span class="person-text">

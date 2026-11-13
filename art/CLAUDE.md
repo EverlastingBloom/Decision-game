@@ -35,6 +35,7 @@ The engine is 2D (PixiJS, 480x270 internal canvas, integer scaling, nearest-neig
 - A tense, text-rich political thriller in 16-bit style. Grounded, adult, and slightly noir: rain on windows, desk lamps, paper stacks, cigarette-free smoke from hot coffee.
 - Characters are fictional and archetype-driven (the 12 archetypes in `packages/content/archetypes`). Silhouettes come first: each archetype must read at 16 px from shape alone (hair, collar, posture, an accessory).
 - **Bust style: "lit" (D-095).** Three tones plus a highlight, edges in each material's own shadow colour (no black outline), and a cool `navy4` rim light on the right. `art/scripts/busts.cjs` is the generator: each archetype has a fixed outfit and expression, and skin, face, hair and extras are seeded. The "inked" concept stays in `art/src/busts/concepts/` for reference only.
+- **In the game (D-096):** `packages/client/src/portrait.ts` is the TypeScript port that the game draws, and `busts.cjs` renders the reference sheets. Change both together. Outfit, expression and hat must only appear from observation 3 (the archetype is fogged until then), and the face is seeded from the name alone. `packages/client/test/portrait.test.ts` guards both rules. Coordinate with whoever is editing the client before touching `people.tsx` or `style.css`.
 - Never depict or caricature a real politician, party, flag, or logo. Nations and parties are invented, and their symbols are original.
 - Violence stays tasteful: no gore, even in coup scenes.
 

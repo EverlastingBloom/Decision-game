@@ -734,13 +734,13 @@ function fog(img, level) {
   if (level === 2) {
     // known shape, unknown detail: greys only
     const o = new Img(img.w, img.h),
-      greys = ['ink1', 'ink2', 'ink3', 'ink4', 'paper0', 'paper1'];
+      greys = ['ink3', 'ink4', 'paper0', 'paper1'];
     for (let y = 0; y < img.h; y++)
       for (let x = 0; x < img.w; x++) {
         const c = img.get(x, y);
         if (!c) continue;
         const l = (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255;
-        o.set(x, y, hex(C[greys[Math.min(5, Math.floor(l * 6))]]));
+        o.set(x, y, hex(C[greys[Math.min(3, Math.floor(l * 4))]]));
       }
     return o;
   }
