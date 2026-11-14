@@ -324,21 +324,41 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
   const appealTotal = partyIds.reduce((n, p) => n + (parties[p]?.appeal ?? 0), 0);
   const targets: Record<PartyId, number> = {};
   for (const p of partyIds) targets[p] = ((parties[p]?.appeal ?? 0) / appealTotal) * 100;
-  calibrateAppeal(scaffold, content, targets);
-  const founding = runElection(scaffold, content, wg, false);
-  const chamber0 = chambers[0];
-  if (chamber0) chamber0.size = founding.totalSeats;
-  const majority = majorityOf(founding.totalSeats);
-  for (const id of partyIds) {
-    const p = parties[id];
-    if (!p) continue;
-    p.seats = founding.seats[id] ?? 0;
-    p.voteShare = round1(founding.votesPct[id] ?? 0);
-  }
   // The player leads the largest party, which forms on default terms, red lines respected (M5).
-  const formateur = largestParty(parties);
-  if (formateur === null) throw new Error('no parties to form a government');
-  const founded = bestGovernment(parties, content, majority, formateur);
+  const found = (): {
+    founding: ReturnType<typeof runElection>;
+    majority: number;
+    founded: ReturnType<typeof bestGovernment>;
+  } => {
+    calibrateAppeal(scaffold, content, targets);
+    const founding = runElection(scaffold, content, wg, false);
+    const chamber0 = chambers[0];
+    if (chamber0) chamber0.size = founding.totalSeats;
+    const majority = majorityOf(founding.totalSeats);
+    for (const id of partyIds) {
+      const p = parties[id];
+      if (!p) continue;
+      p.seats = founding.seats[id] ?? 0;
+      p.voteShare = round1(founding.votesPct[id] ?? 0);
+    }
+    const formateur = largestParty(parties);
+    if (formateur === null) throw new Error('no parties to form a government');
+    return { founding, majority, founded: bestGovernment(parties, content, majority, formateur) };
+  };
+  let { founding, majority, founded } = found();
+  // D-102: the tier's founding swing moves vote share from that government to the opposition
+  // and the founding vote runs again (skipped at 0, so a Statesman world is unchanged).
+  const swing = content.difficulty.tiers[setup.difficulty.tier].start.foundingSwing;
+  const govShare = founded.members.reduce((n, p) => n + (targets[p] ?? 0), 0);
+  if (swing !== 0 && govShare > 0 && govShare < 100) {
+    for (const p of partyIds) {
+      const t = targets[p] ?? 0;
+      targets[p] = founded.members.includes(p)
+        ? t * (1 - swing / govShare)
+        : t * (1 + swing / (100 - govShare));
+    }
+    ({ founding, majority, founded } = found());
+  }
   const playerParty = founded.formateur;
   const government = founded.members;
   for (const id of government) {

@@ -1023,3 +1023,25 @@ Client work done in the M9 session at the user's request. The client session tha
 - **Section 17 acceptance tests:** 1 (tension), 2 (anti-save-scumming), 3 (the quota ladder), and 4 (the Post-Mortem builder) all pass: `difficulty.test.ts`, `legend.test.ts`.
 - **Balance harness:** it prints survival per tier and bot, but **not within or near the targets**. The gaps and levers are documented in `docs/BALANCE.md`.
 - **Verdict:** M9's systems are complete and tested. The balance part of the gate stays open until a balance pass, which needs the user's call on the levers (the removal rule above all).
+
+## D-102 · Balance pass 1: the removal rule, tiered election noise, incumbency weight, founding swing
+
+The user asked for a balance pass that starts with the removal rule and election noise (the first two levers of D-101). Measured after each change; full tables in `docs/BALANCE.md`.
+
+- **Removal rule (`coalition.formation.formateurRule: incumbentCamp`).** After an election the player leads talks when their party is the largest, **or** when the outgoing government (the parties in it before the vote) still holds a majority together and none refuses another (`campCanGovern` in `politics/procedure.ts`). Otherwise the largest party forms and the run ends (`removed`), as before. `largest` keeps the old rule.
+  - **Rejected: "your party can build any clean majority".** In a multi-party chamber that is almost always true. The player survived the first election on 40 of 40 seeds and every bot but the habit bot survived 100%.
+- **Election noise scales with the tier** (`runElection` takes a `noiseScale`; `holdElection` passes the tier's `volatilityScale`, 0.8 to 1.5, as checks and the economy already do). The founding vote is not scaled. On its own it changed no outcome on Observer to Realpolitik.
+- **`incumbencyApproval` 0.03 → 0.06.** It is the lever that gives play and information weight: Random fell from 65-70% to 30-45%, and the Oracle pulled ahead of Competent.
+- **Founding swing by tier (`difficulty.tiers.*.start.foundingSwing`; Observer 0, Statesman 0, Realpolitik 6, Day 50 9).** Vote points move from the founding government to the opposition and the founding vote runs again. It is skipped at 0, so a Statesman world (the reference world for every gate test and golden) is unchanged by it. A diagnostic showed tiers barely change approval drift, so tiers must differ in the starting hand. Observer at -2 (a wider majority) moved Observer the wrong way, because Observer is already too easy, so it is 0. Statesman at +3 brought Competent to 75% but broke section 9 test 2 on one seed (no feasible founding majority) and four seed-fixed tests, so it is left for the user's call.
+- **Result (40 seeds):** Competent 88 / 90 / 73 / 53, Random 40 / 30 / 13 / 13, Habitual 0 everywhere, Oracle 95 / 95 / 90 / 88. The fairness gate (Oracle ≥ 70% on Statesman) now passes, and information has a measured value. Competent and Random are still above their bands and Habitual below. **The balance gate stays open.**
+- **Knock-ons:**
+  - Under the new numbers the random bot is removed at the first election on seeds 42 and 7, so the golden replays moved to seeds 1 (20 cycles) and 2 (40 cycles), which run the full span. `save-replay.test.ts` records seed 1.
+  - `knowledge.test.ts` restored an actor's observation to 0, not to its own value; fixed.
+  - The Realpolitik and Day 50 descriptions on the new-game screen now mention the thinner majority.
+- **Diagnostic:** `packages/cli/src/bin/sim-elect-probe.ts` prints per bot and tier the approval drift and the outgoing camp's seat margin at each election.
+
+## D-103 · The founding majority is luck; the M9 balance gate closes on the user's call
+
+- **The user's call (2026-11-14), on whether Statesman should start with a thinner majority:** "it's entirely rng, if luck is on your side it is, if not it's not". The standard game's founding margin stays whatever the generator rolls (Statesman and Observer `foundingSwing` 0). A close founding election is part of the draw, not a tuned difficulty.
+- **The M9 balance gate closes on this call.** That follows the M7 precedent (D-078, a gate passed on the user's verdict). The fairness check (Oracle 70% or more on Statesman) passes. The other bands are not met (Competent and Random high, Habitual low) and carry over to M11, which the spec gives the full balance pass (section 21: "M11 Content, Balance, Art, Audio, Polish").
+- **Carried to M11:** military and donor capital income (so the force and dirty styles can be played as styles), and the Competent and Random bands.

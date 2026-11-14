@@ -1,6 +1,6 @@
 # Status
 
-**Date:** 2026-11-14 · **Milestone:** M9 Adaptive Opposition and Difficulty: systems done (slices 1 to 7), balance gate open (D-101)
+**Date:** 2026-11-14 · **Milestone:** M9 Adaptive Opposition and Difficulty: systems done (slices 1 to 7), done; balance gate closed on the user's call (D-102, D-103)
 
 ## M9: Adaptive Opposition and Difficulty (plan: D-087)
 
@@ -12,6 +12,8 @@
 - **Slice 6 done:** the client screens: a new-game screen with the difficulty choice (and the legend note, or a clean slate), the Habit Meter and What They Think of You in the Notebook (gated by tier and intel), the Out of Character mark on actions, the full Post-Mortem screen that saves the KnowledgeBase through a new `StorageAdapter`, and a dev Dossier Inspector (D-100). `reputation.test.ts` (6) and `client/test/storage.test.ts` (3).
 - **Slice 7 done:** the Heuristic Competent, Habitual, and Oracle bots; `pnpm sim:adapt` (how fast the world reads a habit, which counters fire); `pnpm sim:balance` (survival by tier and bot) (D-101). `bots.test.ts` (4).
 - **Gate review:** section 16 tests 1 to 5 and section 17 tests 1 to 4 pass. The balance harness runs but is **not within the targets**. Survival is decided by the founding seat margin and the election noise, not by play or tier (Competent = Oracle = 65% on every tier). The levers are in `docs/BALANCE.md` and await a design decision.
+- **Balance pass 1 done (D-102):** you now lose office only when your party is not the largest and the outgoing government has lost its majority; election noise scales with the tier; approval counts double at the polls; Realpolitik and Day 50 start with a thinner inherited majority. 40 seeds: Competent 88 / 90 / 73 / 53, Random 40 / 30 / 13 / 13, Habitual 0, Oracle 95 / 95 / 90 / 88. The fairness gate (Oracle 70%+ on Statesman) passes and information has value; Competent and Random are still high, Habitual low. Next calls: a thinner Statesman start, and military/donor income for the habit styles.
+- **Gate closed (D-103):** the user ruled the founding majority is the luck of the draw (no designed thinning on Statesman). The M9 gate closes on that call; the band gaps and military/donor income carry over to M11.
 
 ## M8: Information Warfare (plan: D-079) · done (D-085)
 

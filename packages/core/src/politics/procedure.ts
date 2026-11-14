@@ -17,7 +17,7 @@ import {
   largestParty,
   startFormation,
 } from '../coalition/government';
-import { leaderEgo } from '../coalition/formation';
+import { leaderEgo, partnerVeto } from '../coalition/formation';
 import { boycottingPartners, shiftPolicy } from '../coalition/state';
 import type { ContentBundle } from '@mandate/content/schema';
 import {
@@ -616,11 +616,33 @@ export function electionDue(s: WorldState): boolean {
   return s.politics.snapPending || s.tick >= s.politics.nextElectionTick;
 }
 
+/**
+ * Can the player's party lead the next government (D-102)? Always when it is the largest; under
+ * `incumbentCamp` also when the outgoing government (the parties in it before the election,
+ * read from `inGovernment`, so call this after reseating and before a new government is
+ * applied) still holds a majority together and none of them refuses another.
+ */
+export function campCanGovern(s: WorldState, content: ContentBundle, own: PartyId): boolean {
+  if (largestParty(s.parties) === own) return true;
+  if (content.coalition.formation.formateurRule !== 'incumbentCamp') return false;
+  if (!s.parties[own]?.inGovernment) return false;
+  const camp = partyIds(s).filter((p) => s.parties[p]?.inGovernment);
+  const seats = camp.reduce((n, p) => n + (s.parties[p]?.seats ?? 0), 0);
+  return seats >= s.institutions.legislature.majority && !partnerVeto(s.parties, camp);
+}
+
 /** Hold the lower-chamber election, reseat the chamber, and form a government. */
 export function holdElection(s: WorldState, content: ContentBundle): ProcedureResult {
   const events: PolEvent[] = [];
   const snap = s.politics.snapPending;
-  const outcome = runElection(s, content, rngStream(s.rng, 'elections'), true);
+  // Election noise scales with the tier (D-102): steadier on Observer, wilder on Day 50.
+  const outcome = runElection(
+    s,
+    content,
+    rngStream(s.rng, 'elections'),
+    true,
+    content.difficulty.tiers[s.difficulty.tier].volatilityScale,
+  );
   const chamber = s.institutions.legislature.chambers[0];
   if (chamber && outcome.totalSeats !== chamber.size) {
     chamber.size = outcome.totalSeats;
@@ -633,12 +655,14 @@ export function holdElection(s: WorldState, content: ContentBundle): ProcedureRe
     party.voteShare = Math.round((outcome.votesPct[p] ?? 0) * 10) / 10;
   }
   seatLegislators(s, content, outcome);
-  // M5: real formation. The largest party is formateur. If it is the player's, the player
-  // governs as caretaker and negotiates; otherwise the formateur forms on default terms.
+  // M5: real formation. The formateur is the largest party, or (D-102, `incumbentCamp`) the
+  // player's party while it can still build a clean majority. If it is the player's, the
+  // player governs as caretaker and negotiates; otherwise the formateur forms on default terms.
   for (const ses of s.coalitionSys.sessions) if (ses.status === 'open') ses.status = 'failed';
   s.coalitionSys.formation = null;
   const own = playerParty(s);
-  const formateur = largestParty(s.parties) ?? (own as PartyId);
+  const largest = largestParty(s.parties) ?? (own as PartyId);
+  const formateur = own && campCanGovern(s, content, own) ? own : largest;
   const gov =
     formateur === own
       ? startFormation(s, content, formateur)

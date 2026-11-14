@@ -1071,9 +1071,9 @@ ui.newgame.tier.Observer.desc: You see more, advisors are franker, and the world
 ui.newgame.tier.Statesman: Statesman
 ui.newgame.tier.Statesman.desc: The standard game. The world learns how you play and answers it.
 ui.newgame.tier.Realpolitik: Realpolitik
-ui.newgame.tier.Realpolitik.desc: Less information, harder targets, and a world that learns fast.
+ui.newgame.tier.Realpolitik.desc: Less information, harder targets, a thinner majority, and a world that learns fast.
 ui.newgame.tier.Day50: Day 50
-ui.newgame.tier.Day50.desc: Two crises already running, a captured advisor, one autosave, no free information.
+ui.newgame.tier.Day50.desc: Two crises already running, a slim majority, a captured advisor, one autosave, no free information.
 ui.newgame.legend: You have played {n} run(s). The world remembers your last leader, faintly.
 ui.newgame.cleanSlate: Start with a clean slate (forget earlier runs)
 ui.newgame.start: Begin

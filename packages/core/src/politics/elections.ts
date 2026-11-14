@@ -288,6 +288,7 @@ export function runElection(
   content: ContentBundle,
   r: RngStream,
   incumbency: boolean,
+  noiseScale = 1,
 ): ElectionOutcome {
   const ch = lowerChamber(s);
   const rule = s.constitution.electoral[ch.id.slice('chamber:'.length)];
@@ -295,7 +296,7 @@ export function runElection(
   const vol = s.world.volatility / 50;
   const noise: Record<string, number> = {};
   for (const p of partyIds(s))
-    noise[p] = (r.next() * 2 - 1) * content.politics.election.noise * vol;
+    noise[p] = (r.next() * 2 - 1) * content.politics.election.noise * vol * noiseScale;
   const shares = blocRegionShares(s, content, { noise, incumbency });
 
   const { votesPct, turnout } = nationalResult(s, shares);

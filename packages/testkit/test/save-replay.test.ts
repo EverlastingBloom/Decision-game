@@ -93,7 +93,7 @@ describe('replay (section 19, Y1 checkpoints)', () => {
   }
 
   it('reproduces the final hash and every per-cycle checkpoint', () => {
-    const replay = record(42, 200);
+    const replay = record(1, 200);
     expect(replay.checkpoints.length).toBeGreaterThan(20);
     const r = playReplay(testEngine(), replay);
     expect(r.matches).toBe(true);

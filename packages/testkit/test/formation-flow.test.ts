@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cloneJson,
   coalitionUpkeep,
+  largestParty,
   formationUpkeep,
   holdElection,
   openSession,
@@ -132,13 +133,21 @@ describe('formation', () => {
     }
   });
 
-  it('after an election: the player leads talks if theirs is the largest party, else is removed', () => {
+  it('after an election: the player leads talks while their camp can govern, else is removed', () => {
     let caretaker = 0;
     let removed = 0;
+    let secondPlace = 0;
     for (let seed = 1; seed <= 40; seed++) {
       const { state: s } = buildWorld({ seed });
+      const camp = (Object.keys(s.parties) as PartyId[]).filter((p) => s.parties[p]!.inGovernment);
       const r = holdElection(s, content);
       expect(validateState(s)).toEqual([]);
+      const own = playerParty(s)!;
+      const campSeats = camp.reduce((n, p) => n + s.parties[p]!.seats, 0);
+      const keeps =
+        largestParty(s.parties) === own || campSeats >= s.institutions.legislature.majority;
+      expect(r.removed === null).toBe(keeps);
+      if (r.removed === null && largestParty(s.parties) !== own) secondPlace += 1;
       if (r.removed === null) {
         caretaker += 1;
         expect(s.coalitionSys.formation?.formateur).toBe(playerParty(s));
@@ -153,6 +162,18 @@ describe('formation', () => {
     }
     expect(caretaker).toBeGreaterThan(0);
     expect(caretaker + removed).toBe(40);
+    // D-102: a coalition that keeps its majority keeps office even when a rival tops the poll.
+    expect(secondPlace).toBeGreaterThan(0);
+  });
+
+  it('under the largest-party rule the player is removed whenever theirs is not the largest', () => {
+    const c2 = cloneJson(content);
+    c2.coalition.formation.formateurRule = 'largest';
+    for (let seed = 1; seed <= 40; seed++) {
+      const { state: s } = buildWorld({ seed });
+      const r = holdElection(s, c2);
+      expect(r.removed === null).toBe(largestParty(s.parties) === playerParty(s));
+    }
   });
 
   it('a whole term with the random bot runs through formation and stays valid', () => {

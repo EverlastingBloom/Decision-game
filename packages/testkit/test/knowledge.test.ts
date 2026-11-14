@@ -259,13 +259,14 @@ describe('fogged odds (section 5, M8 gate)', () => {
     const a = s.actors[who];
     if (!a) throw new Error('no actor');
     const before = JSON.stringify(s);
+    const original = a.observation;
     a.observation = 0;
     const cold = engine.odds(s, 'persuade', { kind: 'actor', id: who });
     a.observation = 2;
     const warm = engine.odds(s, 'persuade', { kind: 'actor', id: who });
     expect(cold?.odds.kind).toBe('word');
     expect(['band', 'point', 'exact']).toContain(warm?.odds.kind);
-    a.observation = 0;
+    a.observation = original;
     expect(JSON.stringify(s)).toBe(before);
     // The same question twice gives the same answer (hashed noise).
     a.observation = 2;

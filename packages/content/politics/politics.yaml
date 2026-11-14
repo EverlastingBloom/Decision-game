@@ -115,10 +115,10 @@ blocs:
 election:
   distanceScale: 22 # utility -= mean |ideology difference| / distanceScale
   appealWeight: 1.0 # utility += appealWeight * ln(party appeal / mean appeal)
-  incumbencyApproval: 0.03 # governing parties: per approval point above or below the start of the run
+  incumbencyApproval: 0.06 # governing parties: per approval point above or below the start of the run
   incumbencyEhi: 0.01 # governing parties: per EHI point above or below the start of the run
   leaderOratory: 0.008 # per oratory point of the party leader above or below 50
-  noise: 0.3 # per-party utility noise per election at volatility 50
+  noise: 0.3 # per-party utility noise per election at volatility 50, times the tier's volatilityScale
   regionalLean: 0.3 # stable per (region, party) utility offset: geography
   districtJitter: 0.5 # stable per (district, bloc) weight variation
   districtLean: 0.6 # stable per (district, party) lean: local candidates and machines

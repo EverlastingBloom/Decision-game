@@ -1,5 +1,7 @@
 # Difficulty tiers (section 17). Values are tunable. Hard because you do not know the rules yet
 # and mistakes compound, never because of arbitrary numbers.
+# start.foundingSwing (D-102): vote points moved from the founding government to the opposition
+# before the founding vote. Negative hands the player a wider majority, positive a thinner one.
 tiers:
   Observer:
     startingObservation: 3
@@ -16,7 +18,7 @@ tiers:
     habitMeter: visible
     savePolicy: free
     curiosityPrompts: 'on'
-    start: { quotaTermOffset: 0, crises: [] }
+    start: { quotaTermOffset: 0, crises: [], foundingSwing: 0 }
   Statesman:
     startingObservation: 2
     oddsLevelShift: 0
@@ -32,7 +34,7 @@ tiers:
     habitMeter: afterFirstTerm
     savePolicy: termCheckpoint
     curiosityPrompts: optional
-    start: { quotaTermOffset: 0, crises: [] }
+    start: { quotaTermOffset: 0, crises: [], foundingSwing: 0 }
   Realpolitik:
     startingObservation: 1
     oddsLevelShift: 0
@@ -48,7 +50,7 @@ tiers:
     habitMeter: intel
     savePolicy: autosavePhase
     curiosityPrompts: 'off'
-    start: { quotaTermOffset: 0, crises: [] }
+    start: { quotaTermOffset: 0, crises: [], foundingSwing: 6 }
   Day50:
     startingObservation: 0
     oddsLevelShift: 0
@@ -64,8 +66,8 @@ tiers:
     habitMeter: intel
     savePolicy: singleAutosave
     curiosityPrompts: 'off'
-    # The hardcore mode: quotas of term 3, two crises already live.
-    start: { quotaTermOffset: 2, crises: [bank_run, mass_protest_wave] }
+    # The hardcore mode: quotas of term 3, two crises already live, a thin inherited majority.
+    start: { quotaTermOffset: 2, crises: [bank_run, mass_protest_wave], foundingSwing: 9 }
 
 # Information costs: these verbs' capital cost scales with the tier's intelCostScale.
 intelTags: [information, probe, counterintel]

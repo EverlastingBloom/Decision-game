@@ -9,6 +9,10 @@ formation:
   mainAxis: economic
   # A leader whose (vanity + ambition) / 2 reaches this wants the top job; two such leaders clash.
   egoThreshold: 65
+  # Who leads talks after an election: largest (the largest party; the player is removed when
+  # theirs is not) or incumbentCamp (also the player's party while the outgoing government
+  # still holds a majority together: a coalition that keeps its majority keeps office).
+  formateurRule: incumbentCamp
   # After an election the player's party has this many cycles to strike a coalition deal.
   deadlineCycles: 2
   # No deal by then: grand (the formateur plus the largest parties that will sit with it),

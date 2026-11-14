@@ -1560,7 +1560,15 @@ const tierSchema = z
     curiosityPrompts: z.enum(['on', 'optional', 'off']),
     /** Day 50: quotas as if this many terms in, and these crises already live. */
     start: z
-      .object({ quotaTermOffset: z.number().int().min(0), crises: z.array(z.string()) })
+      .object({
+        quotaTermOffset: z.number().int().min(0),
+        crises: z.array(z.string()),
+        /**
+         * Vote points moved from the founding government to the opposition before the founding
+         * vote (D-102): negative widens the inherited majority, positive thins it. 0 skips it.
+         */
+        foundingSwing: z.number().min(-15).max(15),
+      })
       .strict(),
   })
   .strict();
@@ -1720,6 +1728,12 @@ export const coalitionSchema = z
         mainAxis: axisEnum,
         /** A leader whose (vanity + ambition) / 2 reaches this wants the top job (ego conflict). */
         egoThreshold: z.number().min(0).max(100),
+        /**
+         * Who leads talks after an election: `largest` (the largest party; the player is
+         * removed when theirs is not), or `incumbentCamp` (also the player's party while the
+         * outgoing government still holds a majority together).
+         */
+        formateurRule: z.enum(['largest', 'incumbentCamp']),
         /** Cycles the formateur has to strike a deal after an election. */
         deadlineCycles: z.number().int().min(1),
         /** What happens at the deadline without a deal (section 9 step 6). */

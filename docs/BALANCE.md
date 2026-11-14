@@ -125,3 +125,46 @@ The balance gate is **not met**. Candidate levers, in order of how directly they
 - **Resource income.** Give military and donor capital small income, or deliberate sources, so every style can be played as a style.
 
 Each lever needs a harness run (about 30 minutes for the full table) after it is applied.
+
+## Balance pass 1: the removal rule and election noise (D-102)
+
+Three changes, applied in this order and measured after each (20-seed probes, then 40 seeds for the table):
+
+| Tunable                                  | Was               | Now                                              | Where                        |
+| ---------------------------------------- | ----------------- | ------------------------------------------------ | ---------------------------- |
+| `coalition.formation.formateurRule`      | (always largest)  | `incumbentCamp`                                  | `coalition/coalition.yaml`   |
+| election noise                           | 0.3 on every tier | 0.3 x tier `volatilityScale` (0.8-1.5)           | `politics.election.noise`    |
+| `politics.election.incumbencyApproval`   | 0.03              | 0.06                                             | `politics/politics.yaml`     |
+| `difficulty.tiers.*.start.foundingSwing` | (none)            | Observer 0, Statesman 0, Realpolitik 6, Day 50 9 | `difficulty/difficulty.yaml` |
+
+**The removal rule.** You lose office at an election only when your party is not the largest **and** the outgoing government no longer holds a majority together. A coalition that keeps its majority keeps office even when a rival tops the poll. A looser first version ("your party can build any clean majority") let the player survive every first election on all 40 seeds and gave 100% survival on every tier, so it was dropped. At a neutral first election the strict rule removes 4 of 40 seeds (the old rule removed 11).
+
+**Measured (40 seeds per cell, after all four changes):**
+
+| Bot                       | Observer             | Statesman              | Realpolitik            | Day 50                 |
+| ------------------------- | -------------------- | ---------------------- | ---------------------- | ---------------------- |
+| Competent (5 terms)       | **88%** (55-70) high | **90%** (30-45) high   | **73%** (10-25) high   | **53%** (3-10) high    |
+| Random (3 terms)          | **40%** (10-25) high | **30%** (below 8) high | **13%** (below 2) high | **13%** (below 1) high |
+| Habitual, force (5 terms) | **0%** (25-45) low   | **0%** (10-25) low     | **0%** (3-12) low      | **0%** (below 4) in    |
+| Oracle (5 terms)          | **95%** (70+) in     | **95%** (70+) in       | 90%                    | 88%                    |
+
+Was (D-101): Competent 65 / 65 / 65 / 63, Random 50 / 45 / 48 / 50, Habitual 10 / 5 / 8 / 5, Oracle 65 on every tier.
+
+### What changed, and what each lever did
+
+1. **The fairness gate now passes.** The Oracle clears Statesman at 95% (was 65%), so the game is winnable with perfect information.
+2. **Information has value.** Oracle minus Competent is 7 points on Observer and Statesman, then 17 on Realpolitik and 35 on Day 50 (was 0). Most of it came from `incumbencyApproval` 0.06: the Oracle runs about 9 approval points above the start of the run and the Competent bot about 1.5.
+3. **Tiered election noise alone moved nothing.** With the removal rule in place, Competent was 90% on Observer, Statesman and Realpolitik alike (the same two seeds lost). A seat swing of 0.8x to 1.2x noise rarely costs a camp that sits about 26 seats above the majority. It stays because it is consistent with checks and the economy, which already scale by the tier's volatility.
+4. **Tiers barely change approval.** A diagnostic (`npx tsx packages/cli/src/bin/sim-elect-probe.ts`) shows the same approval drift on every tier: Competent +1.5, Random -10, Passive -6. So tiers have to differ in the starting hand. The founding swing moves vote points from the founding government to the opposition before the founding vote. It is what separates Realpolitik and Day 50.
+5. **Statesman keeps a swing of 0** because it is the reference world that every gate test and golden replay generates. A +3 swing on Statesman took Competent to 75%, but it changed every default world: in one seed the founding left no feasible majority (section 9 test 2), and four other seed-fixed tests failed. Whether the standard game should start with a thinner majority is open (below).
+6. **The habit bot is now always removed.** That's 0% everywhere (was 5 to 10%). Its force habit costs approval, and approval now counts double at the polls. It was already below target and it runs out of military capital (no income).
+
+### The user's call (2026-11-14)
+
+The inherited majority is the luck of the draw: "if luck is on your side it is, if not it's not". The standard game gets no designed thinning; on Statesman (and Observer) the founding margin is whatever the generator rolls. The tier swings on Realpolitik and Day 50 stay as tier conditions. The M9 balance gate closes on this call; the remaining band gaps below carry over to M11 (content and balance), where the spec puts the full balance pass.
+
+### Carried to M11
+
+- **Statesman and Observer are too easy for the Competent bot (88-90%, targets 55-70 and 30-45).** The two levers left are a thinner Statesman start (founding swing, with tests rebased and a guard so a founding always has a majority) or a stronger pull of approval at the polls. The Competent bot's approval barely moves (+1.5), so the second hits Random much harder than Competent.
+- **Random is still above every band.** Random play loses about 10 approval points, which is real harm but not ruin over 3 terms.
+- **Habitual is below its bands on Observer to Realpolitik.** The resource-income lever (military and donor capital) is the natural next step, so a force style can be played as a style.
