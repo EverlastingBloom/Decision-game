@@ -581,6 +581,39 @@ export const nationTemplateSchema = z
         cohesion: range,
       })
       .strict(),
+    /** Foreign nations (section 13; lite until M10 slice 4). */
+    neighbors: z
+      .array(
+        z
+          .object({
+            id: z.string().regex(/^[a-z_]+$/),
+            name: z.string(),
+            archetype: z.enum([
+              'hegemon',
+              'regionalPower',
+              'rival',
+              'smallAlly',
+              'patron',
+              'pariah',
+              'bloc',
+            ]),
+            /** 1 = across the border; logistics fall with distance (section 12). */
+            distance: z.number().int().min(1).max(5),
+            strength: range,
+            readiness: range,
+            gdp: range,
+            stability: range,
+            ideology: ideologySchema,
+            trust: range,
+            tension: range,
+            tradeDependence: range,
+            growth: range.default([1, 3]),
+            inflation: range.default([2, 4]),
+            commodityExposure: range.default([0.2, 0.5]),
+          })
+          .strict(),
+      )
+      .default([]),
     bureaucracy: z
       .object({
         compliance: range,
@@ -784,6 +817,8 @@ export const effectSchema = z.discriminatedUnion('effect', [
     .strict(),
   z.object({ effect: z.literal('audit') }).strict(),
   z.object({ effect: z.literal('deploy'), unrest: z.number().default(-6) }).strict(),
+  /** M10 operations layer: apply the mission's outcome tier (section 12). */
+  z.object({ effect: z.literal('operation') }).strict(),
   z.object({ effect: z.literal('delegateTask') }).strict(),
   /** M9 feint (section 16): fake dossier signals into the target observer's view. */
   z
@@ -855,7 +890,8 @@ export const verbSchema = z
       .strict(),
     check: z
       .object({
-        kind: z.enum(['simple', 'contested', 'none']),
+        /** `operation` (M10): the base comes from the section 12 Power model, not `base`. */
+        kind: z.enum(['simple', 'contested', 'none', 'operation']),
         base: z.number(),
         skill: z.enum(skillNames),
         modifiers: z.array(verbModifierSchema).default([]),
@@ -3222,6 +3258,138 @@ export const baitSchema = z
 export type BaitDef = z.infer<typeof baitSchema>;
 
 // ---------------------------------------------------------------------------------------------
+// Military operations (section 12, M10)
+// ---------------------------------------------------------------------------------------------
+
+export const ESCALATION_STATES = [
+  'none',
+  'showOfForce',
+  'skirmish',
+  'limitedWar',
+  'fullWar',
+] as const;
+const escalationEnum = z.enum(ESCALATION_STATES);
+const pct100 = z.number().min(0).max(100);
+const forceSchema = z
+  .object({
+    size: nonNeg,
+    sizePerUnrest: nonNeg.default(0),
+    quality: nonNeg,
+    equipment: nonNeg,
+    readiness: nonNeg.default(100),
+    morale: nonNeg,
+  })
+  .strict();
+const perCycleSchema = z
+  .object({ approval: z.number(), unrest: z.number(), cost: nonNeg, tension: z.number() })
+  .strict();
+const outcomeRowSchema = z
+  .object({
+    objective: z.enum(['achieved', 'partial', 'failed']),
+    casualties: z.number().min(0).max(1),
+    morale: z.number(),
+    approval: z.number(),
+    tension: z.number(),
+    trust: z.number(),
+    unrest: z.number(),
+    discontent: z.number(),
+    cost: nonNeg,
+  })
+  .strict();
+export const militarySchema = z
+  .object({
+    power: z
+      .object({
+        kWar: pos,
+        sizeUnit: pos,
+        morale: z.object({ base: nonNeg, span: nonNeg }).strict(),
+        commander: z.object({ base: nonNeg, span: nonNeg }).strict(),
+        intelPerLevel: nonNeg,
+        logistics: z.object({ home: pos, abroad: pos, perDistance: nonNeg }).strict(),
+        pClamp: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
+      })
+      .strict(),
+    opposition: z
+      .object({
+        nation: z
+          .object({
+            sizePerStrength: pos,
+            qualityBase: nonNeg,
+            qualityPerStrength: nonNeg,
+            equipment: nonNeg,
+            morale: nonNeg,
+          })
+          .strict(),
+        insurgents: forceSchema,
+        disaster: forceSchema,
+      })
+      .strict(),
+    missions: z
+      .array(
+        z
+          .object({
+            id: z.string().regex(/^[a-z_]+$/),
+            targets: z.array(z.enum(['nation', 'region'])).min(1),
+            branches: z.array(z.string().regex(/^[a-z_]+$/)).min(1),
+            terrain: pos,
+            opposition: z.enum(['nation', 'insurgents', 'disaster']),
+            tension: z.number(),
+            trust: z.number(),
+            floor: escalationEnum,
+            political: z.boolean(),
+            cost: nonNeg,
+            approval: nonNeg,
+            /** Casualty multiplier on the outcome table (relief and shows of force bleed less). */
+            casualties: nonNeg.default(1),
+          })
+          .strict(),
+      )
+      .min(1),
+    outcomes: z
+      .object({
+        critical_success: outcomeRowSchema,
+        success: outcomeRowSchema,
+        partial: outcomeRowSchema,
+        failure: outcomeRowSchema,
+        critical_failure: outcomeRowSchema,
+      })
+      .strict(),
+    escalation: z
+      .object({
+        up: z
+          .object({ showOfForce: pct100, skirmish: pct100, limitedWar: pct100, fullWar: pct100 })
+          .strict(),
+        downGap: nonNeg,
+        cooling: nonNeg,
+        perCycle: z
+          .object({
+            none: perCycleSchema,
+            showOfForce: perCycleSchema,
+            skirmish: perCycleSchema,
+            limitedWar: perCycleSchema,
+            fullWar: perCycleSchema,
+          })
+          .strict(),
+        warCasualties: z.object({ limitedWar: nonNeg, fullWar: nonNeg }).strict(),
+      })
+      .strict(),
+    warWeariness: z
+      .object({
+        unrestPerThousand: nonNeg,
+        approvalPerThousand: z.number(),
+        windowCycles: z.number().int().min(1),
+        durationGrowth: nonNeg,
+        durationCap: pos,
+        politicalDiscontent: nonNeg,
+      })
+      .strict(),
+  })
+  .strict();
+export type MilitaryDef = z.infer<typeof militarySchema>;
+export type MissionDef = MilitaryDef['missions'][number];
+export type EscalationState = (typeof ESCALATION_STATES)[number];
+
+// ---------------------------------------------------------------------------------------------
 // Bundle
 // ---------------------------------------------------------------------------------------------
 
@@ -3256,6 +3424,7 @@ export const bundleDataSchema = z
     dossier: dossierSchema,
     counters: z.array(counterSchema),
     baits: z.array(baitSchema),
+    military: militarySchema,
   })
   .strict();
 export type ContentData = z.infer<typeof bundleDataSchema>;
@@ -3267,7 +3436,7 @@ export interface ContentBundle extends ContentData {
 }
 
 /** Bumped whenever content shapes change incompatibly. */
-export const CONTENT_SCHEMA_VERSION = 9;
+export const CONTENT_SCHEMA_VERSION = 10;
 
 export const TRAIT_NAMES = traitNames;
 export const SKILL_NAMES = skillNames;

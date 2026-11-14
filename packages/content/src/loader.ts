@@ -23,6 +23,7 @@ import {
   telemetrySchema,
   checksSchema,
   difficultySchema,
+  militarySchema,
   politicsSchema,
   coalitionSchema,
   clauseDefSchema,
@@ -144,6 +145,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
   const dossier = load('dossier', dossierSchema, false);
   const counters = load('counters', counterSchema, true);
   const baits = load('baits', baitSchema, true);
+  const military = load('military', militarySchema, false);
   const singles: [string, unknown[]][] = [
     ['economy', economy],
     ['telemetry', telemetry],
@@ -158,6 +160,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     ['info', info],
     ['press', press],
     ['dossier', dossier],
+    ['military', military],
   ];
   for (const [folder, items] of singles) {
     if (items.length !== 1)
@@ -233,6 +236,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     dossier: dossier[0],
     counters,
     baits,
+    military: military[0],
   };
   const parsed = bundleDataSchema.safeParse(candidate);
   if (!parsed.success)

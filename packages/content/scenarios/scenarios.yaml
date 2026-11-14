@@ -32,6 +32,8 @@
               - { when: 'derived.cri > 60', add: 0.2 }
               # A pardoned general feels untouchable (section 17 test 4's pivotal pardon).
               - { when: 'flag:pardoned:{plotter} > 0', add: 0.2 }
+              # A humiliating defeat abroad (section 12 trigger; M10 operations).
+              - { when: 'flag:military_humiliation > 0', add: 0.15 }
           minCycles: 1
       outs: [{ verbs: [reward, concede, persuade], role: plotter, to: Dissipated }]
     PlotForming:

@@ -385,3 +385,54 @@ bureaucracy:
   capacity: [50, 70]
   statsQuality: [45, 80] # statistics agency: sets reporting lag
 volatility: [25, 40]
+# Foreign nations (section 13, lite until M10 slice 4). Distance 1 is a neighbour across the
+# border; further nations are harder to reach (logistics, section 12).
+neighbors:
+  - id: kestria
+    name: Kestria
+    archetype: rival
+    distance: 1
+    strength: [55, 75]
+    readiness: [50, 70]
+    gdp: [150, 230]
+    stability: [45, 65]
+    ideology: { economic: 20, social: 30, national: 45, authority: 40 }
+    trust: [20, 35]
+    tension: [25, 40]
+    tradeDependence: [5, 15]
+  - id: ostrel
+    name: Ostrel
+    archetype: regionalPower
+    distance: 1
+    strength: [45, 65]
+    readiness: [45, 65]
+    gdp: [220, 320]
+    stability: [55, 75]
+    ideology: { economic: 0, social: 0, national: 15, authority: 5 }
+    trust: [40, 55]
+    tension: [10, 20]
+    tradeDependence: [15, 30]
+  - id: morvane
+    name: Morvane
+    archetype: smallAlly
+    distance: 1
+    strength: [15, 30]
+    readiness: [40, 60]
+    gdp: [40, 70]
+    stability: [50, 70]
+    ideology: { economic: -10, social: -15, national: -5, authority: -10 }
+    trust: [55, 70]
+    tension: [0, 10]
+    tradeDependence: [10, 20]
+  - id: aurelian_concord
+    name: Aurelian Concord
+    archetype: hegemon
+    distance: 3
+    strength: [80, 95]
+    readiness: [60, 80]
+    gdp: [1800, 2600]
+    stability: [60, 80]
+    ideology: { economic: 10, social: -10, national: 10, authority: -5 }
+    trust: [40, 55]
+    tension: [5, 15]
+    tradeDependence: [20, 35]

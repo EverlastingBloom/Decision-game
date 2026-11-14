@@ -253,6 +253,23 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     s.dossier.legend ??= null;
     return s as unknown as Record<string, unknown>;
   },
+  /**
+   * v8 -> v9 (M10 slice 1): the escalation ladder, war bookkeeping, mission records, and nation
+   * distance. A v8 world had no foreign nations; it keeps none (missions stay at home).
+   */
+  8: (raw) => {
+    const s = raw as unknown as WorldState;
+    s.nation.security.escalation ??= {};
+    s.nation.military.casualties ??= [];
+    s.nation.military.warCycles ??= {};
+    for (const d of s.nation.military.deployments) {
+      d.commander ??= null;
+      d.objective ??= null;
+      d.casualties ??= 0;
+    }
+    for (const n of Object.values(s.world.nations)) n.distance ??= 1;
+    return s as unknown as Record<string, unknown>;
+  },
 };
 
 export class SaveError extends Error {

@@ -1,0 +1,31 @@
+# Mission (section 12 operations layer): send branches under a commander to do one job. The odds
+# come from the forces on both sides, not from talk. Params: mission (a mission id from
+# military/military.yaml), branch (optional; the mission's first branch by default), commander
+# (optional; the army's best commander by default).
+id: mission
+category: force
+label: Mission
+tags: [mission, force, military]
+targets: [nation, region]
+cost: { attention: 1, capital: 3, capitals: { military: 4 } }
+check:
+  kind: operation
+  base: 0
+  skill: military
+difficultyClass: WAW
+outcomes:
+  critical_success:
+    - { effect: operation }
+  success:
+    - { effect: operation }
+  partial:
+    - { effect: operation }
+  failure:
+    - { effect: operation }
+    - { effect: plantFlag, key: military_humiliation, visible: true, strength: 0.4, ttl: 10 }
+  critical_failure:
+    - { effect: operation }
+    - { effect: plantFlag, key: military_humiliation, visible: true, strength: 0.8, ttl: 16 }
+    - { effect: spawnRumor, template: troops_fired }
+exposure: { base: 90, tracedBy: [press, target] }
+dossierSignals: { force: 3 }

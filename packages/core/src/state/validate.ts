@@ -110,6 +110,29 @@ export function validateState(s: WorldState, opts: ValidateOptions = {}): Violat
   }
   for (const c of s.nation.military.commanders)
     if (!actorExists(c)) bad('refs', 'nation.military.commanders', `unknown actor ${c}`);
+  // M10: the escalation ladder and mission records name real nations, branches, and actors.
+  const LADDER = ['none', 'showOfForce', 'skirmish', 'limitedWar', 'fullWar'];
+  for (const n of sortedKeys(s.nation.security.escalation)) {
+    const path = `nation.security.escalation.${n}`;
+    if (s.world.nations[n] === undefined) bad('refs', path, 'unknown nation');
+    if (!LADDER.includes(s.nation.security.escalation[n] as string))
+      bad('range', path, 'unknown escalation state');
+  }
+  for (const d of s.nation.military.deployments) {
+    const path = `nation.military.deployments.${d.id}`;
+    if (s.nation.military.branches[d.branch] === undefined)
+      bad('refs', path, `unknown branch ${d.branch}`);
+    if (d.commander !== null && !actorExists(d.commander))
+      bad('refs', path, `unknown commander ${d.commander}`);
+    if (d.nation !== null && s.world.nations[d.nation] === undefined)
+      bad('refs', path, `unknown nation ${d.nation}`);
+    if (d.casualties < 0) bad('range', path, 'negative casualties');
+  }
+  for (const b of sortedKeys(s.nation.military.branches)) {
+    const br = s.nation.military.branches[b];
+    if (br && (br.size < 0 || br.morale < 0 || br.morale > 100))
+      bad('range', `nation.military.branches.${b}`, 'size or morale out of range');
+  }
 
   // 2. Seats sum to the legislature; coalition seats equal member seats.
   const chamber = s.institutions.legislature.chambers[0];

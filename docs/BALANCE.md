@@ -126,6 +126,22 @@ The balance gate is **not met**. Candidate levers, in order of how directly they
 
 Each lever needs a harness run (about 30 minutes for the full table) after it is applied.
 
+## M10 military operations (D-105)
+
+Tables live in `packages/content/military/military.yaml`.
+
+| Tunable                     | Value                                                        | Note                                               |
+| --------------------------- | ------------------------------------------------------------ | -------------------------------------------------- |
+| `kWar`                      | 1.6                                                          | R = 2 gives P ≈ 0.75; R = 0.5 gives P ≈ 0.25       |
+| logistics abroad            | 0.85 / (1 + 0.35 (distance − 1))                             | the hegemon (distance 3) is reached at ≈ 0.5       |
+| intel advantage             | +0.08 per observation level                                  | level 4 is worth +32% power                        |
+| ladder thresholds           | show of force 20, skirmish 45, limited war 65, full war 85   | down one rung 10 below its threshold               |
+| war costs per cycle         | limited war -0.5 approval +0.6 unrest; full war -1.0 / +1.2  | × (1 + 0.08 × cycles at war), capped at 2.5        |
+| war weariness               | per 1,000 casualties in 8 cycles: +0.4 unrest, -0.3 approval | every cycle                                        |
+| politically driven missions | discontent × 1.5 on bad outcomes                             | internal security, show of force, coup suppression |
+
+First values, not tuned. Not yet measured: the bots do not fly missions on purpose (the random bot can, with default params).
+
 ## Balance pass 1: the removal rule and election noise (D-102)
 
 Three changes, applied in this order and measured after each (20-seed probes, then 40 seeds for the table):

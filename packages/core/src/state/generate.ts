@@ -66,7 +66,10 @@ import type {
 } from './types';
 
 /** Save schema version for WorldState (bump + migration on every shape change, section 19). */
-export const STATE_VERSION = 8;
+/** Two decimals, no -0 (saves have no -0). */
+const round2g = (x: number): number => Math.round(x * 100) / 100 + 0;
+
+export const STATE_VERSION = 9;
 
 export interface NewGameSetup {
   seed: number;
@@ -686,6 +689,47 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
     };
   }
 
+  // --- foreign nations (section 13; lite until M10 slice 4) --------------------------------
+  // Their own stream, so adding a neighbour never reshuffles the rest of the world.
+  const wr = rngStream(rng, 'world');
+  const nations: WorldState['world']['nations'] = {};
+  const borderTension: Record<NationId, number> = {};
+  for (const nb of template.neighbors) {
+    const id = brand<NationId>(`nation:${nb.id}`);
+    const tension = round1(sample(wr, nb.tension));
+    nations[id] = {
+      id,
+      name: nb.name,
+      archetype: nb.archetype,
+      domesticStability: Math.round(sample(wr, nb.stability)),
+      econ: {
+        gdp: round1(sample(wr, nb.gdp)),
+        growth: round1(sample(wr, nb.growth)),
+        inflation: round1(sample(wr, nb.inflation)),
+        commodityExposure: round2g(sample(wr, nb.commodityExposure)),
+      },
+      military: {
+        strength: Math.round(sample(wr, nb.strength)),
+        readiness: Math.round(sample(wr, nb.readiness)),
+        nuclear: false,
+      },
+      ideology: { ...nb.ideology },
+      relationToPlayer: {
+        trust: Math.round(sample(wr, nb.trust)),
+        tension,
+        tradeDependence: Math.round(sample(wr, nb.tradeDependence)),
+      },
+      distance: nb.distance,
+    };
+    borderTension[id] = tension;
+    observation[`nation:${id}`] = {
+      level: Math.max(0, startObs - 1) as Actor['observation'],
+      staleness: 0,
+      lastRefreshTick: 1,
+      floor: Math.max(0, startObs - 1) as Actor['observation'],
+    };
+  }
+
   const caps = { ...tun.player.capitalCaps };
   const capitals = { ...tun.player.startingCapitals };
   const s = template.society;
@@ -797,7 +841,8 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       security: {
         crime: round1(sample(wg, template.security.crime)),
         terrorThreat: round1(sample(wg, template.security.terrorThreat)),
-        borderTension: {},
+        borderTension,
+        escalation: {},
       },
       military: {
         branches,
@@ -815,10 +860,12 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
         commanders: generals.sort(),
         coupProofing: { counterbalance: 0, purgeScars: 0, politicalCommissars: 0, rotation: 0 },
         deployments: [],
+        casualties: [],
+        warCycles: {},
       },
     },
     world: {
-      nations: {},
+      nations,
       worldRate: round1(sample(wg, e.worldRate)),
       globalDemand: 100,
       treaties: {},

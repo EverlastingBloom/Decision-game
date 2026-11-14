@@ -54,6 +54,26 @@ export {
 export { computeDeterminismProbe, engineProbeHash, type DeterminismProbe } from './determinism';
 export * from './telemetry';
 export {
+  forcePower,
+  warOdds,
+  operationBase,
+  planMission,
+  missionDef,
+  missionOdds,
+  ownForce,
+  opposingForce,
+  stepLadder,
+  escalationOf,
+  applyOperation,
+  militaryUpkeep,
+  recentCasualties,
+  ESCALATION_STATES,
+  type Force,
+  type MissionPlan,
+  type MissionOdds,
+  type OperationResult,
+} from './military/operations';
+export {
   economyCycle,
   economySubstep,
   calibrateEconomy,

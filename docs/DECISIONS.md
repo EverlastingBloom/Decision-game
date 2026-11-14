@@ -1045,3 +1045,96 @@ The user asked for a balance pass that starts with the removal rule and election
 - **The user's call (2026-11-14), on whether Statesman should start with a thinner majority:** "it's entirely rng, if luck is on your side it is, if not it's not". The standard game's founding margin stays whatever the generator rolls (Statesman and Observer `foundingSwing` 0). A close founding election is part of the draw, not a tuned difficulty.
 - **The M9 balance gate closes on this call.** That follows the M7 precedent (D-078, a gate passed on the user's verdict). The fairness check (Oracle 70% or more on Statesman) passes. The other bands are not met (Competent and Random high, Habitual low) and carry over to M11, which the spec gives the full balance pass (section 21: "M11 Content, Balance, Art, Audio, Polish").
 - **Carried to M11:** military and donor capital income (so the force and dirty styles can be played as styles), and the Competent and Random bands.
+
+## D-104 · M10 plan: Military and Foreign Policy
+
+**Scope (section 21).**
+
+- **Section 12:**
+  - the full military state;
+  - the operations layer (missions, the Power model, the escalation ladder, war weariness, logistics, intel advantage);
+  - procurement, conscription, and doctrine;
+  - the civil-military tension model and the CRI from the spec formula;
+  - six coup-proofing options, each with its cost;
+  - the complete coup state machine with early warnings, interventions by stage, execution in sub-rounds, and the orders-refused check;
+  - civil and soft coups.
+- **Section 13:**
+  - foreign nations on lite engines, and the world update loop (economies, world shocks, goal engine, diplomatic events, grudges, fogged world events);
+  - the diplomacy toolbox on `nation` targets;
+  - treaties as data, with clauses, ratification at home, and secret annexes;
+  - summits and crisis diplomacy;
+  - sanctions and contagion;
+  - the war room.
+- **Section 8:** three more constitution presets (Levant-style, Presidential-republic, Semi-presidential).
+- **Section 15 scenarios:** shadow cabinet, foreign asset, outsider (exists), oligarch media, separatism, border crisis, constitutional crisis.
+
+**Gate:** all section 12 and 13 acceptance tests; every scenario fires at least once across 2,000 soak runs.
+
+**What exists.**
+
+- `MilitaryState` and `Branch` (SPEC shapes, generated from the template).
+- The `deploy` verb (a lite deployment record, border tension +10).
+- A CRI in `telemetry` with `counterintel` and `foreignBacking` stubbed at 0.
+- The lite `military_coup` scenario (Grievance → PlotForming → Recruiting → Execution).
+- `ForeignNationLite`, `WorldNations`, and lite treaties.
+- `NegotiationSession`, the clause engine, the verb engine's `nation` target, and the dossier views for foreign nations (M9).
+
+**Slices.**
+
+1. **Operations layer** (`core/src/military/operations.ts`).
+   - Mission types as content.
+   - The section 12 Power model and `R → P` as the check base, through a new `operation` check kind.
+   - A `mission` verb (params: mission, branch, commander).
+   - Tier outcomes that map to objective, casualties, cost, escalation, and fallout.
+   - The escalation ladder per nation, and war weariness.
+   - Section 12 test 2.
+2. **The army as an institution.**
+   - Procurement with delivery and kickbacks, conscription, and doctrine.
+   - Officer discontent from its weighted drivers, with slow decay.
+   - The CRI from the spec, with counterintel wired.
+   - The six coup-proofing options, including purge scars and paranoia false positives.
+   - Section 12 test 3.
+3. **The full coup state machine.**
+   - Latent to an outcome of Success, Failure, CivilWar, or Negotiated, replacing the lite scenario.
+   - Early-warning artifacts and interventions by stage.
+   - Execution over three sub-rounds at key sites, and the orders-refused check.
+   - Civil and soft coups.
+   - Section 12 tests 1 and 4.
+4. **World AI** (`core/src/foreign/`).
+   - The full `ForeignNation`, the world update loop, world shocks, the goal engine with archetype behaviour, grudges, contagion, and fogged world events.
+   - Section 13 tests 1 and 3.
+5. **Diplomacy and treaties.**
+   - The diplomacy toolbox.
+   - Treaties as data with clauses and secret annexes, ratification through the legislature, defense-pact triggers, and sanctions.
+   - Section 13 tests 2 and 4.
+6. **Summits, constitutions, scenarios.**
+   - Summits and crisis diplomacy on `NegotiationSession`.
+   - Three constitution presets.
+   - The remaining section 15 scenarios.
+7. **Client and gate.**
+   - The war room (world map), the military screen, and mission assignment.
+   - Scenario coverage over 2,000 soak runs.
+   - The gate review.
+
+## D-105 · M10 slice 1: the operations layer
+
+- **Missions are a verb.** `mission` (category force) takes params `mission`, `branch`, and `commander`, and targets a nation or a region. That way a mission pays its costs, is witnessed, feeds the dossier (`force`), and can sit in plans like any act. A missing param takes a default: the first mission that fits the target, the mission's first branch that the nation fields, and the best commander by military skill. Every legal verb-target pair still resolves (FAFO). Only an unknown mission, branch, or commander, or a target the mission cannot reach, is refused (`InvalidPayload`), before anything is paid.
+- **The odds come from the forces.** A new check kind, `operation`, takes its base from the section 12 Power model: B = k · logit((P − pMin)/(pMax − pMin)). An unmodified check therefore succeeds with exactly P = 1/(1 + e^(−kWar ln R)), and skill, capital, adaptation, and volatility still apply on top. kWar is 1.6.
+- **The opposing side:**
+  - a foreign army from the nation's strength and readiness;
+  - insurgents that grow with the region's unrest (or with a foreign nation's instability, for peacekeeping and proxy work);
+  - a fixed disaster.
+- **Logistics:** 1 at home, abroad × 0.85 / (1 + 0.35 (distance − 1)).
+- **Intel advantage:** +0.08 per observation level of the target.
+- **Outcome table (content).** Each tier gives objective, casualties (a share of the branch, times the mission's multiplier), branch morale, approval (times the mission's weight), border tension, the target's trust, regional unrest, officers' discontent, and cost in billions added to the debt. Debt/GDP moves with it, keeping the debt identity. Harms are scaled by the learning budget. Discontent from a politically driven mission (internal security, show of force, coup suppression) is ×1.5. A failure plants `military_humiliation`, which raises the coup's Grievance → PlotForming odds (the section 12 trigger).
+- **The escalation ladder per nation.**
+  - **States and thresholds:** none, show of force (20), skirmish (45), limited war (65), full war (85).
+  - **Movement:** border tension reaches a rung and the ladder rises to it at once; it falls one rung when tension sits 10 below that rung's threshold. A mission can force a floor: a show of force at least show of force; a strike or a blockade at least a skirmish.
+  - **Upkeep:** each rung costs approval, unrest, and money every cycle. Wars feed their own tension. In peace, tension cools by 1 a cycle toward the relation's baseline.
+- **War weariness:**
+  - per-cycle war costs grow with time at war (+8% a cycle, capped at ×2.5);
+  - the army loses 0.2% (limited war) or 0.6% (full war) a cycle;
+  - casualties in an 8-cycle window add unrest and cost approval every cycle.
+- **Foreign nations exist now.** The template's `neighbors` list (four fictional nations: Kestria the rival, Ostrel a regional power, Morvane a small ally, the Aurelian Concord the hegemon) generates `world.nations` on the lite shape, on its own `world` RNG stream. It also seeds border tension from each relation and adds an observation record per nation. The world AI comes in slice 4.
+- **State v9.** New fields: `security.escalation`, `military.casualties`, `military.warCycles`, the mission record on `Deployment` (commander, objective, casualties), and `ForeignNationLite.distance`. The v8 → v9 migration fills the defaults; a v8 world keeps no foreign nations.
+- **Tests:** `military.test.ts` (11): the Power product, section 12 test 2 (monotonic over a 50-point table, R = 2 beats R = 1), branch size, distance, and intel, planning and defaults, a show of force through the engine, refusal, the ladder, war weariness and cooling, and the v8 → v9 migration. The 120-run soak has 0 failures.

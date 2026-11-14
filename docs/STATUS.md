@@ -1,6 +1,11 @@
 # Status
 
-**Date:** 2026-11-14 · **Milestone:** M9 Adaptive Opposition and Difficulty: systems done (slices 1 to 7), done; balance gate closed on the user's call (D-102, D-103)
+**Date:** 2026-11-14 · **Milestone:** M10 Military and Foreign Policy: slice 1 of 7 done (plan D-104). M9 done; its balance gate closed on the user's call (D-102, D-103).
+
+## M10: Military and Foreign Policy (plan: D-104)
+
+- **Slice 1 done:** the operations layer. A `mission` verb sends a branch under a commander against a nation or into a region. The odds come from the section 12 Power model (R → P as the check base, through a new `operation` check kind). Outcome tiers map to objective, casualties, morale, approval, border tension, trust, unrest, discontent, and cost. The escalation ladder runs per nation with hysteresis and per-cycle costs, and war weariness comes from casualties and time at war. Four neighbour nations are generated. State v9 (D-105). Section 12 test 2 passes (`military.test.ts`, 11 tests).
+- **Next:** slice 2, the army as an institution (procurement, conscription, doctrine, the discontent model, the spec CRI, coup-proofing).
 
 ## M9: Adaptive Opposition and Difficulty (plan: D-087)
 

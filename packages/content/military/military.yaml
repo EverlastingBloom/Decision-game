@@ -1,0 +1,279 @@
+# Military operations (section 12, M10 slice 1). The operations layer resolves a mission through
+# the check engine: the section 12 Power model gives R = Power_us / Power_them, then
+# P = 1 / (1 + e^(-kWar * ln R)) becomes the check's base B (inverted through the section 5
+# logistic, so an unmodified check succeeds with probability P).
+
+power:
+  kWar: 1.6
+  # Branch size counts in units of this many personnel.
+  sizeUnit: 1000
+  # moraleFactor = base + morale / 100 * span (morale 50 -> 1.0)
+  morale: { base: 0.5, span: 1.0 }
+  # (0.8 + 0.4 * cmdSkill / 100), section 12
+  commander: { base: 0.8, span: 0.4 }
+  # Intel advantage per observation level of the target (section 14): level 4 -> +0.32.
+  intelPerLevel: 0.08
+  # Logistics: 1 at home; abroad divided by (1 + perDistance * (distance - 1)) and times `abroad`.
+  logistics: { home: 1.0, abroad: 0.85, perDistance: 0.35 }
+  # The check base is clamped so the odds stay inside the section 5 band.
+  pClamp: [0.04, 0.96]
+
+# What the other side brings. A foreign nation: strength 0..100 sets size and quality. A region:
+# insurgents or rioters grow with regional unrest. A disaster is a fixed difficulty.
+opposition:
+  nation:
+    { sizePerStrength: 900, qualityBase: 30, qualityPerStrength: 0.5, equipment: 60, morale: 60 }
+  insurgents:
+    { size: 1500, sizePerUnrest: 120, quality: 35, equipment: 35, readiness: 60, morale: 55 }
+  disaster: { size: 4000, quality: 50, equipment: 100, readiness: 100, morale: 100 }
+
+# Each mission: target kinds, the branches that can fly it (first is the default), our terrain
+# multiplier, who opposes, what an attempt does to border tension and the target's trust, the
+# lowest escalation state it forces, whether the public reads it as politically driven, its cost
+# and approval weights, and a casualty multiplier (default 1).
+missions:
+  - {
+      id: border_defense,
+      targets: [nation],
+      branches: [army, air_force],
+      terrain: 1.3,
+      opposition: nation,
+      tension: -4,
+      trust: 0,
+      floor: none,
+      political: false,
+      cost: 0.4,
+      approval: 1.0,
+    }
+  - {
+      id: peacekeeping,
+      targets: [nation, region],
+      branches: [army, gendarmerie],
+      terrain: 1.0,
+      opposition: insurgents,
+      tension: -6,
+      trust: 4,
+      floor: none,
+      political: false,
+      cost: 0.5,
+      approval: 0.8,
+      casualties: 0.6,
+    }
+  - {
+      id: expeditionary_strike,
+      targets: [nation],
+      branches: [air_force, army, navy],
+      terrain: 0.8,
+      opposition: nation,
+      tension: 25,
+      trust: -15,
+      floor: skirmish,
+      political: false,
+      cost: 1.5,
+      approval: 1.5,
+    }
+  - {
+      id: proxy_support,
+      targets: [nation],
+      branches: [intelligence, army],
+      terrain: 1.0,
+      opposition: insurgents,
+      tension: 10,
+      trust: -8,
+      floor: none,
+      political: false,
+      cost: 0.6,
+      approval: 0.3,
+      casualties: 0.3,
+    }
+  - {
+      id: counter_insurgency,
+      targets: [region],
+      branches: [army, gendarmerie],
+      terrain: 0.9,
+      opposition: insurgents,
+      tension: 0,
+      trust: 0,
+      floor: none,
+      political: false,
+      cost: 0.7,
+      approval: 1.0,
+    }
+  - {
+      id: internal_security,
+      targets: [region],
+      branches: [gendarmerie, army],
+      terrain: 1.1,
+      opposition: insurgents,
+      tension: 0,
+      trust: 0,
+      floor: none,
+      political: true,
+      cost: 0.3,
+      approval: 0.8,
+      casualties: 0.5,
+    }
+  - {
+      id: disaster_relief,
+      targets: [region],
+      branches: [army, gendarmerie, air_force],
+      terrain: 1.0,
+      opposition: disaster,
+      tension: 0,
+      trust: 0,
+      floor: none,
+      political: false,
+      cost: 0.4,
+      approval: 1.5,
+      casualties: 0.1,
+    }
+  - {
+      id: naval_blockade,
+      targets: [nation],
+      branches: [navy],
+      terrain: 1.0,
+      opposition: nation,
+      tension: 18,
+      trust: -12,
+      floor: skirmish,
+      political: false,
+      cost: 1.0,
+      approval: 0.8,
+    }
+  - {
+      id: evacuation,
+      targets: [nation, region],
+      branches: [air_force, navy],
+      terrain: 1.1,
+      opposition: insurgents,
+      tension: 2,
+      trust: 0,
+      floor: none,
+      political: false,
+      cost: 0.4,
+      approval: 1.2,
+      casualties: 0.4,
+    }
+  - {
+      id: show_of_force,
+      targets: [nation],
+      branches: [army, navy, air_force],
+      terrain: 1.0,
+      opposition: nation,
+      tension: 12,
+      trust: -6,
+      floor: showOfForce,
+      political: true,
+      cost: 0.3,
+      approval: 0.6,
+      casualties: 0.1,
+    }
+  - {
+      id: coup_suppression,
+      targets: [region],
+      branches: [presidential_guard, gendarmerie, army],
+      terrain: 1.2,
+      opposition: insurgents,
+      tension: 0,
+      trust: 0,
+      floor: none,
+      political: true,
+      cost: 0.4,
+      approval: 1.0,
+    }
+
+# Each outcome tier maps to objective, casualties (share of the branch), the branch's morale,
+# approval (times the mission's approval weight), border tension, the target's trust, regional
+# unrest, officers' discontent, and cost (times the mission's cost, billions added to the debt).
+outcomes:
+  critical_success:
+    {
+      objective: achieved,
+      casualties: 0.002,
+      morale: 5,
+      approval: 2.0,
+      tension: -4,
+      trust: 0,
+      unrest: -8,
+      discontent: -2,
+      cost: 0.8,
+    }
+  success:
+    {
+      objective: achieved,
+      casualties: 0.006,
+      morale: 2,
+      approval: 1.0,
+      tension: 0,
+      trust: 0,
+      unrest: -5,
+      discontent: -1,
+      cost: 1.0,
+    }
+  partial:
+    {
+      objective: partial,
+      casualties: 0.012,
+      morale: -1,
+      approval: -0.5,
+      tension: 3,
+      trust: -2,
+      unrest: -2,
+      discontent: 0,
+      cost: 1.2,
+    }
+  failure:
+    {
+      objective: failed,
+      casualties: 0.025,
+      morale: -5,
+      approval: -2.0,
+      tension: 6,
+      trust: -4,
+      unrest: 2,
+      discontent: 3,
+      cost: 1.5,
+    }
+  critical_failure:
+    {
+      objective: failed,
+      casualties: 0.05,
+      morale: -10,
+      approval: -4.0,
+      tension: 10,
+      trust: -8,
+      unrest: 6,
+      discontent: 6,
+      cost: 2.0,
+    }
+
+# The escalation ladder per foreign nation (section 12). A state starts when border tension
+# reaches its threshold (or a mission forces it) and falls one step when tension sits `downGap`
+# below that threshold. Each state costs something every cycle.
+escalation:
+  up: { showOfForce: 20, skirmish: 45, limitedWar: 65, fullWar: 85 }
+  downGap: 10
+  # Border tension cools by this much per cycle while no state above showOfForce holds.
+  cooling: 1.0
+  perCycle:
+    none: { approval: 0, unrest: 0, cost: 0, tension: 0 }
+    showOfForce: { approval: 0, unrest: 0, cost: 0.05, tension: 0 }
+    skirmish: { approval: -0.2, unrest: 0.2, cost: 0.2, tension: 0.5 }
+    limitedWar: { approval: -0.5, unrest: 0.6, cost: 0.8, tension: 1.0 }
+    fullWar: { approval: -1.0, unrest: 1.2, cost: 2.0, tension: 1.0 }
+  # Casualties per cycle at war, as a share of the army.
+  warCasualties: { limitedWar: 0.002, fullWar: 0.006 }
+
+# War weariness (section 12): casualties and time at war raise unrest and lower approval;
+# politically driven missions raise officers' discontent.
+warWeariness:
+  # Per 1,000 casualties in the window, every cycle.
+  unrestPerThousand: 0.4
+  approvalPerThousand: -0.3
+  # Casualties older than this many cycles stop weighing.
+  windowCycles: 8
+  # Time at war compounds: per-cycle costs times (1 + cyclesAtWar * durationGrowth), capped.
+  durationGrowth: 0.08
+  durationCap: 2.5
+  # Officers resent a politically driven mission that went badly, per point of the tier's discontent.
+  politicalDiscontent: 1.5

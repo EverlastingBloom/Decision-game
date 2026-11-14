@@ -332,7 +332,13 @@ export interface NationState {
     corruption: Pct;
     regions: Record<RegionId, Region>;
   };
-  security: { crime: Pct; terrorThreat: Pct; borderTension: Record<NationId, Pct> };
+  security: {
+    crime: Pct;
+    terrorThreat: Pct;
+    borderTension: Record<NationId, Pct>;
+    /** M10: the escalation ladder per foreign nation (section 12). Absent means 'none'. */
+    escalation: Record<NationId, EscalationState>;
+  };
   military: MilitaryState;
 }
 
@@ -383,7 +389,13 @@ export interface MilitaryState {
     rotation: number;
   };
   deployments: Deployment[];
+  /** M10: casualties by cycle, kept for the war-weariness window (section 12). */
+  casualties: { tick: Tick; count: number }[];
+  /** M10: cycles spent at limited or full war, per nation (war weariness compounds with time). */
+  warCycles: Record<NationId, number>;
 }
+/** M10: the escalation ladder (section 12). */
+export type EscalationState = 'none' | 'showOfForce' | 'skirmish' | 'limitedWar' | 'fullWar';
 export interface Branch {
   id: BranchId;
   size: number;
@@ -415,6 +427,10 @@ export interface Deployment {
   region: RegionId | null;
   nation: NationId | null;
   sinceTick: Tick;
+  /** M10 operations layer: who commanded it, how it ended, what it cost (section 12). */
+  commander: ActorId | null;
+  objective: 'achieved' | 'partial' | 'failed' | null;
+  casualties: number;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1343,6 +1359,8 @@ export interface ForeignNationLite {
   military: { strength: number; readiness: Pct; nuclear: boolean };
   ideology: Ideology;
   relationToPlayer: { trust: number; tension: number; tradeDependence: number };
+  /** M10: 1 = across the border; logistics fall with distance (section 12). */
+  distance: number;
 }
 export interface WorldNations {
   nations: Record<NationId, ForeignNationLite>;

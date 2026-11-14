@@ -33,6 +33,7 @@ import { outOfCharacter } from '../dossier/rivals';
 import { plantFlag } from '../flags';
 import { clamp } from '../math';
 import { rngStream } from '../rng';
+import { missionOdds, planMission } from '../military/operations';
 import type { ActorId, EventId, SecretId } from '../state/ids';
 import type { Capitals, OutcomeTier, QueuedVerb, TargetRef, WorldState } from '../state/types';
 import type { Emitter } from '../engine/bus';
@@ -135,6 +136,14 @@ export function queueVerb(ctx: VerbCtx, a: QueueArgs): QueueResult {
   const performer = s.actors[a.actor];
   if (!performer || !performer.alive)
     return { ok: false, code: 'InvalidPayload', message: `${a.actor} cannot act` };
+  // M10: a mission must name a real mission, branch, and commander (or none, for the defaults).
+  if (
+    def.check.kind === 'operation' &&
+    (a.target.kind === 'nation' || a.target.kind === 'region')
+  ) {
+    const plan = planMission(s, content, a.target, a.params);
+    if (typeof plan === 'string') return { ok: false, code: 'InvalidPayload', message: plan };
+  }
   if (s.verbs.queue.length >= content.verbEngine.queueMax)
     return { ok: false, code: 'InvalidPayload', message: 'the verb queue is full this cycle' };
   // M9: intel verbs cost the player more on harder tiers (section 17).
@@ -392,12 +401,18 @@ export function prepareVerb(
       visibleToPlayer: true,
     });
 
+  // M10: an operation's base is the section 12 Power model's P (inverted through section 5).
+  let base = def.check.base;
+  if (def.check.kind === 'operation') {
+    const plan = planMission(s, content, item.target, item.params);
+    if (typeof plan !== 'string') base = missionOdds(s, content, plan).base;
+  }
   const spec: CheckSpec = {
     id: `verb:${item.seq}`,
     kind: def.id,
     actor: doer,
     target: item.target,
-    base: def.check.base,
+    base,
     difficultyClass: cls,
     tags: [...new Set([def.id, ...def.tags])].sort(),
     stakes: 1,

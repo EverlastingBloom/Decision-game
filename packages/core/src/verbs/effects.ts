@@ -25,6 +25,7 @@ import type {
 import { readMetric, writeMetric } from '../telemetry';
 import { statisticsBias } from '../engine/view';
 import { adjustRelation } from '../actors/memory';
+import { applyOperation, missionOdds, planMission } from '../military/operations';
 import {
   factionOf,
   leaderOf,
@@ -82,7 +83,9 @@ export interface EffectContext {
       | 'OfficeChanged'
       | 'StatusChanged'
       | 'SnapElectionCalled'
-      | 'Deployed';
+      | 'Deployed'
+      | 'MissionResolved'
+      | 'EscalationChanged';
     data: Record<string, unknown>;
   }[];
 }
@@ -701,6 +704,9 @@ export function applyEffect(c: EffectContext, e: Effect): EffectOutcome {
           region: t.kind === 'region' ? t.id : null,
           nation: t.kind === 'nation' && t.id !== s.nation.id ? t.id : null,
           sinceTick: s.tick,
+          commander: null,
+          objective: null,
+          casualties: 0,
         });
       c.notes.push({ kind: 'Deployed', data: { target: targetKey(t), unrest: delta } });
       if (t.kind === 'region') {
@@ -723,6 +729,29 @@ export function applyEffect(c: EffectContext, e: Effect): EffectOutcome {
         return out(`tension ${fid} +${round2(Math.abs(delta))}`);
       }
       return out(society(c, 'society.unrest', delta / 2));
+    }
+    case 'operation': {
+      // M10 operations layer (section 12): the mission's outcome tier, from the forces involved.
+      const plan = planMission(s, c.content, t, c.item.params);
+      if (typeof plan === 'string') return out(`no mission: ${plan}`);
+      const odds = missionOdds(s, c.content, plan);
+      const r = applyOperation(s, c.content, plan, c.tier, c.harmScale, c.item.seq);
+      c.notes.push({
+        kind: 'MissionResolved',
+        data: {
+          mission: plan.def.id,
+          target: targetKey(t),
+          branch: plan.branch,
+          commander: plan.commander,
+          tier: c.tier,
+          objective: r.objective,
+          casualties: r.casualties,
+          R: odds.R,
+          p: Math.round(odds.p * 1000) / 1000,
+        },
+      });
+      if (r.escalation) c.notes.push({ kind: 'EscalationChanged', data: { ...r.escalation } });
+      return out(r.detail);
     }
     case 'delegateTask':
       return out(delegate(c));

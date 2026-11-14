@@ -48,4 +48,4 @@ Art, characters, logo, and 3D pixel art assets: the creative role and its rules 
 
 ## Current milestone
 
-M9 - Adaptive Opposition and Difficulty (M8 Information Warfare done 2026-11-12, D-085).
+M10 - Military and Foreign Policy (plan D-104; M9 done 2026-11-14, D-103).

@@ -124,6 +124,19 @@ export interface EventDataMap {
   OfficeChanged: { actor: string; office: string; change: string };
   StatusChanged: { actor: string; from: string; to: string; office?: string | null };
   Deployed: { target: string; unrest: number };
+  // M10: the operations layer (section 12)
+  MissionResolved: {
+    mission: string;
+    target: string;
+    branch: string;
+    commander: string | null;
+    tier: string;
+    objective: string;
+    casualties: number;
+    R: number;
+    p: number;
+  };
+  EscalationChanged: { nation: string; from: string; to: string };
   ComplicityRecorded: { complicityId: string; executor: string; verb: string; secretId: string };
   // M4: actors (section 7)
   GoalAdopted: { actor: string; goal: string; target: string | null; weight: number };

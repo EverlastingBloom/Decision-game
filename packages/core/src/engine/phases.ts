@@ -8,6 +8,7 @@
  * milestones plug into the marked hooks.
  */
 import { defaultEventDecisions, generatorUpkeep } from '../flags/generator';
+import { militaryUpkeep } from '../military/operations';
 import { scenarioUpkeep } from '../scenarios';
 import { sproutUpkeep } from '../flags/sprouts';
 import { budgetUpkeep, sunsetUpkeep } from '../law/special';
@@ -161,6 +162,8 @@ function enterAftermath(ctx: PhaseContext, cause: GameEvent): void {
   for (const f of purgeFlags(s.flags, s.tick, content.tunables.flags.purgeBelowStrength)) {
     emitter.emitFollowUp(cause, 'FlagExpired', { flagId: f.id, key: f.key });
   }
+  // M10: the escalation ladder, its costs, war casualties, and war weariness (section 12).
+  militaryUpkeep(s, content, emitter, cause);
   // M9: tension meters (section 17): neglect, demands, grievances, and the lines they cross.
   tensionUpkeep(s, content, emitter, cause);
   // M9: offices lost to permanent losses are refilled by successors (section 17).
