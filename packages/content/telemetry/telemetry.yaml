@@ -35,6 +35,8 @@ indices:
     coupProofing: 0.3
     counterintel: 0.2
     militaryRespect: 0.15
+    # M10: officers drawn into politics (internal-security doctrine) above the neutral level.
+    politicization: 0.15
     opportunityPerUp: 0.6
     opportunityDividedGovernment: 15
 curves:

@@ -18,6 +18,7 @@ import type { Command } from '../engine/commands';
 import type { GameEvent } from '../engine/events';
 import { STATE_VERSION, type NewGameSetup } from '../state/generate';
 import { seedInfo } from '../info';
+import { emptyInstitution, seedInstitution } from '../military/institution';
 import type { ContentBundle } from '@mandate/content/schema';
 import { calibrateEconomy } from '../economy';
 import { generateBlocs, majorityOf, seatLegislators } from '../politics/elections';
@@ -268,6 +269,29 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       d.casualties ??= 0;
     }
     for (const n of Object.values(s.world.nations)) n.distance ??= 1;
+    return s as unknown as Record<string, unknown>;
+  },
+  /**
+   * v9 -> v10 (M10 slice 2): the army as an institution. Patronage and counterintelligence
+   * start at 0; the officers' resting discontent is set so nothing drifts on load.
+   */
+  9: (raw, content) => {
+    const s = raw as unknown as WorldState;
+    const mil = s.nation.military;
+    mil.coupProofing.patronage ??= 0;
+    mil.coupProofing.counterintel ??= 0;
+    for (const b of Object.values(mil.branches))
+      for (const q of b.procurementQueue) {
+        q.item ??= q.label;
+        q.value ??= 1;
+        q.kickback ??= null;
+      }
+    if (!mil.institution) {
+      mil.institution = emptyInstitution(mil.budget, mil.budgetShare);
+      if (content) seedInstitution(s, content);
+    }
+    // Older steps computed the CRI before counterintelligence existed: recompute it.
+    computeDerived(s, content, false);
     return s as unknown as Record<string, unknown>;
   },
 };

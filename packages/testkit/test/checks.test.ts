@@ -333,6 +333,8 @@ describe('derived indices (section 5)', () => {
         purgeScars: 0,
         politicalCommissars: 90,
         rotation: 90,
+        patronage: 0,
+        counterintel: 0,
       };
       computeDerived(s, content, false);
       expect(s.derived.cri).toBeLessThan(60);

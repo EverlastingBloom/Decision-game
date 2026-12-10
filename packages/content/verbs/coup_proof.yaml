@@ -1,0 +1,32 @@
+# Coup-proofing (section 12, M10 slice 2): guard the state against its own army. Params:
+# measure (counterbalance, politicalCommissars, rotation, patronage, counterintel; by default the
+# lowest one in place) and lower (true to wind a measure back). Every measure has its cost; the
+# purge is its own verb.
+id: coup_proof
+category: management
+label: Coup-proofing
+tags: [coup_proofing, military, covert]
+targets: [institution]
+cost: { attention: 1, capital: 4, capitals: { military: 2 } }
+check:
+  kind: simple
+  base: 55
+  skill: intrigue
+difficultyClass: HE
+outcomes:
+  critical_success:
+    - { effect: coupProof }
+  success:
+    - { effect: coupProof }
+  partial:
+    - { effect: coupProof }
+    - { effect: adjustCapital, capital: military, delta: -1 }
+  failure:
+    - { effect: coupProof }
+    - { effect: adjustCapital, capital: military, delta: -3 }
+  critical_failure:
+    - { effect: coupProof }
+    - { effect: adjustCapital, capital: military, delta: -5 }
+    - { effect: spawnRumor, template: purge_whispers }
+exposure: { base: 45, tracedBy: [press, rival_intel] }
+dossierSignals: { centralization: 2 }

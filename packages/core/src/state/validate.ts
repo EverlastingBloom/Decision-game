@@ -132,6 +132,49 @@ export function validateState(s: WorldState, opts: ValidateOptions = {}): Violat
     const br = s.nation.military.branches[b];
     if (br && (br.size < 0 || br.morale < 0 || br.morale > 100))
       bad('range', `nation.military.branches.${b}`, 'size or morale out of range');
+    // M10 slice 2: orders name a kickback taker who exists; stats stay in range.
+    for (const q of br?.procurementQueue ?? []) {
+      if (q.kickback !== null && !actorExists(q.kickback))
+        bad(
+          'refs',
+          `nation.military.branches.${b}.procurementQueue`,
+          `unknown actor ${q.kickback}`,
+        );
+      if (!(q.value >= 0))
+        bad('range', `nation.military.branches.${b}.procurementQueue`, 'negative value');
+    }
+    if (
+      br &&
+      (br.equipment < 0 ||
+        br.equipment > 100 ||
+        br.quality < 0 ||
+        br.readiness < 0 ||
+        br.readiness > 100)
+    )
+      bad(
+        'range',
+        `nation.military.branches.${b}`,
+        'equipment, quality, or readiness out of range',
+      );
+  }
+  {
+    const cp = s.nation.military.coupProofing;
+    for (const k of [
+      'counterbalance',
+      'politicalCommissars',
+      'rotation',
+      'patronage',
+      'counterintel',
+    ] as const)
+      if (!(cp[k] >= 0 && cp[k] <= 100))
+        bad('range', `nation.military.coupProofing.${k}`, 'outside 0..100');
+    if (!(cp.purgeScars >= 0)) bad('range', 'nation.military.coupProofing.purgeScars', 'negative');
+    const inst = s.nation.military.institution;
+    if (!(inst.paranoia >= 0 && inst.paranoia <= 100))
+      bad('range', 'nation.military.institution.paranoia', 'outside 0..100');
+    for (const [k, v] of Object.entries(inst.drivers))
+      if (!(v >= 0 && v <= 100))
+        bad('range', `nation.military.institution.drivers.${k}`, 'outside 0..100');
   }
 
   // 2. Seats sum to the legislature; coalition seats equal member seats.

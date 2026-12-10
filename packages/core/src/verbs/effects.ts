@@ -26,6 +26,7 @@ import { readMetric, writeMetric } from '../telemetry';
 import { statisticsBias } from '../engine/view';
 import { adjustRelation } from '../actors/memory';
 import { applyOperation, missionOdds, planMission } from '../military/operations';
+import { applyCoupProof, applyProcure, applyPurge, applyReform } from '../military/institution';
 import {
   factionOf,
   leaderOf,
@@ -85,7 +86,11 @@ export interface EffectContext {
       | 'SnapElectionCalled'
       | 'Deployed'
       | 'MissionResolved'
-      | 'EscalationChanged';
+      | 'EscalationChanged'
+      | 'ProcurementOrdered'
+      | 'MilitaryReformed'
+      | 'CoupProofingChanged'
+      | 'OfficerPurged';
     data: Record<string, unknown>;
   }[];
 }
@@ -751,6 +756,61 @@ export function applyEffect(c: EffectContext, e: Effect): EffectOutcome {
         },
       });
       if (r.escalation) c.notes.push({ kind: 'EscalationChanged', data: { ...r.escalation } });
+      return out(r.detail);
+    }
+    // M10 slice 2: the army as an institution (section 12). The government's levers: an NPC
+    // has no army of its own to order, so its attempt falls back to a systemic nudge.
+    case 'procure': {
+      if (!playerSide(c)) return out(society(c, 'society.institutionalTrust', -0.5));
+      const r = applyProcure(s, c.content, c.item.params, c.tier, c.item.seq);
+      c.notes.push({
+        kind: 'ProcurementOrdered',
+        data: { item: r.item, deliveryTick: r.deliveryTick, kickback: r.kickback !== null },
+      });
+      return out(r.detail);
+    }
+    case 'militaryReform': {
+      if (!playerSide(c)) return out(society(c, 'society.institutionalTrust', -0.5));
+      const change = applyReform(s, c.content, c.item.params, c.tier, c.harmScale);
+      c.notes.push({ kind: 'MilitaryReformed', data: { change } });
+      return out(change);
+    }
+    case 'coupProof': {
+      if (!playerSide(c)) return out(society(c, 'society.institutionalTrust', -0.5));
+      const change = applyCoupProof(s, c.content, c.item.params, c.tier, c.harmScale);
+      c.notes.push({ kind: 'CoupProofingChanged', data: { change } });
+      return out(change);
+    }
+    case 'purge': {
+      const who = t.kind === 'actor' ? t.id : leaderOf(s, t);
+      const a = who ? s.actors[who] : undefined;
+      if (!who || !a || !a.alive || who === s.player.actorId || !playerSide(c))
+        return out(society(c, 'society.institutionalTrust', -1));
+      const r = applyPurge(s, c.content, who, c.harmScale);
+      if (!r.officer) {
+        // A civilian: purged from office instead (a dismissal by another name).
+        const office = vacate(s, who);
+        if (office !== null) {
+          noteVacancy(s, office, who);
+          c.notes.push({ kind: 'OfficeChanged', data: { actor: who, office, change: 'vacated' } });
+        }
+        return out(office === null ? r.detail : `${who} purged from ${office}`);
+      }
+      const office = vacate(s, who);
+      if (office !== null) noteVacancy(s, office, who);
+      if (r.martyr)
+        plant(
+          c,
+          'martyr:{target}',
+          c.content.military.institution.coupProofing.purge.martyrStrength,
+          true,
+          null,
+          null,
+        );
+      c.notes.push({
+        kind: 'OfficerPurged',
+        data: { actor: who, martyr: r.martyr, scars: s.nation.military.coupProofing.purgeScars },
+      });
       return out(r.detail);
     }
     case 'delegateTask':

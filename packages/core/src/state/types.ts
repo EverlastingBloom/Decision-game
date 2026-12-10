@@ -6,7 +6,11 @@
  * removed or renamed without a decision entry. Optional SPEC fields (`x?: T`) are stored
  * as `x: T | null` so persisted data never contains `undefined` (see DECISIONS.md).
  */
-import type { ConstitutionDef, ThresholdRuleDef } from '@mandate/content/schema';
+import type {
+  ConstitutionDef,
+  DiscontentDriverId,
+  ThresholdRuleDef,
+} from '@mandate/content/schema';
 import type { RngState } from '../rng';
 import type {
   ActorId,
@@ -387,12 +391,35 @@ export interface MilitaryState {
     purgeScars: number;
     politicalCommissars: number;
     rotation: number;
+    /** Added (M10 slice 2): patronage and perks, 0..100 (section 12 coup-proofing table). */
+    patronage: number;
+    /** Added (M10 slice 2): the counterintelligence investment level, 0..100 (CRI w7 term). */
+    counterintel: number;
   };
   deployments: Deployment[];
   /** M10: casualties by cycle, kept for the war-weariness window (section 12). */
   casualties: { tick: Tick; count: number }[];
   /** M10: cycles spent at limited or full war, per nation (war weariness compounds with time). */
   warCycles: Record<NationId, number>;
+  /** M10 slice 2: the army as an institution (section 12). */
+  institution: MilitaryInstitution;
+}
+/** M10 slice 2: what drives officers' discontent, and what the state fears of its own army. */
+export interface MilitaryInstitution {
+  /** Each driver's pressure as of the last Aftermath (labelled, for the breakdown). */
+  drivers: Record<DiscontentDriverId, number>;
+  /** Acts that offended the officers; they fade each cycle. */
+  pulses: { interference: number; purges: number };
+  /** Where discontent rests with every driver at zero (the corps' temperament). */
+  restingDiscontent: number;
+  /** The defence budget the officers expect (billions a year). */
+  budgetExpectation: number;
+  /** The founding defence share of GDP; spending above or below it is paid every cycle. */
+  baseBudgetShare: number;
+  /** Patronage the officers have grown used to (dependency). */
+  perksExpected: number;
+  /** False-positive pressure from purge scars and counterintelligence, 0..100. */
+  paranoia: number;
 }
 /** M10: the escalation ladder (section 12). */
 export type EscalationState = 'none' | 'showOfForce' | 'skirmish' | 'limitedWar' | 'fullWar';
@@ -419,6 +446,12 @@ export interface ProcurementItem {
   label: string;
   cost: number;
   deliveryTick: Tick;
+  /** Added (M10 slice 2): the catalogue item (content military.institution.procurement). */
+  item: string;
+  /** Added: share of the item's value that will arrive (tier, less any skim). */
+  value: number;
+  /** Added: the officer who took a kickback on the order, if one did. */
+  kickback: ActorId | null;
 }
 export interface Deployment {
   id: string;

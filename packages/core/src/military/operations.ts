@@ -20,6 +20,7 @@ import { clamp, detExp, detLn } from '../math';
 import type { ActorId, BranchId, NationId, RegionId } from '../state/ids';
 import type { Branch, EscalationState, TargetRef, WorldState } from '../state/types';
 import { observationOf } from '../verbs/targets';
+import { commandPenalty, doctrineBonus } from './institution';
 
 type Tier = 'critical_success' | 'success' | 'partial' | 'failure' | 'critical_failure';
 
@@ -169,8 +170,9 @@ export function ownForce(s: WorldState, content: ContentBundle, plan: MissionPla
     morale: b?.morale ?? 0,
     logistics,
     intelAdv: observationOf(s, plan.target) * P.intelPerLevel,
-    terrain: plan.def.terrain,
-    cmdSkill: cmd?.skills.military ?? 50,
+    // M10 slice 2: doctrine favours some missions; commissars slow the command.
+    terrain: plan.def.terrain * doctrineBonus(s, content, plan.def.id),
+    cmdSkill: (cmd?.skills.military ?? 50) * (1 - commandPenalty(s, content)),
   };
 }
 

@@ -1,0 +1,37 @@
+# Purge (section 12, M10 slice 2): remove an officer from the army. Their ambition leaves with
+# them; the officers learn to fear, the ranks lose competence, a respected officer becomes a
+# martyr, and every purge leaves a scar that makes the state see plots where there are none.
+id: purge
+category: patronage
+label: Purge
+tags: [purge, hostile, military, direct]
+targets: [actor]
+cost: { attention: 1, capital: 6, capitals: { military: 4 } }
+check:
+  kind: simple
+  base: 55
+  skill: intrigue
+  modifiers:
+    - { actorTrait: courage, sign: -1, weight: 0.1 }
+difficultyClass: HE
+legality: { rule: cabinet, trustCost: 2, exposureBonus: 15 }
+memory: { kind: insult, magnitude: -60 }
+outcomes:
+  critical_success:
+    - { effect: purge }
+  success:
+    - { effect: purge }
+  partial:
+    - { effect: purge }
+    - { effect: addTension, who: targetFaction, delta: 4 }
+  failure:
+    - { effect: purge }
+    - { effect: addTension, who: targetFaction, delta: 8 }
+    - { effect: spawnRumor, template: purge_whispers }
+  critical_failure:
+    - { effect: purge }
+    - { effect: plantFlag, key: 'martyr:{target}', visible: true, strength: 0.7 }
+    - { effect: adjustPowerBase, who: target, delta: 5 }
+exposure: { base: 65, tracedBy: [press, bystanders], targetAware: true }
+dossierSignals: { force: 1, centralization: 2, allyLoyalty: -1 }
+irreversible: true

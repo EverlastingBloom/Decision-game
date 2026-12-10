@@ -277,3 +277,192 @@ warWeariness:
   durationCap: 2.5
   # Officers resent a politically driven mission that went badly, per point of the tier's discontent.
   politicalDiscontent: 1.5
+
+# ---------------------------------------------------------------------------------------------
+# The army as an institution (section 12, M10 slice 2): procurement, conscription, doctrine,
+# officers' discontent from its drivers, and the six coup-proofing options with their costs.
+# ---------------------------------------------------------------------------------------------
+institution:
+  # Discontent drifts each Aftermath toward rest + sum(weight * driver), at `rate` a cycle, so a
+  # grievance builds and fades slowly. The corps' resting level is its starting temperament.
+  discontent:
+    rate: 0.12
+    weights:
+      budgetCuts: 0.3
+      payArrears: 0.35
+      humiliation: 0.3
+      interference: 0.25
+      corruption: 0.2
+      casualties: 0.25
+      purges: 0.3
+      perks: -0.25
+      withdrawal: 0.35
+  drivers:
+    # Pulses (acts that offend the officers) fade by this factor each cycle.
+    pulseDecay: { interference: 0.85, purges: 0.9 }
+    # Budget cuts: 100 * shortfall / expectation * scale. The officers' expectation follows the
+    # budget: up at once, down slowly (they remember better years).
+    budgetCutScale: 2.5
+    expectationDown: 0.05
+    # Pay arrears: flags that mean the state cannot pay, weighed by strength (0..1) x points.
+    arrearsFlags: { budget_failed: 60, 'rollover:shortfall': 40 }
+    # Humiliation: the military_humiliation flag's strength x points.
+    humiliationFlag: military_humiliation
+    humiliationPoints: 100
+    # Perceived corruption above this floor offends the officers (x scale), and a known
+    # procurement kickback adds its flag strength x points.
+    corruptionFloor: 30
+    corruptionScale: 1.0
+    kickbackFlag: procurement_kickback
+    kickbackPoints: 40
+    # Casualties in the war-weariness window, per 1,000, weighed by how unpopular the war is
+    # (1 - approval/100) x 2.
+    casualtiesPerThousand: 8
+    # Commissars and rotation interfere every cycle they are in place (per point of the level).
+    commissarInterference: 0.4
+    rotationInterference: 0.25
+
+  # The defence budget: a `military_reform` with `budget` moves the share of GDP by this step
+  # (x the tier's factor). The difference from the founding share is paid every cycle.
+  budget:
+    step: 0.2
+    shareRange: [0.5, 5.0]
+    cyclesPerYear: 4
+
+  # Procurement (section 12): items take cycles to deliver and carry a kickback risk.
+  procurement:
+    items:
+      - { id: armor, branch: army, cost: 1.2, cycles: 4, equipment: 8, quality: 2, readiness: 0 }
+      - {
+          id: aircraft,
+          branch: air_force,
+          cost: 2.0,
+          cycles: 6,
+          equipment: 10,
+          quality: 3,
+          readiness: 0,
+        }
+      - {
+          id: warships,
+          branch: navy,
+          cost: 2.4,
+          cycles: 8,
+          equipment: 12,
+          quality: 2,
+          readiness: 0,
+        }
+      - {
+          id: small_arms,
+          branch: gendarmerie,
+          cost: 0.4,
+          cycles: 2,
+          equipment: 6,
+          quality: 0,
+          readiness: 2,
+        }
+      - { id: training, branch: army, cost: 0.5, cycles: 3, equipment: 0, quality: 4, readiness: 5 }
+    # What arrives (share of the item's value) and how late, by the verb's tier.
+    tiers:
+      critical_success: { value: 1.1, delay: -1 }
+      success: { value: 1.0, delay: 0 }
+      partial: { value: 0.85, delay: 1 }
+      failure: { value: 0.7, delay: 2 }
+      critical_failure: { value: 0.5, delay: 3 }
+    # The kickback: chance = base + corruption x perCorruption + the tier's bonus. A kickback
+    # skims part of the value, makes a secret held by the officer who took it, and plants a
+    # hidden flag; perceived corruption rises.
+    kickback:
+      base: 0.05
+      perCorruption: 0.005
+      tierBonus: { failure: 0.15, critical_failure: 0.4 }
+      skim: 0.3
+      corruption: 1.5
+      evidence: [35, 65]
+      damage: { approval: 4, trust: 6, legal: 12, foreign: 0 }
+      flagStrength: 0.6
+    # Equipment and quality never exceed this.
+    cap: 100
+
+  # Conscription (section 12): more bodies, less skill, and the blocs that are drafted notice.
+  # Size and quality are ratios against a volunteer force, applied to the listed branches; the
+  # cost is paid every cycle; approval, unrest, and cohesion move once, at the change.
+  conscription:
+    branches: [army, gendarmerie]
+    levels:
+      volunteer: { size: 1.0, quality: 1.0, cost: 0.0, approval: 0, unrest: 0, cohesion: 0 }
+      selective: { size: 1.35, quality: 0.9, cost: 0.04, approval: -2, unrest: 1, cohesion: -5 }
+      universal: { size: 1.8, quality: 0.78, cost: 0.1, approval: -5, unrest: 3, cohesion: -10 }
+
+  # Doctrine (section 12): mission bonuses (a multiplier on our side's terrain term), how far
+  # the officer corps drifts into politics (politicization target), and how willing the army is
+  # to repress protests (used by the orders-refused check, slice 3).
+  doctrine:
+    change: { readiness: -6, interference: 12 }
+    politicizationRate: 0.08
+    politicizationNeutral: 20
+    kinds:
+      territorialDefense:
+        { missions: { border_defense: 1.2 }, politicization: 20, repression: 0.25 }
+      expeditionary:
+        {
+          missions: { expeditionary_strike: 1.2, evacuation: 1.15, peacekeeping: 1.1 },
+          politicization: 20,
+          repression: 0.2,
+        }
+      counterInsurgency:
+        {
+          missions: { counter_insurgency: 1.25, peacekeeping: 1.15, proxy_support: 1.1 },
+          politicization: 30,
+          repression: 0.45,
+        }
+      deterrence:
+        {
+          missions: { show_of_force: 1.2, naval_blockade: 1.15, border_defense: 1.1 },
+          politicization: 15,
+          repression: 0.2,
+        }
+      internalSecurity:
+        {
+          missions: { internal_security: 1.3, coup_suppression: 1.25, counter_insurgency: 1.1 },
+          politicization: 55,
+          repression: 0.8,
+        }
+
+  # Coup-proofing (section 12): six options, each with its cost. A `coup_proof` step moves a
+  # measure by `step` for the tier (up, or down with `lower`). The CRI takes one aggregate.
+  coupProofing:
+    step: { critical_success: 15, success: 12, partial: 8, failure: 5, critical_failure: 3 }
+    aggregate: { counterbalance: 0.4, politicalCommissars: 0.3, rotation: 0.3 }
+    measures:
+      # A parallel guard: budget, rivalry between branches (cohesion and army morale fall with
+      # each step), and the guard grows into a force of its own.
+      counterbalance:
+        { upkeep: 0.004, cohesion: -0.4, morale: -0.3, guardPerPoint: 60, guardQuality: 60 }
+      # Loyalty monitoring: officers resent it (interference every cycle) and decisions slow
+      # (the commander term of a mission's Power shrinks).
+      politicalCommissars: { upkeep: 0.001, commandPenalty: 0.003 }
+      # Rotation of commands: readiness falls with each step; officers feel insecure.
+      rotation: { upkeep: 0.0005, readiness: -0.35 }
+      # Patronage and perks: budget, corruption with each step, and dependency (cutting it back
+      # becomes a grievance of its own).
+      patronage: { upkeep: 0.005, corruption: 0.08 }
+      # Counterintelligence: budget, a privacy and press backlash with each step, and false
+      # positives through paranoia.
+      counterintel: { upkeep: 0.003, mediaFreedom: -0.12, approval: -0.05 }
+    # Perks expected follow patronage up at once and fade at this rate a cycle.
+    perksFade: 0.05
+    # The purge: a removed officer, competence and morale lost, the officers' fear (a pulse),
+    # a martyr if the officer was respected, and a scar that raises future paranoia.
+    purge:
+      scar: 1
+      quality: -2
+      morale: -6
+      cohesion: -4
+      pulse: 30
+      martyrSkill: 60
+      martyrStrength: 0.6
+    # Paranoia (0..100): purge scars beyond `freeScars` and the counterintelligence level.
+    paranoia: { perScar: 18, freeScars: 1, perCounterintel: 0.25, scarFade: 0.01 }
+    # Counterintelligence reports at Briefing (through this intel source): a real plot is found
+    # with chance level x detect; an innocent officer is named with chance paranoia x falsePositive.
+    reports: { source: interior_ministry, detect: 0.008, falsePositive: 0.006 }

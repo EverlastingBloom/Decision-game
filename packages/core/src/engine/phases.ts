@@ -9,6 +9,7 @@
  */
 import { defaultEventDecisions, generatorUpkeep } from '../flags/generator';
 import { militaryUpkeep } from '../military/operations';
+import { counterintelReports, institutionUpkeep } from '../military/institution';
 import { scenarioUpkeep } from '../scenarios';
 import { sproutUpkeep } from '../flags/sprouts';
 import { budgetUpkeep, sunsetUpkeep } from '../law/special';
@@ -147,7 +148,10 @@ function enterBriefing(ctx: PhaseContext, cause: GameEvent): void {
   pruneHistory(s, content);
   issueAdvice(ctx, cause);
   // M8: intel sources file this cycle's reports (section 14).
-  const reports = issueReports(s, content, emitter, cause);
+  const reports =
+    issueReports(s, content, emitter, cause) +
+    // M10 slice 2: counterintelligence finds plotters, and paranoia names the innocent.
+    counterintelReports(s, content, emitter, cause);
   seedRumors(s, content, emitter, cause);
   // M9: the tier's rumor false-rate: now and then a rumor with nothing behind it (section 17).
   baselessRumor(s, content, emitter, cause);
@@ -164,6 +168,8 @@ function enterAftermath(ctx: PhaseContext, cause: GameEvent): void {
   }
   // M10: the escalation ladder, its costs, war casualties, and war weariness (section 12).
   militaryUpkeep(s, content, emitter, cause);
+  // M10 slice 2: deliveries, what the forces cost, the drivers of discontent, paranoia.
+  institutionUpkeep(s, content, emitter, cause);
   // M9: tension meters (section 17): neglect, demands, grievances, and the lines they cross.
   tensionUpkeep(s, content, emitter, cause);
   // M9: offices lost to permanent losses are refilled by successors (section 17).

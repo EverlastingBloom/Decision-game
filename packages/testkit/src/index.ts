@@ -23,10 +23,13 @@ export * from './m5gate';
 
 let cached: ContentBundle | null = null;
 
-/** Compile content from YAML (cached per process) and attach the content hash. */
+/**
+ * Compile content from YAML (cached per process) and attach the content hash. `MANDATE_CONTENT_ROOT`
+ * points it at another content folder (goldens for a commit while the checkout holds other edits).
+ */
 export function loadContent(): ContentBundle {
   if (cached) return cached;
-  const r = compileContent();
+  const r = compileContent(process.env['MANDATE_CONTENT_ROOT'] || undefined);
   if (!r.data) {
     const msg = r.errors.map((e) => `  [${e.rule}] ${e.file} ${e.path}: ${e.message}`).join('\n');
     throw new Error(`content failed to compile:\n${msg}`);

@@ -1,0 +1,31 @@
+# Procure (section 12, M10 slice 2): order equipment or training for a branch. It arrives some
+# cycles later, worth more or less by how the order went, and every order is a chance for
+# someone to take a cut. Params: item (an item id from military/military.yaml; by default the
+# item for the branch with the worst equipment).
+id: procure
+category: management
+label: Procure
+tags: [procure, military, spending]
+targets: [institution]
+cost: { attention: 1, capital: 2, capitals: { military: 2 } }
+check:
+  kind: simple
+  base: 55
+  skill: administration
+difficultyClass: TETH
+outcomes:
+  critical_success:
+    - { effect: procure }
+    - { effect: adjustCapital, capital: military, delta: 2 }
+  success:
+    - { effect: procure }
+    - { effect: adjustCapital, capital: military, delta: 1 }
+  partial:
+    - { effect: procure }
+  failure:
+    - { effect: procure }
+  critical_failure:
+    - { effect: procure }
+    - { effect: modifyMetric, metric: society.institutionalTrust, delta: -1 }
+exposure: { base: 35, tracedBy: [press, bystanders] }
+dossierSignals: { spending: 2 }

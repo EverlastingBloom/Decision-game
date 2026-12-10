@@ -137,6 +137,16 @@ export interface EventDataMap {
     p: number;
   };
   EscalationChanged: { nation: string; from: string; to: string };
+  // M10 slice 2: the army as an institution (section 12)
+  ProcurementOrdered: {
+    item: string | null;
+    deliveryTick: number | null;
+    kickback: boolean;
+  };
+  ProcurementDelivered: { branch: string; item: string; value: number };
+  MilitaryReformed: { change: string };
+  CoupProofingChanged: { change: string };
+  OfficerPurged: { actor: string; martyr: boolean; scars: number };
   ComplicityRecorded: { complicityId: string; executor: string; verb: string; secretId: string };
   // M4: actors (section 7)
   GoalAdopted: { actor: string; goal: string; target: string | null; weight: number };

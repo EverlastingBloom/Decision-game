@@ -1,6 +1,6 @@
 # military
 
-**Status:** M10 slice 1 (operations layer, D-105). Slices 2 and 3 add the army as an institution and the full coup state machine. Spec: docs/DESIGN.md section 12.
+**Status:** M10 slices 1 (operations layer, D-105) and 2 (the army as an institution, D-107). Slice 3 adds the full coup state machine. Spec: docs/DESIGN.md section 12.
 
 **Purpose.** Military state, operations layer, civil-military tension, CRI, coup state machine.
 
@@ -16,8 +16,16 @@
 - `applyOperation` maps the outcome tier to objective, casualties, morale, approval, border tension, trust, regional unrest, officers' discontent, and cost (added to the debt).
 - `militaryUpkeep` (Aftermath) moves the ladder (none, show of force, skirmish, limited war, full war; up at once, down one step below a gap), charges its per-cycle costs, bleeds the army at war, cools tension in peace, and applies war weariness from casualties in the window.
 
+**The army as an institution (`institution.ts`).**
+
+- `applyProcure`, `applyReform`, `applyCoupProof`, and `applyPurge` carry out the `procure`, `military_reform`, `coup_proof`, and `purge` verbs (the player's government only).
+- `institutionUpkeep` (Aftermath) delivers orders, pays the defence budget's difference from the founding share plus conscription and coup-proofing upkeep, updates the officers' budget and perks expectations, recomputes the nine labelled drivers, drifts discontent toward `rest + Σ weight × driver`, moves politicization toward the doctrine's level, and fades purge scars.
+- `coupProofingScore` is the CRI's aggregate; `paranoiaOf`, `falsePositiveChance`, and `detectionChance` drive `counterintelReports` (Briefing), which files `plot` claims on officers through the interior ministry source.
+- `doctrineBonus` and `commandPenalty` feed the operations layer's Power product; `repressionWillingness` is for slice 3's orders-refused check.
+
 **Invariants.**
 
 - Every coup stage emits an early-warning artifact (slice 3).
 - Escalation entries and deployments name real nations, branches, and actors; branch size and morale stay in range (`validateState`).
+- Coup-proofing levels, paranoia, and drivers stay in 0..100; a kickback names a real actor; a new world (and a migrated save) starts with discontent at its equilibrium.
 - No platform-variant math: `detExp` and `detLn` only.

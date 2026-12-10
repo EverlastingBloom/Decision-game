@@ -26,6 +26,7 @@ import { seedRedLines } from '../coalition/redlines';
 import { emptyCoalitionSys, seedSalience } from '../coalition/state';
 import { emptyButterfly } from '../flags/sprouts';
 import { seedInfo } from '../info';
+import { emptyInstitution, seedInstitution } from '../military/institution';
 import { computeDerived, initialDerived } from '../telemetry';
 import { clamp } from '../math';
 import { createRngState, rngStream, type RngStream } from '../rng';
@@ -69,7 +70,7 @@ import type {
 /** Two decimals, no -0 (saves have no -0). */
 const round2g = (x: number): number => Math.round(x * 100) / 100 + 0;
 
-export const STATE_VERSION = 9;
+export const STATE_VERSION = 10;
 
 export interface NewGameSetup {
   seed: number;
@@ -846,7 +847,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       },
       military: {
         branches,
-        budget: round1((gdp * budgetShare) / 100),
+        budget: Math.round(gdp * budgetShare) / 100,
         budgetShare,
         conscription: 'volunteer',
         doctrine: 'territorialDefense',
@@ -858,10 +859,18 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
           discontent: Math.round(sample(wg, template.military.discontent)),
         },
         commanders: generals.sort(),
-        coupProofing: { counterbalance: 0, purgeScars: 0, politicalCommissars: 0, rotation: 0 },
+        coupProofing: {
+          counterbalance: 0,
+          purgeScars: 0,
+          politicalCommissars: 0,
+          rotation: 0,
+          patronage: 0,
+          counterintel: 0,
+        },
         deployments: [],
         casualties: [],
         warCycles: {},
+        institution: emptyInstitution(Math.round(gdp * budgetShare) / 100, budgetShare),
       },
     },
     world: {
@@ -980,6 +989,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
   seedActors(state, content);
   // M8: intel sources and the observation records decay reads (section 14).
   seedInfo(state, content);
+  seedInstitution(state, content);
   applyGovernment(state, founded, 1, content);
   seatLegislators(state, content, founding);
   calibrateEconomy(state, content, Math.round(sample(wg, e.bankFragility)));

@@ -819,6 +819,11 @@ export const effectSchema = z.discriminatedUnion('effect', [
   z.object({ effect: z.literal('deploy'), unrest: z.number().default(-6) }).strict(),
   /** M10 operations layer: apply the mission's outcome tier (section 12). */
   z.object({ effect: z.literal('operation') }).strict(),
+  /** M10 slice 2: the army as an institution (section 12). Each reads its verb's params. */
+  z.object({ effect: z.literal('procure') }).strict(),
+  z.object({ effect: z.literal('militaryReform') }).strict(),
+  z.object({ effect: z.literal('coupProof') }).strict(),
+  z.object({ effect: z.literal('purge') }).strict(),
   z.object({ effect: z.literal('delegateTask') }).strict(),
   /** M9 feint (section 16): fake dossier signals into the target observer's view. */
   z
@@ -1486,6 +1491,7 @@ export const telemetrySchema = z
             coupProofing: pos,
             counterintel: pos,
             militaryRespect: pos,
+            politicization: pos,
             opportunityPerUp: pos,
             opportunityDividedGovernment: pos,
           })
@@ -3296,6 +3302,194 @@ const outcomeRowSchema = z
     cost: nonNeg,
   })
   .strict();
+const DRIVER_IDS = [
+  'budgetCuts',
+  'payArrears',
+  'humiliation',
+  'interference',
+  'corruption',
+  'casualties',
+  'purges',
+  'perks',
+  'withdrawal',
+] as const;
+export type DiscontentDriverId = (typeof DRIVER_IDS)[number];
+export const DISCONTENT_DRIVERS: readonly DiscontentDriverId[] = DRIVER_IDS;
+const tierRecord = <T extends z.ZodTypeAny>(row: T) =>
+  z
+    .object({
+      critical_success: row,
+      success: row,
+      partial: row,
+      failure: row,
+      critical_failure: row,
+    })
+    .strict();
+const conscriptionRow = z
+  .object({
+    size: pos,
+    quality: pos,
+    cost: nonNeg,
+    approval: z.number(),
+    unrest: z.number(),
+    cohesion: z.number(),
+  })
+  .strict();
+const doctrineRow = z
+  .object({
+    missions: z.record(z.string(), pos),
+    politicization: pct100,
+    repression: z.number().min(0).max(1),
+  })
+  .strict();
+const institutionSchema = z
+  .object({
+    discontent: z
+      .object({
+        rate: z.number().min(0).max(1),
+        weights: z.object(Object.fromEntries(DRIVER_IDS.map((d) => [d, z.number()]))).strict(),
+      })
+      .strict(),
+    drivers: z
+      .object({
+        pulseDecay: z
+          .object({ interference: z.number().min(0).max(1), purges: z.number().min(0).max(1) })
+          .strict(),
+        budgetCutScale: nonNeg,
+        expectationDown: z.number().min(0).max(1),
+        arrearsFlags: z.record(z.string(), nonNeg),
+        humiliationFlag: z.string(),
+        humiliationPoints: nonNeg,
+        corruptionFloor: pct100,
+        corruptionScale: nonNeg,
+        kickbackFlag: z.string(),
+        kickbackPoints: nonNeg,
+        casualtiesPerThousand: nonNeg,
+        commissarInterference: nonNeg,
+        rotationInterference: nonNeg,
+      })
+      .strict(),
+    budget: z
+      .object({
+        step: pos,
+        shareRange: z.tuple([nonNeg, pos]),
+        cyclesPerYear: z.number().int().min(1),
+      })
+      .strict(),
+    procurement: z
+      .object({
+        items: z
+          .array(
+            z
+              .object({
+                id: z.string().regex(/^[a-z_]+$/),
+                branch: z.string().regex(/^[a-z_]+$/),
+                cost: pos,
+                cycles: z.number().int().min(1),
+                equipment: nonNeg,
+                quality: nonNeg,
+                readiness: nonNeg,
+              })
+              .strict(),
+          )
+          .min(1),
+        tiers: tierRecord(z.object({ value: nonNeg, delay: z.number().int() }).strict()),
+        kickback: z
+          .object({
+            base: z.number().min(0).max(1),
+            perCorruption: nonNeg,
+            tierBonus: z.record(z.string(), z.number().min(0).max(1)),
+            skim: z.number().min(0).max(1),
+            corruption: nonNeg,
+            evidence: z.tuple([pct100, pct100]),
+            damage: z
+              .object({ approval: nonNeg, trust: nonNeg, legal: nonNeg, foreign: nonNeg })
+              .strict(),
+            flagStrength: z.number().min(0).max(1),
+          })
+          .strict(),
+        cap: pct100,
+      })
+      .strict(),
+    conscription: z
+      .object({
+        branches: z.array(z.string().regex(/^[a-z_]+$/)).min(1),
+        levels: z
+          .object({
+            volunteer: conscriptionRow,
+            selective: conscriptionRow,
+            universal: conscriptionRow,
+          })
+          .strict(),
+      })
+      .strict(),
+    doctrine: z
+      .object({
+        change: z.object({ readiness: z.number(), interference: nonNeg }).strict(),
+        politicizationRate: z.number().min(0).max(1),
+        politicizationNeutral: pct100,
+        kinds: z
+          .object({
+            territorialDefense: doctrineRow,
+            expeditionary: doctrineRow,
+            counterInsurgency: doctrineRow,
+            deterrence: doctrineRow,
+            internalSecurity: doctrineRow,
+          })
+          .strict(),
+      })
+      .strict(),
+    coupProofing: z
+      .object({
+        step: tierRecord(nonNeg),
+        aggregate: z
+          .object({ counterbalance: nonNeg, politicalCommissars: nonNeg, rotation: nonNeg })
+          .strict(),
+        measures: z
+          .object({
+            counterbalance: z
+              .object({
+                upkeep: nonNeg,
+                cohesion: z.number(),
+                morale: z.number(),
+                guardPerPoint: nonNeg,
+                guardQuality: pct100,
+              })
+              .strict(),
+            politicalCommissars: z.object({ upkeep: nonNeg, commandPenalty: nonNeg }).strict(),
+            rotation: z.object({ upkeep: nonNeg, readiness: z.number() }).strict(),
+            patronage: z.object({ upkeep: nonNeg, corruption: nonNeg }).strict(),
+            counterintel: z
+              .object({ upkeep: nonNeg, mediaFreedom: z.number(), approval: z.number() })
+              .strict(),
+          })
+          .strict(),
+        perksFade: z.number().min(0).max(1),
+        purge: z
+          .object({
+            scar: pos,
+            quality: z.number(),
+            morale: z.number(),
+            cohesion: z.number(),
+            pulse: nonNeg,
+            martyrSkill: pct100,
+            martyrStrength: z.number().min(0).max(1),
+          })
+          .strict(),
+        paranoia: z
+          .object({
+            perScar: nonNeg,
+            freeScars: z.number().int().min(0),
+            perCounterintel: nonNeg,
+            scarFade: z.number().min(0).max(1),
+          })
+          .strict(),
+        reports: z.object({ source: z.string(), detect: nonNeg, falsePositive: nonNeg }).strict(),
+      })
+      .strict(),
+  })
+  .strict();
+
 export const militarySchema = z
   .object({
     power: z
@@ -3383,10 +3577,22 @@ export const militarySchema = z
         politicalDiscontent: nonNeg,
       })
       .strict(),
+    /** M10 slice 2: the army as an institution. */
+    institution: institutionSchema,
   })
   .strict();
 export type MilitaryDef = z.infer<typeof militarySchema>;
 export type MissionDef = MilitaryDef['missions'][number];
+export type InstitutionDef = MilitaryDef['institution'];
+export type ProcurementDef = InstitutionDef['procurement']['items'][number];
+export const COUP_PROOFING_MEASURES = [
+  'counterbalance',
+  'politicalCommissars',
+  'rotation',
+  'patronage',
+  'counterintel',
+] as const;
+export type CoupProofingMeasure = (typeof COUP_PROOFING_MEASURES)[number];
 export type EscalationState = (typeof ESCALATION_STATES)[number];
 
 // ---------------------------------------------------------------------------------------------

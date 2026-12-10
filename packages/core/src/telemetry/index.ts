@@ -4,6 +4,7 @@
  */
 import type { ContentBundle, CurveDef } from '@mandate/content/schema';
 import { clamp } from '../math';
+import { coupProofingScore } from '../military/institution';
 import type { ActorId, PartyId } from '../state/ids';
 import type { DerivedIndices, WorldState } from '../state/types';
 
@@ -187,14 +188,14 @@ export function computeCri(
     0,
     100,
   );
-  const cp = mil.coupProofing;
-  const coupProofing = clamp(
-    (cp.counterbalance + cp.politicalCommissars + cp.rotation) / 3,
+  // M10 slice 2: the section 12 aggregate (weights in content) and the counterintel level.
+  const coupProofing = coupProofingScore(s, content);
+  const counterintel = clamp(mil.coupProofing.counterintel, 0, 100);
+  const foreignBacking = 0; // foreign patrons arrive with M10 slice 4
+  const politicization = Math.max(
     0,
-    100,
+    mil.officerCorps.politicization - content.military.institution.doctrine.politicizationNeutral,
   );
-  const counterintel = 0; // counterintelligence investment arrives with M8/M10
-  const foreignBacking = 0; // foreign patrons arrive with M10
   const caps = s.player.capitalCaps.military;
   const militaryRespect = caps > 0 ? (s.player.capitals.military / caps) * 100 : 0;
   const cri = clamp(
@@ -205,7 +206,8 @@ export function computeCri(
       w.foreign * foreignBacking -
       w.coupProofing * coupProofing -
       w.counterintel * counterintel -
-      w.militaryRespect * militaryRespect,
+      w.militaryRespect * militaryRespect +
+      w.politicization * politicization,
     0,
     100,
   );

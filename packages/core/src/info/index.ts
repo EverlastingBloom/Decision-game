@@ -200,7 +200,7 @@ export function subjectsFor(s: WorldState, topic: TopicDef): string[] {
 // Reports
 // ---------------------------------------------------------------------------------------------
 
-function fileReport(
+export function fileReport(
   s: WorldState,
   content: ContentBundle,
   src: Source,

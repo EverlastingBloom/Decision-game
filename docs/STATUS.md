@@ -1,11 +1,12 @@
 # Status
 
-**Date:** 2026-11-14 · **Milestone:** M10 Military and Foreign Policy: slice 1 of 7 done (plan D-104). M9 done; its balance gate closed on the user's call (D-102, D-103).
+**Date:** 2026-12-11 · **Milestone:** M10 Military and Foreign Policy: slices 1 and 2 of 7 done (plan D-104). M9 done; its balance gate closed on the user's call (D-102, D-103).
 
 ## M10: Military and Foreign Policy (plan: D-104)
 
 - **Slice 1 done:** the operations layer. A `mission` verb sends a branch under a commander against a nation or into a region. The odds come from the section 12 Power model (R → P as the check base, through a new `operation` check kind). Outcome tiers map to objective, casualties, morale, approval, border tension, trust, unrest, discontent, and cost. The escalation ladder runs per nation with hysteresis and per-cycle costs, and war weariness comes from casualties and time at war. Four neighbour nations are generated. State v9 (D-105). Section 12 test 2 passes (`military.test.ts`, 11 tests).
-- **Next:** slice 2, the army as an institution (procurement, conscription, doctrine, the discontent model, the spec CRI, coup-proofing).
+- **Slice 2 done:** the army as an institution. Four verbs: `procure` (delivery after some cycles, kickbacks by corruption that become secrets), `military_reform` (conscription, doctrine, the defence budget), `coup_proof` (counterbalancing with a presidential guard, commissars, rotation, patronage, counterintelligence), and `purge`. Officers' discontent drifts slowly toward a resting level plus nine labelled drivers. The CRI follows the spec, with counterintelligence wired and a politicization term from doctrine. Purge scars and counterintelligence breed paranoia, which names innocent officers in the intel reports. State v10 (D-107). Section 12 test 3 passes (`institution.test.ts`, 16 tests).
+- **Next:** slice 3, the full coup state machine (Latent to Success, Failure, CivilWar, or Negotiated; early warnings; interventions by stage; three sub-rounds at key sites; the orders-refused check; civil and soft coups).
 
 ## M9: Adaptive Opposition and Difficulty (plan: D-087)
 

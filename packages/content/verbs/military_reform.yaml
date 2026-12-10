@@ -1,0 +1,33 @@
+# Military reform (section 12, M10 slice 2): the shape of the forces. Params: one of
+# conscription (volunteer, selective, universal), doctrine (territorialDefense, expeditionary,
+# counterInsurgency, deterrence, internalSecurity), or budget (up or down: the defence share of
+# GDP by one step). With no param it raises the budget one step.
+id: military_reform
+category: management
+label: Military reform
+tags: [reform, military, policy]
+targets: [institution]
+cost: { attention: 1, capital: 4, capitals: { military: 3 } }
+check:
+  kind: simple
+  base: 50
+  skill: administration
+difficultyClass: HE
+outcomes:
+  critical_success:
+    - { effect: militaryReform }
+    - { effect: adjustCapital, capital: military, delta: 2 }
+  success:
+    - { effect: militaryReform }
+  partial:
+    - { effect: militaryReform }
+    - { effect: modifyMetric, metric: society.approval, delta: -0.5 }
+  failure:
+    - { effect: militaryReform }
+    - { effect: adjustCapital, capital: military, delta: -2 }
+  critical_failure:
+    - { effect: militaryReform }
+    - { effect: adjustCapital, capital: military, delta: -4 }
+    - { effect: plantFlag, key: military_humiliation, visible: true, strength: 0.3, ttl: 6 }
+exposure: { base: 70, tracedBy: [press, bystanders] }
+dossierSignals: { centralization: 1, spending: 1 }
