@@ -16,6 +16,9 @@ import {
 } from '@mandate/core';
 import { AdviceMemos, FrontPage, MetricGrid, Rumors } from './briefing';
 import { Chamber, CoalitionStanding, LastVote, Motions, PartyRoster } from './chamber';
+import { Hand } from './hand';
+import { PowerMap, type Lens } from './powermap';
+import { Vitals } from './vitals';
 import { TalksPanel } from './coalition';
 import { UiCtx, type UiActions } from './context';
 import { ActionTray, TargetDrawer } from './drawer';
@@ -32,7 +35,7 @@ import { InspectorPanel } from './inspector';
 import { NewGameScreen, type RunChoice } from './newgame';
 import { PostMortemScreen } from './postmortem';
 import { forgetKnowledge, loadKnowledge, saveKnowledge } from './storage';
-import { Delta, Sparkline, tf } from './ui';
+import { tf } from './ui';
 import { VerbLog, VerbPanel } from './verbs';
 import { installDesktopFeel } from './desktop';
 import { installGameScrollbars } from './scrollbars';
@@ -54,9 +57,22 @@ const SCENES = [
   'actions',
   'notebook',
 ] as const;
-/** Hotkey for a scene: 1 to 9, then 0 for the tenth. */
-const hotkey = (i: number): string => String((i + 1) % 10);
 type Scene = (typeof SCENES)[number];
+/**
+ * Rooms (D-106): the ten scenes folded into five places. The Map is home; each other room opens
+ * as a window with a tab per scene it holds. Keys 1 to 5 open the rooms.
+ */
+const ROOMS: { id: string; icon: Scene; scenes: Scene[] }[] = [
+  { id: 'map', icon: 'desk', scenes: ['desk'] },
+  { id: 'country', icon: 'briefing', scenes: ['briefing', 'press', 'intel'] },
+  { id: 'people', icon: 'cabinet', scenes: ['cabinet'] },
+  { id: 'parliament', icon: 'parliament', scenes: ['parliament', 'negotiation', 'laws'] },
+  { id: 'notebook', icon: 'notebook', scenes: ['notebook', 'actions'] },
+];
+const HOME = { id: 'map', icon: 'desk', scenes: ['desk'] } as (typeof ROOMS)[number];
+const roomOf = (s: Scene) => ROOMS.find((r) => r.scenes.includes(s)) ?? HOME;
+const firstScene = (r: (typeof ROOMS)[number]): Scene => r.scenes[0] ?? 'desk';
+const hotkey = (i: number): string => String(i + 1);
 /** Phases in which talks can open (a public rule of the chamber, shown so clicks never bounce). */
 const TALK_PHASES = ['Agenda', 'Negotiation'];
 /** How long an error note stays up, in milliseconds. */
@@ -139,14 +155,21 @@ function HudTop({
           {t(`phase.${v.phase}`)}
         </span>
       </div>
-      <ol class="phase-track" aria-label={t(`phase.${v.phase}`)}>
-        {PHASES.map((ph, i) => (
-          <li key={ph} class={i === at ? 'now' : i < at ? 'done' : ''}>
-            <span class="node" aria-hidden="true" />
-            <span class="ph">{t(`phase.${ph}`)}</span>
-          </li>
-        ))}
-      </ol>
+      <div class="phase-box">
+        <ol class="phase-track" aria-label={t(`phase.${v.phase}`)}>
+          {PHASES.map((ph, i) => (
+            <li
+              key={ph}
+              class={i === at ? 'now' : i < at ? 'done' : ''}
+              title={tf(`phase.${ph}.now`, '')}
+            >
+              <span class="node" aria-hidden="true" />
+              <span class="ph">{t(`phase.${ph}`)}</span>
+            </li>
+          ))}
+        </ol>
+        <p class="phase-now">{tf(`phase.${v.phase}.now`, '')}</p>
+      </div>
       <div class="hud-res">
         <div class="res" title={`${t('ui.attention')} ${p.attention}/${p.attentionMax}`}>
           <span class="lbl">{t('ui.attention')}</span>
@@ -193,37 +216,43 @@ function Dock({
   scene,
   onScene,
   onAdvance,
+  armed,
+  onArm,
 }: {
   snap: SessionSnapshot;
   scene: Scene;
   onScene: (s: Scene) => void;
   onAdvance: () => void;
+  armed: string | null;
+  onArm: (id: string | null) => void;
 }) {
   const v = snap.view;
   const pending = v.pendingDecisions.length;
   const at = PHASES.indexOf(v.phase as (typeof PHASES)[number]);
   const next = at >= 0 ? PHASES[(at + 1) % PHASES.length] : undefined;
+  const here = roomOf(scene);
   return (
     <footer class="dock-bar">
-      <nav class="dock" aria-label={t('ui.desk.where')}>
-        {SCENES.map((s, i) => (
+      <nav class="rooms" aria-label={t('ui.desk.where')}>
+        {ROOMS.map((r, i) => (
           <button
-            key={s}
-            class="dock-btn"
-            aria-current={scene === s ? 'page' : undefined}
-            onClick={() => onScene(scene === s && s !== 'desk' ? 'desk' : s)}
-            title={`${t(`ui.scene.${s}`)} (${hotkey(i)})${s === 'desk' ? '' : ` · ${t(`ui.go.${s}`)}`}`}
+            key={r.id}
+            class="room-btn"
+            aria-current={here.id === r.id ? 'page' : undefined}
+            onClick={() => onScene(here.id === r.id && r.id !== 'map' ? 'desk' : firstScene(r))}
+            title={`${t(`ui.room.${r.id}`)} (${hotkey(i)}) · ${t(`ui.room.${r.id}.hint`)}`}
             aria-keyshortcuts={hotkey(i)}
           >
-            <PixelIcon name={s} />
-            <span class="dock-lbl">{t(`ui.scene.${s}`)}</span>
+            <PixelIcon name={r.icon} />
+            <span class="dock-lbl">{t(`ui.room.${r.id}`)}</span>
             <span class="dock-key" aria-hidden="true">
               {hotkey(i)}
             </span>
-            {s === 'desk' && pending > 0 && <span class="badge">{pending}</span>}
+            {r.id === 'map' && pending > 0 && <span class="badge">{pending}</span>}
           </button>
         ))}
       </nav>
+      <Hand v={v} armed={armed} onArm={onArm} />
       <button
         class="end-phase"
         onClick={onAdvance}
@@ -238,68 +267,40 @@ function Dock({
   );
 }
 
-// ---------------------------------------------------------------------------------------------
-// The stage: the chamber, always in view, with a few readouts around it
-// ---------------------------------------------------------------------------------------------
-
-const GLANCE = ['society.approval', 'society.stability', 'econ.gdpGrowth', 'econ.unemployment'];
-
-function Stage({ snap, dim }: { snap: SessionSnapshot; dim: boolean }) {
-  const v = snap.view;
-  const tele = v.nation.telemetry;
-  const untilElection = v.legislature.nextElectionTick - v.tick;
-  return (
-    <div class={`stage${dim ? ' dim' : ''}`} aria-hidden={dim ? 'true' : undefined}>
-      <div class="stage-sky" aria-hidden="true" />
-      <div class="stage-floor" aria-hidden="true" />
-      <section class="stage-chamber" aria-label={t('ui.chamber')}>
-        <p class="stage-title">{t('ui.chamber')}</p>
-        <Chamber snap={snap} />
-      </section>
-      <aside class="stage-gauges" aria-label={t('ui.desk.glance')}>
-        {GLANCE.map((k) => {
-          const m = tele[k];
-          if (!m) return null;
-          return (
-            <div class="gauge" key={k}>
-              <div class="k">{t(`metric.${k}`)}</div>
-              <div class="v">
-                {m.shown === null ? '?' : Math.round(m.shown * 10) / 10}
-                <span class="unit">{tf(`metric.${k}.unit`, '')}</span>
-                <Delta series={m.series} />
-              </div>
-              <Sparkline series={m.series} label={t(`metric.${k}`)} />
-            </div>
-          );
-        })}
-        <div class="gauge election">
-          <div class="k">{t('ui.desk.election')}</div>
-          <div class="v small">
-            {untilElection > 0
-              ? t('ui.inCycles').replace('{n}', String(untilElection))
-              : t('ui.vote.now')}
-          </div>
-        </div>
-      </aside>
-    </div>
-  );
-}
-
 /** A scene as a framed window over the stage. */
 function SceneWindow({
   scene,
+  onScene,
   onClose,
   children,
 }: {
   scene: Scene;
+  onScene: (s: Scene) => void;
   onClose: () => void;
   children: ComponentChildren;
 }) {
+  const room = roomOf(scene);
   return (
-    <section class="window" aria-label={t(`ui.scene.${scene}`)} key={scene}>
+    <section class="window" aria-label={t(`ui.scene.${scene}`)} key={room.id}>
       <header class="window-head">
-        <PixelIcon name={scene} />
-        <h2>{t(`ui.scene.${scene}`)}</h2>
+        <PixelIcon name={room.icon} />
+        <h2>{t(`ui.room.${room.id}`)}</h2>
+        {room.scenes.length > 1 && (
+          <div class="room-tabs" role="tablist">
+            {room.scenes.map((s) => (
+              <button
+                key={s}
+                role="tab"
+                aria-selected={s === scene}
+                onClick={() => onScene(s)}
+                title={t(`ui.go.${s}`)}
+              >
+                <PixelIcon name={s} />
+                {t(`ui.scene.${s}`)}
+              </button>
+            ))}
+          </div>
+        )}
         <button
           class="close"
           onClick={onClose}
@@ -359,6 +360,9 @@ function SceneView({
           <div class="scene-head">
             <h2>{t('ui.scene.parliament')}</h2>
             <p>{t(`constitution.${snap.view.legislature.constitutionId}`)}</p>
+          </div>
+          <div class="room-chamber">
+            <Chamber snap={snap} />
           </div>
           <div class="two-col">
             <Motions snap={snap} />
@@ -460,6 +464,8 @@ function Game({ session, onNewRun }: { session: GameSession; onNewRun: () => voi
   const [showSettings, setShowSettings] = useState(false);
   const [target, setTarget] = useState<TargetRef | null>(null);
   const [feedOpen, setFeedOpen] = useState(false);
+  const [armed, setArmed] = useState<string | null>(null);
+  const [lens, setLens] = useState<Lens>('ties');
   const [toast, setToast] = useState<{ text: string; n: number } | null>(null);
   const [wheel, setWheel] = useState<{ target: TargetRef; at: { x: number; y: number } } | null>(
     null,
@@ -514,6 +520,7 @@ function Game({ session, onNewRun }: { session: GameSession; onNewRun: () => voi
     go: (s) => {
       if ((SCENES as readonly string[]).includes(s)) {
         setScene(s as Scene);
+        setArmed(null);
         setTarget(null);
         setWheel(null);
       }
@@ -527,12 +534,15 @@ function Game({ session, onNewRun }: { session: GameSession; onNewRun: () => voi
   drawerOpen.current = target !== null;
   const wheelOpen = useRef(false);
   wheelOpen.current = wheel !== null;
+  const armedRef = useRef(false);
+  armedRef.current = armed !== null;
   const settingsOpen = useRef(false);
   settingsOpen.current = showSettings;
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
-        if (wheelOpen.current) setWheel(null);
+        if (armedRef.current) setArmed(null);
+        else if (wheelOpen.current) setWheel(null);
         else if (drawerOpen.current) setTarget(null);
         else if (settingsOpen.current) setShowSettings(false);
         else if (!modal.current) {
@@ -556,13 +566,14 @@ function Game({ session, onNewRun }: { session: GameSession; onNewRun: () => voi
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
-      const at = SCENES.findIndex((_, i) => hotkey(i) === e.key);
+      const at = ROOMS.findIndex((_, i) => hotkey(i) === e.key);
       if (at >= 0) {
-        const s = SCENES[at];
-        if (s) {
+        const r = ROOMS[at];
+        if (r) {
           e.preventDefault();
-          setScene((cur) => (cur === s && s !== 'desk' ? 'desk' : s));
+          setScene((cur) => (roomOf(cur).id === r.id && r.id !== 'map' ? 'desk' : firstScene(r)));
           setTarget(null);
+          setArmed(null);
         }
         return;
       }
@@ -601,9 +612,35 @@ function Game({ session, onNewRun }: { session: GameSession; onNewRun: () => voi
         class={`app hud${scene !== 'desk' ? ' has-window' : ''}${feedOpen ? ' feed-open' : ''}`}
         data-scene={scene}
       >
-        <Stage snap={snap} dim={scene !== 'desk'} />
+        <div
+          class={`board${scene !== 'desk' ? ' dim' : ''}`}
+          aria-hidden={scene !== 'desk' ? 'true' : undefined}
+        >
+          <Vitals v={v} onOpen={() => setScene('briefing')} />
+          <PowerMap
+            snap={snap}
+            lens={lens}
+            onLens={setLens}
+            armed={v.verbs.catalog.find((c) => c.id === armed) ?? null}
+            onDisarm={() => setArmed(null)}
+            send={send}
+            onFile={(tg) => {
+              setWheel(null);
+              setTarget(tg);
+            }}
+            onQueued={(label, x, y) => {
+              const z = pageZoom();
+              setFloater((cur) => ({
+                text: t('ui.wheel.queued').replace('{verb}', label),
+                x: x / z,
+                y: y / z,
+                n: (cur?.n ?? 0) + 1,
+              }));
+            }}
+          />
+        </div>
         {scene !== 'desk' && (
-          <SceneWindow scene={scene} onClose={() => setScene('desk')}>
+          <SceneWindow scene={scene} onScene={setScene} onClose={() => setScene('desk')}>
             <SceneView scene={scene} snap={snap} send={send} />
           </SceneWindow>
         )}
@@ -626,7 +663,21 @@ function Game({ session, onNewRun }: { session: GameSession; onNewRun: () => voi
           onGuide={() => setGuide(true)}
           onSettings={() => setShowSettings(true)}
         />
-        <Dock snap={snap} scene={scene} onScene={setScene} onAdvance={advance} />
+        <Dock
+          snap={snap}
+          scene={scene}
+          onScene={(s) => {
+            setScene(s);
+            setArmed(null);
+          }}
+          onAdvance={advance}
+          armed={armed}
+          onArm={(id) => {
+            setArmed(id);
+            setWheel(null);
+            if (id) setScene('desk');
+          }}
+        />
         {target && (
           <>
             <div class="scrim" onClick={() => setTarget(null)} aria-hidden="true" />

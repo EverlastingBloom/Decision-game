@@ -11,9 +11,17 @@ import { hexOf, portraitFrames, SIZE, TELL_PEAK, tellOf } from './portrait';
 import { t, type SessionSnapshot } from './session';
 import { Empty, humanize, officeName, PartyDot, partyColours, refFor, tf } from './ui';
 
+/** The sharpness every portrait is drawn at, at the least (D-106: no hidden faces). */
+export const FACE_FLOOR = 3;
+
 /** Frame sheets as data URLs, cached: a portrait only changes when what you know about them does. */
 const sheets = new Map<string, string>();
-function sheetUrl(name: string, archetype: string | null, level: number, tell: boolean): string {
+export function sheetUrl(
+  name: string,
+  archetype: string | null,
+  level: number,
+  tell: boolean,
+): string {
   const key = `${name}|${level >= 3 ? archetype : ''}|${level}|${tell ? 1 : 0}`;
   const hit = sheets.get(key);
   if (hit !== undefined) return hit;
@@ -63,8 +71,10 @@ export function Avatar({
   /** A tell surfaced: the portrait plays a tell (evidence, not proof). */
   tell?: boolean;
 }) {
-  const lvl = Math.max(0, Math.min(4, level));
-  const known = lvl >= 3 ? (archetype ?? null) : null;
+  // Clear faces (D-106): everyone's face is drawn crisp; what you know of them shows in their
+  // knowledge pips and their file, not as a blurred or hidden portrait.
+  const lvl = Math.max(FACE_FLOOR, Math.min(4, level));
+  const known = level >= 3 ? (archetype ?? null) : null;
   const url = sheetUrl(name, known, lvl, tell);
   // inner box (2 px border, 3 px padding); centre the crop on the face, a little low for the collar
   const inner = Math.max(16, size - 10);
@@ -84,7 +94,6 @@ export function Avatar({
   return (
     <span class={`avatar px lvl-${lvl}${tell ? ' tell' : ''}`} style={style} aria-hidden="true">
       <span class="pt" style={pt} />
-      {lvl <= 0 && <span class="avatar-q">?</span>}
     </span>
   );
 }
