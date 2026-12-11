@@ -23,6 +23,10 @@ test('browser determinism matches Node goldens', async ({ page }) => {
 });
 
 test('a full cycle can be played with the keyboard only', async ({ page }) => {
+  // One phase per press here: quiet-phase skipping (D-109, on by default) is switched off.
+  await page.addInitScript(() => {
+    localStorage.setItem('mandate.settings', JSON.stringify({ skipQuiet: false }));
+  });
   await page.goto('/');
   const ok = page.getByRole('button', { name: 'OK' });
   if (await ok.isVisible()) await ok.press('Enter');

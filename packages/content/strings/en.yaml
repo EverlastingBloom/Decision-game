@@ -659,6 +659,7 @@ ui.tray.hint: 'What runs at Resolution, and its total cost. Click to open Action
 ui.settings.scale: 'Interface size'
 ui.settings.contrast: 'High contrast'
 ui.settings.calm: 'Reduce motion'
+ui.settings.skipQuiet: 'Skip quiet phases'
 ui.on: 'On'
 ui.off: 'Off'
 ui.keys: 'Keys'

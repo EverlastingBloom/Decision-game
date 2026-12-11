@@ -1,18 +1,16 @@
 # Optimization draft: shorter tests, faster turns
 
-Status: **draft v3. Steps 0, 1 (B1) and 2 (A1 option 1) are built (D-108)**:
+Status: **draft v3, being built.**
 
-- the fast tier takes 48 s;
-- the gate tier takes 187 s, all 493 tests green, down from 294 s;
-- the 150 per-seed reference hashes are identical;
-- average dispatch went from 4.07 to 2.29 ms.
-
-Everything else is still a proposal. v1 was written 2026-12-11 at M10 slice 2. v2 applied
-the corrections from a five-advisor council review (peer-reviewed, then chairman synthesis) and
-re-measured on an idle machine. v3 applies the council's round-2 objections: the M1-tail
-concurrency finding, the A4 rounding rule, the phase-aware D1 quiet rule, and the gates config
-extending the base config. The scratch scripts are in the session scratchpad and are not in
-the repo.
+- **Done (D-108):** step 0, B1 (test tiers) and A1 option 1 (`fastClone`). The fast tier takes 48 s; the gate tier 187 s, down from 294 s; dispatch went from 4.07 to 2.29 ms.
+- **Done (D-109):** A3 (odds previews without a copy, ~35x faster, with one shared cache in the client) and D1/D2 (skip quiet phases, on by default: 52 presses instead of ~100 over 20 cycles).
+- **Skipped:** A2. With `fastClone` the gain is tiny, and the phase checks would be duplicated.
+- Everything else is still a proposal. v1 was written 2026-12-11 at M10 slice 2. v2 applied
+  the corrections from a five-advisor council review (peer-reviewed, then chairman synthesis) and
+  re-measured on an idle machine. v3 applies the council's round-2 objections: the M1-tail
+  concurrency finding, the A4 rounding rule, the phase-aware D1 quiet rule, and the gates config
+  extending the base config. The scratch scripts are in the session scratchpad and are not in
+  the repo.
 
 **How to read the numbers:** **[measured]** = measured on an idle machine (16 logical cores, Node
 18.16). **[estimate]** = derived or extrapolated, not measured. **[contaminated]** = measured while

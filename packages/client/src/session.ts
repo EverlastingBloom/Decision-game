@@ -17,6 +17,7 @@ import {
   type OddsPreview,
   type TargetRef,
 } from '@mandate/core';
+import { isQuiet, QUIET_SKIP_CAP } from './quiet';
 
 export const content = bundleJson as unknown as ContentBundle;
 
@@ -42,6 +43,8 @@ export class GameSession {
   private state: OpaqueState;
   private lastEvents: GameEvent[] = [];
   private lastErrors: CommandError[] = [];
+  /** Odds previews for the current state, shared by the map, wheel and drawer (D-109). */
+  private oddsCache = new Map<string, OddsPreview | null>();
 
   constructor(opts: RunOptions) {
     // Dev builds allow debug commands (the dev-only run-end key); release builds never do.
@@ -71,15 +74,36 @@ export class GameSession {
 
   send(cmd: Command): SessionSnapshot {
     const r = this.engine.dispatch(this.state, cmd);
+    if (r.state !== this.state) this.oddsCache.clear();
     this.state = r.state;
     this.lastEvents = r.events;
     this.lastErrors = r.errors;
     return this.snapshot();
   }
 
+  /**
+   * End Phase. With `skipQuiet` (D-109, on by default) it keeps advancing while the new phase is
+   * quiet, up to QUIET_SKIP_CAP phases, and stops on any refused command. One snapshot comes back,
+   * so the screen renders once; a refusal's errors are in it.
+   */
+  advance(skipQuiet: boolean): SessionSnapshot {
+    let snap = this.send({ t: 'AdvancePhase' });
+    for (let n = 1; skipQuiet && n < QUIET_SKIP_CAP; n++) {
+      if (snap.lastErrors.length > 0 || !isQuiet(snap.view)) break;
+      snap = this.send({ t: 'AdvancePhase' });
+    }
+    return snap;
+  }
+
   /** Fogged odds for a verb the player is considering (never changes the game). */
   odds(verb: string, target: TargetRef): OddsPreview | null {
-    return this.engine.odds(this.state, verb, target);
+    const k = `${verb}|${target.kind}|${String(target.id)}`;
+    let p = this.oddsCache.get(k);
+    if (p === undefined) {
+      p = this.engine.odds(this.state, verb, target);
+      this.oddsCache.set(k, p);
+    }
+    return p;
   }
 
   snapshot(): SessionSnapshot {

@@ -13,7 +13,6 @@ import {
   type OddsDisplay,
   type ShownModifier,
 } from '../checks';
-import { cloneJson } from '../save/canonical';
 import type { QueuedVerb, TargetRef, WorldState } from '../state/types';
 import { prepareVerb, verbOdds } from '../verbs/pipeline';
 import { observationOf, targetKey } from '../verbs/targets';
@@ -29,7 +28,9 @@ export function previewOdds(
   verb: string,
   target: TargetRef,
 ): OddsPreview | null {
-  const s = cloneJson(state);
+  // Read-only: prepareVerb and verbOdds are pure, so no copy of the world is needed (D-109;
+  // odds-preview.test.ts checks every verb x target kind leaves the state byte-identical).
+  const s = state;
   const item: QueuedVerb = {
     seq: -1,
     verb,

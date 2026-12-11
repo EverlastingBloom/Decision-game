@@ -488,7 +488,7 @@ function Game({ session, onNewRun }: { session: GameSession; onNewRun: () => voi
     } else setToast(null);
   };
   const send = (c: Command): void => take(c, session.send(c));
-  const advance = (): void => take({ t: 'AdvancePhase' }, session.send({ t: 'AdvancePhase' }));
+  const advance = (): void => take({ t: 'AdvancePhase' }, session.advance(settings.skipQuiet));
 
   useEffect(() => {
     if (!floater) return;

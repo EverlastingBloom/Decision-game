@@ -11,6 +11,8 @@ export interface Settings {
   contrast: boolean;
   calm: boolean;
   crt: boolean;
+  /** Skip quiet phases on End Phase (D-109). On by default. */
+  skipQuiet: boolean;
 }
 
 const KEY = 'mandate.settings';
@@ -24,7 +26,13 @@ function systemCalm(): boolean {
 }
 
 function load(): Settings {
-  const base: Settings = { scale: SCALE_MIN, contrast: false, calm: systemCalm(), crt: false };
+  const base: Settings = {
+    scale: SCALE_MIN,
+    contrast: false,
+    calm: systemCalm(),
+    crt: false,
+    skipQuiet: true,
+  };
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) return { ...base, ...(JSON.parse(raw) as Partial<Settings>) };
@@ -132,6 +140,11 @@ export function SettingsDialog({
           label={t('ui.crt')}
           on={settings.crt}
           onChange={(crt) => onChange({ ...settings, crt })}
+        />
+        <Toggle
+          label={t('ui.settings.skipQuiet')}
+          on={settings.skipQuiet}
+          onChange={(skipQuiet) => onChange({ ...settings, skipQuiet })}
         />
         <h4 class="sub">{t('ui.keys')}</h4>
         <ul class="keys">

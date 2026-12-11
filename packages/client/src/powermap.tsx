@@ -193,21 +193,8 @@ export function PowerMap({
   const [hover, setHover] = useState<{ key: string; x: number; y: number } | null>(null);
   const [q, setQ] = useState('');
   const box = useRef<HTMLDivElement>(null);
-  // Odds previews copy the world, so keep each one for as long as the view it was read from.
-  const oddsCache = useRef<{ view: FoggedView | null; m: Map<string, OddsPreview | null> }>({
-    view: null,
-    m: new Map(),
-  });
-  const oddsFor = (verb: string, tg: TargetRef): OddsPreview | null => {
-    const c = oddsCache.current;
-    if (c.view !== v) {
-      c.view = v;
-      c.m.clear();
-    }
-    const k = `${verb}|${keyOf(tg)}`;
-    if (!c.m.has(k)) c.m.set(k, ui.odds(verb, tg));
-    return c.m.get(k) ?? null;
-  };
+  // The session caches odds per state (D-109), so every caller shares one preview per target.
+  const oddsFor = (verb: string, tg: TargetRef): OddsPreview | null => ui.odds(verb, tg);
 
   const valid = useMemo(() => {
     if (!armed) return null;
