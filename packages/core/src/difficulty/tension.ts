@@ -21,7 +21,7 @@ import type { Emitter } from '../engine/bus';
 import type { GameEvent } from '../engine/events';
 import { emitTemplate } from '../flags/templates';
 import { clamp, roundTo } from '../math';
-import { evaluate, parseCondition } from '../plans/condition';
+import { evaluate, parseConditionCached } from '../plans/condition';
 import { startScenario } from '../scenarios';
 import { brand, type DecisionId, type FactionId } from '../state/ids';
 import type {
@@ -95,7 +95,7 @@ export function tensionHint(
 }
 
 function holds(s: WorldState, when: string): boolean {
-  return evaluate(parseCondition(when), { state: s, events: [], plan: null });
+  return evaluate(parseConditionCached(when), { state: s, events: [], plan: null });
 }
 
 /** Open the ultimatum decision for a faction (one at a time). */

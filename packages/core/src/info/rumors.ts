@@ -14,7 +14,7 @@ import type { Emitter } from '../engine/bus';
 import type { GameEvent } from '../engine/events';
 import { plantFlag } from '../flags';
 import { clamp, roundTo } from '../math';
-import { evaluate, parseCondition } from '../plans/condition';
+import { evaluate, parseConditionCached } from '../plans/condition';
 import { rngStream } from '../rng';
 import type { ActorId } from '../state/ids';
 import type { Rumor, WorldState } from '../state/types';
@@ -63,7 +63,7 @@ export function seedRumors(
   const live = new Set(s.info.rumors.map((r) => r.claim.topic));
   R.seeds.forEach((seed, i) => {
     if (live.has(seed.topic)) return;
-    if (!evaluate(parseCondition(seed.when), { state: s, events: [], plan: null })) return;
+    if (!evaluate(parseConditionCached(seed.when), { state: s, events: [], plan: null })) return;
     const roll = rngStream(s.rng, 'rumors').fork(`seed:${s.tick}:${i}`).next();
     if (roll >= seed.chance) return;
     const topic = content.info.topics.find((t) => t.id === seed.claim);

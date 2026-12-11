@@ -10,7 +10,7 @@ import type { ContentBundle, SproutDef } from '@mandate/content/schema';
 import type { Emitter } from '../engine/bus';
 import type { GameEvent } from '../engine/events';
 import { clamp } from '../math';
-import { evaluate, parseCondition } from '../plans/condition';
+import { evaluate, parseConditionCached } from '../plans/condition';
 import { rngStream } from '../rng';
 import type { ActorId, PartyId, ScheduledId } from '../state/ids';
 import { brand } from '../state/ids';
@@ -126,7 +126,7 @@ export function sproutBindings(
         );
         if (ok) next.push(c);
       } else {
-        const ast = parseCondition(fill(cond.condition, c.binding));
+        const ast = parseConditionCached(fill(cond.condition, c.binding));
         if (evaluate(ast, { state: s, events: [], plan: null })) next.push(c);
       }
     }

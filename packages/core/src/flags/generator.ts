@@ -16,7 +16,7 @@ import type { GameEvent } from '../engine/events';
 import { baitChoice } from '../dossier/baits';
 import { eventWeightFactor, noteFired, type CounterTerm } from '../dossier/counters';
 import { clamp } from '../math';
-import { evaluate, parseCondition } from '../plans/condition';
+import { evaluate, parseConditionCached } from '../plans/condition';
 import { rngStream } from '../rng';
 import type { DecisionId } from '../state/ids';
 import { brand } from '../state/ids';
@@ -24,7 +24,7 @@ import type { Decision, WorldState } from '../state/types';
 import { applyEffects, emitTemplate, templateDef } from './templates';
 
 function holds(s: WorldState, text: string): boolean {
-  return evaluate(parseCondition(text), { state: s, events: [], plan: null });
+  return evaluate(parseConditionCached(text), { state: s, events: [], plan: null });
 }
 
 export interface Candidate {

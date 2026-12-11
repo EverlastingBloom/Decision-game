@@ -2,7 +2,7 @@
  * Testkit (section 20): content loading, world builders, fluent scenarios, forced rolls,
  * snapshots and diffs, and bots.
  */
-import { compileContent } from '@mandate/content/loader';
+import { compileContent, CONTENT_ROOT } from '@mandate/content/loader';
 import type { ContentBundle } from '@mandate/content/schema';
 import {
   canonicalJson,
@@ -17,6 +17,7 @@ import {
   type NewGameSetup,
   type WorldState,
 } from '@mandate/core';
+import { contentSourceHash, readContentCache, writeContentCache } from './content-cache';
 
 export * from './bots';
 export * from './m5gate';
@@ -26,16 +27,33 @@ let cached: ContentBundle | null = null;
 /**
  * Compile content from YAML (cached per process) and attach the content hash. `MANDATE_CONTENT_ROOT`
  * points it at another content folder (goldens for a commit while the checkout holds other edits).
+ * Across processes the compiled bundle is reused from a disk cache keyed by a hash of every content
+ * source file (D-111); a `MANDATE_CONTENT_ROOT` run always compiles.
  */
 export function loadContent(): ContentBundle {
   if (cached) return cached;
-  const r = compileContent(process.env['MANDATE_CONTENT_ROOT'] || undefined);
+  const override = process.env['MANDATE_CONTENT_ROOT'] || undefined;
+  const sourceHash = override ? null : contentSourceHash(CONTENT_ROOT);
+  const hit = sourceHash ? readContentCache(CONTENT_ROOT, sourceHash) : null;
+  if (hit) {
+    cached = hit;
+    return cached;
+  }
+  const r = compileContent(override);
   if (!r.data) {
     const msg = r.errors.map((e) => `  [${e.rule}] ${e.file} ${e.path}: ${e.message}`).join('\n');
     throw new Error(`content failed to compile:\n${msg}`);
   }
   cached = { ...r.data, contentHash: hash64Hex(canonicalJson(r.data)) };
+  if (sourceHash) writeContentCache(CONTENT_ROOT, sourceHash, cached);
   return cached;
+}
+
+/** Compile the content from YAML, bypassing every cache (tests of the cache itself). */
+export function compileContentFresh(): ContentBundle {
+  const r = compileContent(process.env['MANDATE_CONTENT_ROOT'] || undefined);
+  if (!r.data) throw new Error('content failed to compile');
+  return { ...r.data, contentHash: hash64Hex(canonicalJson(r.data)) };
 }
 
 export const DEFAULT_DIFFICULTY: DifficultyConfig = {

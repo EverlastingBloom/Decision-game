@@ -95,6 +95,27 @@ function tokenize(src: string): Tok[] {
 }
 
 /** Parse a condition string into an AST. Throws ConditionError with a position. */
+/** Bound on the parse cache: sprout and scenario conditions are filled in, so texts vary. */
+const PARSE_CACHE_LIMIT = 5_000;
+const parsed = new Map<string, ConditionAst>();
+
+/**
+ * `parseCondition` with a bounded cache (D-111), for conditions that are parsed, evaluated and
+ * dropped (tension lines, counters, situations, events, rumors, laws, scenarios, sprouts). The
+ * tree is shared between callers: never mutate it or store it in the world state (plans store
+ * theirs, so they keep calling `parseCondition`). Parsing is pure, so the cache cannot change
+ * an outcome; a syntax error is not cached and throws every time, as before.
+ */
+export function parseConditionCached(src: string): ConditionAst {
+  let ast = parsed.get(src);
+  if (ast === undefined) {
+    ast = parseCondition(src);
+    if (parsed.size >= PARSE_CACHE_LIMIT) parsed.clear();
+    parsed.set(src, ast);
+  }
+  return ast;
+}
+
 export function parseCondition(src: string): ConditionAst {
   const toks = tokenize(src);
   let k = 0;

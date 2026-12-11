@@ -16,7 +16,7 @@ import type { ContentBundle } from '@mandate/content/schema';
 import type { Emitter } from '../engine/bus';
 import type { GameEvent } from '../engine/events';
 import { clamp, detLn, detPow, roundTo } from '../math';
-import { evaluate, parseCondition } from '../plans/condition';
+import { evaluate, parseConditionCached } from '../plans/condition';
 import type { ActorId } from '../state/ids';
 import type {
   AxisId,
@@ -53,7 +53,8 @@ export function dialOf(s: WorldState, content: ContentBundle): number {
 export function situationOf(s: WorldState, content: ContentBundle): string {
   const Q = content.dossier.sequence;
   for (const sit of Q.situations)
-    if (evaluate(parseCondition(sit.when), { state: s, events: [], plan: null })) return sit.id;
+    if (evaluate(parseConditionCached(sit.when), { state: s, events: [], plan: null }))
+      return sit.id;
   return Q.calm;
 }
 

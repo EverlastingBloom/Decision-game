@@ -17,7 +17,7 @@ import type { EventDataMap, GameEvent } from '../engine/events';
 import { flagsSorted, removeFlag } from '../flags';
 import { applyEffects, emitTemplate, fill } from '../flags/templates';
 import { clamp } from '../math';
-import { evaluate, parseCondition } from '../plans/condition';
+import { evaluate, parseConditionCached } from '../plans/condition';
 import { rngStream } from '../rng';
 import type { ActorId, OfficeId, PartyId } from '../state/ids';
 import type { GameOverRecord, ProbabilityTerm, ScenarioInstance, WorldState } from '../state/types';
@@ -48,7 +48,7 @@ export function scenarioDef(content: ContentBundle, id: string): ScenarioDef | u
 }
 
 function holds(s: WorldState, text: string, roles: Roles): boolean {
-  return evaluate(parseCondition(fill(text, roles)), { state: s, events: [], plan: null });
+  return evaluate(parseConditionCached(fill(text, roles)), { state: s, events: [], plan: null });
 }
 
 // ---------------------------------------------------------------------------------------------

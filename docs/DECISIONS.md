@@ -1216,3 +1216,22 @@ Steps A8, C1 and B4 of `docs/optimalization draft.md`.
   - The default is one worker per physical core, taken as half the logical cores. On the 8-core, 16-thread dev laptop, `sim:balance` took 199 s with 1 worker, 81 s with 4, **52 s with 8** and 73 s with 15. `sim:soak` (120 runs) went from 77 s to 36.5 s with 8.
   - The second thread of each core and the lower all-core turbo cost more than they add.
 - **B4 measured, nothing changed.** The gate tier took 230 s with Vitest's default forks and 337 s with `maxForks: 8`, because the test files are so uneven. Splitting M1 into 8 shards took 284 s against 230 s with 4. On this machine total CPU throughput is the limit, not idle cores, so both stay as they were.
+
+## D-111 · Content cache for tests, cached conditions, lighter M1 gate, NPC option pruning
+
+Steps B2, A5, A7 and A4 of `docs/optimalization draft.md`. None of them changes an outcome: the 150 per-seed reference hashes from D-108, the goldens and the replays are unchanged.
+
+- **B2: the compiled content is cached on disk for tests.** Each test file runs in its own process and compiled the YAML once (about 0.45 s). `loadContent` now reuses `packages/content/dist/bundle.test-cache.json` (gitignored).
+  - The cache is keyed by a SHA-256 of every file in the content package (paths and bytes, except `dist` and `node_modules`) and of `pnpm-lock.yaml`, so an edit to YAML, a schema, the loader or a dependency makes it miss.
+  - It holds the bundle with its keys in the original order, not the sorted `dist/bundle.json`, so code that iterates content without sorting sees exactly what a fresh compile gives. `content-cache.test.ts` compares the JSON text of both.
+  - A `MANDATE_CONTENT_ROOT` run always compiles. The cache is written atomically, and a failed write only costs a compile.
+  - The fast tier went from 48 s to 41 s, with four more test files than when 48 s was measured.
+- **A5: parsed conditions are cached.** `parseConditionCached` (bounded at 5,000 texts) is used where a condition is parsed, evaluated and dropped: tension lines, counters, situations, events, rumors, laws, scenarios and sprouts. Plans keep `parseCondition`, because they store the tree in the state. Parsing is pure, so the cache cannot change an outcome.
+- **A7: the M1 gate records replays only where it checks them.** Only every 50th seed is replayed, so the others now run a plain engine loop with the same state updates. Before, every seed hashed the whole state at every tick.
+- **A4: NPC options that can never be picked are not scored.** An actor picks among its own top k options (k = `topK` below `lowCompetence`, else 1). An option is skipped only when the rounded upper bound of its utility is strictly below the k-th best rounded utility so far:
+  - **Gain:** `max(gain × pMax, gain × pMin)`, because p always lies between `pMin` and `pMax`.
+  - **Cost, risk and noise:** the exact values.
+  - **Counter bonus:** the cap from `npcBonusCap`, plus 1e-4 because the bonus is rounded after capping.
+  - **Ties:** a tie can still enter the top k through the verb and target tie-break, so ties are never skipped.
+  - **RNG:** the noise is now drawn before scoring, for every option. `prepareVerb` returns null only for unknown verbs, which are already filtered out, so the sequence of RNG draws is the same as before.
+  - The M4 reference run (NPC-only, 100 cycles) went from about 27.6 s to 24.4 s.

@@ -20,7 +20,7 @@ import type { Emitter } from '../engine/bus';
 import type { GameEvent } from '../engine/events';
 import { emitTemplate } from '../flags/templates';
 import { roundTo } from '../math';
-import { evaluate, parseCondition } from '../plans/condition';
+import { evaluate, parseConditionCached } from '../plans/condition';
 import type { ActorId, FactionId, PartyId } from '../state/ids';
 import type { CounterFiring, DossierView, TargetRef, WorldState } from '../state/types';
 import { dialOf, MARKET_KEY, PUBLIC_KEY, situationOf } from './index';
@@ -188,6 +188,11 @@ export function counterVerbsFor(s: WorldState, content: ContentBundle, actor: Ac
 }
 
 /** Channel 2: the utility counters add to an NPC choosing `verb` on `target`, capped. */
+/** The most `npcBonus` can add for any verb and target this cycle (an upper bound for pruning). */
+export function npcBonusCap(s: WorldState, content: ContentBundle): number {
+  return capsOf(s, content).npcBonus;
+}
+
 export function npcBonus(
   s: WorldState,
   content: ContentBundle,
@@ -206,7 +211,7 @@ export function npcBonus(
       if (ch.target === 'player' && !aimsAtPlayer(s, target)) continue;
       if (
         ch.trigger !== undefined &&
-        !evaluate(parseCondition(ch.trigger), { state: s, events: [], plan: null })
+        !evaluate(parseConditionCached(ch.trigger), { state: s, events: [], plan: null })
       )
         continue;
       const v = ch.utilityBonus * dial;

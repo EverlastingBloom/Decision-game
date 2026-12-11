@@ -15,7 +15,7 @@
 import type { ClauseDef, ContentBundle, EffectCurveDef } from '@mandate/content/schema';
 import { plantFlag, retargetSubject } from '../flags';
 import { clamp } from '../math';
-import { evaluate, parseCondition } from '../plans/condition';
+import { evaluate, parseConditionCached } from '../plans/condition';
 import { ideologyDistance } from '../politics/elections';
 import { rngStream } from '../rng';
 import type { BillId, OfficeId, SectorId } from '../state/ids';
@@ -326,8 +326,8 @@ export function applyMetricDelta(
 
 function conditionsHold(s: WorldState, e: EffectCurveDef): boolean {
   const env = { state: s, events: [], plan: null };
-  if (e.requires && !evaluate(parseCondition(e.requires), env)) return false;
-  if (e.if && !evaluate(parseCondition(e.if), env)) return false;
+  if (e.requires && !evaluate(parseConditionCached(e.requires), env)) return false;
+  if (e.if && !evaluate(parseConditionCached(e.if), env)) return false;
   return true;
 }
 

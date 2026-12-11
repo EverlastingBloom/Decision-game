@@ -11,7 +11,13 @@
  *   6. remember: the pipeline writes memories when it resolves
  */
 import type { ContentBundle } from '@mandate/content/schema';
-import { counterVerbsFor, noteFired, npcBonus, type CounterTerm } from '../dossier/counters';
+import {
+  counterVerbsFor,
+  noteFired,
+  npcBonus,
+  npcBonusCap,
+  type CounterTerm,
+} from '../dossier/counters';
 import { clamp } from '../math';
 import { rngStream } from '../rng';
 import type { ActorId, FactionId, PartyId } from '../state/ids';
@@ -146,15 +152,36 @@ export function chooseIntent(s: WorldState, content: ContentBundle, a: Actor): I
   const fork = rngStream(s.rng, 'actors').fork(`t${s.tick}|${a.id}`);
   const L = A.loop;
   const options: Intent[] = [];
+  // Pruning (D-111): the actor picks among its own top k options, so an option whose best
+  // possible utility still rounds below the k-th best so far can never be picked; skip its
+  // prepareVerb and verbOdds. The noise is drawn first for every option, as before, so the
+  // RNG draws are unchanged and so are all outcomes.
+  const k = a.traits.competence < L.lowCompetence ? L.topK : 1;
+  const best: number[] = []; // the k best rounded utilities so far, highest first
+  const bonusBound = npcBonusCap(s, content) + 1e-4; // npcBonus rounds its capped value to 4 dp
+  const { pMin, pMax } = content.checks;
   verbs.forEach((verb, vi) => {
     const def = verbDef(content, verb);
     if (!def) return;
+    const extra = extraVerbs.includes(verb);
+    const hostile = def.tags.includes('hostile') || def.tags.includes('coercive');
+    const fit = 1 - vi * VERB_ORDER_DISCOUNT;
+    const gain = goal.weight * L.gainScale * fit;
+    const risk =
+      (def.exposure.base / 100) * (1 - a.traits.courage / 100) * L.exposurePenalty * L.gainScale;
+    const cost = def.cost.capital * L.costPerCapital;
     for (const target of targets) {
-      if (extraVerbs.includes(verb) && !def.targets.includes(target.kind)) continue;
+      if (extra && !def.targets.includes(target.kind)) continue;
       // Hostile verbs aimed at the player only when the actor is hostile; friendly ones otherwise.
       const isPlayer = target.kind === 'actor' && target.id === s.player.actorId;
-      const hostile = def.tags.includes('hostile') || def.tags.includes('coercive');
       if (isPlayer && hostile !== a.beliefs.playerHostility > 50) continue;
+      const noise =
+        (fork.next() * 2 - 1) *
+        (a.traits.ambition * L.noise.ambition + a.traits.courage * L.noise.courage);
+      if (best.length >= k) {
+        const bound = Math.max(gain * pMax, gain * pMin) - cost - risk + noise + bonusBound;
+        if (round2(bound + 1e-9) < (best[k - 1] as number)) continue;
+      }
       const probe: QueuedVerb = {
         seq: -1,
         verb,
@@ -172,25 +199,23 @@ export function chooseIntent(s: WorldState, content: ContentBundle, a: Actor): I
         causedBy: null,
       };
       const prep = prepareVerb(s, content, probe);
-      if (!prep) continue;
+      if (!prep) continue; // only for an unknown verb, already filtered out above
       const p = verbOdds(s, content, prep).p;
-      const fit = 1 - vi * VERB_ORDER_DISCOUNT;
-      const gain = goal.weight * L.gainScale * fit;
-      const risk =
-        (def.exposure.base / 100) * (1 - a.traits.courage / 100) * L.exposurePenalty * L.gainScale;
-      const noise =
-        (fork.next() * 2 - 1) *
-        (a.traits.ambition * L.noise.ambition + a.traits.courage * L.noise.courage);
       const adapt = npcBonus(s, content, a.id, verb, target);
-      const utility = gain * p - def.cost.capital * L.costPerCapital - risk + noise + adapt.bonus;
+      const utility = round2(gain * p - cost - risk + noise + adapt.bonus);
       options.push({
         actor: a.id,
         goal: goal.kind,
         verb,
         target,
-        utility: round2(utility),
+        utility,
         ...(adapt.terms.length > 0 ? { counters: adapt.terms } : {}),
       });
+      if (best.length < k || utility > (best[best.length - 1] as number)) {
+        best.push(utility);
+        best.sort((x, y) => y - x);
+        if (best.length > k) best.pop();
+      }
     }
   });
   if (options.length === 0) return null;
