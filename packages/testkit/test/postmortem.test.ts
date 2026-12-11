@@ -43,7 +43,11 @@ describe('the content linter (section 15, test 4)', () => {
   it('fails on a catastrophic scenario with no tripwire', () => {
     const d = data();
     const coup = d.scenarios.find((x) => x.id === 'military_coup')!;
-    for (const st of Object.values(coup.states)) st.tripwires = [];
+    // Tripwires and heralds (M10) are both warnings: strip them all.
+    for (const st of Object.values(coup.states)) {
+      st.tripwires = [];
+      delete st.herald;
+    }
     expect(lintContent(d).errors.some((e) => e.rule === 'telegraph')).toBe(true);
   });
 

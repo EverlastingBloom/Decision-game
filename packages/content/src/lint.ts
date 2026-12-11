@@ -382,6 +382,12 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
           );
         if (!st.irreversible) tripwires += 1;
       }
+      // M10: a herald is sent on entry; a warning herald counts toward the telegraph rule.
+      if (st.herald !== undefined) {
+        if (!templateIds.has(st.herald))
+          err('dangling-ref', file, `states.${name}.herald`, `unknown event "${st.herald}"`);
+        else if (warningIds.has(st.herald) && !st.irreversible) tripwires += 1;
+      }
       if (st.outcome?.event && !templateIds.has(st.outcome.event))
         err('dangling-ref', file, `states.${name}.outcome`, `unknown event "${st.outcome.event}"`);
     }

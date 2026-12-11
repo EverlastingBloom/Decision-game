@@ -15,6 +15,7 @@ import { exitPartner } from '../coalition/compliance';
 import type { Emitter } from '../engine/bus';
 import type { EventDataMap, GameEvent } from '../engine/events';
 import { flagsSorted, removeFlag } from '../flags';
+import { SCENARIO_HOOKS } from '../military/coup';
 import { applyEffects, emitTemplate, fill } from '../flags/templates';
 import { clamp } from '../math';
 import { evaluate, parseConditionCached } from '../plans/condition';
@@ -225,6 +226,24 @@ function enterState(
       )
     : null;
   if (!st) return;
+  // M10: a herald goes out on entry (section 12: every step of the coup emits a warning).
+  if (st.herald !== undefined) {
+    const h = emitTemplate(
+      s,
+      content,
+      x.emitter,
+      ev ?? x.cause,
+      st.herald,
+      Object.values(inst.roles)[0] ?? null,
+      `scenario:${def.id}`,
+      inst.roles,
+    );
+    const t = content.events.find((e) => e.id === st.herald);
+    if (t?.warning && (h !== null || x.emitter === null)) {
+      inst.warnings += 1;
+      inst.lastWarningTick = s.tick;
+    }
+  }
   applyEffects(s, content, st.onEnter, inst.roles, [], ev?.id ?? null);
   const o = st.outcome;
   if (!o) return;
@@ -345,6 +364,20 @@ function step(x: Ctx, inst: ScenarioInstance, def: ScenarioDef): void {
     );
     if (hit) {
       enterState(x, inst, def, o.to, 1, [{ source: `out:${hit.verb}`, value: 1 }]);
+      return;
+    }
+  }
+  // M10: a code hook (the coup's plot and execution) may move the scenario itself.
+  if (st.engine !== undefined) {
+    const next = SCENARIO_HOOKS[st.engine]({
+      s,
+      content: x.content,
+      emitter: x.emitter,
+      cause: x.cause,
+      inst,
+    });
+    if (next && def.states[next.to]) {
+      enterState(x, inst, def, next.to, next.p, next.breakdown);
       return;
     }
   }

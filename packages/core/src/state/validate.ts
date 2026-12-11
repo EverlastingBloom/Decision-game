@@ -169,6 +169,15 @@ export function validateState(s: WorldState, opts: ValidateOptions = {}): Violat
       if (!(cp[k] >= 0 && cp[k] <= 100))
         bad('range', `nation.military.coupProofing.${k}`, 'outside 0..100');
     if (!(cp.purgeScars >= 0)) bad('range', 'nation.military.coupProofing.purgeScars', 'negative');
+    // M10 slice 3: the coup record names real actors and branches.
+    const coup = s.nation.military.coup;
+    if (coup) {
+      if (!actorExists(coup.plotter)) bad('refs', 'nation.military.coup.plotter', 'unknown actor');
+      if (!(coup.rebelShare >= 0 && coup.rebelShare <= 1))
+        bad('range', 'nation.military.coup.rebelShare', 'outside 0..1');
+      if (!(coup.evidence >= 0 && coup.evidence <= 100))
+        bad('range', 'nation.military.coup.evidence', 'outside 0..100');
+    }
     const inst = s.nation.military.institution;
     if (!(inst.paranoia >= 0 && inst.paranoia <= 100))
       bad('range', 'nation.military.institution.paranoia', 'outside 0..100');

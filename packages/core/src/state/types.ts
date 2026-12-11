@@ -403,6 +403,36 @@ export interface MilitaryState {
   warCycles: Record<NationId, number>;
   /** M10 slice 2: the army as an institution (section 12). */
   institution: MilitaryInstitution;
+  /** M10 slice 3: the coup in progress, or the last one (section 12 state machine). */
+  coup: CoupRecord | null;
+}
+/** M10 slice 3: what the coup's code hooks keep (the scenario instance keeps its state). */
+export interface CoupRecord {
+  /** The military_coup scenario instance this belongs to. */
+  scenario: string;
+  plotter: ActorId;
+  /** Branches turned to the plotter, in the order they turned. */
+  recruited: BranchId[];
+  /** Share of all branch Power that is on the plotter's side, 0..1. */
+  rebelShare: number;
+  /** When counterintelligence or an investigation first found the plot. */
+  detectedTick: Tick | null;
+  /** 0..100; above the content threshold the plot is hard to deny and an arrest is lawful. */
+  evidence: number;
+  /** The execution, sub-round by site (empty until then). */
+  rounds: CoupRound[];
+  result: 'success' | 'failure' | 'civilWar' | 'negotiated' | null;
+}
+export interface CoupRound {
+  round: number;
+  site: string;
+  rebel: number;
+  loyal: number;
+  /** The rebels' chance at this site this round. */
+  p: number;
+  winner: 'rebel' | 'loyal';
+  /** Units of this side refused to fire on the crowd. */
+  refused: 'rebel' | 'loyal' | null;
 }
 /** M10 slice 2: what drives officers' discontent, and what the state fears of its own army. */
 export interface MilitaryInstitution {

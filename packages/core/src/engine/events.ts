@@ -147,6 +147,22 @@ export interface EventDataMap {
   MilitaryReformed: { change: string };
   CoupProofingChanged: { change: string };
   OfficerPurged: { actor: string; martyr: boolean; scars: number };
+  // M10 slice 3: the coup's hooks and the orders-refused check
+  CoupPlotDetected: {
+    plotter: string;
+    state: string;
+    evidence: number;
+    first: boolean;
+    how: string;
+  };
+  CoupRoundResolved: {
+    round: number;
+    site: string;
+    p: number;
+    winner: string;
+    refused: string | null;
+  };
+  OrdersRefused: { branch: string; mission: string; p: number };
   ComplicityRecorded: { complicityId: string; executor: string; verb: string; secretId: string };
   // M4: actors (section 7)
   GoalAdopted: { actor: string; goal: string; target: string | null; weight: number };

@@ -159,8 +159,7 @@ describe('verb content (section 6)', () => {
       'audit',
     ];
     const probes = ['trial_balloon', 'sound_out', 'poll', 'pilot_program', 'tabletop_exercise'];
-    for (const v of [...core, ...extended, ...probes])
-      expect(ids).toContain(v);
+    for (const v of [...core, ...extended, ...probes]) expect(ids).toContain(v);
     expect(content.verbs.filter((v) => v.probe)).toHaveLength(5);
     expect(content.synergies.length).toBeGreaterThanOrEqual(20);
     expect(content.synergies.some((r) => (r.effect.checkModifier?.value ?? 0) < 0)).toBe(true);

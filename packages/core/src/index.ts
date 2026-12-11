@@ -103,6 +103,21 @@ export {
   type PurgeResult,
 } from './military/institution';
 export {
+  COUP_SITE_IDS,
+  refusalChance,
+  missionRefusal,
+  coupRecord,
+  branchPower,
+  rebelShareOf,
+  recruitChance,
+  coupPlotHook,
+  coupExecutionHook,
+  SCENARIO_HOOKS,
+  type RefusalInputs,
+  type HookCtx,
+  type HookStep,
+} from './military/coup';
+export {
   economyCycle,
   economySubstep,
   calibrateEconomy,

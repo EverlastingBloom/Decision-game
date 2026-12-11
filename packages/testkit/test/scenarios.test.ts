@@ -12,7 +12,9 @@ import {
   sproutUpkeep,
   startScenario,
   validateState,
+  coupRecord,
   type ActorId,
+  type BranchId,
   type GameEvent,
   type ScenarioInstance,
   type WorldState,
@@ -105,10 +107,16 @@ describe('outs and endings', () => {
       const { state: s } = buildWorld({ seed });
       const sc = startScenario(s, content, null, null, 'military_coup')!;
       sc.state = 'Execution';
+      sc.stateSince = s.tick - 1;
       sc.warnings = 1;
       sc.lastWarningTick = s.tick - 1;
-      s.derived.cri = 90;
+      // M10: the execution is fought by the units the plotter turned (here: the army and one
+      // more branch by seed), against the rest.
+      const rec = coupRecord(s, sc);
+      const ids = (Object.keys(s.nation.military.branches) as BranchId[]).sort();
+      rec.recruited = [ids[0]!, ids[1 + (seed % (ids.length - 1))]!];
       const r = scenarioUpkeep(s, content, null, null);
+      expect(validateState(s)).toEqual([]);
       if (sc.outcome === 'seized_power') {
         seized += 1;
         expect(r.removed).toBe('coup');

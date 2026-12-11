@@ -320,6 +320,11 @@ event.coup_rumor: Rumors of a plot among senior officers.
 event.deployment_anomaly: Units have moved without orders you can find.
 event.coup_suppressed: A plot in the army has been broken up.
 event.coup_succeeds: The army has taken power.
+event.officers_absent: Several senior officers missed a ceremony they never miss.
+event.coup_under_way: Troops are moving on the capital.
+event.coup_negotiated: The officers have stood down, on terms.
+event.civil_war_breaks_out: The army has split. Fighting has begun.
+event.orders_refused: Soldiers refused an order to fire on a crowd.
 event.partner_secret_meetings: Your partner's leaders were seen meeting the opposition.
 event.partner_abstains: Your partner abstained on a vote that mattered.
 event.partner_defects: Your partner has walked out of the government.

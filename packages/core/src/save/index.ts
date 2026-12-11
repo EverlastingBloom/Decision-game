@@ -312,6 +312,15 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     s.laws.pipeline = s.laws.pipeline.filter((b) => !enacted.has(b.id));
     return s as unknown as Record<string, unknown>;
   },
+  /**
+   * v11 -> v12 (M10 slice 3): the coup record. A lite coup running in an old save keeps its
+   * state; the record is made the first time a code hook runs for it.
+   */
+  11: (raw) => {
+    const s = raw as unknown as WorldState;
+    s.nation.military.coup ??= null;
+    return s as unknown as Record<string, unknown>;
+  },
 };
 
 export class SaveError extends Error {

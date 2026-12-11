@@ -11,61 +11,113 @@
   roles:
     plotter: { kind: actor, from: commanders, by: ambition }
     recruit: { kind: actor, from: commanders, by: loyalty, notRoles: [plotter] }
+  # Section 12 (M10 slice 3): Latent (no instance) -> Grievance -> PlotForming -> Recruiting ->
+  # DecisionPoint -> Execution -> Suppressed | Negotiated | SeizedPower | CivilWar. Every step
+  # toward the plot sends a warning on entry (herald). The plot states run the coupPlot hook
+  # (detection against counterintelligence, recruitment of units); Execution runs coupExecution
+  # (three sub-rounds at the key sites, the crowd, foreign recognition, refusals).
   start: Grievance
   trigger:
-    when: 'derived.cri > 55'
+    # Latent -> Grievance: CRI above 40 and an ambitious commander; above 60 it is certain.
+    when: 'derived.cri > 40 and actor.{plotter}.traits.ambition > 55'
     chance:
-      base: 0.03
+      base: 0.05
       modifiers:
-        - { when: 'derived.cri > 70', add: 0.05 }
-        - { when: 'actor.{plotter}.traits.ambition > 70', add: 0.03 }
+        - { when: 'derived.cri > 60', add: 0.95 }
     cooldown: 12
   states:
     Grievance:
-      tripwires: [{ event: officers_expect_more, chance: 0.3, subject: '{plotter}' }]
+      herald: officers_expect_more
+      tripwires: [{ event: officers_expect_more, chance: 0.2, subject: '{plotter}' }]
       transitions:
         - { to: Dissipated, when: 'derived.cri < 35', chance: { base: 0.5 } }
+        # Grievance -> PlotForming on a trigger: humiliation, a purge, a scandal, a protest wave.
         - to: PlotForming
           chance:
-            base: 0.3
+            base: 0.1
             modifiers:
-              - { when: 'derived.cri > 60', add: 0.2 }
+              - { when: 'derived.cri > 60', add: 0.15 }
               # A pardoned general feels untouchable (section 17 test 4's pivotal pardon).
               - { when: 'flag:pardoned:{plotter} > 0', add: 0.2 }
-              # A humiliating defeat abroad (section 12 trigger; M10 operations).
-              - { when: 'flag:military_humiliation > 0', add: 0.15 }
+              - { when: 'flag:military_humiliation > 0', add: 0.2 }
+              - { when: 'flag:martyr:{recruit} > 0', add: 0.15 }
+              - { when: 'flag:scandal:{plotter} > 0', add: 0.1 }
+              - { when: 'scenario.mass_protest_wave.active', add: 0.15 }
           minCycles: 1
-      outs: [{ verbs: [reward, concede, persuade], role: plotter, to: Dissipated }]
+      # Reward, reform, share power.
+      outs:
+        - { verbs: [reward, concede, persuade, appoint], role: plotter, to: Dissipated }
+        - { verbs: [military_reform], role: 'institution:military', to: Dissipated }
     PlotForming:
-      tripwires: [{ event: coup_rumor, chance: 0.4, subject: '{plotter}' }]
+      herald: coup_rumor
+      engine: coupPlot
+      tripwires: [{ event: coup_rumor, chance: 0.3, subject: '{plotter}' }]
       transitions: [{ to: Recruiting, chance: { base: 0.4 }, minCycles: 2 }]
+      # Investigate (evidence, in the hook), isolate, reassign, arrest with evidence.
       outs:
-        - { verbs: [investigate, dismiss, arrest], role: plotter, to: Suppressed }
-        - { verbs: [reward], role: plotter, to: Grievance }
+        - { verbs: [arrest, purge], role: plotter, to: Suppressed }
+        - { verbs: [isolate, dismiss, reward], role: plotter, to: Grievance }
     Recruiting:
-      tripwires: [{ event: deployment_anomaly, chance: 0.5, subject: '{recruit}' }]
+      herald: deployment_anomaly
+      engine: coupPlot
+      tripwires: [{ event: deployment_anomaly, chance: 0.4, subject: '{recruit}' }]
       transitions:
-        - to: Execution
+        - to: DecisionPoint
+          when: 'coup.rebelShare >= 0.35'
           chance:
-            base: 0.35
-            modifiers: [{ when: 'flag:warned:coup:{recruit} > 0', add: -0.25 }]
+            base: 0.6
+            modifiers: [{ when: 'flag:warned:coup:{recruit} > 0', add: -0.4 }]
           minCycles: 2
+      # Counter-recruit loyal units; arrest with evidence.
       outs:
-        - { verbs: [arrest, dismiss], role: plotter, to: Suppressed }
+        - { verbs: [arrest, purge], role: plotter, to: Suppressed }
+        - { verbs: [reward, coup_proof], role: 'institution:military', to: PlotForming }
         - { verbs: [reward, persuade], role: recruit, to: PlotForming }
+    DecisionPoint:
+      herald: officers_absent
+      engine: coupPlot
+      tripwires: [{ event: officers_absent, chance: 0.4, subject: '{plotter}' }]
+      transitions:
+        # Abort: too few units, or the plot is exposed.
+        - to: Dissipated
+          when: 'coup.rebelShare < 0.25 or coup.evidence > 60'
+          chance: { base: 0.5 }
+        # Go.
+        - to: Execution
+          when: 'coup.rebelShare >= 0.35'
+          chance:
+            base: 0.45
+            modifiers:
+              - { when: 'derived.opportunity > 40', add: 0.2 }
+              - { when: 'coup.rebelShare >= 0.55', add: 0.2 }
+              - { when: 'flag:warned:coup:{recruit} > 0', add: -0.3 }
+          minCycles: 1
+        # Postponed too long: the moment passes.
+        - { to: Dissipated, chance: { base: 0.1 }, minCycles: 3 }
+      # Pre-emptive strike (arrest), or negotiate.
+      outs:
+        - { verbs: [arrest, purge], role: plotter, to: Suppressed }
+        - { verbs: [negotiate, concede], role: plotter, to: Negotiated }
     Execution:
       irreversible: true
-      transitions:
-        - to: SeizedPower
-          chance:
-            base: 0.35
-            modifiers:
-              - { when: 'derived.cri > 70', add: 0.25 }
-              - { when: 'society.approval > 55', add: -0.2 }
-        - { to: Suppressed, chance: { base: 1 } }
+      herald: coup_under_way
+      engine: coupExecution
     Suppressed:
       onEnter: [{ metric: { path: society.stability, delta: -2 } }]
       outcome: { id: suppressed, event: coup_suppressed }
+    Negotiated:
+      onEnter:
+        - { metric: { path: society.institutionalTrust, delta: -6 } }
+        - { metric: { path: society.stability, delta: -3 } }
+      outcome: { id: negotiated, event: coup_negotiated }
+    CivilWar:
+      onEnter:
+        - { metric: { path: society.stability, delta: -25 } }
+        - { metric: { path: society.unrest, delta: 30 } }
+        - { metric: { path: society.approval, delta: -10 } }
+        - { metric: { path: econ.gdpGrowth, delta: -4 } }
+        - { plantFlag: { key: civil_war, visible: true, strength: 1, halfLife: 12 } }
+      outcome: { id: civil_war, event: civil_war_breaks_out }
     SeizedPower:
       outcome: { id: seized_power, event: coup_succeeds, gameOver: coup }
     Dissipated:
@@ -184,7 +236,7 @@
   start: Gathering
   trigger:
     when: 'society.unrest > 65'
-    chance: { base: 0.1 }
+    chance: { base: 0.1, modifiers: [{ when: 'flag:civil_war > 0', add: 0.2 }] }
     cooldown: 10
   states:
     Gathering:

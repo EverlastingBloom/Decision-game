@@ -300,6 +300,14 @@ export function resolvePath(env: CondEnv, path: string): CondValue {
       if (rest[0] === 'state') return inst?.state ?? '';
       return null;
     }
+    case 'coup': {
+      // M10: coup.rebelShare, coup.evidence, coup.detected (the coup's code-hook record).
+      const c = s.nation.military.coup;
+      if (a === 'detected') return c !== null && c.detectedTick !== null;
+      if (a === 'rebelShare') return c?.rebelShare ?? 0;
+      if (a === 'evidence') return c?.evidence ?? 0;
+      return null;
+    }
     case 'coalition': {
       // M5: coalition.policy.<axis>, coalition.trust.<party>, coalition.member.<party>,
       // coalition.holder.<office> (the holder's party id, or '').

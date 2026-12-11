@@ -2479,9 +2479,18 @@ const roleSelectorSchema = z
   })
   .strict();
 
+/** M10: code hooks a scenario state can run each step (the coup's plot and its execution). */
+export const SCENARIO_ENGINES = ['coupPlot', 'coupExecution'] as const;
 const scenarioStateSchema = z
   .object({
     onEnter: z.array(templateEffectSchema).default([]),
+    /**
+     * M10: a warning artifact sent on entering this state (section 12: each transition of the
+     * coup emits one). A `warning` template counts for the telegraph rule.
+     */
+    herald: z.string().optional(),
+    /** M10: a code hook run each step before tripwires; an execution hook picks the next state. */
+    engine: z.enum(SCENARIO_ENGINES).optional(),
     /** Once entered, it cannot be undone; the telegraph rule guards the way in. */
     irreversible: z.boolean().default(false),
     /** Warning artifacts: each rolls its chance every cycle in this state. */
@@ -3490,6 +3499,69 @@ const institutionSchema = z
   })
   .strict();
 
+const siteSchema = z.object({ rebel: pos, loyal: pos, guard: nonNegNum }).strict();
+const coupSchema = z
+  .object({
+    detection: z
+      .object({ base: z.number().min(0).max(1), perCounterintel: nonNegNum, evidence: nonNegNum })
+      .strict(),
+    investigateEvidence: nonNegNum,
+    recruitment: z
+      .object({
+        base: z.number().min(0).max(1),
+        perDiscontent: nonNegNum,
+        perAmbition: nonNegNum,
+        perLoyalty: nonNegNum,
+        perCommissar: nonNegNum,
+        guardFactor: z.number().min(0).max(1),
+        loyaltyGain: z.number().min(0).max(100),
+      })
+      .strict(),
+    execution: z
+      .object({
+        rounds: z.number().int().min(1).max(5),
+        surprise: pos,
+        sites: z
+          .object({
+            palace: siteSchema,
+            broadcast: siteSchema,
+            airport: siteSchema,
+            parliament: siteSchema,
+          })
+          .strict(),
+        crowd: z.object({ pivot: z.number().min(0).max(100), perPoint: nonNegNum }).strict(),
+        foreign: z.object({ perPoint: nonNegNum }).strict(),
+        rally: pos,
+        callPublic: nonNegNum,
+        foreignHelp: nonNegNum,
+        refusedStrength: z.number().min(0).max(1),
+        civilWarBand: z.tuple([pos, pos]),
+        failure: z.object({ morale: z.number(), cohesion: z.number() }).strict(),
+        negotiated: z
+          .object({
+            politicization: nonNegNum,
+            perks: nonNegNum,
+            militaryCapital: z.number().min(0).max(1),
+          })
+          .strict(),
+      })
+      .strict(),
+    ordersRefused: z
+      .object({
+        base: z.number(),
+        perLoyalty: nonNegNum,
+        perMorale: nonNegNum,
+        perLegitimacy: nonNegNum,
+        perRepression: nonNegNum,
+        civilianUnrest: z.number().min(0).max(100),
+        humiliation: z.number().min(0).max(1),
+      })
+      .strict(),
+  })
+  .strict();
+export const COUP_SITES = ['palace', 'broadcast', 'airport', 'parliament'] as const;
+export type CoupSite = (typeof COUP_SITES)[number];
+
 export const militarySchema = z
   .object({
     power: z
@@ -3579,6 +3651,8 @@ export const militarySchema = z
       .strict(),
     /** M10 slice 2: the army as an institution. */
     institution: institutionSchema,
+    /** M10 slice 3: the coup's code hooks (detection, recruitment, execution, refusals). */
+    coup: coupSchema,
   })
   .strict();
 export type MilitaryDef = z.infer<typeof militarySchema>;

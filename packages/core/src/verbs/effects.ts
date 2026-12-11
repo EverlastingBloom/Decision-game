@@ -26,6 +26,7 @@ import { readMetric, writeMetric } from '../telemetry';
 import { statisticsBias } from '../engine/view';
 import { adjustRelation } from '../actors/memory';
 import { applyOperation, missionOdds, planMission } from '../military/operations';
+import { missionRefusal, noteRefusal } from '../military/coup';
 import { applyCoupProof, applyProcure, applyPurge, applyReform } from '../military/institution';
 import {
   factionOf,
@@ -90,7 +91,8 @@ export interface EffectContext {
       | 'ProcurementOrdered'
       | 'MilitaryReformed'
       | 'CoupProofingChanged'
-      | 'OfficerPurged';
+      | 'OfficerPurged'
+      | 'OrdersRefused';
     data: Record<string, unknown>;
   }[];
 }
@@ -740,7 +742,27 @@ export function applyEffect(c: EffectContext, e: Effect): EffectOutcome {
       const plan = planMission(s, c.content, t, c.item.params);
       if (typeof plan === 'string') return out(`no mission: ${plan}`);
       const odds = missionOdds(s, c.content, plan);
-      const r = applyOperation(s, c.content, plan, c.tier, c.harmScale, c.item.seq);
+      // M10 slice 3: a politically driven mission into a restless region means firing on
+      // civilians; the units may refuse (section 12 orders-refused check).
+      const unrest = t.kind === 'region' ? (s.nation.society.regions[t.id]?.unrest ?? null) : null;
+      const refusal = missionRefusal(
+        s,
+        c.content,
+        plan.branch,
+        plan.def.political,
+        unrest,
+        c.item.seq,
+      );
+      let tier = c.tier;
+      if (refusal?.refused) {
+        tier = c.tier === 'critical_failure' ? 'critical_failure' : 'failure';
+        noteRefusal(s, c.content);
+        c.notes.push({
+          kind: 'OrdersRefused',
+          data: { branch: plan.branch, mission: plan.def.id, p: refusal.p },
+        });
+      }
+      const r = applyOperation(s, c.content, plan, tier, c.harmScale, c.item.seq);
       c.notes.push({
         kind: 'MissionResolved',
         data: {
@@ -748,7 +770,7 @@ export function applyEffect(c: EffectContext, e: Effect): EffectOutcome {
           target: targetKey(t),
           branch: plan.branch,
           commander: plan.commander,
-          tier: c.tier,
+          tier,
           objective: r.objective,
           casualties: r.casualties,
           R: odds.R,
@@ -870,8 +892,11 @@ function repayFavor(c: EffectContext, creditor: ActorId | null): boolean {
 
 function hasEvidence(s: WorldState, id: ActorId): boolean {
   const f = getFlag(s.flags, `scandal:${id}`);
+  // M10: a coup plot that was found (counterintelligence or an investigation) is evidence.
+  const plot = getFlag(s.flags, `coup_evidence:${id}`);
   return (
     (f !== null && f.visible) ||
+    (plot !== null && plot.visible) ||
     s.info.secrets.some((x) => x.revealedTick !== null && x.about.includes(id))
   );
 }

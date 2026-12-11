@@ -466,3 +466,72 @@ institution:
     # Counterintelligence reports at Briefing (through this intel source): a real plot is found
     # with chance level x detect; an innocent officer is named with chance paranoia x falsePositive.
     reports: { source: interior_ministry, detect: 0.008, falsePositive: 0.006 }
+
+# ---------------------------------------------------------------------------------------------
+# The coup (section 12, M10 slice 3): detection and recruitment while the plot runs, execution
+# over three sub-rounds at key sites, and the orders-refused check. The scenario's states and
+# outs are in scenarios/scenarios.yaml (military_coup); this block holds the numbers the code
+# hooks use.
+# ---------------------------------------------------------------------------------------------
+coup:
+  # Each cycle in PlotForming, Recruiting, or DecisionPoint, the plot may be found:
+  # chance = base + counterintel level x perCounterintel. A find adds evidence, files a true
+  # report, and makes an arrest lawful (the coup_evidence flag).
+  detection: { base: 0.05, perCounterintel: 0.008, evidence: 40 }
+  # A successful investigate on the plotter adds this much evidence.
+  investigateEvidence: 35
+  # Recruitment, each cycle in Recruiting, per branch not yet turned:
+  # chance = base + (discontent - 50) x perDiscontent + (ambition - 50) x perAmbition
+  #          - (loyalty to the player - 50) x perLoyalty - commissars x perCommissar,
+  # times guardFactor for the presidential guard.
+  recruitment:
+    base: 0.3
+    perDiscontent: 0.006
+    perAmbition: 0.004
+    perLoyalty: 0.008
+    perCommissar: 0.004
+    guardFactor: 0.3
+    loyaltyGain: 70
+  # Execution: three sub-rounds; each contests every key site. Our side and theirs bring their
+  # branches' Power (section 12); site weights say who is strong where.
+  execution:
+    rounds: 3
+    # The plotters strike first.
+    surprise: 1.3
+    sites:
+      palace: { rebel: 0.8, loyal: 1.2, guard: 2.0 }
+      broadcast: { rebel: 1.2, loyal: 0.9, guard: 0.5 }
+      airport: { rebel: 1.1, loyal: 1.0, guard: 0.3 }
+      parliament: { rebel: 1.0, loyal: 1.1, guard: 0.8 }
+    # The crowd backs the side legitimacy favours: (legitimacy - pivot) x perPoint, as a
+    # multiplier on that side; the other side must fire on civilians (the orders-refused check).
+    crowd: { pivot: 50, perPoint: 0.012 }
+    # Foreign recognition: the hegemon's trust in you, (trust - 50) x perPoint, for our side.
+    foreign: { perPoint: 0.006 }
+    # The player's moves in the cycle before: a mission rallies loyal units, a declaration calls
+    # the public out, talks with a foreign nation bring outside help.
+    rally: 1.3
+    callPublic: 0.3
+    foreignHelp: 0.25
+    # Units that refuse to fire on a crowd fight at this share.
+    refusedStrength: 0.6
+    # A split result is a civil war when the two sides' Power ratio is inside this band, else
+    # it is settled by a deal.
+    civilWarBand: [0.75, 1.33]
+    # What a failed coup costs the rebels; what a deal costs you.
+    failure: { morale: -10, cohesion: -5 }
+    negotiated: { politicization: 15, perks: 20, militaryCapital: 0.5 }
+  # The orders-refused check (section 12): units told to fire on civilians may refuse.
+  # logit(refuse) = base - (loyalty - 50) x perLoyalty - (morale - 50) x perMorale
+  #                 - (legitimacy - 50) x perLegitimacy - repression x perRepression
+  ordersRefused:
+    base: -1.0
+    perLoyalty: 0.03
+    perMorale: 0.03
+    perLegitimacy: 0.05
+    perRepression: 1.2
+    # A politically driven mission into a region with unrest at or above this means firing on
+    # civilians.
+    civilianUnrest: 50
+    # A refusal plants military_humiliation at this strength.
+    humiliation: 0.5

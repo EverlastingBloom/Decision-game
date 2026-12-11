@@ -1,6 +1,6 @@
 # military
 
-**Status:** M10 slices 1 (operations layer, D-105) and 2 (the army as an institution, D-107). Slice 3 adds the full coup state machine. Spec: docs/DESIGN.md section 12.
+**Status:** M10 slices 1 (operations layer, D-105) and 2 (the army as an institution, D-107). Slice 3a (D-113) adds the full coup state machine; 3b adds the civil and soft coups. Spec: docs/DESIGN.md section 12.
 
 **Purpose.** Military state, operations layer, civil-military tension, CRI, coup state machine.
 
@@ -22,6 +22,12 @@
 - `institutionUpkeep` (Aftermath) delivers orders, pays the defence budget's difference from the founding share plus conscription and coup-proofing upkeep, updates the officers' budget and perks expectations, recomputes the nine labelled drivers, drifts discontent toward `rest + Σ weight × driver`, moves politicization toward the doctrine's level, and fades purge scars.
 - `coupProofingScore` is the CRI's aggregate; `paranoiaOf`, `falsePositiveChance`, and `detectionChance` drive `counterintelReports` (Briefing), which files `plot` claims on officers through the interior ministry source.
 - `doctrineBonus` and `commandPenalty` feed the operations layer's Power product; `repressionWillingness` is for slice 3's orders-refused check.
+
+**The coup (`coup.ts`).** The `military_coup` scenario (content) hands two kinds of state to code through the scenario schema's `engine` field:
+
+- `coupPlotHook` (PlotForming, Recruiting, DecisionPoint): detection against counterintelligence and investigations (evidence, a true report, the `coup_evidence` flag that makes an arrest lawful), recruitment of branches in Recruiting (`recruitChance`), and `rebelShare` for the content's conditions (`coup.rebelShare`, `coup.evidence`, `coup.detected`).
+- `coupExecutionHook`: three sub-rounds over the palace, broadcast station, airport, and parliament (`branchPower`, war odds), with surprise, the crowd and the orders-refused check, foreign recognition, and the player's last moves; returns Suppressed, Negotiated, SeizedPower, or CivilWar and applies what each does to the plotter and the units.
+- `refusalChance` is the orders-refused check; `missionRefusal` applies it to politically driven missions into restless regions.
 
 **Invariants.**
 

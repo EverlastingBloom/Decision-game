@@ -1251,3 +1251,60 @@ Step A6 of `docs/optimalization draft.md` (state growth). Measuring the state ov
 - **Size.** A 100-cycle random-bot game ends at 432 KB instead of 494 KB (−13%).
 - **Already capped.** The notebook (`notebookKeep` 300), sprout and event history (`historySize` 120), actor memory (ring buffer plus decay), closed negotiations (`keepClosed` 10), and dossier views (one per entity).
 - **Left as is.** The statute book itself grows by about 1.3 KB per law. Sunset and repealed laws stay on it because repeals, flags, postmortems and the law screen read them.
+
+## D-113 · M10 slice 3a: the full military coup state machine and the orders-refused check
+
+Slice 3 is split like M5's slice 7: **3a** (this) is the military coup and the orders-refused check; **3b** is the civil coup (mass uprising) and the soft coup (leadership spill).
+
+- **The coup stays a section 15 scenario, with code hooks.** The `military_coup` scenario now runs the spec's machine: Latent (no instance), Grievance, PlotForming, Recruiting, DecisionPoint, Execution, then Suppressed, Negotiated, SeizedPower (ends the run), or CivilWar, plus Dissipated (it fizzles). The framework still owns states, tripwires, outs, the telegraph rule, and the post-mortem record. Two generic additions to the scenario schema let content hand a state to code:
+  - `engine: coupPlot | coupExecution` runs a hook each step before tripwires; an execution hook returns the next state.
+  - `herald: <template>` sends an artifact on entering a state. A warning herald counts toward the telegraph rule, and the linter counts it as a tripwire.
+- **Latent → Grievance (section 12 test 1).** The trigger is CRI above 40 and a commander with ambition above 55, at a 5% chance a cycle; above CRI 60 it is certain. The old trigger was CRI above 55 at 3% to 11%.
+- **Grievance → PlotForming on a trigger.** The base is 10%. Modifiers add CRI above 60, a pardon of the plotter (kept for section 17 test 4), `military_humiliation`, a martyred recruit, a scandal on the plotter, and a running protest wave.
+- **Every step heralds itself (section 12: each transition emits an early-warning artifact).**
+  - Grievance: officers expect more.
+  - PlotForming: a coup rumor.
+  - Recruiting: a deployment anomaly.
+  - DecisionPoint: officers missing from a ceremony (new).
+  - Execution: troops moving on the capital (new, not a warning; the player gets one cycle to answer).
+  - The portrait tell waits for the client slice.
+- **The plot hook (PlotForming, Recruiting, DecisionPoint).**
+  - **Detection:** chance `0.05 + counterintel × 0.008` a cycle. A find adds 40 evidence, files a true `plot` report on the plotter through the interior ministry source, and plants a visible `coup_evidence:{plotter}` flag. That flag counts as evidence for the `arrest` verb's legality, so arresting a found plotter is lawful.
+  - **Investigation:** a successful `investigate` on the plotter adds 35 evidence.
+  - **Recruitment:** in Recruiting, each branch not yet turned is tried every cycle. The chance is `0.3 + (discontent − 50) × 0.006 + (ambition − 50) × 0.004 − (loyalty to you − 50) × 0.008 − commissars × 0.004`, and ×0.3 for the presidential guard. A turned branch gets loyalty 70 to the plotter. `coup.rebelShare` is the turned share of all branch Power. When the plot falls back to PlotForming, the turned units fall away.
+  - **A plotter who no longer serves** (purged, jailed, exiled) ends the plot as Suppressed.
+- **The new condition paths** are `coup.rebelShare`, `coup.evidence`, and `coup.detected`.
+  - Recruiting → DecisionPoint needs a rebel share of 0.35 or more.
+  - At DecisionPoint, the plotter aborts on a share below 0.25 or evidence above 60. The plotter goes at 45%, plus opportunity and a large share, minus the warned recruit. Otherwise the plotter postpones, and after 3 cycles the moment may pass.
+- **Interventions by stage (outs).**
+  - **Grievance:** reward, concede, persuade, or appoint (share power) the plotter, or a `military_reform` (reform). Each ends it.
+  - **PlotForming:** arrest or purge the plotter (suppressed); isolate, dismiss (reassign), or reward them (back to Grievance); investigate (evidence).
+  - **Recruiting:** arrest or purge the plotter; reward or coup-proof the military (counter-recruit, back to PlotForming); reward or persuade the recruit.
+  - **DecisionPoint:** arrest or purge the plotter (pre-emptive strike); negotiate or concede (a negotiated exit).
+  - **Execution:** the player's moves in the cycle the troops move:
+    - a mission into a region rallies loyal units (×1.3);
+    - a declaration to the public calls the crowd out (+0.3 lean);
+    - talks with a foreign nation bring outside help (+0.25).
+- **Execution: three sub-rounds over four key sites** (palace, broadcast station, airport, parliament). Each site is a check on R = rebel Power / loyal Power there, using each side's branches with the section 12 Power product (the plotter's skill for the rebels, the best other commander for you) and the war odds P(R).
+  - **Site weights:** the palace favours the defenders, and the guard counts ×2 there; the broadcast station favours the attackers.
+  - **Surprise:** the rebels get ×1.3 in round 1.
+  - **The crowd:** it leans `(legitimacy − 50) × 0.012` toward the side legitimacy favours, and the other side must fire on it. Each round, the orders-refused check runs for that side's largest branch, with legitimacy read as 100 − legitimacy for the rebels. Refusing units fight at 60%.
+  - **Foreign recognition:** the hegemon's trust in you, `(trust − 50) × 0.006`.
+  - **Result:** the rebels holding the palace and 3 or more sites is Success. Holding 1 or fewer is Failure. A split is a Civil War when the last round's Power ratio is in 0.75 to 1.33, else a Negotiated exit.
+  - **Consequences:** a failure jails the plotter and costs the rebel units 10 morale and the corps 5 cohesion. A civil war exiles the plotter, takes half the rebel units out of the state's forces, and costs stability 25, unrest 30, approval 10, and growth 4 points; it plants `civil_war`, which raises the protest wave's odds. A negotiated exit costs 6 institutional trust, half your military capital, 15 politicization, and 20 points of expected perks.
+  - Every round is logged on the record (`military.coup.rounds`) and as `CoupRoundResolved` events.
+- **The orders-refused check (section 12 test 4).** It is a logistic: `logit = −1 − (loyalty − 50) × 0.03 − (morale − 50) × 0.03 − (legitimacy − 50) × 0.05 − repression × 1.2`, where repression comes from doctrine (D-107). It applies in the coup's execution and to politically driven missions (internal security, show of force, coup suppression) into a region with unrest of 50 or more. A refused mission resolves as a failure (or keeps its critical failure), plants `military_humiliation` (0.5), and emits `OrdersRefused`. Lower legitimacy or morale always raises the chance (property test over 2,000 random inputs).
+- **State v12:** `military.coup` (plotter, turned branches, rebel share, detection, evidence, rounds, result). The v11 → v12 migration sets it to null; a coup already running gets its record the first time a hook runs.
+- **Tests:** `coup.test.ts` (13).
+  - Section 12 test 1: 100 of 100 seeds reach CRI above 60 and start Grievance within 4 cycles; with counterintelligence at 60, at least half of the plots are found in Recruiting, and more than without.
+  - Section 12 test 4: the property test, plus repression missions refused more under low legitimacy and morale, and a refusal through the engine.
+  - Also covered: heralds on every entry, recruitment, a found plot making an arrest lawful (through the engine), a purged plotter, every outcome across seeds, legitimacy favouring you, jail and exile, and the migration.
+  - `scenarios.test.ts` now gives its execution test turned units; the linter test strips heralds as well as tripwires.
+- **Balance check** (`sim:balance --runs 40`, 211 s on 8 workers). Survival by tier, Observer / Statesman / Realpolitik / Day 50:
+  - Competent: 80 / 78 / 55 / 40% (was 88 / 90 / 73 / 53% at D-102).
+  - Random: 25 / 23 / 5 / 10%.
+  - Habitual: 0% on every tier.
+  - Oracle: 93 / 93 / 78 / 68%.
+  - Coups are now a real way to lose: 1 to 7 of 40 runs per cell.
+  - The fairness gate (Oracle 70%+ on Statesman) still passes. Competent moved toward its bands but stays above them; the band gaps remain an M11 item (D-103).
+- **Checks:** 300 soak runs of 30 cycles had 0 failures and 0 replay mismatches. The gate tier passed: 64 files, 526 tests.

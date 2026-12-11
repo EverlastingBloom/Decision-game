@@ -70,7 +70,7 @@ import type {
 /** Two decimals, no -0 (saves have no -0). */
 const round2g = (x: number): number => Math.round(x * 100) / 100 + 0;
 
-export const STATE_VERSION = 11;
+export const STATE_VERSION = 12;
 
 export interface NewGameSetup {
   seed: number;
@@ -871,6 +871,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
         casualties: [],
         warCycles: {},
         institution: emptyInstitution(Math.round(gdp * budgetShare) / 100, budgetShare),
+        coup: null,
       },
     },
     world: {

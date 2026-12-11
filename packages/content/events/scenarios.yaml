@@ -23,6 +23,29 @@
   domain: security
   severity: high
   labelKey: event.coup_succeeds
+- id: officers_absent
+  domain: security
+  severity: medium
+  labelKey: event.officers_absent
+  warning: true
+- id: coup_under_way
+  domain: security
+  severity: high
+  labelKey: event.coup_under_way
+  valence: -1
+- id: coup_negotiated
+  domain: security
+  severity: high
+  labelKey: event.coup_negotiated
+- id: civil_war_breaks_out
+  domain: security
+  severity: high
+  labelKey: event.civil_war_breaks_out
+  valence: -1
+- id: orders_refused
+  domain: security
+  severity: high
+  labelKey: event.orders_refused
 - id: partner_secret_meetings
   domain: politics
   severity: low
