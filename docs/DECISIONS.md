@@ -1348,7 +1348,7 @@ Both follow the section 15 specifics on the scenario framework, each with one co
 
 **State v13:** `politics.uprising` and `politics.spill`, with a v12 → v13 migration that sets both to null. New events: `UprisingTipped`, `StreetsCleared`, `SpillPledgesMoved`, `SpillVoteHeld`.
 
-**Tests.** `civil-coups.test.ts` has 28 tests: mobilization by UP and organizers, dialogue and elections, reform, the elite split, paralysis and its cost, all four uprising endings (the regime falls only with refusal *and* the split and strike), repression obeyed and refused through the engine, casting, pledges by approval and trust, fog that holds the truth and narrows, the three spill endings, every counter-move, the quota request, the trigger, the migration, and a save round trip.
+**Tests.** `civil-coups.test.ts` has 28 tests: mobilization by UP and organizers, dialogue and elections, reform, the elite split, paralysis and its cost, all four uprising endings (the regime falls only with refusal _and_ the split and strike), repression obeyed and refused through the engine, casting, pledges by approval and trust, fog that holds the truth and narrows, the three spill endings, every counter-move, the quota request, the trigger, the migration, and a save round trip.
 
 **Balance** (`sim:balance --runs 40`, 223 s). Survival by tier, Observer / Statesman / Realpolitik / Day 50:
 
