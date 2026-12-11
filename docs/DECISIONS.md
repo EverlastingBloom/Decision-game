@@ -1235,3 +1235,19 @@ Steps B2, A5, A7 and A4 of `docs/optimalization draft.md`. None of them changes 
   - **Ties:** a tie can still enter the top k through the verb and target tie-break, so ties are never skipped.
   - **RNG:** the noise is now drawn before scoring, for every option. `prepareVerb` returns null only for unknown verbs, which are already filtered out, so the sequence of RNG draws is the same as before.
   - The M4 reference run (NPC-only, 100 cycles) went from about 27.6 s to 24.4 s.
+
+## D-112 · Enacted bills leave the pipeline (state version 11)
+
+Step A6 of `docs/optimalization draft.md` (state growth). Measuring the state over 100 cycles showed one slice growing without a cap: `laws.pipeline`, which held 34 bills in a random-bot run, most of them in Implementation or LongTail. Each was a stale copy of a law already in `laws.enacted`.
+
+- **Cause.** The vote step moved passed bills to the statute book with `enactLaw`, which sets the status to Implementation (or LongTail). It then dropped bills from the pipeline with a status filter of `!== 'Enacted'`, which no longer matched them. Every law stayed in the pipeline as well, frozen at the moment it passed. (`law/special.ts` filtered by id and was correct.)
+- **It was a gameplay bug too, not only size.**
+  - `verbs/targets.ts` and `plans/condition.ts` look in the pipeline before the statute book, so verbs and plan conditions aimed at an enacted law read or changed the stale copy, not the live law.
+  - The law screen listed every enacted law twice. The pipeline copy showed its old stage and never a sunset or repeal.
+  - The vote step re-walked every stale copy every phase.
+- **Fix.** The passed set is taken before `enactLaw` runs and removed by identity. `validateState` now flags a bill that is in both lists.
+- **Save version 10 to 11.** The migration drops every pipeline bill whose id is on the statute book; the live law keeps its state. A test builds a v10 save with a stale copy, checks that the validator catches it and that the migration removes it, and confirms that the enactment test fails against the old filter.
+- **Goldens re-recorded:** determinism engineHash `2de59f0aec609477`; replays seed 1 final `a81ff0487a3eb906`, seed 2 `a0b4caf9ea57d89a`. Outcomes change only where a stale copy was read.
+- **Size.** A 100-cycle random-bot game ends at 432 KB instead of 494 KB (−13%).
+- **Already capped.** The notebook (`notebookKeep` 300), sprout and event history (`historySize` 120), actor memory (ring buffer plus decay), closed negotiations (`keepClosed` 10), and dossier views (one per entity).
+- **Left as is.** The statute book itself grows by about 1.3 KB per law. Sunset and repealed laws stay on it because repeals, flags, postmortems and the law screen read them.

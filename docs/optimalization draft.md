@@ -7,6 +7,7 @@ Status: **draft v3, being built.**
 - **Done (D-110):** A8 (the canonical writer, ~2x faster, byte-identical) and C1 (`sim:balance` and `sim:soak` on a process pool, defaulting to one worker per physical core: `sim:balance` 3.8x faster on 8 workers, `sim:soak` 2.1x).
 - **Done (D-111):** B2 (an on-disk content cache for tests, keyed by a hash of every content source file; fast tier 48 s to 41 s), A5 (cached parsing for conditions that are evaluated and dropped), A7 (the M1 gate records replays only for the seeds it replays) and A4 (NPC options that can never be picked are skipped, with the noise drawn first so the RNG is unchanged; M4 reference run -12%).
 - **Not done:** B3. The save round-trip test costs per state (serialize, parse, compare), not per run setup, so sharing fixtures would save little; A8 already sped it up.
+- **Done (D-112):** A6. The one uncapped slice was a bug: enacted bills stayed in the pipeline as stale copies, which verbs and plan conditions could read in place of the live law. Fixed with a save migration (v11); a 100-cycle game is 13% smaller. Every other growing list was already capped.
 - **Measured and left as is:** B4. Lowering `maxForks` to 8 made the gate tier slower (337 s against 230 s), and so did 8 M1 shards (284 s). On this laptop total CPU throughput is the limit.
 - **Skipped:** A2. With `fastClone` the gain is tiny, and the phase checks would be duplicated.
 - Everything else is still a proposal. v1 was written 2026-12-11 at M10 slice 2. v2 applied

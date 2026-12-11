@@ -581,9 +581,12 @@ export function processResolution(s: WorldState, content: ContentBundle): Proced
     if (s.politics.snapPending) break;
   }
   // Enacted bills leave the pipeline and take effect; killed ones stay on the books for a while
-  // (pruned at Briefing) so they can be re-introduced in a later cycle.
+  // (pruned at Briefing) so they can be re-introduced in a later cycle. The passed set is taken
+  // first: enactLaw moves a bill on to Implementation, so a status filter afterwards would keep
+  // it, leaving a stale copy in the pipeline forever (D-112).
+  const passed = new Set(s.laws.pipeline.filter((b) => b.status === 'Enacted'));
   for (const b of s.laws.pipeline)
-    if (b.status === 'Enacted') {
+    if (passed.has(b)) {
       s.laws.enacted.push(b);
       // M5: enacted law moves government policy (what coalition policy clauses test).
       if (b.position) shiftPolicy(s.coalitionSys, b.position, content.coalition.policy.enactShift);
@@ -591,7 +594,7 @@ export function processResolution(s: WorldState, content: ContentBundle): Proced
       enactBudget(s, b);
       enactRepeal(s, content, b);
     }
-  s.laws.pipeline = s.laws.pipeline.filter((b) => b.status !== 'Enacted');
+  s.laws.pipeline = s.laws.pipeline.filter((b) => !passed.has(b));
   return { events, removed: null };
 }
 

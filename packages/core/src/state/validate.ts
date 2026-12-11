@@ -279,6 +279,14 @@ export function validateState(s: WorldState, opts: ValidateOptions = {}): Violat
       bad('econ', `nation.society.regions.${r}.population`, 'negative population');
   }
 
+  // A bill is either in the pipeline or on the statute book, never both (D-112).
+  {
+    const enacted = new Set(s.laws.enacted.map((b) => b.id));
+    for (const b of s.laws.pipeline)
+      if (enacted.has(b.id))
+        bad('law', `laws.pipeline.${b.id}`, 'an enacted bill is still in the pipeline');
+  }
+
   // 4. Flag subjects resolve; expired flags were purged; key index is consistent.
   for (const fid of sortedKeys(s.flags.byId)) {
     const f = s.flags.byId[fid as FlagId];

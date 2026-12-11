@@ -70,7 +70,7 @@ import type {
 /** Two decimals, no -0 (saves have no -0). */
 const round2g = (x: number): number => Math.round(x * 100) / 100 + 0;
 
-export const STATE_VERSION = 10;
+export const STATE_VERSION = 11;
 
 export interface NewGameSetup {
   seed: number;

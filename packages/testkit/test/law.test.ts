@@ -19,6 +19,9 @@ import {
   reviewBill,
   strikeProbability,
   validateState,
+  deserializeSave,
+  serializeSave,
+  STATE_VERSION,
   type Bill,
   type OfficeId,
   type WorldState,
@@ -218,8 +221,48 @@ describe('drafting and the full pipeline', () => {
       expect(law.enactedTick).not.toBeNull();
       expect(law.fidelity.length).toBe(1);
       expect(['Implementation', 'LongTail']).toContain(law.status);
+      // It left the pipeline: no stale copy next to the live law (D-112).
+      expect(s.laws.pipeline.some((b) => b.id === id)).toBe(false);
       expect(validateState(s)).toEqual([]);
     }
     expect(enacted).toBeGreaterThan(3);
+  });
+});
+
+describe('the pipeline and the statute book (D-112)', () => {
+  it('migrates a v10 save holding stale enacted copies to v11, keeping the live law', () => {
+    const content = loadContent();
+    const engine = testEngine({ shocks: false });
+    let s = engine.init(defaultSetup(4));
+    let id: string | null = null;
+    for (let seed = 4; seed < 30 && id === null; seed++) {
+      s = engine.init(defaultSetup(seed));
+      const d = engine.dispatch(s, {
+        t: 'DraftBill',
+        clauses: [{ def: 'child_benefit', params: { amount: 2 } }],
+      });
+      s = d.state;
+      const bill = s.laws.pipeline.at(-1)!.id;
+      s = engine.dispatch(s, { t: 'Propose', billId: bill, action: 'introduce' }).state;
+      for (let i = 0; i < 40 && !s.laws.enacted.some((b) => b.id === bill); i++)
+        s = engine.dispatch(s, { t: 'AdvancePhase' }).state;
+      if (s.laws.enacted.some((b) => b.id === bill)) id = bill;
+    }
+    expect(id).not.toBeNull();
+    // A v10 save as the old engine left it: a frozen copy of the law still in the pipeline.
+    const old = cloneJson(s);
+    const live = old.laws.enacted.find((b) => b.id === id)!;
+    old.laws.pipeline.push({ ...cloneJson(live), status: 'Implementation' });
+    old.version = 10;
+    expect(validateState(old).some((v) => v.path === `laws.pipeline.${id}`)).toBe(true);
+    const { save } = deserializeSave(serializeSave(old, content.contentHash), {
+      expectedContentHash: null,
+      strictContent: false,
+      content,
+    });
+    expect(save.version).toBe(STATE_VERSION);
+    expect(save.state.laws.pipeline.some((b) => b.id === id)).toBe(false);
+    expect(save.state.laws.enacted.find((b) => b.id === id)).toEqual(live);
+    expect(validateState(save.state)).toEqual([]);
   });
 });

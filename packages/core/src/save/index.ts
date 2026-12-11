@@ -301,6 +301,17 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     computeDerived(s, content, false);
     return s as unknown as Record<string, unknown>;
   },
+  /**
+   * v10 -> v11 (D-112): enacted bills used to stay in the pipeline as stale copies (frozen at
+   * enactment) next to the live law in `laws.enacted`. Drop every pipeline bill whose id is on the
+   * statute book; the live copy keeps its state.
+   */
+  10: (raw) => {
+    const s = raw as unknown as WorldState;
+    const enacted = new Set(s.laws.enacted.map((b) => b.id));
+    s.laws.pipeline = s.laws.pipeline.filter((b) => !enacted.has(b.id));
+    return s as unknown as Record<string, unknown>;
+  },
 };
 
 export class SaveError extends Error {
