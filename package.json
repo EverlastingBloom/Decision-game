@@ -10,6 +10,7 @@
   },
   "scripts": {
     "test": "vitest run",
+    "test:gates": "vitest run -c vitest.gates.config.ts",
     "test:watch": "vitest",
     "lint": "eslint .",
     "typecheck": "pnpm -r typecheck",
@@ -27,7 +28,7 @@
     "desktop:dev": "pnpm content:build && pnpm --filter @mandate/client tauri dev",
     "desktop:build": "pnpm content:build && pnpm --filter @mandate/client tauri build",
     "test:browser": "pnpm --filter @mandate/client test:browser",
-    "ci": "pnpm typecheck && pnpm lint && pnpm content:build && pnpm content:lint && pnpm test && pnpm replay:verify",
+    "ci": "pnpm typecheck && pnpm lint && pnpm content:build && pnpm content:lint && pnpm test:gates && pnpm replay:verify",
     "sim:balance": "tsx packages/cli/src/bin/sim-balance.ts",
     "sim:adapt": "tsx packages/cli/src/bin/sim-adapt.ts"
   },

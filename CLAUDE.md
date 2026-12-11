@@ -9,7 +9,9 @@ Art, characters, logo, and 3D pixel art assets: the creative role and its rules 
 ## Commands
 
 - pnpm install
-- pnpm test # unit + property + integration (+ the M1 and M4 gates, ~3 min)
+- pnpm test # fast tier: unit + property + integration + smoke-size gates (~50 s, D-108)
+- pnpm test:gates # gate tier: the same files with every milestone gate and statistical band at full size (~3 min); run before each commit
+- vitest related <file> / vitest --changed # just the tests touching what you edited
 - pnpm lint && pnpm typecheck
 - pnpm content:build && pnpm content:lint
 - pnpm sim:run --seed 42 --cycles 20 --bot random

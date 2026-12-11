@@ -12,8 +12,10 @@ import {
   type WorldState,
 } from '@mandate/core';
 import { buildWorld, loadContent } from '../src';
+import { gateSize } from './tier';
 
-const SEQUENCES = 10_000;
+/** 10,000 sequences in the gate tier, 1,000 in the fast tier (D-108). */
+const SEQUENCES = gateSize(10_000, 1_000);
 const CYCLES = 40;
 
 describe('economy fuzz (M2 gate)', () => {

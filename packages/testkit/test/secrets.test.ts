@@ -17,6 +17,7 @@ import {
   type WorldState,
 } from '@mandate/core';
 import { buildWorld, defaultSetup, loadContent } from '../src';
+import { gateIt } from './tier';
 
 const content = loadContent();
 
@@ -99,13 +100,13 @@ const leakRate = (temper: 'bitter' | 'loyal', bury = false): number => {
 };
 
 describe('who leaks (section 14 leak chance)', () => {
-  it('a bitter, corrupt holder leaks; a loyal, clean one does not', () => {
+  gateIt('a bitter, corrupt holder leaks; a loyal, clean one does not', () => {
     const bitter = leakRate('bitter');
     expect(bitter).toBeGreaterThan(0.1);
     expect(leakRate('loyal')).toBeLessThan(bitter / 4);
   });
 
-  it('a burial holds leaks down while it lasts', () => {
+  gateIt('a burial holds leaks down while it lasts', () => {
     expect(leakRate('bitter', true)).toBeLessThan(leakRate('bitter'));
   });
 });

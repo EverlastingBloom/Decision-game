@@ -19,7 +19,7 @@ import { confirmHypothesis, dropHypothesis, pinHypothesis } from '../info/knowle
 import { emitTemplate } from '../flags/templates';
 import type { ContentBundle } from '@mandate/content/schema';
 import { serializeSave } from '../save';
-import { cloneJson } from '../save/canonical';
+import { fastClone } from '../save/canonical';
 import { generateWorld, type NewGameSetup } from '../state/generate';
 import type { DecisionId } from '../state/ids';
 import type { AgendaItem, WorldState } from '../state/types';
@@ -214,7 +214,7 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
   function dispatch(state: WorldState, cmd: Command): DispatchResult {
     if (state.phase === 'GameOver' && cmd.t !== 'Debug')
       return { state, events: [], errors: err('GameOver', 'the run has ended') };
-    const draft = cloneJson(state);
+    const draft = fastClone(state); // JSON-exact copy, ~4x faster than a round-trip (D-108)
     const emitter = new Emitter(draft, content.tunables.engine.eventBusMaxDepth);
     const ctx: PhaseContext = {
       state: draft,

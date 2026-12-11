@@ -151,6 +151,54 @@ export function cloneJson<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+/**
+ * Deep clone with exactly the semantics of `cloneJson` (a JSON round-trip), about four times
+ * faster on a world state because it builds no string (D-108). The engine copies the world on
+ * every dispatch, and release builds run without validation, so the round-trip is also what
+ * cleans the state; this keeps every one of its rules:
+ * - object keys holding `undefined`, a function or a symbol are dropped;
+ * - inside arrays, holes, `undefined`, functions and symbols become `null`;
+ * - `NaN` and `±Infinity` become `null`, and `-0` becomes `0`;
+ * - keys keep their insertion order, and a `__proto__` key stays an own property.
+ * Callers pass JSON-shaped data (plain objects, arrays, primitives): no Dates, Maps or toJSON.
+ */
+export function fastClone<T>(value: T): T {
+  return cloneValue(value) as T;
+}
+
+function cloneValue(v: unknown): unknown {
+  if (typeof v !== 'object' || v === null) {
+    if (typeof v === 'number') return Number.isFinite(v) ? (v === 0 ? 0 : v) : null;
+    return v;
+  }
+  if (Array.isArray(v)) {
+    const n = v.length;
+    const out: unknown[] = new Array<unknown>(n);
+    for (let i = 0; i < n; i++) {
+      const x: unknown = v[i];
+      const t = typeof x;
+      out[i] = x === undefined || t === 'function' || t === 'symbol' ? null : cloneValue(x);
+    }
+    return out;
+  }
+  const src = v as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const k of Object.keys(src)) {
+    const x = src[k];
+    const t = typeof x;
+    if (x === undefined || t === 'function' || t === 'symbol') continue;
+    if (k === '__proto__')
+      Object.defineProperty(out, k, {
+        value: cloneValue(x),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    else out[k] = cloneValue(x);
+  }
+  return out;
+}
+
 /** Stable 64-bit hex hash of any JSON value. */
 export function hashJson(value: unknown): string {
   return hash64Hex(canonicalJson(value));

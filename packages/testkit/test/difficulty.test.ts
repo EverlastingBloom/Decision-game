@@ -30,6 +30,7 @@ import {
   type WorldState,
 } from '@mandate/core';
 import { buildWorld, loadContent, testEngine } from '../src';
+import { gateIt } from './tier';
 
 const content = loadContent();
 const engine = testEngine();
@@ -107,30 +108,33 @@ function withDemand(s: WorldState): WorldState {
 describe('section 17 test 1: tension meters', () => {
   const SEEDS = Array.from({ length: 20 }, (_, i) => i + 1);
 
-  it('ignored with an unmet demand: crosses 60 in 8 cycles (>= 80%), breaks by cycle 14 (>= 50%)', () => {
-    let crossed = 0;
-    let broke = 0;
-    for (const seed of SEEDS) {
-      let peak8 = 0;
-      const { events } = play(withDemand(world(seed)), 14, undefined, (s, c) => {
-        if (c < 8) peak8 = Math.max(peak8, s.tension[UNIONS]!.value);
-      });
-      if (peak8 >= 60) crossed += 1;
-      if (
-        events.some(
-          (e) =>
-            e.kind === 'SystemicEvent' &&
-            e.data.source === `tension:${UNIONS}` &&
-            e.data.template === 'general_strike',
+  gateIt(
+    'ignored with an unmet demand: crosses 60 in 8 cycles (>= 80%), breaks by cycle 14 (>= 50%)',
+    () => {
+      let crossed = 0;
+      let broke = 0;
+      for (const seed of SEEDS) {
+        let peak8 = 0;
+        const { events } = play(withDemand(world(seed)), 14, undefined, (s, c) => {
+          if (c < 8) peak8 = Math.max(peak8, s.tension[UNIONS]!.value);
+        });
+        if (peak8 >= 60) crossed += 1;
+        if (
+          events.some(
+            (e) =>
+              e.kind === 'SystemicEvent' &&
+              e.data.source === `tension:${UNIONS}` &&
+              e.data.template === 'general_strike',
+          )
         )
-      )
-        broke += 1;
-    }
-    expect(crossed / SEEDS.length).toBeGreaterThanOrEqual(0.8);
-    expect(broke / SEEDS.length).toBeGreaterThanOrEqual(0.5);
-  });
+          broke += 1;
+      }
+      expect(crossed / SEEDS.length).toBeGreaterThanOrEqual(0.8);
+      expect(broke / SEEDS.length).toBeGreaterThanOrEqual(0.5);
+    },
+  );
 
-  it('met every 3 cycles: stays under 60 in >= 90% of runs', () => {
+  gateIt('met every 3 cycles: stays under 60 in >= 90% of runs', () => {
     let under = 0;
     for (const seed of SEEDS) {
       let peak = 0;
@@ -499,7 +503,7 @@ describe('the tier table', () => {
     expect(v('Realpolitik').curiosityPrompts).toBe('off');
   });
 
-  it('harder tiers start more baseless rumors', () => {
+  gateIt('harder tiers start more baseless rumors', () => {
     const falseRumors = (tier: Tier): number => {
       let n = 0;
       for (let seed = 1; seed <= 6; seed++) {

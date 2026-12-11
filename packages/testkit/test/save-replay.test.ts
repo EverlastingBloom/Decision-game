@@ -15,6 +15,10 @@ import {
   type WorldState,
 } from '@mandate/core';
 import { defaultSetup, randomBot, testEngine } from '../src';
+import { gateSize } from './tier';
+
+/** Round-tripped states: 500 in the gate tier, 100 in the fast tier (D-108). */
+const SAVE_STATES = gateSize(500, 100);
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -33,12 +37,12 @@ function randomStates(seed: number, commands: number): WorldState[] {
 }
 
 describe('save and load (section 19)', () => {
-  it('deserialize(serialize(s)) deep-equals s for 500 mid-game states, and serialize is stable', () => {
+  it(`deserialize(serialize(s)) deep-equals s for ${SAVE_STATES} mid-game states, and serialize is stable`, () => {
     const engine = testEngine();
     const states: WorldState[] = [];
-    for (let seed = 1; states.length < 500; seed++) {
+    for (let seed = 1; states.length < SAVE_STATES; seed++) {
       const run = randomStates(seed, 60);
-      for (let i = 3; i < run.length && states.length < 500; i += 7) states.push(run[i]!);
+      for (let i = 3; i < run.length && states.length < SAVE_STATES; i += 7) states.push(run[i]!);
     }
     for (const s of states) {
       const text = serializeSave(s, engine.content.contentHash);

@@ -18,6 +18,7 @@ import {
   type WorldState,
 } from '@mandate/core';
 import { buildWorld, loadContent } from '../src';
+import { gateIt } from './tier';
 
 const content = loadContent();
 const IRREVERSIBLE: Record<string, string> = { military_coup: 'Execution', bank_run: 'Panic' };
@@ -218,12 +219,15 @@ describe('the general warns (section 15, test 2)', () => {
     return { runs, warnedFirst };
   }
 
-  it('with the aide pardoned, the warning comes first in at least 90% of coups; without, under 10%', () => {
-    const withFlag = coupRuns(true);
-    const without = coupRuns(false);
-    expect(withFlag.runs).toBeGreaterThan(20);
-    expect(without.runs).toBeGreaterThan(20);
-    expect(withFlag.warnedFirst / withFlag.runs).toBeGreaterThanOrEqual(0.9);
-    expect(without.warnedFirst / without.runs).toBeLessThan(0.1);
-  });
+  gateIt(
+    'with the aide pardoned, the warning comes first in at least 90% of coups; without, under 10%',
+    () => {
+      const withFlag = coupRuns(true);
+      const without = coupRuns(false);
+      expect(withFlag.runs).toBeGreaterThan(20);
+      expect(without.runs).toBeGreaterThan(20);
+      expect(withFlag.warnedFirst / withFlag.runs).toBeGreaterThanOrEqual(0.9);
+      expect(without.warnedFirst / without.runs).toBeLessThan(0.1);
+    },
+  );
 });

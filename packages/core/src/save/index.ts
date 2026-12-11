@@ -28,7 +28,14 @@ import type { WorldState } from '../state/types';
 import { computeDerived, initialDerived } from '../telemetry';
 import { canonicalJson, hashJson } from './canonical';
 
-export { canonicalJson, cloneJson, hashJson, findNonJson, CanonicalJsonError } from './canonical';
+export {
+  canonicalJson,
+  cloneJson,
+  fastClone,
+  hashJson,
+  findNonJson,
+  CanonicalJsonError,
+} from './canonical';
 
 export interface SaveFile {
   version: number;

@@ -13,6 +13,7 @@ import {
   type WorldState,
 } from '@mandate/core';
 import { defaultSetup, loadContent } from '../src';
+import { gateIt } from './tier';
 
 const content = loadContent();
 const SEEDS = 200;
@@ -36,7 +37,7 @@ function shares(s: WorldState): { id: PartyId; votes: number; seats: number }[] 
 }
 
 describe('election plausibility (M3 gate)', () => {
-  it.each(['parliamentary_republic', 'rhine_style'])(
+  gateIt.each(['parliamentary_republic', 'rhine_style'])(
     '%s: proportional, thresholds respected, valid states (200 seeds)',
     (cons) => {
       const threshold = cons === 'rhine_style' ? 5 : 3;
@@ -78,24 +79,27 @@ describe('election plausibility (M3 gate)', () => {
     },
   );
 
-  it('westminster_style: first-past-the-post rewards the winner and squeezes small parties (200 seeds)', () => {
-    let winnerBonus = 0;
-    let majorities = 0;
-    for (let seed = 1; seed <= SEEDS; seed++) {
-      const { after } = elect(seed, 'westminster_style');
-      expect(validateState(after)).toEqual([]);
-      const sh = shares(after).sort((a, b) => b.votes - a.votes);
-      const [first, , ...rest] = sh;
-      if (first && first.seats > first.votes) winnerBonus++;
-      const smallVotes = rest.reduce((n, p) => n + p.votes, 0);
-      const smallSeats = rest.reduce((n, p) => n + p.seats, 0);
-      expect(smallSeats).toBeLessThanOrEqual(smallVotes);
-      const top = Object.values(after.parties).reduce((m, p) => Math.max(m, p.seats), 0);
-      if (top >= after.institutions.legislature.majority) majorities++;
-    }
-    expect(winnerBonus / SEEDS).toBeGreaterThan(0.95);
-    expect(majorities / SEEDS).toBeGreaterThan(0.5); // single-party majorities are common, not universal
-  });
+  gateIt(
+    'westminster_style: first-past-the-post rewards the winner and squeezes small parties (200 seeds)',
+    () => {
+      let winnerBonus = 0;
+      let majorities = 0;
+      for (let seed = 1; seed <= SEEDS; seed++) {
+        const { after } = elect(seed, 'westminster_style');
+        expect(validateState(after)).toEqual([]);
+        const sh = shares(after).sort((a, b) => b.votes - a.votes);
+        const [first, , ...rest] = sh;
+        if (first && first.seats > first.votes) winnerBonus++;
+        const smallVotes = rest.reduce((n, p) => n + p.votes, 0);
+        const smallSeats = rest.reduce((n, p) => n + p.seats, 0);
+        expect(smallSeats).toBeLessThanOrEqual(smallVotes);
+        const top = Object.values(after.parties).reduce((m, p) => Math.max(m, p.seats), 0);
+        if (top >= after.institutions.legislature.majority) majorities++;
+      }
+      expect(winnerBonus / SEEDS).toBeGreaterThan(0.95);
+      expect(majorities / SEEDS).toBeGreaterThan(0.5); // single-party majorities are common, not universal
+    },
+  );
 
   it('elections are deterministic for a seed and vary across seeds', () => {
     const a = elect(9, 'parliamentary_republic').after;

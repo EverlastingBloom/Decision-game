@@ -5,9 +5,10 @@
  * Tests 2 to 4 live in scenarios.test.ts and postmortem.test.ts; the 2,000-run soak runs
  * through the CLI (docs/STATUS.md).
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect } from 'vitest';
 import { draftFromClauses, enactLaw, type WorldState } from '@mandate/core';
 import { defaultSetup, testEngine } from '../src';
+import { gateIt } from './tier';
 
 function goldenChain(seed: number): number | null {
   const engine = testEngine({ shocks: false, sandbox: true });
@@ -47,16 +48,21 @@ function goldenChain(seed: number): number | null {
 }
 
 describe('M6 gate', () => {
-  it('golden chain: the fuel subsidy cut starts the outsider in 25% to 60% of 200 runs, never before cycle 5', () => {
-    let starts = 0;
-    for (let seed = 1; seed <= 200; seed++) {
-      const t = goldenChain(seed);
-      if (t === null) continue;
-      expect(t, `seed ${seed}`).toBeGreaterThanOrEqual(5);
-      starts += 1;
-    }
-    const rate = starts / 200;
-    expect(rate).toBeGreaterThanOrEqual(0.25);
-    expect(rate).toBeLessThanOrEqual(0.6);
-  }, 600_000);
+  // A statistical band over 200 runs: gate tier only (D-108).
+  gateIt(
+    'golden chain: the fuel subsidy cut starts the outsider in 25% to 60% of 200 runs, never before cycle 5',
+    () => {
+      let starts = 0;
+      for (let seed = 1; seed <= 200; seed++) {
+        const t = goldenChain(seed);
+        if (t === null) continue;
+        expect(t, `seed ${seed}`).toBeGreaterThanOrEqual(5);
+        starts += 1;
+      }
+      const rate = starts / 200;
+      expect(rate).toBeGreaterThanOrEqual(0.25);
+      expect(rate).toBeLessThanOrEqual(0.6);
+    },
+    600_000,
+  );
 });

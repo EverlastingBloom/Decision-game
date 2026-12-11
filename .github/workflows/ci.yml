@@ -11,6 +11,7 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -27,7 +28,7 @@ jobs:
         run: pnpm lint
       - name: Format
         run: pnpm format:check
-      - name: Unit, property, integration, M1 gate
+      - name: Unit, property, integration, smoke gates
         run: pnpm test
       - name: Golden replays
         run: pnpm replay:verify
@@ -54,6 +55,22 @@ jobs:
         run: pnpm test:browser
         env:
           CI: 'true'
+
+  # The full milestone gates and statistical band tests (D-108): on main, nightly and on demand.
+  gates:
+    if: github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Full gates and statistical bands
+        run: pnpm test:gates
 
   soak:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

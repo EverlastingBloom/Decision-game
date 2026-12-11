@@ -14,6 +14,7 @@ import {
 } from '@mandate/core';
 import type { ContentBundle } from '@mandate/content/schema';
 import { buildWorld, defaultSetup, loadContent } from '../src';
+import { gateIt } from './tier';
 
 const content = loadContent();
 
@@ -95,24 +96,27 @@ describe('spread and fade', () => {
 });
 
 describe('self-fulfilling rumors (section 14 test 3)', () => {
-  it('a bank-insolvency rumor above threshold starts the bank run in the documented band', () => {
-    const rule = content.info.rumors.selfFulfilling.find((x) => x.topic === 'bank_insolvent');
-    expect(rule).toBeDefined();
-    const engine = createEngine(content, { validate: false });
-    const RUNS = 500;
-    let started = 0;
-    for (let seed = 1; seed <= RUNS; seed++) {
-      const s0 = withRumor(engine.init(defaultSetup(seed)), 'bank_insolvent', 0.75, 'false');
-      // Briefing -> Agenda -> Negotiation -> Resolution -> Aftermath.
-      const s = advance(engine, s0, 4);
-      if (s.butterfly.scenarios.some((i) => i.def === 'bank_run')) started++;
-    }
-    const p = started / RUNS;
-    // Documented band (D-081): the rule's chance, plus or minus 0.07 for sampling and the rare
-    // natural trigger.
-    expect(p).toBeGreaterThan((rule?.chance ?? 0) - 0.07);
-    expect(p).toBeLessThan((rule?.chance ?? 0) + 0.07);
-  });
+  gateIt(
+    'a bank-insolvency rumor above threshold starts the bank run in the documented band',
+    () => {
+      const rule = content.info.rumors.selfFulfilling.find((x) => x.topic === 'bank_insolvent');
+      expect(rule).toBeDefined();
+      const engine = createEngine(content, { validate: false });
+      const RUNS = 500;
+      let started = 0;
+      for (let seed = 1; seed <= RUNS; seed++) {
+        const s0 = withRumor(engine.init(defaultSetup(seed)), 'bank_insolvent', 0.75, 'false');
+        // Briefing -> Agenda -> Negotiation -> Resolution -> Aftermath.
+        const s = advance(engine, s0, 4);
+        if (s.butterfly.scenarios.some((i) => i.def === 'bank_run')) started++;
+      }
+      const p = started / RUNS;
+      // Documented band (D-081): the rule's chance, plus or minus 0.07 for sampling and the rare
+      // natural trigger.
+      expect(p).toBeGreaterThan((rule?.chance ?? 0) - 0.07);
+      expect(p).toBeLessThan((rule?.chance ?? 0) + 0.07);
+    },
+  );
 
   it('below the threshold nothing happens', () => {
     const { engine, state } = buildWorld({ seed: 4 });
