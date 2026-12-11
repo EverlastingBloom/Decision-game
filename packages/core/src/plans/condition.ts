@@ -308,6 +308,37 @@ export function resolvePath(env: CondEnv, path: string): CondValue {
       if (a === 'evidence') return c?.evidence ?? 0;
       return null;
     }
+    case 'uprising': {
+      // M10 slice 3b: uprising.mobilization, .eliteSplit, .paralysis, .index, .tipped.
+      const u = s.politics.uprising;
+      const live = u !== null && u.result === null;
+      if (a === 'tipped') return live && u.ripe;
+      if (a === 'mobilization' || a === 'eliteSplit' || a === 'paralysis' || a === 'index')
+        return live ? u[a] : 0;
+      return null;
+    }
+    case 'spill': {
+      // M10 slice 3b: spill.pledgesFor and spill.pledgesAgainst, as shares of the caucus.
+      const p = s.politics.spill;
+      if (!p || p.result !== null || p.caucus <= 0) return 0;
+      const side = a === 'pledgesFor' ? 'for' : a === 'pledgesAgainst' ? 'against' : null;
+      if (side === null) return null;
+      const n = Object.values(p.pledges).filter((v) => v === side).length;
+      return n / p.caucus;
+    }
+    case 'caucus': {
+      // M10 slice 3b: caucus.trust, the player's party members' mean trust in the player.
+      if (a !== 'trust') return null;
+      const own = s.actors[s.player.actorId]?.partyId ?? null;
+      let n = 0;
+      let sum = 0;
+      for (const l of Object.values(s.legislators))
+        if (own !== null && l.partyId === own) {
+          n += 1;
+          sum += l.trust;
+        }
+      return n > 0 ? sum / n : 50;
+    }
     case 'coalition': {
       // M5: coalition.policy.<axis>, coalition.trust.<party>, coalition.member.<party>,
       // coalition.holder.<office> (the holder's party id, or '').

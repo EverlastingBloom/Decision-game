@@ -165,7 +165,16 @@ export interface ButterflyState {
 
 export interface GameOverRecord {
   tick: Tick;
-  cause: 'removed' | 'coup' | 'assassination' | 'noConfidence' | 'termLimit' | 'other';
+  cause:
+    | 'removed'
+    | 'coup'
+    | 'assassination'
+    | 'noConfidence'
+    | 'termLimit'
+    /** M10 slice 3b: the civil coup (the streets) and the soft coup (your own party). */
+    | 'uprising'
+    | 'spill'
+    | 'other';
   terminalEvent: EventId | null;
 }
 
@@ -1608,6 +1617,51 @@ export interface PoliticsState {
   history: ElectionResult[];
   lastMotionTick: Tick | null;
   nextSeq: number;
+  /** M10 slice 3b: the mass uprising in progress, or the last one (section 15 civil coup). */
+  uprising: UprisingRecord | null;
+  /** M10 slice 3b: the leadership spill in progress, or the last one (section 15 soft coup). */
+  spill: SpillRecord | null;
+}
+
+/** M10 slice 3b: what the uprising hook keeps (the scenario instance keeps its state). */
+export interface UprisingRecord {
+  /** The mass_uprising scenario instance this belongs to. */
+  scenario: string;
+  /** Protest mobilization, 0..100. */
+  mobilization: number;
+  /** Elite defections, 0..1: the strength-weighted share of elites (and partners) turned. */
+  eliteSplit: number;
+  /** Economic paralysis, 0..1 (the general strike). */
+  paralysis: number;
+  /** mobilization / 100 x eliteSplit x paralysis. */
+  index: number;
+  /** The index has reached the resignation threshold (the streets can bring the leader down). */
+  ripe: boolean;
+  /** Marks already set, each once: the tipping points 'elite', 'paralysis', 'army', and 'election' (a called election was counted). */
+  marks: string[];
+  /** Times the player sent troops against the crowds, and whether any refused. */
+  repressions: number;
+  armyRefused: boolean;
+  /** The order to clear the streets: the refusing share of branch Power (null until given). */
+  refusedShare: number | null;
+  result: 'reform' | 'regimeChange' | 'crackdown' | 'civilWar' | null;
+}
+
+/** M10 slice 3b: what the spill hook keeps. Pledges are secret; the view shows a fogged count. */
+export interface SpillRecord {
+  /** The leadership_spill scenario instance this belongs to. */
+  scenario: string;
+  challenger: ActorId;
+  party: PartyId;
+  /** Secret pledges by caucus seat: for the challenger, or for the leader. */
+  pledges: Record<LegislatorId, 'for' | 'against'>;
+  /** Caucus size when last counted (the party's seats, the leader's and challenger's left out). */
+  caucus: number;
+  /** The spill vote, once held. */
+  vote: { tick: Tick; for: number; against: number; preempted: boolean } | null;
+  /** The counter-moves that touched the count, and how many pledges each changed. */
+  moves: { tick: Tick; move: string; changed: number }[];
+  result: 'survived' | 'replaced' | 'split' | null;
 }
 
 export interface EventLogRef {

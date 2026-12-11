@@ -257,3 +257,153 @@
     Reform:
       onEnter: [{ metric: { path: society.unrest, delta: -10 } }]
       outcome: { id: reform, event: protest_reform }
+
+- id: mass_uprising
+  labelKey: scenario.mass_uprising
+  catastrophic: true
+  # Section 15 civil coup (M10 slice 3b): Simmering -> Organizing -> Mobilized -> Tipping ->
+  # Reform | RegimeChange | Crackdown | CivilWar, or Dispersed. Every state runs the uprising
+  # hook: mobilization from UP with the organizers (unions, students, church) as multipliers;
+  # the tipping points (elite defections, economic paralysis, army refusal); and the player's
+  # answers (repression through the orders-refused check, dialogue, a called election). In
+  # Tipping the hook orders the streets cleared: the refusing share of the army decides.
+  start: Simmering
+  trigger:
+    when: 'derived.up > 37 and society.unrest > 35'
+    chance:
+      base: 0.05
+      modifiers:
+        # A price shock, police violence, a protest wave already running.
+        - { when: 'econ.inflation > 6', add: 0.05 }
+        - { when: 'flag:police_violence > 0', add: 0.1 }
+        - { when: 'scenario.mass_protest_wave.active', add: 0.1 }
+    cooldown: 12
+  states:
+    Simmering:
+      herald: social_media_chatter
+      engine: uprising
+      tripwires: [{ event: social_media_chatter, chance: 0.3 }]
+      transitions:
+        - { to: Dispersed, when: 'uprising.mobilization < 8', chance: { base: 0.6 }, minCycles: 1 }
+        - to: Organizing
+          when: 'uprising.mobilization >= 30'
+          chance: { base: 0.7 }
+          minCycles: 1
+      outs: [{ verbs: [concede], role: 'public:public', to: Dispersed }]
+    Organizing:
+      herald: union_ultimatum
+      engine: uprising
+      tripwires: [{ event: student_groups, chance: 0.4 }]
+      transitions:
+        - { to: Simmering, when: 'uprising.mobilization < 22', chance: { base: 0.6 } }
+        - to: Mobilized
+          when: 'uprising.mobilization >= 50'
+          chance:
+            base: 0.6
+            modifiers:
+              # Scenarios interact: a coup plot that is recruiting lets the street escalate.
+              - { when: "scenario.military_coup.state == 'Recruiting'", add: 0.2 }
+          minCycles: 1
+      outs: [{ verbs: [concede], role: 'public:public', to: Reform }]
+    Mobilized:
+      herald: protest_size_curve
+      engine: uprising
+      tripwires: [{ event: protest_size_curve, chance: 0.4 }]
+      transitions:
+        - { to: Organizing, when: 'uprising.mobilization < 40', chance: { base: 0.6 } }
+        - { to: Tipping, when: 'uprising.tipped', chance: { base: 0.8 }, minCycles: 1 }
+      outs: [{ verbs: [concede], role: 'public:public', to: Reform }]
+    Tipping:
+      herald: streets_ungovernable
+      engine: uprising
+      transitions:
+        - { to: Mobilized, when: 'not uprising.tipped', chance: { base: 1 } }
+      outs: [{ verbs: [concede], role: 'public:public', to: Reform }]
+    Reform:
+      onEnter:
+        - { metric: { path: society.unrest, delta: -12 } }
+        - { metric: { path: society.stability, delta: 2 } }
+      outcome: { id: reform, event: uprising_reform }
+    Crackdown:
+      onEnter:
+        - { metric: { path: society.unrest, delta: -15 } }
+        - { metric: { path: society.approval, delta: -8 } }
+        - { metric: { path: society.institutionalTrust, delta: -8 } }
+        - { metric: { path: society.stability, delta: -3 } }
+      outcome: { id: crackdown, event: uprising_crackdown }
+    CivilWar:
+      onEnter:
+        - { metric: { path: society.stability, delta: -25 } }
+        - { metric: { path: society.unrest, delta: 30 } }
+        - { metric: { path: society.approval, delta: -10 } }
+        - { metric: { path: econ.gdpGrowth, delta: -4 } }
+        - { plantFlag: { key: civil_war, visible: true, strength: 1, halfLife: 12 } }
+      outcome: { id: civil_war, event: civil_war_breaks_out }
+    RegimeChange:
+      # Entered only from Tipping by the hook, a cycle after its warning.
+      irreversible: true
+      outcome: { id: regime_change, event: regime_falls, gameOver: uprising }
+    Dispersed:
+      outcome: { id: dispersed }
+
+- id: leadership_spill
+  labelKey: scenario.leadership_spill
+  catastrophic: true
+  roles:
+    challenger: { kind: actor, from: ownParty, by: powerBase }
+    party: { kind: party, from: ownParty, by: seats }
+  # Section 15 soft coup (M10 slice 3b): Murmurs -> Plotting -> Challenge -> Survive | Replaced
+  # | PartySplits. Every state runs the spill hook: the challenger collects pledges among your
+  # caucus in secret (you see a fogged count), and your counter-moves act on them: a confidence
+  # vote you call (summon your party), buying off the swing group (reward or concede to your
+  # party), a reshuffle (appoint or dismiss), exposing the challenger (leak), a snap election,
+  # or expelling the challenger. In Challenge the hook holds the spill vote.
+  start: Murmurs
+  trigger:
+    when: 'society.approval < 35 and actor.{challenger}.powerBase > 55'
+    chance:
+      base: 0.06
+      modifiers:
+        # Caucus unrest, a poll crash, a scandal.
+        - { when: 'caucus.trust < 45', add: 0.06 }
+        - { when: 'society.approval < 28', add: 0.08 }
+        - { when: 'flag:ScandalLeak > 0', add: 0.08 }
+    cooldown: 12
+  states:
+    Murmurs:
+      herald: whip_count_shift
+      engine: spill
+      tripwires: [{ event: whip_count_shift, chance: 0.2, subject: '{challenger}' }]
+      transitions:
+        - { to: Survive, when: 'society.approval >= 45', chance: { base: 0.5 }, minCycles: 1 }
+        - to: Plotting
+          when: 'spill.pledgesFor >= 0.15'
+          chance: { base: 0.6 }
+          minCycles: 1
+      # Share power with the challenger, or buy them off.
+      outs: [{ verbs: [reward, appoint, concede], role: challenger, to: Survive }]
+    Plotting:
+      herald: plotting_dinners
+      engine: spill
+      tripwires: [{ event: plotting_dinners, chance: 0.3, subject: '{challenger}' }]
+      transitions:
+        - { to: Murmurs, when: 'spill.pledgesFor < 0.1', chance: { base: 0.6 } }
+        # The count passes the threshold, or a poll crash or a scandal gives the moment.
+        - to: Challenge
+          when: 'spill.pledgesFor >= 0.4 or (spill.pledgesFor >= 0.3 and (society.approval < 28 or flag:ScandalLeak > 0))'
+          chance: { base: 0.7 }
+          minCycles: 1
+      # Buy time.
+      outs: [{ verbs: [delay], role: party, to: Murmurs }]
+    Challenge:
+      herald: cabinet_resignations
+      engine: spill
+      outs: [{ verbs: [delay], role: party, to: Plotting }]
+    Survive:
+      outcome: { id: survived, event: spill_survived }
+    Replaced:
+      # Entered only by the spill vote, a cycle or more after a warning.
+      irreversible: true
+      outcome: { id: replaced, event: leader_replaced, gameOver: spill }
+    PartySplits:
+      outcome: { id: split, event: party_splits_after_spill }

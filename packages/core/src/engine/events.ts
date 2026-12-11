@@ -163,6 +163,17 @@ export interface EventDataMap {
     refused: string | null;
   };
   OrdersRefused: { branch: string; mission: string; p: number };
+  // M10 slice 3b: the civil coup (mass uprising) and the soft coup (leadership spill)
+  UprisingTipped: { point: string; mobilization: number };
+  StreetsCleared: { refusedShare: number; refusers: string[]; result: string | null };
+  SpillPledgesMoved: { move: string; changed: number };
+  SpillVoteHeld: {
+    challenger: string;
+    for: number;
+    against: number;
+    preempted: boolean;
+    result: string | null;
+  };
   ComplicityRecorded: { complicityId: string; executor: string; verb: string; secretId: string };
   // M4: actors (section 7)
   GoalAdopted: { actor: string; goal: string; target: string | null; weight: number };

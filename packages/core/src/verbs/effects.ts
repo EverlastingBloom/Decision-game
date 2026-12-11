@@ -27,6 +27,7 @@ import { statisticsBias } from '../engine/view';
 import { adjustRelation } from '../actors/memory';
 import { applyOperation, missionOdds, planMission } from '../military/operations';
 import { missionRefusal, noteRefusal } from '../military/coup';
+import { noteRepression, uprisingLive } from '../politics/uprising';
 import { applyCoupProof, applyProcure, applyPurge, applyReform } from '../military/institution';
 import {
   factionOf,
@@ -744,7 +745,14 @@ export function applyEffect(c: EffectContext, e: Effect): EffectOutcome {
       const odds = missionOdds(s, c.content, plan);
       // M10 slice 3: a politically driven mission into a restless region means firing on
       // civilians; the units may refuse (section 12 orders-refused check).
-      const unrest = t.kind === 'region' ? (s.nation.society.regions[t.id]?.unrest ?? null) : null;
+      // M10 slice 3b: while an uprising runs, the crowds are in every region's streets.
+      const crowds = uprisingLive(s);
+      const unrest =
+        t.kind === 'region'
+          ? crowds
+            ? 100
+            : (s.nation.society.regions[t.id]?.unrest ?? null)
+          : null;
       const refusal = missionRefusal(
         s,
         c.content,
@@ -754,6 +762,8 @@ export function applyEffect(c: EffectContext, e: Effect): EffectOutcome {
         c.item.seq,
       );
       let tier = c.tier;
+      // Troops sent against an uprising: obeyed, the crowds thin; refused, they grow.
+      if (refusal && crowds && playerSide(c)) noteRepression(s, c.content, refusal.refused);
       if (refusal?.refused) {
         tier = c.tier === 'critical_failure' ? 'critical_failure' : 'failure';
         noteRefusal(s, c.content);

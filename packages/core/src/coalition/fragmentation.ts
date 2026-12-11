@@ -129,7 +129,11 @@ function splitIdentity(
   };
 }
 
-/** A faction breaks away from party p with `share` of its seats. Returns the new party id. */
+/**
+ * A faction breaks away from party p with `share` of its seats. Returns the new party id.
+ * M10 slice 3b: `pick` may name the breakaway leader (a member of p) and the seats that go
+ * first (a beaten challenger and the members pledged to them).
+ */
 export function splitParty(
   s: WorldState,
   content: ContentBundle,
@@ -137,6 +141,7 @@ export function splitParty(
   cause: GameEvent | null,
   p: PartyId,
   share: number,
+  pick: { leader?: ActorId; seats?: LegislatorId[] } = {},
 ): PartyId | null {
   const F = content.coalition.fragmentation;
   const parent = s.parties[p];
@@ -146,11 +151,16 @@ export function splitParty(
   const take = Math.max(F.split.minSeats > 0 ? 2 : 1, Math.round(seats.length * share));
   if (seats.length - take < 1 || take < 2) return null;
   // The breakaway leader: the most ambitious living member who is not the leader or the player.
-  const rebel = Object.values(s.actors)
-    .filter(
-      (a) => a.alive && a.partyId === p && a.id !== parent.leader && a.id !== s.player.actorId,
-    )
-    .sort((a, b) => b.traits.ambition - a.traits.ambition || (a.id < b.id ? -1 : 1))[0];
+  const chosen = pick.leader !== undefined ? s.actors[pick.leader] : undefined;
+  const rebel =
+    chosen && chosen.alive && chosen.partyId === p && chosen.id !== s.player.actorId
+      ? chosen
+      : Object.values(s.actors)
+          .filter(
+            (a) =>
+              a.alive && a.partyId === p && a.id !== parent.leader && a.id !== s.player.actorId,
+          )
+          .sort((a, b) => b.traits.ambition - a.traits.ambition || (a.id < b.id ? -1 : 1))[0];
   if (!rebel) return null;
 
   const ident = splitIdentity(s, content, parent);
@@ -210,7 +220,12 @@ export function splitParty(
       (a, b) =>
         (s.legislators[a]?.loyalty ?? 0) - (s.legislators[b]?.loyalty ?? 0) || (a < b ? -1 : 1),
     );
-  const moving = [...(rebelSeat ? [rebelSeat] : []), ...rest].slice(0, take);
+  const first = (pick.seats ?? []).filter((l) => rest.includes(l));
+  const moving = [
+    ...(rebelSeat ? [rebelSeat] : []),
+    ...first,
+    ...rest.filter((l) => !first.includes(l)),
+  ].slice(0, take);
   for (const l of moving) moveLegislator(s, l, party.id);
   rebel.partyId = party.id;
   recountSeats(s);

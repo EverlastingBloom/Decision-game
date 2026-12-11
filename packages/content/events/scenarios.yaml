@@ -110,3 +110,85 @@
   domain: society
   severity: medium
   labelKey: event.protest_reform
+# M10 slice 3b: the civil coup (mass uprising).
+- id: social_media_chatter
+  domain: society
+  severity: low
+  labelKey: event.social_media_chatter
+  warning: true
+- id: union_ultimatum
+  domain: society
+  severity: medium
+  labelKey: event.union_ultimatum
+  warning: true
+- id: student_groups
+  domain: society
+  severity: low
+  labelKey: event.student_groups
+  warning: true
+- id: protest_size_curve
+  domain: society
+  severity: high
+  labelKey: event.protest_size_curve
+  warning: true
+  effects: [{ metric: { path: society.unrest, delta: 2 } }]
+- id: streets_ungovernable
+  domain: society
+  severity: high
+  labelKey: event.streets_ungovernable
+  warning: true
+- id: elites_defect
+  domain: politics
+  severity: high
+  labelKey: event.elites_defect
+  warning: true
+- id: economy_paralysed
+  domain: economy
+  severity: high
+  labelKey: event.economy_paralysed
+  warning: true
+- id: uprising_reform
+  domain: society
+  severity: medium
+  labelKey: event.uprising_reform
+- id: uprising_crackdown
+  domain: security
+  severity: high
+  labelKey: event.uprising_crackdown
+  valence: -0.6
+- id: regime_falls
+  domain: politics
+  severity: high
+  labelKey: event.regime_falls
+  valence: -1
+# M10 slice 3b: the soft coup (leadership spill).
+- id: whip_count_shift
+  domain: politics
+  severity: low
+  labelKey: event.whip_count_shift
+  warning: true
+- id: plotting_dinners
+  domain: politics
+  severity: medium
+  labelKey: event.plotting_dinners
+  warning: true
+- id: cabinet_resignations
+  domain: politics
+  severity: high
+  labelKey: event.cabinet_resignations
+  warning: true
+  effects: [{ metric: { path: society.approval, delta: -1 } }]
+- id: spill_survived
+  domain: politics
+  severity: medium
+  labelKey: event.spill_survived
+- id: leader_replaced
+  domain: politics
+  severity: high
+  labelKey: event.leader_replaced
+  valence: -1
+- id: party_splits_after_spill
+  domain: politics
+  severity: high
+  labelKey: event.party_splits_after_spill
+  valence: -0.6

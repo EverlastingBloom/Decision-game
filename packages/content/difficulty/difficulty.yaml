@@ -134,6 +134,7 @@ quotas:
     warning: [quota_coalition_warns, quota_press_warns]
     noConfidence: quota_confidence_motion
     spillThreat: quota_party_spill
+    spillScenario: leadership_spill
     imf: imf_conditions
     militaryUltimatum: military_quota_ultimatum
     forcedElection: forced_early_election

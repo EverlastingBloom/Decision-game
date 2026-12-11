@@ -608,6 +608,14 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
       ...Object.entries(data.difficulty.tiers).flatMap(([tier, v]) =>
         v.start.crises.map((c, i): [string, string] => [`tiers.${tier}.start.crises.${i}`, c]),
       ),
+      ...(data.difficulty.quotas.ladder.spillScenario !== undefined
+        ? [
+            ['quotas.ladder.spillScenario', data.difficulty.quotas.ladder.spillScenario] as [
+              string,
+              string,
+            ],
+          ]
+        : []),
     ];
     for (const [path, id] of scenarioRefs)
       if (!data.scenarios.some((sc) => sc.id === id))

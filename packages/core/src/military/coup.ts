@@ -208,7 +208,7 @@ function serves(s: WorldState, id: ActorId): boolean {
 const SUCCESS = new Set(['critical_success', 'success']);
 
 /** Did the player land one of these verbs on this target this cycle? */
-function playerDid(
+export function playerDid(
   s: WorldState,
   verbs: readonly string[],
   target: (key: string) => boolean,
@@ -543,10 +543,3 @@ export function coupExecutionHook(x: HookCtx): HookStep {
     ],
   };
 }
-
-/** The scenario framework's hook table. */
-export const SCENARIO_HOOKS: Record<'coupPlot' | 'coupExecution', (x: HookCtx) => HookStep | null> =
-  {
-    coupPlot: coupPlotHook,
-    coupExecution: coupExecutionHook,
-  };

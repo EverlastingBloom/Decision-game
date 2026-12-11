@@ -70,7 +70,7 @@ import type {
 /** Two decimals, no -0 (saves have no -0). */
 const round2g = (x: number): number => Math.round(x * 100) / 100 + 0;
 
-export const STATE_VERSION = 12;
+export const STATE_VERSION = 13;
 
 export interface NewGameSetup {
   seed: number;
@@ -963,6 +963,8 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       lastElectionTick: null,
       snapCallableFromTick: 1 + constitution.snapElection.cooldownTicks,
       snapPending: false,
+      uprising: null,
+      spill: null,
       blocs,
       motions: [],
       lastVote: null,

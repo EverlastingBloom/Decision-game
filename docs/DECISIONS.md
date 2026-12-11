@@ -1308,3 +1308,55 @@ Slice 3 is split like M5's slice 7: **3a** (this) is the military coup and the o
   - Coups are now a real way to lose: 1 to 7 of 40 runs per cell.
   - The fairness gate (Oracle 70%+ on Statesman) still passes. Competent moved toward its bands but stays above them; the band gaps remain an M11 item (D-103).
 - **Checks:** 300 soak runs of 30 cycles had 0 failures and 0 replay mismatches. The gate tier passed: 64 files, 526 tests.
+
+## D-114 · M10 slice 3b: the civil coup (mass uprising) and the soft coup (leadership spill)
+
+Both follow the section 15 specifics on the scenario framework, each with one code hook (`engine: uprising`, `engine: spill`) like the military coup (D-113). Tunables are in `politics/politics.yaml` (`uprising`, `spill`).
+
+**The mass uprising (`mass_uprising`).**
+
+- **States.** Simmering, Organizing, Mobilized, Tipping, then Reform, Crackdown, CivilWar, RegimeChange (ends the run, new cause `uprising`), or Dispersed. Every step heralds itself: chatter online, a union ultimatum, crowds larger every day, streets that answer to no one. The existing `mass_protest_wave` stays as the smaller cousin and raises the uprising's odds.
+- **Trigger.** UP above 37 and unrest above 35, at 5% a cycle, plus a price shock (inflation above 6), `police_violence`, or a running protest wave. UP never passed 41 in bot play (probe over 3 bots and 2 tiers), so "high" is set on the scale the game actually has.
+- **Mobilization** (0..100) moves each cycle by `1.2 × (UP − 30) × organizers − 3`. Organizers = 1 + 0.6 × unions' tension + 0.5 × students' + 0.3 × church's (each /100). A price shock adds 3; police violence adds 6 × its strength.
+- **Tipping points**, each announced once as a warning:
+  - elite defections: the strength-weighted share of oligarchs, business, military, press, and regions with loyalty under 40, with low-trust partners at half weight by seat share (tips at 0.33);
+  - economic paralysis: grows above 40 mobilization, faster with union tension; it costs `paralysis × 0.4` growth points a cycle (tips at 0.5);
+  - army refusal: any refused order to fire.
+- **The end.** The leader falls only when `mobilization/100 × eliteSplit × paralysis ≥ 0.08` and the order to clear the streets is refused. In Tipping, a cycle after its herald, every branch takes the orders-refused check (an earlier refusal counts as a precedent: legitimacy −10 for the check). A refusing share of branch Power of 0.5 or more brings down the government; 0.2 or less is a crackdown (approval −8, institutional trust −8, `police_violence`); in between is a civil war (as in the coup).
+- **The player's answers.** A concession to the public ends it in reform. Dialogue (negotiate or persuade with the public or an organizer faction) takes 12 off. A called snap election takes 35% off, once. Repression is an internal-security mission into any region: while an uprising runs, the crowds are in every region, so it always takes the orders-refused check. Obeyed, it takes 40% off and plants `police_violence` (which feeds the next uprising). Refused, it adds 15 and sets the army tipping point.
+- **Interaction:** a military coup plot that is recruiting makes Organizing → Mobilized likelier (+0.2), as section 15 asks.
+
+**The leadership spill (`leadership_spill`).**
+
+- **States.** Murmurs, Plotting, Challenge, then Survive, Replaced (ends the run, new cause `spill`), or PartySplits. The heralds are a whip count shift, plotting dinners, and cabinet resignations.
+- **Trigger.** Approval below 35 and a challenger (new role pool `ownParty`: the highest power base in your party) above 55 power base, at 6%. Caucus trust below 45 (a new `caucus.trust` condition path), approval below 28 (a poll crash), or a scandal add to it. The quota ladder's spill threat now plants a request for it (`quotas.ladder.spillScenario`, checked by the linter).
+- **Pledges.** The caucus is the party's seats without yours and the challenger's. Each cycle an undecided member pledges for the challenger at `0.04 + (50 − trust) × 0.004 + (powerBase − 50) × 0.002 + (35 − approval) × 0.004 − (loyalty − 50) × 0.002`, or for you by the mirror formula. Each is capped at 0.5 and halved in Murmurs. Pledges are secret.
+- **What the player sees.** `view.crises.spill` gives ranges that always hold the true counts. The half-width is 20% of the caucus at observation 0, down to 2% at 4, and the centre is offset by a hash of the tick.
+- **The vote.** It is held in Challenge a cycle after its herald. Challenge comes at 40% pledged, or 30% with a poll crash or a scandal. Pledges hold; each undecided member backs the challenger at `0.45 + (50 − trust) × 0.01 + (35 − approval) × 0.01`. More than half for the challenger ends the run. A beaten challenger whose pledges reach 30% of the caucus walks out with them (`splitParty` now takes a named leader and the seats that go first).
+- **Counter-moves.**
+  - Summon your own party: a pre-emptive confidence vote now, leaning 0.15 your way.
+  - Reward, concede, or bribe your party: the 12% most venal uncommitted or pledged members switch to you.
+  - Appoint or dismiss anyone: a reshuffle; each pledge goes at 25%.
+  - Leak on the challenger: each pledge goes at 35%.
+  - A snap election: each pledge goes at 50%, and the plot steps back to Murmurs.
+  - Delay your party: buy time (Challenge → Plotting → Murmurs).
+  - Reward, appoint, or concede to the challenger in Murmurs: shared power ends it.
+  - Expel the challenger: they walk out with their followers if pledges reach 30%, else you survive.
+- **Deferred:** "resign on terms" needs a Resign command the engine does not have; it waits for the client slice (7), with the uprising and spill panels.
+
+**Telegraph.** RegimeChange and Replaced are marked irreversible. Both hooks resolve only a cycle or more after a warning herald, and a test holds each to it.
+
+**State v13:** `politics.uprising` and `politics.spill`, with a v12 → v13 migration that sets both to null. New events: `UprisingTipped`, `StreetsCleared`, `SpillPledgesMoved`, `SpillVoteHeld`.
+
+**Tests.** `civil-coups.test.ts` has 28 tests: mobilization by UP and organizers, dialogue and elections, reform, the elite split, paralysis and its cost, all four uprising endings (the regime falls only with refusal *and* the split and strike), repression obeyed and refused through the engine, casting, pledges by approval and trust, fog that holds the truth and narrows, the three spill endings, every counter-move, the quota request, the trigger, the migration, and a save round trip.
+
+**Balance** (`sim:balance --runs 40`, 223 s). Survival by tier, Observer / Statesman / Realpolitik / Day 50:
+
+- Competent: 80 / 78 / 55 / 40% (unchanged from D-113).
+- Oracle: 93 / 93 / 78 / 68% (unchanged).
+- Random: 23 / 20 / 5 / 10% (was 25 / 23 / 5 / 10%; 2 runs lost to a spill).
+- Habitual: 0% (2 runs lost to an uprising).
+
+The new endings reach only weak play, as intended. In a probe of 20 seeds × 40 cycles, the uprising fired in 1 random and 3 habitual runs (endings: civil war, regime change); the spill fired in 2.
+
+**Checks.** The gate tier passed: 65 files, 554 tests. 300 soak runs of 30 cycles had 0 failures and 0 replay mismatches.

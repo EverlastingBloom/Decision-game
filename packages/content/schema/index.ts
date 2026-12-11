@@ -327,6 +327,71 @@ const whipWeights = z
   })
   .strict();
 
+const unit = z.number().min(0).max(1);
+const uprisingSchema = z
+  .object({
+    mobilization: z.object({ start: pos, pivot: pos, gain: pos, decay: pos, max: pos }).strict(),
+    /** Organizer multipliers by faction kind, read from that faction's tension. */
+    organizers: z.record(z.string(), pos),
+    priceShock: z.object({ inflationAbove: z.number(), add: pos }).strict(),
+    policeViolence: pos,
+    elite: z
+      .object({
+        kinds: z.array(z.string()).min(1),
+        below: z.number().min(0).max(100),
+        partnerTrustBelow: z.number().min(0).max(100),
+        partnerWeight: pos,
+      })
+      .strict(),
+    paralysis: z
+      .object({ from: pos, rate: pos, unionBoost: pos, recovery: pos, gdpPerCycle: pos })
+      .strict(),
+    tipping: z.object({ elite: unit, paralysis: unit }).strict(),
+    resignAt: unit,
+    clearing: z.object({ regimeChange: unit, crackdown: unit, precedentLegitimacy: pos }).strict(),
+    repression: z
+      .object({
+        obeyed: unit,
+        refused: pos,
+        policeViolence: z.object({ strength: unit, halfLife: z.number().int().min(1) }).strict(),
+      })
+      .strict(),
+    dialogue: pos,
+    election: unit,
+  })
+  .strict();
+const spillSchema = z
+  .object({
+    pledge: z
+      .object({
+        forBase: pos,
+        againstBase: pos,
+        perTrust: pos,
+        perPowerBase: pos,
+        perApproval: pos,
+        perLoyalty: pos,
+        approvalPivot: pos,
+        cap: unit,
+        stateFactor: z.record(z.string(), pos),
+      })
+      .strict(),
+    vote: z
+      .object({
+        base: unit,
+        threshold: unit,
+        perTrust: pos,
+        perApproval: pos,
+        approvalPivot: pos,
+        preemptLean: pos,
+      })
+      .strict(),
+    splitShare: unit,
+    moves: z.object({ swing: unit, reshuffle: unit, expose: unit, election: unit }).strict(),
+    /** Fog on the pledge counts: the band's half-width as a share of the caucus, by observation. */
+    fog: z.array(unit).length(5),
+  })
+  .strict();
+
 export const politicsSchema = z
   .object({
     blocs: z
@@ -408,9 +473,15 @@ export const politicsSchema = z
       .object({ hostileDistance: pos0, delayCycles: z.number().int().min(0).max(4) })
       .strict(),
     veto: z.object({ distance: pos0 }).strict(),
+    /** M10 slice 3b: the mass uprising model (section 15, civil coup). */
+    uprising: uprisingSchema,
+    /** M10 slice 3b: the leadership spill model (section 15, soft coup). */
+    spill: spillSchema,
   })
   .strict();
 export type PoliticsDef = z.infer<typeof politicsSchema>;
+export type UprisingDef = PoliticsDef['uprising'];
+export type SpillDef = PoliticsDef['spill'];
 
 // ---------------------------------------------------------------------------------------------
 // Nation templates (section 11)
@@ -1716,6 +1787,8 @@ const quotasSchema = z
         /** 2 strikes: a no-confidence motion is tabled (or a party spill threat without one). */
         noConfidence: z.string(),
         spillThreat: z.string(),
+        /** M10 slice 3b: the scenario a spill threat starts (the leadership spill). */
+        spillScenario: z.string().optional(),
         /** 3 strikes: external intervention by what was missed, else a forced early election. */
         imf: z.string(),
         militaryUltimatum: z.string(),
@@ -2470,7 +2543,16 @@ const scenarioChanceSchema = z
 const roleSelectorSchema = z
   .object({
     kind: z.enum(['actor', 'party']),
-    from: z.enum(['commanders', 'cabinet', 'partyLeaders', 'opposition', 'partners', 'any']),
+    /** M10 slice 3b: `ownParty` is the player's party (a party role) or its members (an actor role). */
+    from: z.enum([
+      'commanders',
+      'cabinet',
+      'partyLeaders',
+      'opposition',
+      'partners',
+      'ownParty',
+      'any',
+    ]),
     /** Pick the highest of this actor trait (or party field), or the lowest with `lowest`. */
     by: z.string(),
     lowest: z.boolean().default(false),
@@ -2479,8 +2561,13 @@ const roleSelectorSchema = z
   })
   .strict();
 
-/** M10: code hooks a scenario state can run each step (the coup's plot and its execution). */
-export const SCENARIO_ENGINES = ['coupPlot', 'coupExecution'] as const;
+/**
+ * M10: code hooks a scenario state can run each step: the coup's plot and its execution, the
+ * mass uprising (slice 3b), and the leadership spill (slice 3b).
+ */
+export const SCENARIO_ENGINES = ['coupPlot', 'coupExecution', 'uprising', 'spill'] as const;
+/** How a run can end through a scenario. */
+export const SCENARIO_GAME_OVERS = ['coup', 'removed', 'uprising', 'spill', 'other'] as const;
 const scenarioStateSchema = z
   .object({
     onEnter: z.array(templateEffectSchema).default([]),
@@ -2535,7 +2622,7 @@ const scenarioStateSchema = z
       .object({
         id: z.string(),
         event: z.string().optional(),
-        gameOver: z.enum(['coup', 'removed', 'other']).optional(),
+        gameOver: z.enum(SCENARIO_GAME_OVERS).optional(),
         /** A coalition partner role leaves the government. */
         partnerExits: z.string().optional(),
       })

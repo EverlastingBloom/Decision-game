@@ -112,11 +112,27 @@ export {
   recruitChance,
   coupPlotHook,
   coupExecutionHook,
-  SCENARIO_HOOKS,
+  playerDid,
   type RefusalInputs,
   type HookCtx,
   type HookStep,
 } from './military/coup';
+export {
+  uprisingHook,
+  uprisingLive,
+  uprisingRecord,
+  noteRepression,
+  organizerMultiplier,
+  eliteSplitOf,
+} from './politics/uprising';
+export {
+  spillHook,
+  spillRecord,
+  spillView,
+  caucusSeats,
+  pledgeChances,
+  type SpillView,
+} from './politics/spill';
 export {
   economyCycle,
   economySubstep,

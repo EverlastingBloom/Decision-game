@@ -8,6 +8,8 @@ import { buildReputation, type ReputationView } from './view-reputation';
 import { cloneJson } from '../save/canonical';
 import { buildDifficultyView, type DifficultyView } from './view-difficulty';
 import { buildPostMortem, type PostMortem } from '../scenarios/postmortem';
+import { spillView, type SpillView } from '../politics/spill';
+import { uprisingLive } from '../politics/uprising';
 import { formationOptions } from '../coalition/government';
 import {
   buildCoalitionView,
@@ -197,6 +199,11 @@ export interface FoggedView {
   reputation: ReputationView;
   /** Targets the player may put on the agenda this cycle. */
   agendaOptions: TargetRef[];
+  /**
+   * M10 slice 3b: the civil and soft coups as the player sees them. The street is public (the
+   * crowds' size and the strike), the elites' mood is not; a spill's pledge counts are fogged.
+   */
+  crises: { uprising: UprisingView | null; spill: SpillView | null };
   gameOver: GameOverRecord | null;
   /** M4: the verb panel (catalog from content), queue, outcomes, probes, honeymoon. */
   verbs: VerbsView;
@@ -493,6 +500,7 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
     difficulty: buildDifficultyView(s, content),
     reputation: buildReputation(s, content),
     agendaOptions,
+    crises: { uprising: buildUprisingView(s), spill: spillView(s, content) },
     gameOver: s.gameOver ? { ...s.gameOver } : null,
     verbs: buildVerbsView(s, content),
     advice: buildAdviceView(s),
@@ -537,3 +545,26 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
 
 /** Capitals type re-export for client convenience. */
 export type { Capitals };
+
+/** M10 slice 3b: what the player sees of a running uprising. */
+export interface UprisingView {
+  state: string;
+  /** The crowds, rounded to 5 (everyone can see them). */
+  mobilization: number;
+  /** The general strike, rounded to a tenth. */
+  paralysis: number;
+  /** Tipping points already announced. */
+  marks: string[];
+}
+
+function buildUprisingView(s: WorldState): UprisingView | null {
+  const u = s.politics.uprising;
+  if (!u || !uprisingLive(s)) return null;
+  const inst = s.butterfly.scenarios.find((i) => i.id === u.scenario);
+  return {
+    state: inst?.state ?? '',
+    mobilization: Math.round(u.mobilization / 5) * 5,
+    paralysis: Math.round(u.paralysis * 10) / 10,
+    marks: [...u.marks],
+  };
+}

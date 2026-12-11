@@ -16,6 +16,7 @@
 import type { ContentBundle } from '@mandate/content/schema';
 import type { Emitter } from '../engine/bus';
 import type { GameEvent } from '../engine/events';
+import { plantFlag } from '../flags';
 import { emitTemplate } from '../flags/templates';
 import { roundTo } from '../math';
 import { tableNoConfidence, type PolEvent } from '../politics/procedure';
@@ -129,7 +130,25 @@ export function quotaUpkeep(
           successor: [...m.successor],
         },
       });
-    } else say(L.spillThreat);
+    } else {
+      say(L.spillThreat);
+      // M10 slice 3b: the threat can become a real spill (the leadership_spill scenario).
+      if (L.spillScenario !== undefined)
+        plantFlag(
+          s.flags,
+          {
+            key: `scenario_request:${L.spillScenario}`,
+            subjects: [],
+            strength: 1,
+            visible: false,
+            ttl: null,
+            halfLife: null,
+            source: null,
+          },
+          s.tick,
+          content.tunables.flags.replantGain,
+        );
+    }
   }
   if (rung === 3) {
     if (missed.includes('gdpGrowth') || missed.includes('debtToGdp')) say(L.imf);

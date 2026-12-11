@@ -158,3 +158,84 @@ committee:
   delayCycles: 1
 veto:
   distance: 50 # a veto holder this far from a bill vetoes it
+# Civil coup (section 15, M10 slice 3b): the mass uprising model, run by the mass_uprising
+# scenario's `uprising` hook. Mobilization (0..max) moves each cycle by
+#   gain x (UP - pivot) x organizers - decay,
+# where organizers = 1 + the sum over these faction kinds of weight x tension / 100.
+uprising:
+  mobilization: { start: 15, pivot: 30, gain: 1.2, decay: 3, max: 100 }
+  organizers: { unions: 0.6, students: 0.5, church: 0.3 }
+  # A price shock adds this much a cycle; police violence adds this much x the flag's strength.
+  priceShock: { inflationAbove: 6, add: 3 }
+  policeViolence: 6
+  # Elite defections: the strength-weighted share of these factions whose loyalty to you is
+  # below `below`; coalition partners whose trust in you is below `partnerTrustBelow` count at
+  # `partnerWeight` x their seat share.
+  elite:
+    kinds: [oligarchs, business, military, press, regions]
+    below: 40
+    partnerTrustBelow: 35
+    partnerWeight: 0.5
+  # Economic paralysis (0..1): a general strike. Above `from` mobilization it grows by
+  # mobilization / 100 x rate x (1 + unionBoost x union tension / 100); below, it recovers.
+  # Every cycle costs growth: paralysis x gdpPerCycle points.
+  paralysis: { from: 40, rate: 0.12, unionBoost: 1.0, recovery: 0.05, gdpPerCycle: 0.4 }
+  # Tipping points, each announced once: the elite split and the paralysis level.
+  tipping: { elite: 0.33, paralysis: 0.5 }
+  # The leader must go when mobilization / 100 x eliteSplit x paralysis reaches this and the
+  # order to clear the streets fails the refusal check.
+  resignAt: 0.08
+  # The order to clear the streets: each branch takes the orders-refused check. The refusing
+  # share of branch Power at or above regimeChange ends the regime; at or below crackdown the
+  # streets are cleared; between, the army splits (civil war). An earlier refusal is a
+  # precedent: legitimacy reads this much lower.
+  clearing: { regimeChange: 0.5, crackdown: 0.2, precedentLegitimacy: 10 }
+  # Repression by the player (a political mission while the uprising runs): obeyed, it takes
+  # this share off mobilization and leaves police violence behind; refused, it adds mobilization.
+  repression:
+    obeyed: 0.4
+    refused: 15
+    policeViolence: { strength: 0.6, halfLife: 6 }
+  # Dialogue (negotiate or persuade with the public or an organizer) takes this much off.
+  dialogue: 12
+  # A called election takes this share off mobilization: the street waits for the ballot.
+  election: 0.35
+# Soft coup (section 15, M10 slice 3b): the leadership spill, run by the leadership_spill
+# scenario's `spill` hook. Each cycle every undecided member of your caucus may pledge, in
+# secret, for the challenger or for you:
+#   p(for) = forBase + (50 - trust) x perTrust + (challenger powerBase - 50) x perPowerBase
+#            + (approvalPivot - approval) x perApproval - (loyalty - 50) x perLoyalty
+#   p(against) = againstBase + (trust - 50) x perTrust + (approval - approvalPivot) x perApproval
+#                + (loyalty - 50) x perLoyalty
+# each capped, and scaled by the state (murmurs are slower than open plotting).
+spill:
+  pledge:
+    forBase: 0.04
+    againstBase: 0.03
+    perTrust: 0.004
+    perPowerBase: 0.002
+    perApproval: 0.004
+    perLoyalty: 0.002
+    approvalPivot: 35
+    cap: 0.5
+    stateFactor: { Murmurs: 0.5, Plotting: 1, Challenge: 1 }
+  # The spill vote: pledges hold; each undecided member backs the challenger with
+  # base + (50 - trust) x perTrust + (approvalPivot - approval) x perApproval (a pre-emptive
+  # vote you call yourself shifts this by -preemptLean). The challenger needs `threshold` of
+  # the votes cast.
+  vote:
+    base: 0.45
+    threshold: 0.5
+    perTrust: 0.01
+    perApproval: 0.01
+    approvalPivot: 35
+    preemptLean: 0.15
+  # A beaten challenger whose pledges reach this share of the caucus walks out with them.
+  splitShare: 0.3
+  # Counter-moves: buying off the swing group turns this share of the caucus (the most venal
+  # first); a reshuffle and exposing the challenger each lose a pledge at these chances; a
+  # called election takes this share of the pledges away.
+  moves: { swing: 0.12, reshuffle: 0.25, expose: 0.35, election: 0.5 }
+  # The fogged pledge counts: the band's half-width as a share of the caucus, by your
+  # observation level of the challenger (0..4).
+  fog: [0.2, 0.15, 0.1, 0.05, 0.02]

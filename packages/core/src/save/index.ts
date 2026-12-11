@@ -127,6 +127,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       lastElectionTick: term > 1 ? (term - 1) * perTerm : null,
       snapCallableFromTick: s.tick,
       snapPending: false,
+      uprising: null,
+      spill: null,
       blocs: generateBlocs(content, rngStream(s.rng, 'migration.v3')),
       motions: [],
       lastVote: null,
@@ -319,6 +321,16 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   11: (raw) => {
     const s = raw as unknown as WorldState;
     s.nation.military.coup ??= null;
+    return s as unknown as Record<string, unknown>;
+  },
+  /**
+   * v12 -> v13 (M10 slice 3b): the uprising and spill records. Neither scenario existed before,
+   * so both start empty.
+   */
+  12: (raw) => {
+    const s = raw as unknown as WorldState;
+    s.politics.uprising ??= null;
+    s.politics.spill ??= null;
     return s as unknown as Record<string, unknown>;
   },
 };

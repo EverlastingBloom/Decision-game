@@ -315,6 +315,8 @@ scenario.coalition_betrayal: Coalition betrayal
 scenario.bank_run: Bank run
 scenario.populist_outsider_rise: Charismatic outsider
 scenario.mass_protest_wave: Protest wave
+scenario.mass_uprising: Mass uprising
+scenario.leadership_spill: Leadership spill
 event.anonymous_warning: An anonymous note warns of trouble in the barracks.
 event.coup_rumor: Rumors of a plot among senior officers.
 event.deployment_anomaly: Units have moved without orders you can find.
@@ -338,6 +340,22 @@ event.outsider_movement: The outsider has founded a movement.
 event.protest_organizing: Groups are organizing for a day of protest.
 event.protest_wave: Protests spread from city to city.
 event.protest_reform: The protest movement wins concessions.
+event.social_media_chatter: Calls to take to the streets are spreading online.
+event.union_ultimatum: The unions have set a date for a general strike.
+event.student_groups: Student groups are occupying the lecture halls.
+event.protest_size_curve: Every day the crowds are larger than the day before.
+event.streets_ungovernable: The capital's streets no longer answer to anyone.
+event.elites_defect: People who once dined with you are now seen with the crowd's leaders.
+event.economy_paralysed: The strike has stopped the ports, the trains, and the banks.
+event.uprising_reform: The government gives way, and the crowds go home with a reform.
+event.uprising_crackdown: The streets have been cleared by force.
+event.regime_falls: The soldiers would not fire. You leave the palace for the last time.
+event.whip_count_shift: The whips' count of your own party no longer adds up.
+event.plotting_dinners: Members of your party are dining together without you.
+event.cabinet_resignations: Ministers are resigning from your cabinet.
+event.spill_survived: The party room has backed you, for now.
+event.leader_replaced: Your party has chosen a new leader.
+event.party_splits_after_spill: The beaten challenger has walked out, and taken members along.
 
 # Systemic events (M6, section 15)
 event.export_boom: Exporters report record orders.
@@ -398,6 +416,8 @@ gameover.noConfidence: You lost a vote of confidence.
 gameover.termLimit: Your time ran out.
 gameover.assassination: You were assassinated.
 gameover.other: The run ended.
+gameover.uprising: The streets brought you down.
+gameover.spill: Your own party replaced you.
 
 # Game screen (M7 redesign): scenes, top bar, inbox, settings
 ui.status: Status
@@ -817,6 +837,8 @@ manual.scenario.coalition_betrayal: 'Coalition betrayal: a partner wavers, gets 
 manual.scenario.bank_run: 'Bank runs: jitters and widening spreads come before the panic. Talk alone can start one.'
 manual.scenario.populist_outsider_rise: 'Outsiders: they rise on grievances the government created, often far from the capital.'
 manual.scenario.mass_protest_wave: 'Protest waves: they build from local anger; how the state answers decides how far they go.'
+manual.scenario.mass_uprising: 'Uprisings: the street grows with the organizers behind it; elites, the economy, and the army decide when it tips.'
+manual.scenario.leadership_spill: 'Leadership spills: a challenger counts pledges in private; what you see of the count is only an estimate.'
 manual.tell.portrait: 'Faces give people away, though not every nervous face is lying.'
 manual.tell.contradiction: 'A claim that contradicts what you already know is worth a second look.'
 manual.tell.crossCheck: 'Checking a claim against another source can expose a lie.'

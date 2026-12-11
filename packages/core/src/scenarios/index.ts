@@ -15,7 +15,9 @@ import { exitPartner } from '../coalition/compliance';
 import type { Emitter } from '../engine/bus';
 import type { EventDataMap, GameEvent } from '../engine/events';
 import { flagsSorted, removeFlag } from '../flags';
-import { SCENARIO_HOOKS } from '../military/coup';
+import { coupExecutionHook, coupPlotHook, type HookCtx, type HookStep } from '../military/coup';
+import { spillHook } from '../politics/spill';
+import { uprisingHook } from '../politics/uprising';
 import { applyEffects, emitTemplate, fill } from '../flags/templates';
 import { clamp } from '../math';
 import { evaluate, parseConditionCached } from '../plans/condition';
@@ -24,6 +26,17 @@ import type { ActorId, OfficeId, PartyId } from '../state/ids';
 import type { GameOverRecord, ProbabilityTerm, ScenarioInstance, WorldState } from '../state/types';
 
 type Roles = Record<string, string>;
+
+/** The code hooks a scenario state can hand over to (content names them with `engine`). */
+const SCENARIO_HOOKS: Record<
+  'coupPlot' | 'coupExecution' | 'uprising' | 'spill',
+  (x: HookCtx) => HookStep | null
+> = {
+  coupPlot: coupPlotHook,
+  coupExecution: coupExecutionHook,
+  uprising: uprisingHook,
+  spill: spillHook,
+};
 
 export interface ScenarioResult {
   removed: GameOverRecord['cause'] | null;
@@ -79,6 +92,20 @@ function actorPool(s: WorldState, from: string): ActorId[] {
         .map((p) => p.leader)
         .filter(alive)
         .sort();
+    case 'ownParty': {
+      // M10 slice 3b: members of the player's party who could challenge for its leadership.
+      const own = s.actors[s.player.actorId]?.partyId ?? null;
+      return (Object.keys(s.actors) as ActorId[])
+        .filter(
+          (a) =>
+            own !== null &&
+            alive(a) &&
+            a !== s.player.actorId &&
+            s.actors[a]?.status === 'active' &&
+            s.actors[a]?.partyId === own,
+        )
+        .sort();
+    }
     default:
       return (Object.keys(s.actors) as ActorId[])
         .filter((a) => alive(a) && a !== s.player.actorId)
@@ -91,6 +118,10 @@ function partyPool(s: WorldState, from: string): PartyId[] {
   const c = s.coalition;
   if (from === 'partners') return c ? c.members.filter((m) => m !== c.formateur).sort() : [];
   if (from === 'opposition') return all.filter((p) => !s.parties[p]?.inGovernment);
+  if (from === 'ownParty') {
+    const own = s.actors[s.player.actorId]?.partyId ?? null;
+    return own !== null && s.parties[own] ? [own] : [];
+  }
   return all;
 }
 
