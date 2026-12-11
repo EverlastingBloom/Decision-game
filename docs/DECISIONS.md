@@ -1204,3 +1204,15 @@ Steps A3 and D1 of `docs/optimalization draft.md`.
   - The setting is a new toggle, `ui.settings.skipQuiet` ("Skip quiet phases"). The new string changes the recorded content hash, so the determinism golden and both golden replays were re-recorded. Their final state hashes are unchanged.
   - The browser e2e test that walks one cycle in exactly five presses now turns skipping off through `mandate.settings`.
   - `quiet.test.ts` covers the rule for every phase and check. It also plays two sessions in step, one pressing with skipping and one pressing once per phase, and checks that they reach the same views.
+
+## D-110 · A faster canonical writer; parallel sim harnesses; shard and fork counts measured
+
+Steps A8, C1 and B4 of `docs/optimalization draft.md`.
+
+- **Canonical JSON is written directly.** The writer no longer builds a sorted copy of every object for `JSON.stringify`. It writes each object in one pass and caches each key's quoted form and each object shape's key order (both caches are bounded at 20,000 entries, because objects keyed by ids make many shapes).
+  - The output is byte-identical to the former writer, including its quirk that array-index keys ("9", "10") come first in numeric order, as they do in any JS object. `canonical-writer.test.ts` checks this against the former writer, kept as the reference, on edge cases and on game states from long runs. The 150 per-seed reference hashes from D-108 are unchanged, and so are the goldens and replays.
+  - About 1.8-2x faster on 210-345 KB states (5.8 to 3.2 ms). It speeds up every `stateHash`, save, replay checkpoint and full validation.
+- **`sim:balance` and `sim:soak` run on a process pool** (`cli/src/pool.ts`). The script forks copies of itself, one game per job, and merges the results by job index, so the report and the `--json` output are byte-identical for any `--jobs N` (checked for 1, 6, 8 and 15).
+  - The default is one worker per physical core, taken as half the logical cores. On the 8-core, 16-thread dev laptop, `sim:balance` took 199 s with 1 worker, 81 s with 4, **52 s with 8** and 73 s with 15. `sim:soak` (120 runs) went from 77 s to 36.5 s with 8.
+  - The second thread of each core and the lower all-core turbo cost more than they add.
+- **B4 measured, nothing changed.** The gate tier took 230 s with Vitest's default forks and 337 s with `maxForks: 8`, because the test files are so uneven. Splitting M1 into 8 shards took 284 s against 230 s with 4. On this machine total CPU throughput is the limit, not idle cores, so both stay as they were.

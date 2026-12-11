@@ -102,39 +102,98 @@ export function findNonJson(value: unknown, path = ''): { path: string; message:
 /** Thrown inside the fast path; the slow writer then locates the exact path for the message. */
 class NotJson extends Error {}
 
-function sortingReplacer(this: unknown, _key: string, value: unknown): unknown {
-  switch (typeof value) {
+/** Canonical array-index keys ("0" to "4294967294"), which JS objects always list first. */
+const INDEX_KEY = /^(?:0|[1-9]\d*)$/;
+const isIndexKey = (k: string): boolean => INDEX_KEY.test(k) && Number(k) < 4294967295;
+
+/**
+ * The key order of an object built by inserting `keys` in sorted order, which is what the
+ * format has always emitted: array-index keys first in numeric order, then the rest sorted.
+ */
+function canonicalKeyOrder(keys: string[]): string[] {
+  keys.sort();
+  const ints = keys.filter(isIndexKey);
+  if (ints.length === 0) return keys;
+  ints.sort((a, b) => Number(a) - Number(b));
+  return [...ints, ...keys.filter((k) => !isIndexKey(k))];
+}
+
+/**
+ * Caches for the fast writer (D-110): the canonical key order per object shape, and each key's
+ * quoted form. Bounded, because objects keyed by ids (actors, flags) make many shapes.
+ */
+const CACHE_LIMIT = 20_000;
+const orderByShape = new Map<string, string[]>();
+const quotedKey = new Map<string, string>();
+
+function keyOrder(rec: Record<string, unknown>): string[] {
+  const raw = Object.keys(rec);
+  const shape = raw.join('\u0001');
+  let order = orderByShape.get(shape);
+  if (order === undefined) {
+    if (orderByShape.size >= CACHE_LIMIT) orderByShape.clear();
+    order = canonicalKeyOrder(raw);
+    orderByShape.set(shape, order);
+  }
+  return order;
+}
+
+function quoteKey(k: string): string {
+  let q = quotedKey.get(k);
+  if (q === undefined) {
+    if (quotedKey.size >= CACHE_LIMIT) quotedKey.clear();
+    q = `${JSON.stringify(k)}:`;
+    quotedKey.set(k, q);
+  }
+  return q;
+}
+
+/** The fast writer: one pass, no sorted copies of objects. Throws NotJson on non-JSON data. */
+function fastWrite(v: unknown): string {
+  switch (typeof v) {
     case 'number':
-      if (!Number.isFinite(value)) throw new NotJson();
-      return value;
-    case 'undefined':
-    case 'function':
-    case 'symbol':
-    case 'bigint':
-      throw new NotJson();
+      if (!Number.isFinite(v)) throw new NotJson();
+      return v === 0 ? '0' : String(v); // -0 prints as 0; String matches JSON for finite numbers
+    case 'string':
+      return JSON.stringify(v);
+    case 'boolean':
+      return v ? 'true' : 'false';
     case 'object': {
-      if (value === null || Array.isArray(value)) return value;
-      const proto = Object.getPrototypeOf(value) as unknown;
+      if (v === null) return 'null';
+      if (Array.isArray(v)) {
+        let out = '[';
+        for (let i = 0; i < v.length; i++) {
+          if (i > 0) out += ',';
+          out += fastWrite(v[i]);
+        }
+        return `${out}]`;
+      }
+      const proto = Object.getPrototypeOf(v) as unknown;
       if (proto !== Object.prototype && proto !== null) throw new NotJson();
-      const rec = value as Record<string, unknown>;
-      const keys = Object.keys(rec).sort();
-      const sorted: Record<string, unknown> = {};
-      for (const k of keys) sorted[k] = rec[k];
-      return sorted;
+      const rec = v as Record<string, unknown>;
+      const keys = keyOrder(rec);
+      let out = '{';
+      let first = true;
+      for (const k of keys) {
+        if (!first) out += ',';
+        first = false;
+        out += quoteKey(k) + fastWrite(rec[k]);
+      }
+      return `${out}}`;
     }
     default:
-      return value;
+      throw new NotJson();
   }
 }
 
 /**
  * Serialize any JSON value canonically. Throws `CanonicalJsonError` on non-JSON data.
- * Fast path: native JSON.stringify with a key-sorting, validating replacer (`-0` prints as `0`
- * natively). Arrays containing `undefined` are also rejected by the replacer.
+ * Fast path (D-110): a direct writer with cached key orders, about twice as fast as the former
+ * key-sorting JSON.stringify replacer and byte-identical to it (canonical-writer.test.ts).
  */
 export function canonicalJson(value: unknown): string {
   try {
-    return JSON.stringify(value, sortingReplacer);
+    return fastWrite(value);
   } catch (e) {
     if (!(e instanceof NotJson)) throw e;
     const out: string[] = [];

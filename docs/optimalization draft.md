@@ -4,6 +4,8 @@ Status: **draft v3, being built.**
 
 - **Done (D-108):** step 0, B1 (test tiers) and A1 option 1 (`fastClone`). The fast tier takes 48 s; the gate tier 187 s, down from 294 s; dispatch went from 4.07 to 2.29 ms.
 - **Done (D-109):** A3 (odds previews without a copy, ~35x faster, with one shared cache in the client) and D1/D2 (skip quiet phases, on by default: 52 presses instead of ~100 over 20 cycles).
+- **Done (D-110):** A8 (the canonical writer, ~2x faster, byte-identical) and C1 (`sim:balance` and `sim:soak` on a process pool, defaulting to one worker per physical core: `sim:balance` 3.8x faster on 8 workers, `sim:soak` 2.1x).
+- **Measured and left as is:** B4. Lowering `maxForks` to 8 made the gate tier slower (337 s against 230 s), and so did 8 M1 shards (284 s). On this laptop total CPU throughput is the limit.
 - **Skipped:** A2. With `fastClone` the gain is tiny, and the phase checks would be duplicated.
 - Everything else is still a proposal. v1 was written 2026-12-11 at M10 slice 2. v2 applied
   the corrections from a five-advisor council review (peer-reviewed, then chairman synthesis) and
