@@ -1360,3 +1360,89 @@ Both follow the section 15 specifics on the scenario framework, each with one co
 The new endings reach only weak play, as intended. In a probe of 20 seeds × 40 cycles, the uprising fired in 1 random and 3 habitual runs (endings: civil war, regime change); the spill fired in 2.
 
 **Checks.** The gate tier passed: 65 files, 554 tests. 300 soak runs of 30 cycles had 0 failures and 0 replay mismatches.
+
+## D-115 · M10 slice 4: the world AI
+
+The world update loop of section 13 lives in `core/src/foreign/` and runs in Aftermath before the escalation ladder. Tunables are in the new `foreign/foreign.yaml`; nation templates gained `leader` (archetype weights), `goals`, and `blocs`.
+
+**The nations.**
+
+- `ForeignNationLite` became the SPEC `ForeignNation`; the old name stays as an alias. It gained:
+  - a leader actor, of the new `foreign_leader` role;
+  - goals, from archetype defaults plus template additions;
+  - relations with every other nation;
+  - intel networks;
+  - a domestic status (stable, unrest, crisis, coup, civil war);
+  - beliefs about the player (resolve, hostility, reliability);
+  - grudges.
+- The SPEC `dossierOnPlayer` is not stored a second time: it is `dossier.views['nation:<id>']` (M9), so there is one source of truth.
+- **Foreign leaders are real actors with no domestic verbs.** The actor loop skips any role without a table. The generator draws them from a separate stream (`world.ai`), so the domestic cast of every seed is unchanged; they add 4 actors.
+- **Starting relations** come from ideology distance, bloc ties, and a hegemon-versus-rival enmity (`foreign.setup`).
+- **Valdoria's world:** Kestria (a rival and a commodity producer), Ostrel (a regional power that hedges), and Morvane (a small ally). You start in the Aurelian Concord's bloc with Morvane.
+
+**The loop (sorted by NationId, forks of the `world` stream).**
+
+1. **Economies.**
+   - Global demand is now `100 + cycle`, an AR(1) business cycle (rho 0.85). It drives every nation's growth (trend + 2 × cycle/10 − status hit − sanctions) and **the player's exports too**: until now `globalDemand` was a constant 100.
+   - Stability pulls toward each nation's own template baseline, plus growth and sanctions, with a 4% chance a cycle of a domestic upset (−10 to −30).
+   - Statuses follow stability and growth. A coup replaces the leader (the old one goes into exile).
+   - **World shocks** start the economy's own shocks through `startWorldShock`: a global recession when the three largest economies (yours included) all contract; a commodity swing when a producer (exposure ≥ 0.5) enters unrest, crisis, coup, or civil war. Each has a cooldown.
+2. **The goal engine.** Each nation takes at most one action a cycle, chosen from 15 actions in content (`foreign.actions`). Utility is `Σ goal weight × serves × fit(target) × success − cost − covert × 0.3`, plus:
+
+   - belief terms for actions aimed at the player (low resolve invites probes; perceived hostility invites hostility);
+   - grudges, for hostile actions;
+   - a repeat penalty (0.25 per repeat within 4 cycles);
+   - war aversion (hostile acts lose 0.8 × (tension − 25)/20).
+
+   The engine adds noise of up to 0.3 and picks the best option, which acts only at a utility of 0.2 or more.
+   **Why war aversion:** in the first probe, Kestria probed the border nearly every cycle. Border tension passed 45, where skirmishes feed themselves and stop cooling, and every competent run ended at full war by cycle 11. Probes now stop under tension 38.
+
+3. **Diplomatic events.** A bloc leader's sanctions call its members, who join at `0.3 + (trust in the leader − 50) × 0.01`. Ultimatums are an action with a warning template (`foreign_ultimatum`).
+4. **Relations.** Grudges decay (×0.85); trust drifts toward 50 minus 4 per grudge point; nations with a common enemy warm to each other; beliefs drift back toward 50; foreign backing decays.
+5. **Fog.** Covert acts are seen with chance `0.15 + observation × 0.12 + counterintelligence × 0.004`. Caught, they cost trust and expose the network. `NationActed` fires only when the act is seen, and `view.world.recent` lists only seen acts. Trust and tension in the view need observation 1.
+
+**Contagion.**
+
+- A neighbour's civil war: border tension +3 and unrest +1 a cycle, plus `refugee_flow`, which makes the refugee surge generator 4 times likelier.
+- A neighbour's financial crisis: 3 points of demand drag.
+- A coup in a regional ally (a small ally, a regional power, or a bloc partner): `regional_coup_precedent`, read by the CRI's new `precedent` weight (6 points at full strength).
+- The CRI's foreign term, stubbed at 0 since slice 2, now reads `world.foreignBacking`, which the `back_plotter` action raises.
+
+**The player's side (`foreignAfterVerb`, after every resolved verb).**
+
+- **Folding:** a successful concession to a sanctioning nation lifts its sanctions, and every nation's view of your resolve drops 15.
+- **Hostility:** a hostile verb (mission, pressure, deploy, bluff, feint) on a nation raises its view of your hostility, leaves a grudge, and raises every nation's view of your resolve by 3.
+- **Bloc defection:** a successful negotiation with or concession to a nation the bloc leader distrusts (trust under 35), or a hostile verb aimed at the bloc. The leader's blocCohesion goal fits you for 2 cycles.
+- **Sanctions on you** drag demand for your exports: `4 × (1 + 0.5 × (size − 1))` each, capped at 15. The economy subtracts `world.demandDrag` from global demand.
+
+**Section 13 acceptance tests.**
+
+- **Test 1:** seed 2 has world shocks in 100 cycles and no invalid state. All 10 of seeds 1 to 10 had a shock (the test asks for at least 6). New `validateState` checks: positive GDP; relations, beliefs, stability, and backing in range; real leaders and sanctioners.
+- **Test 3:** the hegemon punished 100 of 100 defections within 2 cycles, and in 0 of 100 control runs (no defection) did it act against you. Over 300 runs the rival made 675 probes after a fold against 480 without one (+41%; the test asks for +15%).
+- Tests 2 and 4 (defense pacts, ratification) belong to slice 5.
+
+**State v14.** The v13 → v14 migration runs `seedWorldAI`, which fills whatever a nation or the world lacks: leaders, goals, relations, blocs, and the new world records.
+
+**Fixed along the way.** The successor generator (D-097) and the cast generator could write `-0` into an ideology. Saves have no `-0`, so a round trip failed once the world took a path that reached a successor. Both now add `+ 0`; canonical hashes are unchanged.
+
+**Checks.** The gate tier passed: 66 files, 574 tests. 300 soak runs of 30 cycles had 0 failures and 0 replay mismatches.
+
+**Tests.** `foreign.test.ts` has 20 tests:
+
+- setup, inert leaders, and the hegemon's enmity;
+- test 1 on one seed and ten, a forced recession, and a commodity swing;
+- test 3, both parts;
+- folding, the sanctions drag, hostility and grudges, a defection against the bloc, and beliefs driving probes;
+- refugees, the coup precedent raising the CRI (with the leader exiled), fog in the log and the view, and observation gating trust;
+- an engine run and the migration.
+
+`world.test.ts` now counts the domestic cast apart from the foreign leaders.
+
+**Balance** (`sim:balance --runs 40`, 317 s). Survival by tier, Observer / Statesman / Realpolitik / Day 50:
+
+- Competent: 90 / 80 / 53 / 40% (was 80 / 78 / 55 / 40%).
+- Oracle: 98 / 95 / 68 / 68% (was 93 / 93 / 78 / 68%).
+- Random: 30 / 28 / 10 / 3% (was 23 / 20 / 5 / 10%).
+- Habitual: 0%.
+
+Most moves are within 40-run noise. The fairness gate (Oracle 70%+ on Statesman) passes. The competent band gap is unchanged in kind and stays an M11 item (D-103).

@@ -66,6 +66,8 @@
     - { metric: { path: society.unrest, delta: 1 } }
   generator:
     weight: 0.6
+    # M10 slice 4: a neighbour's civil war sends refugees (world AI contagion).
+    multipliers: [{ when: 'flag:refugee_flow > 0', factor: 4 }]
 - id: border_incident
   domain: foreign
   severity: medium

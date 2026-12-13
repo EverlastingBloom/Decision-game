@@ -24,6 +24,7 @@ import {
   checksSchema,
   difficultySchema,
   militarySchema,
+  foreignSchema,
   politicsSchema,
   coalitionSchema,
   clauseDefSchema,
@@ -146,6 +147,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
   const counters = load('counters', counterSchema, true);
   const baits = load('baits', baitSchema, true);
   const military = load('military', militarySchema, false);
+  const foreign = load('foreign', foreignSchema, false);
   const singles: [string, unknown[]][] = [
     ['economy', economy],
     ['telemetry', telemetry],
@@ -161,6 +163,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     ['press', press],
     ['dossier', dossier],
     ['military', military],
+    ['foreign', foreign],
   ];
   for (const [folder, items] of singles) {
     if (items.length !== 1)
@@ -237,6 +240,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     counters,
     baits,
     military: military[0],
+    foreign: foreign[0],
   };
   const parsed = bundleDataSchema.safeParse(candidate);
   if (!parsed.success)

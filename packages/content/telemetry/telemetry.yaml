@@ -32,6 +32,8 @@ indices:
     ambition: 0.15
     opportunity: 0.2
     foreign: 0.15
+    # M10 slice 4: a coup in a regional ally sets a precedent (regional_coup_precedent).
+    precedent: 6
     coupProofing: 0.3
     counterintel: 0.2
     militaryRespect: 0.15

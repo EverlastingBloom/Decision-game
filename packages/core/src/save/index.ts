@@ -19,6 +19,7 @@ import type { GameEvent } from '../engine/events';
 import { STATE_VERSION, type NewGameSetup } from '../state/generate';
 import { seedInfo } from '../info';
 import { emptyInstitution, seedInstitution } from '../military/institution';
+import { seedWorldAI } from '../foreign/setup';
 import type { ContentBundle } from '@mandate/content/schema';
 import { calibrateEconomy } from '../economy';
 import { generateBlocs, majorityOf, seatLegislators } from '../politics/elections';
@@ -331,6 +332,17 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     const s = raw as unknown as WorldState;
     s.politics.uprising ??= null;
     s.politics.spill ??= null;
+    return s as unknown as Record<string, unknown>;
+  },
+  /**
+   * v13 -> v14 (M10 slice 4): the world AI. Nations gain leaders, goals, relations with each
+   * other, intel, beliefs, grudges, and a status; the world gains its business cycle, blocs,
+   * sanctions, and logs (seedWorldAI fills whatever is missing).
+   */
+  13: (raw, content) => {
+    const s = raw as unknown as WorldState;
+    if (!content) throw new SaveError('migrating a v13 save needs the content bundle');
+    seedWorldAI(s, content);
     return s as unknown as Record<string, unknown>;
   },
 };

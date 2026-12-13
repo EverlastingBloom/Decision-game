@@ -9,6 +9,7 @@
  */
 import { defaultEventDecisions, generatorUpkeep } from '../flags/generator';
 import { militaryUpkeep } from '../military/operations';
+import { foreignUpkeep } from '../foreign';
 import { counterintelReports, institutionUpkeep } from '../military/institution';
 import { scenarioUpkeep } from '../scenarios';
 import { sproutUpkeep } from '../flags/sprouts';
@@ -166,6 +167,9 @@ function enterAftermath(ctx: PhaseContext, cause: GameEvent): void {
   for (const f of purgeFlags(s.flags, s.tick, content.tunables.flags.purgeBelowStrength)) {
     emitter.emitFollowUp(cause, 'FlagExpired', { flagId: f.id, key: f.key });
   }
+  // M10 slice 4: the world update loop: economies, shocks, contagion, the nations' goal
+  // engines, sanctions, relations, fogged world events (section 13).
+  foreignUpkeep(s, content, emitter, cause);
   // M10: the escalation ladder, its costs, war casualties, and war weariness (section 12).
   militaryUpkeep(s, content, emitter, cause);
   // M10 slice 2: deliveries, what the forces cost, the drivers of discontent, paranoia.

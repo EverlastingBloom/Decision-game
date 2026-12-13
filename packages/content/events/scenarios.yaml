@@ -192,3 +192,10 @@
   severity: high
   labelKey: event.party_splits_after_spill
   valence: -0.6
+# M10 slice 4: the world AI.
+- id: foreign_ultimatum
+  domain: foreign
+  severity: high
+  labelKey: event.foreign_ultimatum
+  warning: true
+  valence: -0.5

@@ -385,8 +385,9 @@ bureaucracy:
   capacity: [50, 70]
   statsQuality: [45, 80] # statistics agency: sets reporting lag
 volatility: [25, 40]
-# Foreign nations (section 13, lite until M10 slice 4). Distance 1 is a neighbour across the
-# border; further nations are harder to reach (logistics, section 12).
+# Foreign nations (section 13; the world AI since M10 slice 4). Distance 1 is a neighbour across
+# the border; further nations are harder to reach (logistics, section 12). `leader` weights the
+# leader's archetype; `goals` add to the archetype's default goals (foreign/foreign.yaml).
 neighbors:
   - id: kestria
     name: Kestria
@@ -400,6 +401,9 @@ neighbors:
     trust: [20, 35]
     tension: [25, 40]
     tradeDependence: [5, 15]
+    # A commodity producer: its instability swings commodity prices (a world shock).
+    commodityExposure: [0.55, 0.75]
+    leader: { soldier: 2, populist: 1, zealot: 1 }
   - id: ostrel
     name: Ostrel
     archetype: regionalPower
@@ -412,6 +416,7 @@ neighbors:
     trust: [40, 55]
     tension: [10, 20]
     tradeDependence: [15, 30]
+    leader: { technocrat: 2, survivor: 1, fixer: 1 }
   - id: morvane
     name: Morvane
     archetype: smallAlly
@@ -424,6 +429,7 @@ neighbors:
     trust: [55, 70]
     tension: [0, 10]
     tradeDependence: [10, 20]
+    leader: { reformer: 1, survivor: 1, dove: 1 }
   - id: aurelian_concord
     name: Aurelian Concord
     archetype: hegemon
@@ -436,3 +442,8 @@ neighbors:
     trust: [40, 55]
     tension: [5, 15]
     tradeDependence: [20, 35]
+    leader: { technocrat: 1, dynast: 1, spymaster: 1 }
+# Blocs at the start (section 13): you sit in the Concord's bloc with Morvane; Ostrel hedges and
+# Kestria stands outside.
+blocs:
+  - { leader: aurelian_concord, members: [morvane], player: true }

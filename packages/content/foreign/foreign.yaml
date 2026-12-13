@@ -1,0 +1,303 @@
+# The world AI (section 13, M10 slice 4). Each Aftermath, before the escalation ladder, every
+# foreign nation (sorted by id) runs: 1 a coarse economy and status (world shocks), 2 its goal
+# engine (one action a cycle at most), 3 diplomatic events (sanction packages), 4 relations and
+# grudges, 5 world events with fog. A cycle is a quarter.
+
+economy:
+  # Global demand = 100 + cycle, where cycle' = rho x cycle + noise x (2u - 1), within [min, max]
+  # of 100. It feeds every nation's growth and the player's exports.
+  demand: { rho: 0.85, noise: 5, min: -20, max: 15 }
+  # Target growth = trend + beta x cycle / 10 - status hit - sanctions; growth moves `pull` of the
+  # way there each cycle, plus noise x (2u - 1). GDP grows by growth / 4 percent a cycle.
+  growth: { beta: 2, noise: 1.5, pull: 0.5, min: -12, max: 12 }
+  statusHit: { stable: 0, unrest: 0.5, crisis: 3, coup: 2, civilWar: 6 }
+  # Inflation moves `pull` of the way toward target + commodityExposure x cycle x perDemand.
+  inflation: { pull: 0.3, target: 3, perDemand: 0.15, min: -5, max: 60 }
+  # Stability drifts `pull` of the way toward the nation's own baseline (the middle of its
+  # template range; `base` if none) + growth x perGrowth - sanctions x perSanction, plus
+  # noise x (2u - 1). A domestic upset (a scandal, a succession fight) knocks it down by
+  # `upset.hit` at `upset.chance` a cycle.
+  stability:
+    base: 55
+    pull: 0.15
+    perGrowth: 3
+    perSanction: 8
+    noise: 3
+    upset: { chance: 0.04, hit: [10, 30] }
+
+# A nation's domestic status. Unrest below `unrestBelow`; a financial crisis when growth falls
+# below `crisisGrowthBelow`; below `coup.below` a coup may come, below `civilWar.below` a civil
+# war; recovery above `recoverAbove`. A coup or civil war settles after `settle` cycles.
+status:
+  unrestBelow: 35
+  crisisGrowthBelow: -3
+  coup: { below: 28, chance: 0.2 }
+  civilWar: { below: 15, chance: 0.25 }
+  recoverAbove: 45
+  settle: { cycles: 4, stability: 40 }
+
+# World-level shocks (step 1): they start the economy's own shocks.
+shocks:
+  # A global recession when the `largest` economies (the player's included) all contract.
+  recession: { largest: 3, shock: global_recession, cooldown: 12 }
+  # A commodity swing when a producer (exposure at or above this) enters one of these statuses.
+  commodity:
+    exposureAbove: 0.5
+    statuses: [unrest, crisis, coup, civilWar]
+    shock: commodity_swing
+    cooldown: 8
+  keep: 12
+
+# Relations between nations at the start (from ideology distance d, 0..200):
+#   trust = trustBase - d x trustPerDistance (+ bloc, + rivalry), within [5, 90];
+#   tension = d x tensionPerDistance (+ neighbours, + bloc, + rivalry), within [0, 70];
+#   tradeDependence = tradeBase - d x tradePerDistance.
+# A rivalry is a hegemon or bloc leader against a rival or pariah.
+setup:
+  trustBase: 62
+  trustPerDistance: 0.6
+  tensionPerDistance: 0.3
+  tradeBase: 25
+  tradePerDistance: 0.2
+  neighbourTension: 5
+  bloc: { trust: 15, tension: -10 }
+  rivalry: { trust: -20, tension: 15 }
+
+# Default goals by archetype (weights 0..1). A goal's targets come from the world each cycle.
+goals:
+  hegemon: { blocCohesion: 1, containRival: 0.7, spreadModel: 0.4, defendAllies: 0.6 }
+  regionalPower: { hedge: 1, securePorts: 0.6, extractResources: 0.4, containRival: 0.3 }
+  rival: { probeWeakness: 0.8, containRival: 0.7, domesticDistraction: 0.5 }
+  smallAlly: { defendAllies: 0.7, securePorts: 0.6, hedge: 0.3 }
+  patron: { capture: 1, extractResources: 0.6, spreadModel: 0.3 }
+  pariah: { probeWeakness: 0.8, domesticDistraction: 0.8, containRival: 0.4 }
+  bloc: { blocCohesion: 1, defendAllies: 0.6 }
+
+# Who a goal is about. A goal adds its weight x the action's `serves` x the fit of the target:
+# 1 for a target of the goal, `near` for any other target the action allows, 0 for none.
+targeting:
+  near: 0.15
+  # containRival: the other nations (and the player) whose trust is below this.
+  rivalTrustBelow: 35
+  # defendAllies: trust at or above this, or the same bloc.
+  allyTrustFrom: 60
+  # probeWeakness: the player, and nations whose stability is below this.
+  weakStabilityBelow: 40
+  # securePorts / extractResources: trade partners with GDP at or above this share of yours.
+  tradeGdpShare: 0.5
+  # domesticDistraction scales by (pivot - stability) / pivot.
+  distractionPivot: 55
+
+# The goal engine (step 2): utility = sum of goals - cost - exposure x exposurePenalty + belief
+# terms + grudge x perGrudge (hostile actions); then noise x u. The best acts if above threshold.
+engine:
+  threshold: 0.2
+  noise: 0.3
+  # The same action again within `repeatWindow` cycles loses this much per repeat.
+  repeatPenalty: 0.25
+  repeatWindow: 4
+  # War aversion: a hostile act loses warAversion x (tension - from) / span once tension with
+  # the target passes `from` (skirmishes start at 45 and feed themselves; nobody wants that by
+  # accident).
+  warAversion: { weight: 0.8, from: 25, span: 20 }
+  exposurePenalty: 0.3
+  perGrudge: 0.25
+  logKeep: 40
+
+# Beliefs about the player, from visible behaviour only (section 13: not omniscient).
+beliefs:
+  # Folding under sanctions lowers every nation's view of your resolve; force raises it.
+  foldResolve: -15
+  forceResolve: 3
+  # A hostile act against a nation raises its view of your hostility.
+  hostilePerAct: 10
+  # A bloc defection lowers the bloc's view of your reliability.
+  defectReliability: -15
+  # All three drift back toward 50 by this share a cycle.
+  drift: 0.05
+
+# Grudges (step 4): weight added by hostile acts, decaying each cycle; a grudge costs trust.
+grudges: { perAct: 1, decay: 0.85, dropBelow: 0.05, trustPer: 4, max: 5 }
+# Relations drift back toward 50 (trust) and toward the floor of their grievances (tension).
+relations: { pull: 0.03, commonEnemyTrust: 1.5 }
+
+# Blocs (step 3): a defection is answered by the bloc leader; members may join its sanctions.
+bloc:
+  # A defection counts for the leader's blocCohesion goal for this many cycles.
+  window: 2
+  # Verbs that count as a defection when aimed at a nation the bloc leader distrusts
+  # (trust below `rivalTrustBelow`), and hostile verbs aimed at the bloc.
+  courtVerbs: [negotiate, concede]
+  hostileVerbs: [mission, pressure, deploy, bluff, feint]
+  joinSanctions: { base: 0.3, perTrust: 0.01 }
+
+# Sanctions on the player: each sanctioning nation drags global demand for you by
+# perNation x (1 + gdpWeight x (size - 1)), where size is its GDP over yours (at most 2); the
+# total is capped at maxDrag. Sanctioning costs the sanctioner a little growth (blowback).
+sanctions:
+  perNation: 4
+  maxDrag: 15
+  gdpWeight: 0.5
+  blowback: 0.2
+  # Folding: a successful concession to a sanctioning nation lifts its sanctions.
+  foldVerbs: [concede]
+
+# Covert acts are seen with chance base + observation level x perObservation + your
+# counterintelligence x perCounterintel. Caught, they cost trust and leave a grudge.
+fog: { base: 0.15, perObservation: 0.12, perCounterintel: 0.004, caughtTrust: -10 }
+
+# Contagion: what a neighbour's troubles do to you (distance 1 only).
+contagion:
+  # A neighbour's civil war: border tension and unrest a cycle, and refugees (refugee_flow).
+  civilWar: { tension: 3, unrest: 1, refugees: { strength: 0.7, halfLife: 4 } }
+  # A neighbour's financial crisis drags demand for your exports.
+  crisisDrag: 3
+  # A coup in a regional ally (smallAlly, regionalPower, or a bloc partner) is a precedent for
+  # your officers (regional_coup_precedent, read by the CRI).
+  coupPrecedent: { strength: 0.8, halfLife: 10 }
+# Foreign backing of plots (the CRI's foreign term), 0..100: decays by this share a cycle.
+backing: { decay: 0.15 }
+
+# The action table. `target`: who it may be aimed at (player, nation, self). `serves`: goal
+# weights. `hostile` acts raise tension and grudges; `probe` marks probing (section 13 test 3);
+# `covert` acts are fogged (seen only through the fog roll). `belief`: utility terms read from
+# beliefs about the player (lowResolve: (50 - resolve) / 50; hostility: (hostility - 50) / 50).
+# `needs`: extra conditions (stronger: actor GDP at least twice the target's, or a hegemon;
+# sanctioning: the actor already sanctions the target; tensionFrom / tensionBelow: the actor's
+# tension with the target at least / under this). `effect`: what a success does.
+actions:
+  - id: warm_ties
+    labelKey: world.action.warm_ties
+    target: [player, nation]
+    cost: 0.05
+    success: 0.9
+    serves: { hedge: 0.6, defendAllies: 0.5, spreadModel: 0.4, securePorts: 0.2 }
+    effect: { trust: 5, tension: -3 }
+  - id: recall_ambassador
+    labelKey: world.action.recall_ambassador
+    target: [player, nation]
+    hostile: true
+    cost: 0.05
+    success: 1
+    serves: { containRival: 0.3, blocCohesion: 0.6 }
+    belief: { hostility: 0.3 }
+    effect: { trust: -8 }
+  - id: trade_deal
+    labelKey: world.action.trade_deal
+    target: [player, nation]
+    cost: 0.1
+    success: 0.7
+    serves: { securePorts: 0.8, extractResources: 0.6, hedge: 0.4 }
+    effect: { trust: 3, tradeDependence: 5, growth: 0.3 }
+  - id: tariffs
+    labelKey: world.action.tariffs
+    target: [player, nation]
+    hostile: true
+    cost: 0.1
+    success: 0.9
+    serves: { containRival: 0.5, blocCohesion: 0.7, domesticDistraction: 0.3 }
+    belief: { hostility: 0.3 }
+    effect: { trust: -6, growth: -0.6, demandDrag: 2, blowback: 0.2 }
+  - id: sanction
+    labelKey: world.action.sanction
+    target: [player, nation]
+    hostile: true
+    cost: 0.2
+    success: 1
+    needs: { stronger: true, notSanctioning: true }
+    serves: { blocCohesion: 1, containRival: 0.5 }
+    belief: { hostility: 0.4 }
+    effect: { trust: -10, sanction: true }
+  - id: lift_sanctions
+    labelKey: world.action.lift_sanctions
+    target: [player, nation]
+    cost: 0.05
+    success: 1
+    needs: { sanctioning: true, grudgeBelow: 0.5 }
+    serves: { hedge: 0.5, securePorts: 0.4, spreadModel: 0.3 }
+    effect: { trust: 4, lift: true }
+  - id: aid
+    labelKey: world.action.aid
+    target: [player, nation]
+    cost: 0.15
+    success: 0.9
+    needs: { stronger: true }
+    serves: { spreadModel: 0.6, defendAllies: 0.6, capture: 0.3 }
+    effect: { trust: 6, growth: 0.4, stability: 3 }
+  - id: border_probe
+    labelKey: world.action.border_probe
+    target: [player, nation]
+    hostile: true
+    probe: true
+    cost: 0.05
+    success: 0.9
+    needs: { neighbour: true, tensionBelow: 38 }
+    serves: { probeWeakness: 1, domesticDistraction: 0.7 }
+    belief: { lowResolve: 0.8 }
+    effect: { tension: 3 }
+  - id: espionage
+    labelKey: world.action.espionage
+    target: [player, nation]
+    covert: 0.4
+    probe: true
+    cost: 0.05
+    success: 0.7
+    serves: { probeWeakness: 0.6, containRival: 0.4, capture: 0.3 }
+    belief: { lowResolve: 0.3 }
+    effect: { penetration: 10 }
+  - id: proxy_support
+    labelKey: world.action.proxy_support
+    target: [player, nation]
+    hostile: true
+    covert: 0.6
+    cost: 0.15
+    success: 0.6
+    serves: { containRival: 0.6, probeWeakness: 0.3, capture: 0.4 }
+    belief: { hostility: 0.3 }
+    effect: { stability: -6, unrest: 3 }
+  - id: fund_party
+    labelKey: world.action.fund_party
+    target: [player]
+    covert: 0.5
+    cost: 0.1
+    success: 0.8
+    serves: { capture: 1, spreadModel: 0.4 }
+    effect: { partyAppeal: 0.05 }
+  - id: back_plotter
+    labelKey: world.action.back_plotter
+    target: [player]
+    covert: 0.5
+    cost: 0.15
+    success: 0.8
+    needs: { criFrom: 45 }
+    serves: { capture: 0.8, probeWeakness: 0.4 }
+    effect: { backing: 15 }
+  - id: show_of_force
+    labelKey: world.action.show_of_force
+    target: [player, nation]
+    hostile: true
+    cost: 0.1
+    success: 1
+    needs: { tensionBelow: 38 }
+    serves: { containRival: 0.5, domesticDistraction: 0.6, blocCohesion: 0.3 }
+    belief: { lowResolve: 0.3 }
+    effect: { tension: 3, readiness: 2 }
+  - id: joint_exercise
+    labelKey: world.action.joint_exercise
+    target: [player, nation]
+    cost: 0.1
+    success: 0.9
+    needs: { ally: true }
+    serves: { defendAllies: 0.8, blocCohesion: 0.4 }
+    effect: { trust: 5, readiness: 3 }
+  - id: ultimatum
+    labelKey: world.action.ultimatum
+    target: [player]
+    hostile: true
+    probe: true
+    cost: 0.1
+    success: 1
+    needs: { tensionFrom: 28, tensionBelow: 40 }
+    serves: { probeWeakness: 0.8, domesticDistraction: 0.4 }
+    belief: { lowResolve: 0.8 }
+    effect: { tension: 3, event: foreign_ultimatum }

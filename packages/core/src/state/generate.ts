@@ -27,6 +27,7 @@ import { emptyCoalitionSys, seedSalience } from '../coalition/state';
 import { emptyButterfly } from '../flags/sprouts';
 import { seedInfo } from '../info';
 import { emptyInstitution, seedInstitution } from '../military/institution';
+import { emptyWorldAI, seedWorldAI } from '../foreign/setup';
 import { computeDerived, initialDerived } from '../telemetry';
 import { clamp } from '../math';
 import { createRngState, rngStream, type RngStream } from '../rng';
@@ -70,7 +71,7 @@ import type {
 /** Two decimals, no -0 (saves have no -0). */
 const round2g = (x: number): number => Math.round(x * 100) / 100 + 0;
 
-export const STATE_VERSION = 13;
+export const STATE_VERSION = 14;
 
 export interface NewGameSetup {
   seed: number;
@@ -452,7 +453,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
     const base = partyId !== null ? parties[partyId]?.ideology : null;
     const spread = archetype.ideologySpread * (base ? 1 : 1.5);
     const jitter = (c: number): number =>
-      Math.round(clamp(c + (npc.next() * 2 - 1) * spread, -100, 100));
+      Math.round(clamp(c + (npc.next() * 2 - 1) * spread, -100, 100)) + 0;
     const office = officeRaw === null ? null : brand<OfficeId>(`office:${officeRaw}`);
     const actor: Actor = {
       id,
@@ -708,6 +709,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
         growth: round1(sample(wr, nb.growth)),
         inflation: round1(sample(wr, nb.inflation)),
         commodityExposure: round2g(sample(wr, nb.commodityExposure)),
+        trend: 0,
       },
       military: {
         strength: Math.round(sample(wr, nb.strength)),
@@ -721,7 +723,18 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
         tradeDependence: Math.round(sample(wr, nb.tradeDependence)),
       },
       distance: nb.distance,
+      // M10 slice 4: filled by seedWorldAI once the world exists.
+      leader: brand<ActorId>(''),
+      goals: [],
+      relations: {},
+      intel: { penetrationOfPlayer: 0, networks: [] },
+      status: 'stable',
+      statusSince: 1,
+      beliefs: { resolve: 50, hostility: 50, reliability: 50 },
+      grudges: [],
     };
+    const made = nations[id];
+    if (made) made.econ.trend = made.econ.growth;
     borderTension[id] = tension;
     observation[`nation:${id}`] = {
       level: Math.max(0, startObs - 1) as Actor['observation'],
@@ -880,6 +893,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       globalDemand: 100,
       treaties: {},
       volatility,
+      ...emptyWorldAI(),
     },
     actors,
     factions,
@@ -993,6 +1007,8 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
   // M8: intel sources and the observation records decay reads (section 14).
   seedInfo(state, content);
   seedInstitution(state, content);
+  // M10 slice 4: the world AI: leaders, goals, relations between nations, blocs.
+  seedWorldAI(state, content);
   applyGovernment(state, founded, 1, content);
   seatLegislators(state, content, founding);
   calibrateEconomy(state, content, Math.round(sample(wg, e.bankFragility)));

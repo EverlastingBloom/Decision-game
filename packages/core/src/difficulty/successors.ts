@@ -118,7 +118,8 @@ export function spawnSuccessor(
   const base = partyId ? s.parties[partyId]?.ideology : undefined;
   const spread = archetype.ideologySpread * (base ? 1 : 1.5);
   const jitter = (c: number): number =>
-    Math.round(clamp(c + (r.next() * 2 - 1) * spread, -100, 100));
+    // + 0: Math.round can return -0, and saves have no -0.
+    Math.round(clamp(c + (r.next() * 2 - 1) * spread, -100, 100)) + 0;
   const actor: Actor = {
     id,
     name,

@@ -417,6 +417,27 @@ gameover.termLimit: Your time ran out.
 gameover.assassination: You were assassinated.
 gameover.other: The run ended.
 gameover.uprising: The streets brought you down.
+event.foreign_ultimatum: A neighbour has sent you an ultimatum.
+world.action.warm_ties: Warmer ties
+world.action.recall_ambassador: Ambassador recalled
+world.action.trade_deal: Trade deal
+world.action.tariffs: Tariffs
+world.action.sanction: Sanctions
+world.action.lift_sanctions: Sanctions lifted
+world.action.aid: Aid
+world.action.border_probe: Border probe
+world.action.espionage: Espionage
+world.action.proxy_support: Proxy support
+world.action.fund_party: Party funding
+world.action.back_plotter: Backing for plotters
+world.action.show_of_force: Show of force
+world.action.joint_exercise: Joint exercise
+world.action.ultimatum: Ultimatum
+world.status.stable: Stable
+world.status.unrest: Unrest
+world.status.crisis: Financial crisis
+world.status.coup: Coup
+world.status.civilWar: Civil war
 gameover.spill: Your own party replaced you.
 
 # Game screen (M7 redesign): scenes, top bar, inbox, settings

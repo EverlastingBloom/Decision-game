@@ -20,7 +20,10 @@ describe('nation generator', () => {
 
   it('produces a cast of 30 actors, 5 parties, factions, and a governing majority', () => {
     const s = buildWorld().state;
-    expect(Object.keys(s.actors)).toHaveLength(30);
+    // M10 slice 4: plus one leader per foreign nation, outside the domestic cast.
+    const foreign = Object.values(s.actors).filter((a) => a.role === 'foreign_leader');
+    expect(foreign).toHaveLength(Object.keys(s.world.nations).length);
+    expect(Object.keys(s.actors).length - foreign.length).toBe(30);
     expect(Object.keys(s.parties)).toHaveLength(5);
     expect(Object.keys(s.factions).length).toBeGreaterThanOrEqual(5);
     const gov = Object.values(s.parties).filter((p) => p.inGovernment);

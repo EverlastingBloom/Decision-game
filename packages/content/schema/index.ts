@@ -527,6 +527,21 @@ const officeDefSchema = z
   })
   .strict();
 
+/** M10 slice 4: what a foreign nation can want (section 13). */
+export const NATION_GOALS = [
+  'containRival',
+  'securePorts',
+  'extractResources',
+  'spreadModel',
+  'defendAllies',
+  'domesticDistraction',
+  'blocCohesion',
+  'hedge',
+  'probeWeakness',
+  'capture',
+] as const;
+export const NATION_STATUSES = ['stable', 'unrest', 'crisis', 'coup', 'civilWar'] as const;
+
 export const nationTemplateSchema = z
   .object({
     id: z.string().regex(/^[a-z_]+$/),
@@ -681,6 +696,22 @@ export const nationTemplateSchema = z
             growth: range.default([1, 3]),
             inflation: range.default([2, 4]),
             commodityExposure: range.default([0.2, 0.5]),
+            /** M10 slice 4: the leader's archetype weights (an actor of the foreign_leader role). */
+            leader: z.record(z.string(), z.number().positive()).default({ survivor: 1 }),
+            /** M10 slice 4: goal weights over the archetype's defaults from `foreign.goals`. */
+            goals: z.record(z.enum(NATION_GOALS), z.number().min(0).max(1)).default({}),
+          })
+          .strict(),
+      )
+      .default([]),
+    /** M10 slice 4: blocs at the start: a leader nation, member nations, and whether you are in. */
+    blocs: z
+      .array(
+        z
+          .object({
+            leader: z.string(),
+            members: z.array(z.string()).default([]),
+            player: z.boolean().default(false),
           })
           .strict(),
       )
@@ -1559,6 +1590,8 @@ export const telemetrySchema = z
             ambition: pos,
             opportunity: pos,
             foreign: pos,
+            /** M10 slice 4: CRI points at full strength of a regional coup precedent. */
+            precedent: pos,
             coupProofing: pos,
             counterintel: pos,
             militaryRespect: pos,
@@ -3760,6 +3793,241 @@ export type EscalationState = (typeof ESCALATION_STATES)[number];
 // Bundle
 // ---------------------------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------------------------
+// M10 slice 4: the world AI (section 13)
+// ---------------------------------------------------------------------------------------------
+
+const goalWeights = z.record(z.enum(NATION_GOALS), z.number().min(0).max(1));
+export const foreignActionSchema = z
+  .object({
+    id: z.string().regex(/^[a-z_]+$/),
+    labelKey: z.string(),
+    target: z.array(z.enum(['player', 'nation'])).min(1),
+    hostile: z.boolean().default(false),
+    /** Counts as probing (section 13 test 3). */
+    probe: z.boolean().default(false),
+    /** Covert: the exposure (0 = always seen). */
+    covert: z.number().min(0).max(1).default(0),
+    cost: z.number().min(0),
+    success: z.number().min(0).max(1),
+    needs: z
+      .object({
+        stronger: z.boolean().optional(),
+        sanctioning: z.boolean().optional(),
+        notSanctioning: z.boolean().optional(),
+        neighbour: z.boolean().optional(),
+        ally: z.boolean().optional(),
+        tensionFrom: z.number().min(0).max(100).optional(),
+        tensionBelow: z.number().min(0).max(100).optional(),
+        grudgeBelow: z.number().min(0).optional(),
+        criFrom: z.number().min(0).max(100).optional(),
+      })
+      .strict()
+      .default({}),
+    serves: goalWeights,
+    belief: z
+      .object({ lowResolve: z.number().optional(), hostility: z.number().optional() })
+      .strict()
+      .default({}),
+    effect: z
+      .object({
+        trust: z.number().optional(),
+        tension: z.number().optional(),
+        tradeDependence: z.number().optional(),
+        growth: z.number().optional(),
+        stability: z.number().optional(),
+        unrest: z.number().optional(),
+        readiness: z.number().optional(),
+        demandDrag: z.number().optional(),
+        blowback: z.number().optional(),
+        penetration: z.number().optional(),
+        partyAppeal: z.number().optional(),
+        backing: z.number().optional(),
+        sanction: z.boolean().optional(),
+        lift: z.boolean().optional(),
+        /** A warning template sent when it lands on the player. */
+        event: z.string().optional(),
+      })
+      .strict(),
+  })
+  .strict();
+export type ForeignActionDef = z.infer<typeof foreignActionSchema>;
+
+const unitF = z.number().min(0).max(1);
+export const foreignSchema = z
+  .object({
+    economy: z
+      .object({
+        demand: z
+          .object({ rho: unitF, noise: nonNegNum, min: z.number(), max: z.number() })
+          .strict(),
+        growth: z
+          .object({
+            beta: nonNegNum,
+            noise: nonNegNum,
+            pull: unitF,
+            min: z.number(),
+            max: z.number(),
+          })
+          .strict(),
+        statusHit: z.record(z.enum(NATION_STATUSES), nonNegNum),
+        inflation: z
+          .object({
+            pull: unitF,
+            target: z.number(),
+            perDemand: nonNegNum,
+            min: z.number(),
+            max: z.number(),
+          })
+          .strict(),
+        stability: z
+          .object({
+            base: z.number().min(0).max(100),
+            pull: unitF,
+            perGrowth: nonNegNum,
+            perSanction: nonNegNum,
+            noise: nonNegNum,
+            upset: z.object({ chance: unitF, hit: z.tuple([nonNegNum, nonNegNum]) }).strict(),
+          })
+          .strict(),
+      })
+      .strict(),
+    status: z
+      .object({
+        unrestBelow: z.number().min(0).max(100),
+        crisisGrowthBelow: z.number(),
+        coup: z.object({ below: z.number().min(0).max(100), chance: unitF }).strict(),
+        civilWar: z.object({ below: z.number().min(0).max(100), chance: unitF }).strict(),
+        recoverAbove: z.number().min(0).max(100),
+        settle: z
+          .object({ cycles: z.number().int().min(1), stability: z.number().min(0).max(100) })
+          .strict(),
+      })
+      .strict(),
+    shocks: z
+      .object({
+        recession: z
+          .object({
+            largest: z.number().int().min(1),
+            shock: z.string(),
+            cooldown: z.number().int().min(0),
+          })
+          .strict(),
+        commodity: z
+          .object({
+            exposureAbove: unitF,
+            statuses: z.array(z.enum(NATION_STATUSES)),
+            shock: z.string(),
+            cooldown: z.number().int().min(0),
+          })
+          .strict(),
+        keep: z.number().int().min(1),
+      })
+      .strict(),
+    setup: z
+      .object({
+        trustBase: z.number().min(0).max(100),
+        trustPerDistance: nonNegNum,
+        tensionPerDistance: nonNegNum,
+        tradeBase: nonNegNum,
+        tradePerDistance: nonNegNum,
+        neighbourTension: nonNegNum,
+        bloc: z.object({ trust: z.number(), tension: z.number() }).strict(),
+        rivalry: z.object({ trust: z.number(), tension: z.number() }).strict(),
+      })
+      .strict(),
+    goals: z.record(z.string(), goalWeights),
+    targeting: z
+      .object({
+        near: unitF,
+        rivalTrustBelow: z.number().min(0).max(100),
+        allyTrustFrom: z.number().min(0).max(100),
+        weakStabilityBelow: z.number().min(0).max(100),
+        tradeGdpShare: nonNegNum,
+        distractionPivot: z.number().positive(),
+      })
+      .strict(),
+    engine: z
+      .object({
+        threshold: z.number(),
+        noise: nonNegNum,
+        exposurePenalty: nonNegNum,
+        perGrudge: nonNegNum,
+        repeatPenalty: nonNegNum,
+        repeatWindow: z.number().int().min(0),
+        warAversion: z
+          .object({
+            weight: nonNegNum,
+            from: z.number().min(0).max(100),
+            span: z.number().positive(),
+          })
+          .strict(),
+        logKeep: z.number().int().min(1),
+      })
+      .strict(),
+    beliefs: z
+      .object({
+        foldResolve: z.number(),
+        forceResolve: z.number(),
+        hostilePerAct: z.number(),
+        defectReliability: z.number(),
+        drift: unitF,
+      })
+      .strict(),
+    grudges: z
+      .object({
+        perAct: nonNegNum,
+        decay: unitF,
+        dropBelow: nonNegNum,
+        trustPer: nonNegNum,
+        max: z.number().positive(),
+      })
+      .strict(),
+    relations: z.object({ pull: unitF, commonEnemyTrust: nonNegNum }).strict(),
+    bloc: z
+      .object({
+        window: z.number().int().min(1),
+        courtVerbs: z.array(z.string()),
+        hostileVerbs: z.array(z.string()),
+        joinSanctions: z.object({ base: unitF, perTrust: nonNegNum }).strict(),
+      })
+      .strict(),
+    sanctions: z
+      .object({
+        perNation: nonNegNum,
+        maxDrag: nonNegNum,
+        gdpWeight: nonNegNum,
+        blowback: nonNegNum,
+        foldVerbs: z.array(z.string()).min(1),
+      })
+      .strict(),
+    fog: z
+      .object({
+        base: unitF,
+        perObservation: nonNegNum,
+        perCounterintel: nonNegNum,
+        caughtTrust: z.number(),
+      })
+      .strict(),
+    contagion: z
+      .object({
+        civilWar: z
+          .object({
+            tension: nonNegNum,
+            unrest: nonNegNum,
+            refugees: z.object({ strength: unitF, halfLife: z.number().int().min(1) }).strict(),
+          })
+          .strict(),
+        crisisDrag: nonNegNum,
+        coupPrecedent: z.object({ strength: unitF, halfLife: z.number().int().min(1) }).strict(),
+      })
+      .strict(),
+    backing: z.object({ decay: unitF }).strict(),
+    actions: z.array(foreignActionSchema).min(1),
+  })
+  .strict();
+export type ForeignDef = z.infer<typeof foreignSchema>;
+
 export const bundleDataSchema = z
   .object({
     schemaVersion: z.number().int(),
@@ -3792,6 +4060,7 @@ export const bundleDataSchema = z
     counters: z.array(counterSchema),
     baits: z.array(baitSchema),
     military: militarySchema,
+    foreign: foreignSchema,
   })
   .strict();
 export type ContentData = z.infer<typeof bundleDataSchema>;

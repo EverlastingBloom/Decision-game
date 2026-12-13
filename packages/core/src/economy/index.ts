@@ -11,7 +11,7 @@
  */
 import type { ContentBundle } from '@mandate/content/schema';
 import { assertFinite, clamp, pow15 } from '../math';
-import { rngStream } from '../rng';
+import { rngStream, type RngStream } from '../rng';
 import type { RegionId, SectorId, Tick } from '../state/ids';
 import type { ActiveShock, EconAnchors, EconHistoryEntry, WorldState } from '../state/types';
 import { computeDerived, readMetric, writeMetric } from '../telemetry';
@@ -257,6 +257,43 @@ function updateShocks(
   econ.energyShock = shockTotals(s, content).energy;
 }
 
+/**
+ * M10 slice 4: the world AI starts one of the economy's shocks (a global recession, a commodity
+ * swing). Null when it is already running or the shock slots are full. It takes effect from the
+ * next Briefing, like any shock.
+ */
+export function startWorldShock(
+  s: WorldState,
+  content: ContentBundle,
+  shockId: string,
+  sign: 1 | -1,
+  r: RngStream,
+): ActiveShock | null {
+  const econ = s.nation.econ;
+  const def = content.shocks.find((d) => d.id === shockId);
+  if (!def) return null;
+  if (econ.shocks.length >= content.economy.fiscal.maxActiveShocks) return null;
+  if (econ.shocks.some((a) => a.shockId === def.id)) return null;
+  const duration =
+    Math.floor(def.duration[0]) +
+    r.int(Math.floor(def.duration[1]) - Math.floor(def.duration[0]) + 1);
+  const shock: ActiveShock = {
+    id: `shock:${def.id}:${s.tick}:world`,
+    shockId: def.id,
+    sign,
+    startTick: s.tick + 1,
+    untilTick: s.tick + duration,
+    crisis: def.crisis,
+  };
+  econ.shocks.push(shock);
+  for (const path of Object.keys(def.onStart).sort()) {
+    const range = content.economy.ranges[path];
+    const v = readMetric(s, path) + (def.onStart[path] ?? 0);
+    writeMetric(s, path, range ? clamp(v, range[0], range[1]) : v);
+  }
+  return shock;
+}
+
 // ---------------------------------------------------------------------------------------------
 // One monthly sub-step
 // ---------------------------------------------------------------------------------------------
@@ -280,7 +317,9 @@ export function economySubstep(
   const vol = volatilityFactor(s, content);
   const noise = rngStream(s.rng, 'economy');
   const shocks = shockTotals(s, content);
-  const globalDemand = s.world.globalDemand + shocks.global;
+  // M10 slice 4: the world's business cycle, less what sanctions, tariffs, and neighbours'
+  // crises take from demand for your exports.
+  const globalDemand = s.world.globalDemand + shocks.global - (s.world.demandDrag ?? 0);
 
   // 1. transmission lags (policy reaches the economy gradually)
   const alpha = E.transmission.rateLagAlpha;

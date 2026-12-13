@@ -163,6 +163,20 @@ export interface EventDataMap {
     refused: string | null;
   };
   OrdersRefused: { branch: string; mission: string; p: number };
+  // M10 slice 4: the world AI (section 13)
+  NationActed: {
+    nation: string;
+    action: string;
+    target: string;
+    success: boolean;
+    covert: boolean;
+  };
+  NationStatusChanged: { nation: string; from: string; to: string };
+  WorldShock: { kind: string; shock: string; cause: string };
+  SanctionsImposed: { by: string; target: string; joined: string[] };
+  SanctionsLifted: { by: string; target: string };
+  PlayerFolded: { to: string };
+  BlocDefection: { bloc: string; verb: string; target: string };
   // M10 slice 3b: the civil coup (mass uprising) and the soft coup (leadership spill)
   UprisingTipped: { point: string; mobilization: number };
   StreetsCleared: { refusedShare: number; refusers: string[]; result: string | null };

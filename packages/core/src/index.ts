@@ -117,6 +117,8 @@ export {
   type HookCtx,
   type HookStep,
 } from './military/coup';
+export * from './foreign';
+export { startWorldShock } from './economy';
 export {
   uprisingHook,
   uprisingLive,

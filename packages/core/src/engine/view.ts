@@ -204,6 +204,12 @@ export interface FoggedView {
    * crowds' size and the strike), the elites' mood is not; a spill's pledge counts are fogged.
    */
   crises: { uprising: UprisingView | null; spill: SpillView | null };
+  /**
+   * M10 slice 4: the world as the player sees it (the war room's data, section 13). Statuses and
+   * public acts are news; trust and tension need an observation level; covert acts show only when
+   * they were caught.
+   */
+  world: WorldView;
   gameOver: GameOverRecord | null;
   /** M4: the verb panel (catalog from content), queue, outcomes, probes, honeymoon. */
   verbs: VerbsView;
@@ -501,6 +507,7 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
     reputation: buildReputation(s, content),
     agendaOptions,
     crises: { uprising: buildUprisingView(s), spill: spillView(s, content) },
+    world: buildWorldView(s),
     gameOver: s.gameOver ? { ...s.gameOver } : null,
     verbs: buildVerbsView(s, content),
     advice: buildAdviceView(s),
@@ -566,5 +573,78 @@ function buildUprisingView(s: WorldState): UprisingView | null {
     mobilization: Math.round(u.mobilization / 5) * 5,
     paralysis: Math.round(u.paralysis * 10) / 10,
     marks: [...u.marks],
+  };
+}
+
+/** M10 slice 4: one nation as the player sees it. */
+export interface NationView {
+  id: string;
+  name: string;
+  archetype: string;
+  leader: string;
+  status: string;
+  distance: number;
+  /** Rounded to 5; null below observation level 1. */
+  trust: number | null;
+  tension: number | null;
+  sanctionsYou: boolean;
+  bloc: string | null;
+}
+export interface WorldView {
+  nations: NationView[];
+  /** Global demand for exports, as the markets report it (rounded). */
+  globalDemand: number;
+  /** Demand you lose to sanctions, tariffs, and neighbours' crises (rounded). */
+  demandDrag: number;
+  /** The blocs you belong to. */
+  blocs: string[];
+  /** What you saw the world do, newest last. */
+  recent: { tick: number; nation: string; action: string; target: string; success: boolean }[];
+  /** World-level shocks, newest last. */
+  shocks: { tick: number; kind: string }[];
+}
+
+function buildWorldView(s: WorldState): WorldView {
+  const w = s.world;
+  const on = w.sanctions.find((x) => x.target === 'player' && x.liftedTick === null);
+  const nations: NationView[] = Object.values(w.nations)
+    .sort((a, b) => (a.id < b.id ? -1 : 1))
+    .map((n) => {
+      const id = n.id;
+      const obs = s.info.observation[`nation:${id}`]?.level ?? 0;
+      const r5 = (x: number): number => Math.round(x / 5) * 5;
+      const bloc = w.blocs.find((b) => b.leader === id || b.members.includes(id))?.id ?? null;
+      return {
+        id,
+        name: n.name,
+        archetype: n.archetype,
+        leader: n.leader,
+        status: n.status,
+        distance: n.distance,
+        trust: obs >= 1 ? r5(n.relationToPlayer.trust) : null,
+        tension:
+          obs >= 1
+            ? r5(Math.max(n.relationToPlayer.tension, s.nation.security.borderTension[id] ?? 0))
+            : null,
+        sanctionsYou: on?.by.includes(id) ?? false,
+        bloc,
+      };
+    });
+  return {
+    nations,
+    globalDemand: Math.round(w.globalDemand),
+    demandDrag: Math.round(w.demandDrag),
+    blocs: w.blocs.filter((b) => b.player).map((b) => b.id),
+    recent: w.log
+      .filter((a) => a.seen)
+      .slice(-10)
+      .map((a) => ({
+        tick: a.tick,
+        nation: a.nation,
+        action: a.action,
+        target: a.target,
+        success: a.success,
+      })),
+    shocks: w.shocks.map((x) => ({ tick: x.tick, kind: x.kind })),
   };
 }

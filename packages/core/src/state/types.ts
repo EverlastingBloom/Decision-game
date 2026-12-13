@@ -1422,25 +1422,131 @@ export interface PressureState {
 // World (section 13). Lite placeholder until M10.
 // ---------------------------------------------------------------------------------------------
 
-export interface ForeignNationLite {
+/** SPEC (section 13), M10 slice 4. The dossier on the player is `dossier.views['nation:<id>']`. */
+export interface ForeignNation {
   id: NationId;
   name: string;
   archetype: 'hegemon' | 'regionalPower' | 'rival' | 'smallAlly' | 'patron' | 'pariah' | 'bloc';
+  // SPEC: an actor of the foreign_leader role (inert in the domestic actor loop).
+  leader: ActorId;
   domesticStability: Pct;
-  econ: { gdp: number; growth: number; inflation: number; commodityExposure: number };
+  econ: {
+    gdp: number;
+    growth: number;
+    inflation: number;
+    commodityExposure: number;
+    trend: number;
+  };
   military: { strength: number; readiness: Pct; nuclear: boolean };
   ideology: Ideology;
+  // SPEC: what it wants; targets are found in the world each cycle.
+  goals: NationGoal[];
+  // SPEC: its relations with the other foreign nations (the player's are `relationToPlayer`).
+  relations: Record<NationId, NationRelation>;
+  // SPEC: its spies in your country.
+  intel: { penetrationOfPlayer: number; networks: IntelNetwork[] };
   relationToPlayer: { trust: number; tension: number; tradeDependence: number };
   /** M10: 1 = across the border; logistics fall with distance (section 12). */
   distance: number;
+  /** M10 slice 4: domestic status, and since when. */
+  status: NationStatus;
+  statusSince: Tick;
+  /** M10 slice 4: what it believes about the player, from visible behaviour only, 0..100. */
+  beliefs: { resolve: number; hostility: number; reliability: number };
+  /** M10 slice 4: grudges against other nations or the player (`player`). */
+  grudges: NationGrudge[];
+}
+/** The lite shape before M10 slice 4 (kept as a name for older code and saves). */
+export type ForeignNationLite = ForeignNation;
+export type NationStatus = 'stable' | 'unrest' | 'crisis' | 'coup' | 'civilWar';
+export type NationGoalKind =
+  | 'containRival'
+  | 'securePorts'
+  | 'extractResources'
+  | 'spreadModel'
+  | 'defendAllies'
+  | 'domesticDistraction'
+  | 'blocCohesion'
+  | 'hedge'
+  | 'probeWeakness'
+  | 'capture';
+export interface NationGoal {
+  kind: NationGoalKind;
+  weight: number;
+}
+export interface NationRelation {
+  trust: number;
+  tension: number;
+  tradeDependence: number;
+  defensePact: boolean;
+  /** Sum of grudge weights it holds against the other side (a cache, refreshed each cycle). */
+  grievances: number;
+}
+export interface IntelNetwork {
+  id: string;
+  strength: number;
+  sinceTick: Tick;
+  exposed: boolean;
+}
+export interface NationGrudge {
+  /** A NationId, or 'player'. */
+  against: string;
+  weight: number;
+  sinceTick: Tick;
+  reason: string;
+}
+/** M10 slice 4: one thing a nation did (the world log; `seen` is what the player learned). */
+export interface WorldAction {
+  tick: Tick;
+  nation: NationId;
+  action: string;
+  /** A NationId, or 'player'. */
+  target: string;
+  success: boolean;
+  seen: boolean;
+  utility: number;
+}
+export interface Bloc {
+  id: string;
+  leader: NationId;
+  members: NationId[];
+  /** The player is a member. */
+  player: boolean;
+}
+export interface SanctionRegime {
+  id: string;
+  /** A NationId, or 'player'. */
+  target: string;
+  by: NationId[];
+  sinceTick: Tick;
+  liftedTick: Tick | null;
 }
 export interface WorldNations {
-  nations: Record<NationId, ForeignNationLite>;
+  nations: Record<NationId, ForeignNation>;
   worldRate: number;
   globalDemand: number;
   /** Added (M2): 0..100, scales shocks and check variance. */
   volatility: number;
   treaties: Record<TreatyId, { id: TreatyId; kind: string; parties: NationId[] }>;
+  /** M10 slice 4: the business cycle behind global demand (demand = 100 + cycle). */
+  demandCycle: number;
+  /** M10 slice 4: demand lost for your exports (sanctions, tariffs, neighbours' crises). */
+  demandDrag: number;
+  /** M10 slice 4: temporary drags (tariffs), each until a tick. */
+  drags: { amount: number; untilTick: Tick; source: string }[];
+  blocs: Bloc[];
+  sanctions: SanctionRegime[];
+  /** World-level shocks detected (newest last). */
+  shocks: { tick: Tick; kind: string; cause: string }[];
+  /** Cooldowns by world-shock kind (tick it may fire again). */
+  shockCooldowns: Record<string, Tick>;
+  log: WorldAction[];
+  /** Your acts that broke with your bloc (newest last). */
+  defections: { tick: Tick; bloc: string; verb: string; target: string }[];
+  /** Times you gave way to a sanctioning nation (newest last). */
+  folds: { tick: Tick; to: NationId }[];
+  /** Foreign backing for plots against you, 0..100 (the CRI's foreign term). */
+  foreignBacking: number;
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -19,6 +19,7 @@ import { attributionAfterVerb } from '../info/secrets';
 import { recordNotebook } from '../info/knowledge';
 import { dossierAfterVerb } from '../dossier';
 import { tensionAfterVerb } from '../difficulty/tension';
+import { foreignAfterVerb } from '../foreign';
 
 /** Guard against runaway delegation chains within one Resolution. */
 const MAX_RESOLUTIONS = 200;
@@ -31,6 +32,8 @@ function afterResolved(ctx: VerbCtx, parent: GameEvent, resolved: readonly Resol
     recordNotebook(ctx.state, ctx.content, r.item, r.tier);
     dossierAfterVerb(ctx.state, ctx.content, r.item, ctx.emitter.all(), r.tier);
     tensionAfterVerb(ctx.state, ctx.content, r.item, r.tier);
+    // M10 slice 4: nations read the player's visible acts toward them (section 13).
+    foreignAfterVerb(ctx.state, ctx.content, r.item, r.tier, ctx.emitter, parent);
   }
   if (resolved.some((r) => r.item.planId !== null)) schedulePlans(ctx, parent);
   evaluateContingencies(ctx, parent);

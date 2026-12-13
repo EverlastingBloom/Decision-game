@@ -174,6 +174,50 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
       err('structure', file, 'cast', 'exactly one cast entry must have party: player');
   }
 
+  // M10 slice 4: the world AI's actions, shocks, templates, and each template's blocs and leaders.
+  {
+    const W = data.foreign;
+    for (const d of dupes(W.actions.map((x) => x.id)))
+      err('duplicate-id', 'foreign', d, `duplicate world action "${d}"`);
+    W.actions.forEach((x, i) => {
+      needString('foreign', `actions.${i}.labelKey`, x.labelKey);
+      if (x.effect.event !== undefined && !data.events.some((e) => e.id === x.effect.event))
+        err(
+          'dangling-ref',
+          'foreign',
+          `actions.${i}.effect.event`,
+          `unknown event template "${x.effect.event}"`,
+        );
+    });
+    for (const k of ['recession', 'commodity'] as const)
+      if (!data.shocks.some((x) => x.id === W.shocks[k].shock))
+        err('dangling-ref', 'foreign', `shocks.${k}.shock`, `unknown shock "${W.shocks[k].shock}"`);
+    for (const t of data.nations) {
+      const ids = new Set(t.neighbors.map((n) => n.id));
+      t.neighbors.forEach((n, i) => {
+        for (const a of Object.keys(n.leader))
+          if (!data.archetypes.some((x) => x.id === a))
+            err(
+              'dangling-ref',
+              `nations/${t.id}`,
+              `neighbors.${i}.leader`,
+              `unknown archetype "${a}"`,
+            );
+        if (W.goals[n.archetype] === undefined)
+          err(
+            'dangling-ref',
+            'foreign',
+            `goals.${n.archetype}`,
+            'no default goals for this archetype',
+          );
+      });
+      t.blocs.forEach((b, i) => {
+        for (const id of [b.leader, ...b.members])
+          if (!ids.has(id))
+            err('dangling-ref', `nations/${t.id}`, `blocs.${i}`, `unknown neighbour "${id}"`);
+      });
+    }
+  }
   // M3: constitutions and politics.
   for (const c of data.constitutions) {
     const file = `constitutions/${c.id}`;

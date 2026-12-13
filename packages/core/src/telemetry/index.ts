@@ -191,7 +191,11 @@ export function computeCri(
   // M10 slice 2: the section 12 aggregate (weights in content) and the counterintel level.
   const coupProofing = coupProofingScore(s, content);
   const counterintel = clamp(mil.coupProofing.counterintel, 0, 100);
-  const foreignBacking = 0; // foreign patrons arrive with M10 slice 4
+  // M10 slice 4: patrons backing plots (the world AI), and a regional ally's coup as precedent.
+  const foreignBacking = clamp(s.world.foreignBacking ?? 0, 0, 100);
+  const precedent = s.flags.byKey['regional_coup_precedent']
+    ? (s.flags.byId[s.flags.byKey['regional_coup_precedent']]?.strength ?? 0)
+    : 0;
   const politicization = Math.max(
     0,
     mil.officerCorps.politicization - content.military.institution.doctrine.politicizationNeutral,
@@ -203,7 +207,8 @@ export function computeCri(
       w.legitimacy * (100 - legitimacy) +
       w.ambition * maxAmbition +
       w.opportunity * opportunity +
-      w.foreign * foreignBacking -
+      w.foreign * foreignBacking +
+      w.precedent * precedent -
       w.coupProofing * coupProofing -
       w.counterintel * counterintel -
       w.militaryRespect * militaryRespect +

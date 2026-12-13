@@ -118,6 +118,35 @@ export function validateState(s: WorldState, opts: ValidateOptions = {}): Violat
     if (!LADDER.includes(s.nation.security.escalation[n] as string))
       bad('range', path, 'unknown escalation state');
   }
+  // M10 slice 4 (section 13 test 1): no negative GDP, relations and meters in range, real refs.
+  const pct = (v: number): boolean => Number.isFinite(v) && v >= 0 && v <= 100;
+  for (const id of sortedKeys(s.world.nations)) {
+    const n = s.world.nations[id];
+    if (!n) continue;
+    const path = `world.nations.${id}`;
+    if (!(n.econ.gdp > 0)) bad('range', path, 'GDP must stay positive');
+    if (!pct(n.domesticStability)) bad('range', path, 'stability out of range');
+    const rp = n.relationToPlayer;
+    if (!pct(rp.trust) || !pct(rp.tension) || !pct(rp.tradeDependence))
+      bad('range', `${path}.relationToPlayer`, 'relation out of range');
+    for (const o of sortedKeys(n.relations)) {
+      const r = n.relations[o];
+      if (s.world.nations[o] === undefined) bad('refs', `${path}.relations.${o}`, 'unknown nation');
+      if (r && (!pct(r.trust) || !pct(r.tension) || !pct(r.tradeDependence)))
+        bad('range', `${path}.relations.${o}`, 'relation out of range');
+    }
+    const b = n.beliefs;
+    if (b && (!pct(b.resolve) || !pct(b.hostility) || !pct(b.reliability)))
+      bad('range', `${path}.beliefs`, 'belief out of range');
+    if (n.leader !== undefined && !actorExists(n.leader))
+      bad('refs', `${path}.leader`, `unknown actor ${n.leader}`);
+  }
+  for (const r of s.world.sanctions ?? [])
+    for (const by of r.by)
+      if (s.world.nations[by] === undefined)
+        bad('refs', `world.sanctions.${r.id}`, `unknown nation ${by}`);
+  if (s.world.foreignBacking !== undefined && !pct(s.world.foreignBacking))
+    bad('range', 'world.foreignBacking', 'out of range');
   for (const d of s.nation.military.deployments) {
     const path = `nation.military.deployments.${d.id}`;
     if (s.nation.military.branches[d.branch] === undefined)
