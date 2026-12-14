@@ -41,6 +41,11 @@ export function sanctionersOf(s: WorldState, target: string): NationId[] {
   return reg ? [...reg.by] : [];
 }
 
+/** The player sanctions this nation. */
+export function playerSanctions(s: WorldState, target: string): boolean {
+  return s.world.sanctions.some((x) => x.target === target && x.liftedTick === null && x.player);
+}
+
 /** Is this nation a regional ally of the player (a neighbour ally, or a bloc partner)? */
 export function regionalAlly(s: WorldState, n: ForeignNation): boolean {
   if (n.distance !== 1) return false;
@@ -78,7 +83,7 @@ export function worldEconomy(
     const n = s.world.nations[id];
     if (!n) continue;
     const f = rngStream(s.rng, 'world').fork(`econ|${s.tick}|${id}`);
-    const sanctioned = sanctionersOf(s, id).length;
+    const sanctioned = sanctionersOf(s, id).length + (playerSanctions(s, id) ? 1 : 0);
     const sanctioning = s.world.sanctions.filter(
       (x) => x.liftedTick === null && x.by.includes(id),
     ).length;

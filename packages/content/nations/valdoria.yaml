@@ -447,3 +447,7 @@ neighbors:
 # Kestria stands outside.
 blocs:
   - { leader: aurelian_concord, members: [morvane], player: true }
+# Treaties in force at the start (section 13, D-116): the Concord's defense pact binds you,
+# the Concord, and Morvane.
+treaties:
+  - { template: defense_pact, parties: [aurelian_concord, morvane], player: true }

@@ -438,6 +438,30 @@ world.status.unrest: Unrest
 world.status.crisis: Financial crisis
 world.status.coup: Coup
 world.status.civilWar: Civil war
+diplomacy.act.open_embassy: Open an embassy
+diplomacy.act.recall_ambassador: Recall the ambassador
+diplomacy.act.share_intel: Share intelligence
+diplomacy.act.espionage: Espionage
+diplomacy.act.tariffs: Tariffs
+diplomacy.act.sanction: Sanctions
+diplomacy.act.lift_sanctions: Lift sanctions
+diplomacy.act.aid: Aid
+diplomacy.act.proxy_support: Back their opposition
+diplomacy.act.show_of_force: Show of force
+diplomacy.act.propose_treaty: Propose a treaty
+treaty.trade_pact: Trade pact
+treaty.defense_pact: Defense pact
+treaty.non_aggression: Non-aggression pact
+treaty.basing_agreement: Basing agreement
+treaty.clause.open_markets: No new tariffs or sanctions between the parties
+treaty.clause.stable_prices: Keep inflation in check
+treaty.clause.mutual_defense: An attack on one is an attack on all
+treaty.clause.no_hostility: No hostile acts between the parties
+treaty.clause.no_attack: No attacks between the parties
+treaty.clause.host_base: Host the partner's forces
+treaty.annex.basing_rights: Secret basing rights
+treaty.annex.arms_deal: Secret arms deal
+treaty.annex.intel_exchange: Secret intelligence exchange
 gameover.spill: Your own party replaced you.
 
 # Game screen (M7 redesign): scenes, top bar, inbox, settings

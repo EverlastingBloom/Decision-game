@@ -49,6 +49,7 @@ export function emptyWorldAI(): Omit<
     defections: [],
     folds: [],
     foreignBacking: 0,
+    obligations: [],
   };
 }
 

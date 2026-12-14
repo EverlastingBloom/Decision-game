@@ -704,6 +704,18 @@ export const nationTemplateSchema = z
           .strict(),
       )
       .default([]),
+    /** M10 slice 5: treaties in force at the start (a template, its nation parties, you or not). */
+    treaties: z
+      .array(
+        z
+          .object({
+            template: z.string(),
+            parties: z.array(z.string()).min(1),
+            player: z.boolean().default(true),
+          })
+          .strict(),
+      )
+      .default([]),
     /** M10 slice 4: blocs at the start: a leader nation, member nations, and whether you are in. */
     blocs: z
       .array(
@@ -921,6 +933,8 @@ export const effectSchema = z.discriminatedUnion('effect', [
   z.object({ effect: z.literal('deploy'), unrest: z.number().default(-6) }).strict(),
   /** M10 operations layer: apply the mission's outcome tier (section 12). */
   z.object({ effect: z.literal('operation') }).strict(),
+  /** M10 slice 5: apply a diplomacy act on a nation (section 13). */
+  z.object({ effect: z.literal('diplomacy') }).strict(),
   /** M10 slice 2: the army as an institution (section 12). Each reads its verb's params. */
   z.object({ effect: z.literal('procure') }).strict(),
   z.object({ effect: z.literal('militaryReform') }).strict(),
@@ -998,7 +1012,8 @@ export const verbSchema = z
     check: z
       .object({
         /** `operation` (M10): the base comes from the section 12 Power model, not `base`. */
-        kind: z.enum(['simple', 'contested', 'none', 'operation']),
+        /** `diplomacy` (M10 slice 5): the base comes from the act and the nation's goodwill. */
+        kind: z.enum(['simple', 'contested', 'none', 'operation', 'diplomacy']),
         base: z.number(),
         skill: z.enum(skillNames),
         modifiers: z.array(verbModifierSchema).default([]),
@@ -4028,6 +4043,171 @@ export const foreignSchema = z
   .strict();
 export type ForeignDef = z.infer<typeof foreignSchema>;
 
+// ---------------------------------------------------------------------------------------------
+// Diplomacy and treaties (section 13, M10 slice 5, D-116)
+// ---------------------------------------------------------------------------------------------
+
+export const TREATY_KINDS = [
+  'trade',
+  'defense',
+  'nonAggression',
+  'sanctionsRegime',
+  'basing',
+  'debtRestructuring',
+  'union',
+] as const;
+
+const diplomacyEffectSchema = z
+  .object({
+    trust: z.number().optional(),
+    tension: z.number().optional(),
+    border: z.number().optional(),
+    growth: z.number().optional(),
+    stability: z.number().optional(),
+    observation: z.number().int().min(0).max(3).optional(),
+    embassy: z.boolean().optional(),
+    resolve: z.number().optional(),
+    approval: z.number().optional(),
+    sanction: z.boolean().optional(),
+    lift: z.boolean().optional(),
+    drag: z
+      .object({ amount: nonNegNum, cycles: z.number().int().min(1) })
+      .strict()
+      .optional(),
+  })
+  .strict();
+export type DiplomacyEffectDef = z.infer<typeof diplomacyEffectSchema>;
+
+export const diplomacyActSchema = z
+  .object({
+    id: z.string().regex(/^[a-z_]+$/),
+    labelKey: z.string(),
+    kind: z.enum(['cooperative', 'unilateral', 'covert']),
+    base: z.number().min(0).max(100),
+    perTrust: nonNegNum.default(0),
+    hostile: z.boolean().default(false),
+    court: z.boolean().default(false),
+    needs: z
+      .object({
+        embassy: z.boolean().optional(),
+        sanctioning: z.boolean().optional(),
+        treaty: z.boolean().optional(),
+      })
+      .strict()
+      .default({}),
+    effect: diplomacyEffectSchema,
+    onFailure: diplomacyEffectSchema.default({}),
+  })
+  .strict();
+export type DiplomacyActDef = z.infer<typeof diplomacyActSchema>;
+
+const inForceSchema = z
+  .object({
+    demand: z.number().optional(),
+    trust: z.number().optional(),
+    tension: z.number().optional(),
+    tradeDependence: z.number().optional(),
+    partnerGrowth: z.number().optional(),
+    borderCooling: nonNegNum.optional(),
+    approval: z.number().optional(),
+  })
+  .strict();
+export type InForceDef = z.infer<typeof inForceSchema>;
+
+export const treatyTemplateSchema = z
+  .object({
+    id: z.string().regex(/^[a-z_]+$/),
+    kind: z.enum(TREATY_KINDS),
+    labelKey: z.string(),
+    /** For the ratification bill's title. */
+    title: z.string(),
+    base: z.number().min(0).max(100),
+    goals: z.record(z.enum(NATION_GOALS), z.number()).default({}),
+    perGap: nonNegNum,
+    minTrust: z.number().min(0).max(100),
+    ratification: z
+      .object({
+        required: z.boolean(),
+        threshold: z.union([z.enum(['passage', 'amendment']), thresholdRuleSchema]),
+      })
+      .strict(),
+    position: ideologySchema,
+    publicSupport: z.number().min(-1).max(1),
+    expiry: z.number().int().min(1).nullable(),
+    inForce: inForceSchema,
+    clauses: z
+      .array(
+        z
+          .object({
+            id: z.string().regex(/^[a-z_]+$/),
+            labelKey: z.string(),
+            obliges: z.enum(['player', 'partners', 'all']),
+            breaksOn: z.array(z.string()).default([]),
+            test: z.string().nullable().default(null),
+            trigger: z.enum(['attack']).nullable().default(null),
+          })
+          .strict(),
+      )
+      .min(1),
+  })
+  .strict();
+export type TreatyTemplateDef = z.infer<typeof treatyTemplateSchema>;
+
+export const diplomacySchema = z
+  .object({
+    billTitle: z.string(),
+    defaultAct: z.string(),
+    acts: z.array(diplomacyActSchema).min(1),
+    treaties: z.array(treatyTemplateSchema).min(1),
+    annexes: z.array(
+      z
+        .object({
+          id: z.string().regex(/^[a-z_]+$/),
+          labelKey: z.string(),
+          sweetener: nonNegNum,
+          evidence: z.tuple([z.number().min(0).max(100), z.number().min(0).max(100)]),
+          damage: z
+            .object({ approval: nonNegNum, trust: nonNegNum, legal: nonNegNum, foreign: nonNegNum })
+            .strict(),
+          inForce: inForceSchema,
+        })
+        .strict(),
+    ),
+    exposure: z
+      .object({
+        learnBase: unitF,
+        perPenetration: nonNegNum,
+        hostilityFrom: z.number().min(0).max(100),
+      })
+      .strict(),
+    pacts: z
+      .object({
+        playerEscalation: z.enum(['showOfForce', 'skirmish', 'limitedWar', 'fullWar']),
+        nationTension: z.number().min(0).max(100),
+        rearmGap: nonNegNum,
+        honour: z.object({ base: unitF, perTrust: nonNegNum, perReliability: nonNegNum }).strict(),
+        support: z
+          .object({
+            tension: z.number(),
+            border: z.number(),
+            approval: z.number(),
+            trust: z.number(),
+          })
+          .strict(),
+        playerDue: z.number().int().min(1),
+        honouredBy: z.array(z.string()),
+        broken: z
+          .object({ trust: z.number(), reliability: z.number(), approval: z.number() })
+          .strict(),
+        abandoned: z.object({ approval: z.number(), resolve: z.number() }).strict(),
+      })
+      .strict(),
+    breach: z.object({ trust: z.number(), maxBreaches: z.number().int().min(1) }).strict(),
+    rejection: z.object({ trust: z.number() }).strict(),
+  })
+  .strict();
+export type DiplomacyDef = z.infer<typeof diplomacySchema>;
+
 export const bundleDataSchema = z
   .object({
     schemaVersion: z.number().int(),
@@ -4061,6 +4241,7 @@ export const bundleDataSchema = z
     baits: z.array(baitSchema),
     military: militarySchema,
     foreign: foreignSchema,
+    diplomacy: diplomacySchema,
   })
   .strict();
 export type ContentData = z.infer<typeof bundleDataSchema>;

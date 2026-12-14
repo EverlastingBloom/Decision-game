@@ -1446,3 +1446,85 @@ The world update loop of section 13 lives in `core/src/foreign/` and runs in Aft
 - Habitual: 0%.
 
 Most moves are within 40-run noise. The fairness gate (Oracle 70%+ on Statesman) passes. The competent band gap is unchanged in kind and stays an M11 item (D-103).
+
+## D-116 · M10 slice 5: diplomacy and treaties
+
+The player's half of section 13: the diplomacy toolbox on `nation` targets and treaties as data. Tunables live in the new `diplomacy/diplomacy.yaml`. Nation templates gained `treaties` (in force at the start).
+
+**One verb, many acts.**
+
+- The toolbox is a single `diplomacy` verb with an `act` param, mirroring `mission`. There are 11 acts in content: open an embassy, recall the ambassador, share intelligence, espionage, tariffs, sanctions, lift sanctions, aid, proxy support, a show of force, and propose a treaty.
+- Acts are cooperative, unilateral, or covert. A new `diplomacy` check kind takes its base from the act:
+  - cooperative acts add `perTrust × (the nation's trust in you − 50)`;
+  - a treaty proposal adds the template's base, its interest weights over the nation's goals, and an annex's sweetener, minus `perGap ×` the ideology distance between the nation and your leader.
+- Below the template's `minTrust` the base is 1: they will not sign.
+- Tiers: a partial success applies half the effect, and a treaty is signed without its annex. A covert act that fails quietly does nothing; only a critical failure is caught.
+- **Why a default act:** the action wheel sends no params, and section 1A requires every legal verb-target pair to resolve. With no act named, the verb does `defaultAct` (`share_intel`, which needs nothing). Proposing treaties needs the war room UI (slice 7) to pass params.
+- Acts carry `hostile` and `court` flags. `foreignAfterVerb` reads them as well as the slice 4 verb lists, so grudges and bloc defections work for diplomacy too: aiding the hegemon's rival is a defection.
+- The player can sanction a nation: `SanctionRegime` gained `player`, and the world economy counts it like a nation sanctioner.
+- `ForeignNation` gained `embassy` (true everywhere at the start). Opening one raises the observation floor to 1.
+
+**Treaties.**
+
+- The lite record became the SPEC `Treaty`, plus template, player, status, dates, the ratification bill, the vote, the annex and its secret, defense incidents, and breaches. Its clauses are `TreatyClause`: the coalition clause's test (a stored `ConditionAst`) and deadline, plus `breaksOn` (the acts that breach it when aimed at a party) and `trigger: attack`.
+- Four templates, all with clauses:
+  - trade pact: demand +2 a cycle for your exports, and a test that inflation stays under 15;
+  - defense pact;
+  - non-aggression: needs no ratification;
+  - basing agreement: two thirds of all members to ratify.
+- The SPEC's sanctionsRegime, debtRestructuring, and union kinds exist in the type and schema but have no templates: debt and unions need systems that come later.
+- In force, each cycle a treaty applies its effects (trust and tension drift, trade dependence, partner growth, border cooling against outsiders, approval), tests the clauses that oblige you, and expires on time.
+- A failing test is one breach per fall. Each breach costs every partner 12 trust and leaves a grudge; at 2 breaches the partner walks out and the treaty is broken.
+- Trade demand is netted into `world.demandDrag`. To let that cycle's treaties and the AI's tariffs count together, the loop's order is now: economies, contagion, nation actions, treaties, demand drag, relations.
+
+**Ratification (section 13 test 4).**
+
+- A treaty that needs it becomes a bill (`Bill.treaty`), introduced at once, with the template's ideological position and public support. It goes through the ordinary stages; at Debate it votes under `billThreshold` (the treaty's own rule: `passage`, `amendment`, or an explicit rule).
+- The tally is stored on the treaty. At the end of Resolution, `settleRatifications` brings enacted treaties into force (`TreatyRatified`). Killed ones are rejected (`TreatyRejected`, with the tally and threshold; the partner loses 8 trust), and their bill leaves the pipeline. A withdrawn bill rejects the treaty too.
+- The test pins the bill's position far from every opposition party and checks a seed whose government has under two thirds of the seats. The treaty is rejected, and the event's tally equals the `VoteHeld` record's.
+- **Why the pin:** in the first run, opposition parties close to a basing deal voted for it, and it passed, which is correct behaviour but not the test's subject.
+
+**Secret annexes.** An annex (basing rights, arms deal, intel exchange) is an ordinary section 14 secret, so the M8 leak engine, pre-emption, and burial all apply unchanged:
+
+- It is about you and the partner, and held by you and the partner's leader.
+- Evidence and damage come from content.
+- Each cycle, a nation outside the treaty that is hostile to you (hostility ≥ 55, or a rival or pariah) learns it with chance `0.01 + penetration × 0.004`, and then holds it like any leaker.
+
+**Defense pacts (section 13 test 2).**
+
+- An incident is an aggressor outside the treaty against a party: your escalation with it at `limitedWar` or above, or its tension with a party nation at 70 or above. The trigger fires once per incident (`PactTriggered`). The incident ends when the escalation drops below the line, or the tension falls 15 under it; a new attack is a new incident.
+- Every other party gets an `Obligation`:
+  - **Nations decide at once:** they honour with chance `0.6 + (trust in the victim − 50) × 0.01 + (their view of your reliability − 50) × 0.005` when you are the victim. Honouring raises their tension with the aggressor (+10) and logs a seen `pact_support` act; when you are the victim it also cools the border (−6), lifts approval (+1.5), and raises trust. Abandoning you costs approval, and every nation's view of your resolve.
+  - **You have 2 cycles** to act against the aggressor with any `honouredBy` act. If you don't, the obligation is broken: the victim loses 20 trust and gains a grudge, every nation's view of your reliability drops 12, and the defense clause takes a breach.
+- **Why Morvane and the Concord:** you start in their pact (template `treaties`), so pacts are live in every run: a war with Kestria calls on them, and Kestria pressing Morvane calls on you.
+- The test sets limitedWar with Kestria and runs three cycles: exactly one trigger, and obligations for the Concord and Morvane only. Ending the incident and attacking again fires a second time. Tension of 90 on Morvane obliges you and the Concord. In 60 seeded trials, allies honoured more often at trust 90 than at trust 20.
+
+**State v15.** The v14 → v15 migration fills `embassy`, `SanctionRegime.player`, `Bill.treaty`, and `world.obligations`. Lite treaties had no clauses and nothing ever wrote one, so it clears them and seeds the template's treaties. `validateState` checks that treaties name real nations, that a signed treaty's bill exists, that an in-force treaty has a date, and that obligations name real treaties. `view.world` gained `treaties` (your annexes included, since you know them) and `obligations`.
+
+**Tests.** `diplomacy.test.ts` has 21 tests:
+
+- the starting pact;
+- param refusals through the engine;
+- the odds terms;
+- a proposal through the engine sending a ratification bill;
+- test 4: rejection with the tally, a ratification that passes, a pact with no vote;
+- test 2: once per incident, an attack on a partner (honoured and broken), honouring by trust;
+- breaches by act and by test, expiry, the trade-demand effect;
+- annex secrets learned by rivals, and a partial success dropping the annex;
+- sanctions and lifting them, embassies, espionage and getting caught, hostility and defection;
+- the migration.
+
+The v8 migration test now clears treaties along with nations, as a real v8 save would.
+
+**Checks.** The gate tier passed: 67 files, 595 tests. 300 soak runs of 30 cycles had 0 failures and 0 replay mismatches.
+
+**Balance** (`sim:balance --runs 40`, 189 s). Survival by tier, Observer / Statesman / Realpolitik / Day 50:
+
+- Competent: 90 / 80 / 53 / 38% (was 90 / 80 / 53 / 40%).
+- Oracle: 98 / 95 / 73 / 63%.
+- Random: 23 / 20 / 10 / 8%.
+- Habitual: 0%.
+
+The bots never propose treaties, so these runs measure only the starting pact and the new loop order. The fairness gate passes, and the competent band gap stays an M11 item (D-103).
+
+**Later.** Nations do not propose treaties to you yet, and alliance cost-of-support and client status are not modelled. Summits (slice 6) are where offers and counter-offers belong.

@@ -1,0 +1,284 @@
+# Diplomacy and treaties (section 13), M10 slice 5 (D-116).
+#
+# The player's diplomacy toolbox is one verb, `diplomacy`, on a nation target, with an `act`
+# param naming one of `acts` below (and, to propose a treaty, a `treaty` param naming one of
+# `treaties` and an optional `annex` naming one of `annexes`). The check is the `diplomacy`
+# kind: its base comes from the act, plus (for acts that need the other side's goodwill)
+# perTrust x (the nation's trust in you - 50) and, for treaties, the nation's goals.
+
+# Every act: `kind` (cooperative: needs their goodwill; unilateral: your own move, it lands or
+# not; covert: may be caught), `base` (check base), `perTrust` (goodwill weight),
+# `hostile` (an act against them: grudges, their view of you, a bloc defection if aimed at
+# your bloc), `court` (courting them: a defection if they are your bloc leader's rival),
+# `needs` (embassy: an embassy must be open / closed; sanctioning: you already / do not
+# sanction them; treaty: a treaty param is required).
+# `effect` applies on success (x1.5 on a critical success, x0.5 on a partial); `onFailure` on
+# a failure (x1.5 on a critical failure). A covert act that fails quietly does nothing; it is
+# caught (onFailure x1.5) only on a critical failure.
+# Effect fields: trust, tension (their view of you), border (border tension), growth and
+# stability (theirs), observation (+ levels on them, at most 3), embassy (open / close),
+# resolve (every nation's view of your resolve), approval (yours), sanction / lift (join or
+# leave sanctions on them), drag (lost demand for your exports for `cycles`: their retaliation).
+# With no act named (the action wheel sends none), the verb does this one: every legal
+# verb-target pair resolves (section 1A). It must need nothing.
+defaultAct: share_intel
+
+acts:
+  - id: open_embassy
+    labelKey: diplomacy.act.open_embassy
+    kind: cooperative
+    base: 60
+    perTrust: 0.4
+    needs: { embassy: false }
+    effect: { trust: 5, tension: -2, embassy: true, observation: 1 }
+    onFailure: { trust: -2 }
+  - id: recall_ambassador
+    labelKey: diplomacy.act.recall_ambassador
+    kind: unilateral
+    base: 80
+    hostile: true
+    needs: { embassy: true }
+    effect: { trust: -8, tension: 4, embassy: false, resolve: 2 }
+    onFailure: { trust: -10, tension: 6 }
+  - id: share_intel
+    labelKey: diplomacy.act.share_intel
+    kind: cooperative
+    base: 50
+    perTrust: 0.5
+    court: true
+    effect: { trust: 4, observation: 1 }
+    onFailure: { trust: -2 }
+  - id: espionage
+    labelKey: diplomacy.act.espionage
+    kind: covert
+    base: 50
+    effect: { observation: 1 }
+    onFailure: { trust: -10, tension: 6 }
+  - id: tariffs
+    labelKey: diplomacy.act.tariffs
+    kind: unilateral
+    base: 75
+    hostile: true
+    effect: { trust: -6, tension: 3, growth: -0.6, drag: { amount: 1, cycles: 3 } }
+    onFailure: { trust: -8, tension: 4, drag: { amount: 2, cycles: 3 } }
+  - id: sanction
+    labelKey: diplomacy.act.sanction
+    kind: unilateral
+    base: 70
+    hostile: true
+    needs: { sanctioning: false }
+    effect: { trust: -10, tension: 5, sanction: true, resolve: 3, drag: { amount: 1, cycles: 4 } }
+    onFailure: { trust: -10, tension: 5, drag: { amount: 2, cycles: 4 } }
+  - id: lift_sanctions
+    labelKey: diplomacy.act.lift_sanctions
+    kind: unilateral
+    base: 85
+    needs: { sanctioning: true }
+    effect: { trust: 5, tension: -3, lift: true }
+    onFailure: { trust: 2, lift: true }
+  - id: aid
+    labelKey: diplomacy.act.aid
+    kind: cooperative
+    base: 65
+    perTrust: 0.3
+    court: true
+    effect: { trust: 7, tension: -2, growth: 0.4, stability: 3 }
+    onFailure: { trust: 1 }
+  - id: proxy_support
+    labelKey: diplomacy.act.proxy_support
+    kind: covert
+    base: 45
+    hostile: true
+    effect: { stability: -8 }
+    onFailure: { trust: -15, tension: 10, border: 5 }
+  - id: show_of_force
+    labelKey: diplomacy.act.show_of_force
+    kind: unilateral
+    base: 70
+    hostile: true
+    effect: { tension: 4, border: 4, resolve: 4 }
+    onFailure: { tension: 6, border: 6, resolve: -2 }
+  - id: propose_treaty
+    labelKey: diplomacy.act.propose_treaty
+    kind: cooperative
+    base: 0
+    perTrust: 0.6
+    court: true
+    needs: { treaty: true }
+    effect: { trust: 3 }
+    onFailure: { trust: -4 }
+
+# The ratification bill's title ({treaty}: the template's title; {partner}: the first partner).
+billTitle: 'Ratify the {treaty} with {partner}'
+
+# Treaty templates (SPEC Treaty kinds: trade, defense, nonAggression, sanctionsRegime, basing,
+# debtRestructuring, union; the last three need systems that arrive later).
+# `base`: check base for the proposal (plus perTrust above; plus goals x weight for each of the
+# nation's goals; minus perGap x their ideology distance from your government's).
+# `minTrust`: they will not sign below this trust in you.
+# `ratification.threshold`: `passage` (the constitution's bill rule), `amendment` (its
+# amendment rule), or a rule ({ kind, fraction, of }).
+# `position` / `publicSupport`: where the ratification bill sits for the whip model.
+# `expiry`: cycles in force (null: open-ended).
+# `inForce` (each cycle): demand (for your exports), trust / tension (their view of you, drift),
+# tradeDependence, partnerGrowth, borderCooling (extra cooling of border tension with every
+# nation outside the treaty), approval.
+# Clauses: `obliges` (player, partners, all), `breaksOn` (your acts aimed at a party that breach
+# it: verb ids, or `diplomacy:<act>`), `test` (a condition that must hold each cycle for the
+# side it obliges; only clauses obliging the player are tested), `trigger: attack` (a defense
+# clause: an attack on one party obliges the others).
+treaties:
+  - id: trade_pact
+    title: trade pact
+    kind: trade
+    labelKey: treaty.trade_pact
+    base: 40
+    goals: { securePorts: 15, extractResources: 10, hedge: 8, spreadModel: 5 }
+    perGap: 0.1
+    minTrust: 30
+    ratification: { required: true, threshold: passage }
+    position: { economic: 20, social: 0, national: -15, authority: 0 }
+    publicSupport: 0.1
+    expiry: 40
+    inForce: { demand: 2, trust: 0.3, tension: -0.3, tradeDependence: 0.5, partnerGrowth: 0.2 }
+    clauses:
+      - id: open_markets
+        labelKey: treaty.clause.open_markets
+        obliges: all
+        breaksOn: ['diplomacy:tariffs', 'diplomacy:sanction']
+      - id: stable_prices
+        labelKey: treaty.clause.stable_prices
+        obliges: player
+        test: 'econ.inflation < 15'
+  - id: defense_pact
+    title: defense pact
+    kind: defense
+    labelKey: treaty.defense_pact
+    base: 30
+    goals: { defendAllies: 20, containRival: 12, blocCohesion: 10 }
+    perGap: 0.15
+    minTrust: 45
+    ratification: { required: true, threshold: passage }
+    position: { economic: 0, social: 5, national: 25, authority: 10 }
+    publicSupport: 0
+    expiry: null
+    inForce: { trust: 0.4, tension: -0.3, borderCooling: 0.5 }
+    clauses:
+      - id: mutual_defense
+        labelKey: treaty.clause.mutual_defense
+        obliges: all
+        trigger: attack
+      - id: no_hostility
+        labelKey: treaty.clause.no_hostility
+        obliges: all
+        breaksOn:
+          [
+            mission,
+            deploy,
+            pressure,
+            'diplomacy:show_of_force',
+            'diplomacy:proxy_support',
+            'diplomacy:sanction',
+          ]
+  - id: non_aggression
+    title: non-aggression pact
+    kind: nonAggression
+    labelKey: treaty.non_aggression
+    base: 45
+    goals: { hedge: 10, domesticDistraction: 6 }
+    perGap: 0.05
+    minTrust: 15
+    ratification: { required: false, threshold: passage }
+    position: { economic: 0, social: -5, national: -10, authority: 0 }
+    publicSupport: 0.1
+    expiry: 30
+    inForce: { tension: -1, borderCooling: 1 }
+    clauses:
+      - id: no_attack
+        labelKey: treaty.clause.no_attack
+        obliges: all
+        breaksOn: [mission, deploy, 'diplomacy:show_of_force', 'diplomacy:proxy_support']
+  - id: basing_agreement
+    title: basing agreement
+    kind: basing
+    labelKey: treaty.basing_agreement
+    base: 35
+    goals: { containRival: 15, blocCohesion: 10, defendAllies: 8 }
+    perGap: 0.1
+    minTrust: 50
+    # Foreign bases on your soil: a two-thirds vote of all members.
+    ratification: { required: true, threshold: { kind: fraction, fraction: 0.6667, of: members } }
+    position: { economic: 0, social: 5, national: -30, authority: 15 }
+    publicSupport: -0.2
+    expiry: 60
+    inForce: { trust: 0.6, borderCooling: 1, approval: -0.05 }
+    clauses:
+      - id: host_base
+        labelKey: treaty.clause.host_base
+        obliges: player
+        breaksOn: ['diplomacy:recall_ambassador', 'diplomacy:sanction', 'diplomacy:tariffs']
+
+# Secret annexes (section 13: "a major scandal engine"). Each sweetens the proposal by
+# `sweetener` and becomes a secret about you and the partner (evidence drawn from `evidence`,
+# `damage` as for any secret, section 14): held by you and the partner's leader, so it can leak
+# through the ordinary leak engine; you may pre-empt or bury it like any secret. Its `inForce`
+# adds to the treaty's while it holds.
+annexes:
+  - id: basing_rights
+    labelKey: treaty.annex.basing_rights
+    sweetener: 15
+    evidence: [55, 85]
+    damage: { approval: 6, trust: 8, legal: 2, foreign: 6 }
+    inForce: { trust: 0.4, borderCooling: 0.5 }
+  - id: arms_deal
+    labelKey: treaty.annex.arms_deal
+    sweetener: 12
+    evidence: [50, 80]
+    damage: { approval: 5, trust: 6, legal: 4, foreign: 4 }
+    inForce: { trust: 0.3, partnerGrowth: 0.1 }
+  - id: intel_exchange
+    labelKey: treaty.annex.intel_exchange
+    sweetener: 8
+    evidence: [40, 70]
+    damage: { approval: 3, trust: 6, legal: 3, foreign: 3 }
+    inForce: { trust: 0.2 }
+
+# Rivals find out: each cycle, every nation outside the treaty that is hostile to you (its view
+# of your hostility at least `hostilityFrom`, or a rival or pariah) learns an annex with chance
+# learnBase + penetration x perPenetration, and then holds it like any leaker.
+exposure: { learnBase: 0.01, perPenetration: 0.004, hostilityFrom: 55 }
+
+# Defense pacts. An incident: a nation outside the pact attacks a party (your escalation with it
+# at `playerEscalation` or above; or its tension with a party nation at `nationTension` or
+# above). The trigger fires once per incident; the incident ends when the escalation falls
+# below the level, or the tension falls `rearmGap` under the line.
+# Obligations go to every other party. A nation honours with chance
+# base + (its trust in the victim - 50) x perTrust + (its view of your reliability - 50) x
+# perReliability (when you are the victim); honoured, it supports the victim (`support`).
+# You have `playerDue` cycles to act against the aggressor (`honouredBy`); otherwise the
+# obligation is broken (`broken`).
+pacts:
+  playerEscalation: limitedWar
+  nationTension: 70
+  rearmGap: 15
+  honour: { base: 0.6, perTrust: 0.01, perReliability: 0.005 }
+  support: { tension: 10, border: -6, approval: 1.5, trust: 4 }
+  playerDue: 2
+  honouredBy:
+    [
+      mission,
+      deploy,
+      pressure,
+      'diplomacy:show_of_force',
+      'diplomacy:sanction',
+      'diplomacy:recall_ambassador',
+      'diplomacy:tariffs',
+      'diplomacy:proxy_support',
+    ]
+  broken: { trust: -20, reliability: -12, approval: -1 }
+  abandoned: { approval: -1.5, resolve: -5 }
+
+# A clause breached by you: the partner's trust and a grudge; after `maxBreaches` the partner
+# walks out and the treaty is broken. A treaty rejected at home costs the partner's trust.
+breach: { trust: -12, maxBreaches: 2 }
+rejection: { trust: -8 }

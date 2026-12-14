@@ -193,6 +193,7 @@ describe('section 13 acceptance test 3', () => {
             by: [heg],
             sinceTick: s.tick,
             liftedTick: null,
+            player: false,
           },
         ];
         if (fold)
@@ -221,6 +222,7 @@ describe('the player in the world', () => {
         by: [heg],
         sinceTick: s.tick,
         liftedTick: null,
+        player: false,
       },
     ];
     const before = nationIds(s).map((id) => s.world.nations[id]!.beliefs.resolve);
@@ -242,6 +244,7 @@ describe('the player in the world', () => {
         by: [heg],
         sinceTick: s.tick,
         liftedTick: null,
+        player: false,
       },
     ];
     cycle(s);

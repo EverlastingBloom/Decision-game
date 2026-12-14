@@ -88,6 +88,7 @@ function blankBill(s: WorldState, title: string, tags: string[], position: Ideol
     ruling: null,
     budget: null,
     repeals: null,
+    treaty: null,
   };
 }
 

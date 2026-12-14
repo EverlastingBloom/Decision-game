@@ -34,6 +34,7 @@ import { plantFlag } from '../flags';
 import { clamp } from '../math';
 import { rngStream } from '../rng';
 import { missionOdds, planMission } from '../military/operations';
+import { diplomacyOdds, planDiplomacy } from '../foreign/diplomacy';
 import type { ActorId, EventId, SecretId } from '../state/ids';
 import type { Capitals, OutcomeTier, QueuedVerb, TargetRef, WorldState } from '../state/types';
 import type { Emitter } from '../engine/bus';
@@ -142,6 +143,11 @@ export function queueVerb(ctx: VerbCtx, a: QueueArgs): QueueResult {
     (a.target.kind === 'nation' || a.target.kind === 'region')
   ) {
     const plan = planMission(s, content, a.target, a.params);
+    if (typeof plan === 'string') return { ok: false, code: 'InvalidPayload', message: plan };
+  }
+  // M10 slice 5: a diplomacy act must name a real act (and treaty) the nation can take.
+  if (def.check.kind === 'diplomacy') {
+    const plan = planDiplomacy(s, content, a.target, a.params);
     if (typeof plan === 'string') return { ok: false, code: 'InvalidPayload', message: plan };
   }
   if (s.verbs.queue.length >= content.verbEngine.queueMax)
@@ -406,6 +412,11 @@ export function prepareVerb(
   if (def.check.kind === 'operation') {
     const plan = planMission(s, content, item.target, item.params);
     if (typeof plan !== 'string') base = missionOdds(s, content, plan).base;
+  }
+  // M10 slice 5: a diplomacy act's base comes from the act and the nation's goodwill.
+  if (def.check.kind === 'diplomacy') {
+    const plan = planDiplomacy(s, content, item.target, item.params);
+    if (typeof plan !== 'string') base = diplomacyOdds(s, content, plan).base;
   }
   const spec: CheckSpec = {
     id: `verb:${item.seq}`,

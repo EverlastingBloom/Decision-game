@@ -901,6 +901,8 @@ export interface Bill {
   } | null;
   /** Added (M5): the law this bill repeals. */
   repeals: BillId | null;
+  /** Added (M10 slice 5): the treaty this bill ratifies. */
+  treaty: TreatyId | null;
 }
 export interface LawBook {
   enacted: Bill[];
@@ -1455,6 +1457,8 @@ export interface ForeignNation {
   beliefs: { resolve: number; hostility: number; reliability: number };
   /** M10 slice 4: grudges against other nations or the player (`player`). */
   grudges: NationGrudge[];
+  /** M10 slice 5: you keep an embassy there (an intel and trust channel). */
+  embassy: boolean;
 }
 /** The lite shape before M10 slice 4 (kept as a name for older code and saves). */
 export type ForeignNationLite = ForeignNation;
@@ -1520,6 +1524,74 @@ export interface SanctionRegime {
   by: NationId[];
   sinceTick: Tick;
   liftedTick: Tick | null;
+  /** M10 slice 5: the player sanctions this target too. */
+  player: boolean;
+}
+/** M10 slice 5: one clause of a treaty (section 13; the coalition clause's test and deadline). */
+export interface TreatyClause {
+  id: string;
+  /** The clause's label key. */
+  text: string;
+  obliges: 'player' | 'partners' | 'all';
+  /** Must hold each cycle for the side it obliges (tested for the player only). */
+  test: ConditionAst | null;
+  deadline: Tick | null;
+  /** Your acts aimed at a party that breach it: verb ids, or `diplomacy:<act>`. */
+  breaksOn: string[];
+  /** A defense clause: an attack on one party obliges the others. */
+  trigger: 'attack' | null;
+  status: 'active' | 'kept' | 'breached' | 'expired';
+  breaches: number;
+}
+export type TreatyKind =
+  | 'trade'
+  | 'defense'
+  | 'nonAggression'
+  | 'sanctionsRegime'
+  | 'basing'
+  | 'debtRestructuring'
+  | 'union';
+/** SPEC: Treaty (section 13). */
+export interface Treaty {
+  id: TreatyId; // SPEC
+  kind: TreatyKind; // SPEC
+  /** SPEC: the nation parties (the player is a party when `player`). */
+  parties: NationId[];
+  clauses: TreatyClause[]; // SPEC
+  expiryTick: Tick | null; // SPEC
+  ratification: { required: boolean; threshold: ThresholdRule }; // SPEC
+  secretAnnexes: TreatyClause[]; // SPEC
+  /** Added (M10 slice 5): the content template. */
+  template: string;
+  /** Added: the player is a party. */
+  player: boolean;
+  status: 'signed' | 'inForce' | 'rejected' | 'expired' | 'broken';
+  signedTick: Tick;
+  inForceTick: Tick | null;
+  /** The ratification bill, while it is in the legislature. */
+  billId: BillId | null;
+  /** The ratification vote, once held. */
+  vote: { tally: VoteTally; passed: boolean } | null;
+  /** The secret annex (an annex id) and the secret it made. */
+  annex: string | null;
+  secretId: SecretId | null;
+  /** Defense incidents: an aggressor outside the treaty against a party (fires once each). */
+  incidents: { aggressor: NationId; victim: string; tick: Tick; active: boolean }[];
+  /** Clauses you breached. */
+  breaches: number;
+}
+/** M10 slice 5: what a defense pact asks of a party after an attack on another. */
+export interface Obligation {
+  id: string;
+  treaty: TreatyId;
+  /** Who owes it: a NationId or 'player'. */
+  party: string;
+  aggressor: NationId;
+  /** Who was attacked: a NationId or 'player'. */
+  victim: string;
+  sinceTick: Tick;
+  dueTick: Tick;
+  status: 'open' | 'honoured' | 'broken';
 }
 export interface WorldNations {
   nations: Record<NationId, ForeignNation>;
@@ -1527,7 +1599,10 @@ export interface WorldNations {
   globalDemand: number;
   /** Added (M2): 0..100, scales shocks and check variance. */
   volatility: number;
-  treaties: Record<TreatyId, { id: TreatyId; kind: string; parties: NationId[] }>;
+  /** M10 slice 5: the SPEC Treaty (lite before). */
+  treaties: Record<TreatyId, Treaty>;
+  /** M10 slice 5: defense-pact obligations (open ones, and the last few settled). */
+  obligations: Obligation[];
   /** M10 slice 4: the business cycle behind global demand (demand = 100 + cycle). */
   demandCycle: number;
   /** M10 slice 4: demand lost for your exports (sanctions, tariffs, neighbours' crises). */

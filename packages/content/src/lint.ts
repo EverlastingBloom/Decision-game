@@ -218,6 +218,54 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
       });
     }
   }
+  // M10 slice 5: diplomacy acts, treaty templates, annexes, the act keys clauses name, and the
+  // treaties each nation template starts with.
+  {
+    const D = data.diplomacy;
+    for (const [what, ids] of [
+      ['act', D.acts.map((x) => x.id)],
+      ['treaty', D.treaties.map((x) => x.id)],
+      ['annex', D.annexes.map((x) => x.id)],
+    ] as const)
+      for (const d of dupes([...ids]))
+        err('duplicate-id', 'diplomacy', d, `duplicate ${what} "${d}"`);
+    D.acts.forEach((x, i) => needString('diplomacy', `acts.${i}.labelKey`, x.labelKey));
+    D.annexes.forEach((x, i) => needString('diplomacy', `annexes.${i}.labelKey`, x.labelKey));
+    const verbIds = new Set(data.verbs.map((v) => v.id));
+    const actKey = (k: string): boolean =>
+      k.startsWith('diplomacy:') ? D.acts.some((x) => `diplomacy:${x.id}` === k) : verbIds.has(k);
+    D.treaties.forEach((t, i) => {
+      needString('diplomacy', `treaties.${i}.labelKey`, t.labelKey);
+      t.clauses.forEach((c, j) => {
+        needString('diplomacy', `treaties.${i}.clauses.${j}.labelKey`, c.labelKey);
+        for (const k of c.breaksOn)
+          if (!actKey(k))
+            err(
+              'dangling-ref',
+              'diplomacy',
+              `treaties.${i}.clauses.${j}.breaksOn`,
+              `unknown act "${k}"`,
+            );
+      });
+    });
+    for (const k of D.pacts.honouredBy)
+      if (!actKey(k)) err('dangling-ref', 'diplomacy', 'pacts.honouredBy', `unknown act "${k}"`);
+    const def = D.acts.find((x) => x.id === D.defaultAct);
+    if (!def || Object.keys(def.needs).length > 0)
+      err('dangling-ref', 'diplomacy', 'defaultAct', 'the default act must exist and need nothing');
+    if (!D.acts.some((x) => x.needs.treaty))
+      err('dangling-ref', 'diplomacy', 'acts', 'no act proposes a treaty');
+    for (const t of data.nations) {
+      const ids = new Set(t.neighbors.map((n) => n.id));
+      t.treaties.forEach((x, i) => {
+        if (!D.treaties.some((y) => y.id === x.template))
+          err('dangling-ref', `nations/${t.id}`, `treaties.${i}`, `unknown treaty "${x.template}"`);
+        for (const p of x.parties)
+          if (!ids.has(p))
+            err('dangling-ref', `nations/${t.id}`, `treaties.${i}`, `unknown neighbour "${p}"`);
+      });
+    }
+  }
   // M3: constitutions and politics.
   for (const c of data.constitutions) {
     const file = `constitutions/${c.id}`;

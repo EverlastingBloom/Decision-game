@@ -286,6 +286,8 @@ describe('saves', () => {
     const { state } = buildWorld({ seed: 8 });
     const s = cloneJson(state);
     s.world.nations = {};
+    // No treaties either (they arrive with v15, D-116).
+    s.world.treaties = {};
     s.nation.security.borderTension = {};
     s.info.observation = Object.fromEntries(
       Object.entries(s.info.observation).filter(([k]) => !k.startsWith('nation:')),

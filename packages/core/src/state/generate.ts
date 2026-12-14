@@ -28,6 +28,7 @@ import { emptyButterfly } from '../flags/sprouts';
 import { seedInfo } from '../info';
 import { emptyInstitution, seedInstitution } from '../military/institution';
 import { emptyWorldAI, seedWorldAI } from '../foreign/setup';
+import { seedTreaties } from '../foreign/treaties';
 import { computeDerived, initialDerived } from '../telemetry';
 import { clamp } from '../math';
 import { createRngState, rngStream, type RngStream } from '../rng';
@@ -71,7 +72,7 @@ import type {
 /** Two decimals, no -0 (saves have no -0). */
 const round2g = (x: number): number => Math.round(x * 100) / 100 + 0;
 
-export const STATE_VERSION = 14;
+export const STATE_VERSION = 15;
 
 export interface NewGameSetup {
   seed: number;
@@ -725,6 +726,8 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       distance: nb.distance,
       // M10 slice 4: filled by seedWorldAI once the world exists.
       leader: brand<ActorId>(''),
+      // M10 slice 5: embassies everywhere at the start.
+      embassy: true,
       goals: [],
       relations: {},
       intel: { penetrationOfPlayer: 0, networks: [] },
@@ -1009,6 +1012,8 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
   seedInstitution(state, content);
   // M10 slice 4: the world AI: leaders, goals, relations between nations, blocs.
   seedWorldAI(state, content);
+  // M10 slice 5: the treaties the world starts with (already in force).
+  seedTreaties(state, content);
   applyGovernment(state, founded, 1, content);
   seatLegislators(state, content, founding);
   calibrateEconomy(state, content, Math.round(sample(wg, e.bankFragility)));

@@ -147,6 +147,28 @@ export function validateState(s: WorldState, opts: ValidateOptions = {}): Violat
         bad('refs', `world.sanctions.${r.id}`, `unknown nation ${by}`);
   if (s.world.foreignBacking !== undefined && !pct(s.world.foreignBacking))
     bad('range', 'world.foreignBacking', 'out of range');
+  // M10 slice 5: treaties name real nations, a ratification bill exists while signed, and an
+  // obligation names a real treaty.
+  for (const id of sortedKeys(s.world.treaties ?? {})) {
+    const t = s.world.treaties[id];
+    if (!t || !Array.isArray(t.clauses)) continue;
+    const path = `world.treaties.${id}`;
+    if (t.parties.length === 0) bad('refs', path, 'a treaty needs a party');
+    for (const p of t.parties)
+      if (s.world.nations[p] === undefined) bad('refs', path, `unknown nation ${p}`);
+    if (
+      t.status === 'signed' &&
+      t.billId !== null &&
+      !s.laws.pipeline.some((b) => b.id === t.billId)
+    )
+      bad('refs', path, `ratification bill ${t.billId} is gone`);
+    if (t.status === 'inForce' && t.inForceTick === null)
+      bad('refs', path, 'in force without a date');
+  }
+  for (const o of s.world.obligations ?? []) {
+    if (!s.world.treaties[o.treaty]) bad('refs', `world.obligations.${o.id}`, 'unknown treaty');
+    if (o.dueTick < o.sinceTick) bad('range', `world.obligations.${o.id}`, 'due before it began');
+  }
   for (const d of s.nation.military.deployments) {
     const path = `nation.military.deployments.${d.id}`;
     if (s.nation.military.branches[d.branch] === undefined)

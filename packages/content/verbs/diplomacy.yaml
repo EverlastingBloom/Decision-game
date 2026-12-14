@@ -1,0 +1,27 @@
+# Diplomacy (section 13 toolbox, M10 slice 5): one act toward a foreign nation. Params: act (an
+# act id from diplomacy/diplomacy.yaml), and for propose_treaty: treaty (a treaty template id)
+# and optionally annex (a secret annex id). The odds come from the act and their goodwill.
+id: diplomacy
+category: influence
+label: Diplomacy
+tags: [diplomacy, foreign]
+targets: [nation]
+cost: { attention: 1, capital: 5 }
+check:
+  kind: diplomacy
+  base: 0
+  skill: negotiation
+difficultyClass: TETH
+outcomes:
+  critical_success:
+    - { effect: diplomacy }
+  success:
+    - { effect: diplomacy }
+  partial:
+    - { effect: diplomacy }
+  failure:
+    - { effect: diplomacy }
+  critical_failure:
+    - { effect: diplomacy }
+exposure: { base: 60, tracedBy: [press, target] }
+dossierSignals: { allyLoyalty: 1 }

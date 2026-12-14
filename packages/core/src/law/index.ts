@@ -120,6 +120,7 @@ export function draftFromClauses(
     ruling: null,
     budget: null,
     repeals: null,
+    treaty: null,
   };
   s.laws.pipeline.push(bill);
   return bill;

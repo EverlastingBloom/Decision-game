@@ -6,6 +6,12 @@
  * Functions mutate a state draft and return events for the engine to emit. A government that
  * falls in a way that removes the player is reported as `removed` so the engine can end the run.
  */
+import {
+  billThreshold,
+  noteRatificationVote,
+  settleRatifications,
+  type RatificationOutcome,
+} from '../foreign/treaties';
 import { enactBudget, enactRepeal } from '../law/special';
 import { closeAmendments, generateAmendments, giveSpeech } from '../law/amendments';
 import { retargetSubject } from '../flags';
@@ -89,7 +95,8 @@ export type PolEvent =
   | {
       kind: 'SpeechGiven';
       data: { billId: string; speaker: string; tone: string; tier: string; support: number };
-    };
+    }
+  | RatificationOutcome;
 
 /** Leader of the largest party outside government (the opposition's voice in debate). */
 function oppositionLeader(s: WorldState): ActorId | null {
@@ -352,6 +359,7 @@ export function draftBill(s: WorldState, args: DraftArgs): Bill {
     ruling: null,
     budget: null,
     repeals: null,
+    treaty: null,
   };
   s.laws.pipeline.push(bill);
   return bill;
@@ -471,9 +479,11 @@ function advanceBill(s: WorldState, content: ContentBundle, b: Bill, events: Pol
           },
         });
       }
-      const m = billMotion(s, content, b, 'bill', c.procedure.passage);
+      // M10 slice 5: a treaty's ratification votes under the treaty's own threshold.
+      const m = billMotion(s, content, b, 'bill', billThreshold(s, b));
       const { record, rollCall } = resolveVote(s, content, m);
       s.politics.lastVote = record;
+      noteRatificationVote(s, b, record);
       events.push({ kind: 'VoteHeld', data: { record, rollCall } });
       if (!record.passed) {
         setStage(s, b, 'Killed', events);
@@ -595,6 +605,8 @@ export function processResolution(s: WorldState, content: ContentBundle): Proced
       enactRepeal(s, content, b);
     }
   s.laws.pipeline = s.laws.pipeline.filter((b) => !passed.has(b));
+  // M10 slice 5: ratified treaties come into force; rejected ones leave the pipeline.
+  events.push(...settleRatifications(s, content, [...passed]));
   return { events, removed: null };
 }
 

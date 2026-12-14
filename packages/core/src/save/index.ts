@@ -20,6 +20,7 @@ import { STATE_VERSION, type NewGameSetup } from '../state/generate';
 import { seedInfo } from '../info';
 import { emptyInstitution, seedInstitution } from '../military/institution';
 import { seedWorldAI } from '../foreign/setup';
+import { seedTreaties } from '../foreign/treaties';
 import type { ContentBundle } from '@mandate/content/schema';
 import { calibrateEconomy } from '../economy';
 import { generateBlocs, majorityOf, seatLegislators } from '../politics/elections';
@@ -343,6 +344,24 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     const s = raw as unknown as WorldState;
     if (!content) throw new SaveError('migrating a v13 save needs the content bundle');
     seedWorldAI(s, content);
+    return s as unknown as Record<string, unknown>;
+  },
+  // M10 slice 5 (D-116): full treaties, obligations, embassies, the player's sanctions, and
+  // ratification bills.
+  14: (raw, content) => {
+    const s = raw as unknown as WorldState;
+    if (!content) throw new SaveError('migrating a v14 save needs the content bundle');
+    for (const n of Object.values(s.world.nations)) (n as { embassy?: boolean }).embassy ??= true;
+    for (const x of s.world.sanctions) (x as { player?: boolean }).player ??= false;
+    for (const b of [...s.laws.pipeline, ...s.laws.enacted])
+      (b as { treaty?: unknown }).treaty ??= null;
+    (s.world as { obligations?: unknown[] }).obligations ??= [];
+    // Lite treaties carried no clauses and nothing ever wrote one: start the world's again.
+    const full = Object.values(s.world.treaties ?? {}).some((t) => Array.isArray(t.clauses));
+    if (!full) {
+      s.world.treaties = {};
+      seedTreaties(s, content);
+    }
     return s as unknown as Record<string, unknown>;
   },
 };

@@ -26,6 +26,7 @@ import { readMetric, writeMetric } from '../telemetry';
 import { statisticsBias } from '../engine/view';
 import { adjustRelation } from '../actors/memory';
 import { applyOperation, missionOdds, planMission } from '../military/operations';
+import { applyDiplomacy, planDiplomacy } from '../foreign/diplomacy';
 import { missionRefusal, noteRefusal } from '../military/coup';
 import { noteRepression, uprisingLive } from '../politics/uprising';
 import { applyCoupProof, applyProcure, applyPurge, applyReform } from '../military/institution';
@@ -93,7 +94,9 @@ export interface EffectContext {
       | 'MilitaryReformed'
       | 'CoupProofingChanged'
       | 'OfficerPurged'
-      | 'OrdersRefused';
+      | 'OrdersRefused'
+      | 'DiplomacyResolved'
+      | 'TreatySigned';
     data: Record<string, unknown>;
   }[];
 }
@@ -788,6 +791,24 @@ export function applyEffect(c: EffectContext, e: Effect): EffectOutcome {
         },
       });
       if (r.escalation) c.notes.push({ kind: 'EscalationChanged', data: { ...r.escalation } });
+      return out(r.detail);
+    }
+    // M10 slice 5: a diplomacy act on a nation (section 13). An NPC has no foreign ministry to
+    // order: its attempt falls back to a systemic nudge.
+    case 'diplomacy': {
+      if (!playerSide(c)) return out(society(c, 'society.institutionalTrust', -0.5));
+      const plan = planDiplomacy(s, c.content, t, c.item.params);
+      if (typeof plan === 'string') return out(`no diplomacy: ${plan}`);
+      const r = applyDiplomacy(s, c.content, plan, c.tier, c.item.seq);
+      c.notes.push({
+        kind: 'DiplomacyResolved',
+        data: { nation: plan.nation.id, act: plan.act.id, tier: c.tier, caught: r.caught },
+      });
+      if (r.signed)
+        c.notes.push({
+          kind: 'TreatySigned',
+          data: { ...r.signed, nation: plan.nation.id },
+        });
       return out(r.detail);
     }
     // M10 slice 2: the army as an institution (section 12). The government's levers: an NPC

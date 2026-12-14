@@ -589,6 +589,33 @@ export interface NationView {
   tension: number | null;
   sanctionsYou: boolean;
   bloc: string | null;
+  /** M10 slice 5: you keep an embassy there; you sanction them. */
+  embassy: boolean;
+  youSanction: boolean;
+}
+/** M10 slice 5: a treaty you are party to (your own annexes included: you know them). */
+export interface TreatyView {
+  id: string;
+  template: string;
+  kind: string;
+  parties: string[];
+  status: string;
+  signedTick: number;
+  expiryTick: number | null;
+  clauses: { id: string; text: string; obliges: string; status: string }[];
+  annex: string | null;
+  /** The annex has leaked. */
+  annexOut: boolean;
+  billId: string | null;
+  vote: { yes: number; no: number; abstain: number; passed: boolean } | null;
+}
+/** M10 slice 5: what a defense pact asks of you. */
+export interface ObligationView {
+  treaty: string;
+  aggressor: string;
+  victim: string;
+  dueTick: number;
+  status: string;
 }
 export interface WorldView {
   nations: NationView[];
@@ -602,6 +629,9 @@ export interface WorldView {
   recent: { tick: number; nation: string; action: string; target: string; success: boolean }[];
   /** World-level shocks, newest last. */
   shocks: { tick: number; kind: string }[];
+  /** M10 slice 5: your treaties, and your pact obligations (open first). */
+  treaties: TreatyView[];
+  obligations: ObligationView[];
 }
 
 function buildWorldView(s: WorldState): WorldView {
@@ -628,6 +658,8 @@ function buildWorldView(s: WorldState): WorldView {
             : null,
         sanctionsYou: on?.by.includes(id) ?? false,
         bloc,
+        embassy: n.embassy,
+        youSanction: w.sanctions.some((x) => x.target === id && x.liftedTick === null && x.player),
       };
     });
   return {
@@ -646,5 +678,42 @@ function buildWorldView(s: WorldState): WorldView {
         success: a.success,
       })),
     shocks: w.shocks.map((x) => ({ tick: x.tick, kind: x.kind })),
+    treaties: Object.values(w.treaties)
+      .filter((t) => t.player && Array.isArray(t.clauses))
+      .sort((a, b) => (a.id < b.id ? -1 : 1))
+      .map((t) => ({
+        id: t.id,
+        template: t.template,
+        kind: t.kind,
+        parties: [...t.parties],
+        status: t.status,
+        signedTick: t.signedTick,
+        expiryTick: t.expiryTick,
+        clauses: t.clauses.map((c) => ({
+          id: c.id,
+          text: c.text,
+          obliges: c.obliges,
+          status: c.status,
+        })),
+        annex: t.annex,
+        annexOut:
+          t.secretId !== null &&
+          s.info.secrets.some((x) => x.id === t.secretId && x.revealedTick !== null),
+        billId: t.billId,
+        vote: t.vote ? { ...t.vote.tally, passed: t.vote.passed } : null,
+      })),
+    obligations: w.obligations
+      .filter((o) => o.party === 'player')
+      .sort(
+        (a, b) =>
+          (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1) || a.dueTick - b.dueTick,
+      )
+      .map((o) => ({
+        treaty: o.treaty,
+        aggressor: o.aggressor,
+        victim: o.victim,
+        dueTick: o.dueTick,
+        status: o.status,
+      })),
   };
 }

@@ -20,6 +20,7 @@ import { rngStream, type RngStream } from '../rng';
 import type { NationId, PartyId } from '../state/ids';
 import type { ForeignNation, NationGoal, QueuedVerb, WorldState } from '../state/types';
 import { nationIdeologyGap } from './setup';
+import { treatyAfterVerb } from './treaties';
 import { addGrudge, grudgeOf, nationIds, sanctionersOf } from './world';
 
 /** Math.round without -0 (saves have no -0). */
@@ -223,7 +224,8 @@ export function chooseAction(
 // Resolving an action
 // ---------------------------------------------------------------------------------------------
 
-function sanctionOn(s: WorldState, by: NationId, target: string): boolean {
+/** A nation (or the player) joins sanctions on a target, opening a regime if none runs. */
+export function sanctionOn(s: WorldState, by: NationId | 'player', target: string): boolean {
   let reg = s.world.sanctions.find((x) => x.target === target && x.liftedTick === null);
   if (!reg) {
     reg = {
@@ -232,20 +234,32 @@ function sanctionOn(s: WorldState, by: NationId, target: string): boolean {
       by: [],
       sinceTick: s.tick,
       liftedTick: null,
+      player: false,
     };
     s.world.sanctions = [...s.world.sanctions, reg];
+  }
+  if (by === 'player') {
+    if (reg.player) return false;
+    reg.player = true;
+    return true;
   }
   if (reg.by.includes(by)) return false;
   reg.by = [...reg.by, by].sort();
   return true;
 }
 
-/** A nation stops sanctioning a target; the regime ends when no one is left. */
-export function liftSanction(s: WorldState, by: NationId, target: string): boolean {
+/** A nation (or the player) stops sanctioning a target; the regime ends when no one is left. */
+export function liftSanction(s: WorldState, by: NationId | 'player', target: string): boolean {
   const reg = s.world.sanctions.find((x) => x.target === target && x.liftedTick === null);
-  if (!reg || !reg.by.includes(by)) return false;
-  reg.by = reg.by.filter((x) => x !== by);
-  if (reg.by.length === 0) reg.liftedTick = s.tick;
+  if (!reg) return false;
+  if (by === 'player') {
+    if (!reg.player) return false;
+    reg.player = false;
+  } else {
+    if (!reg.by.includes(by)) return false;
+    reg.by = reg.by.filter((x) => x !== by);
+  }
+  if (reg.by.length === 0 && !reg.player) reg.liftedTick = s.tick;
   // Keep only the regimes still running and the last few lifted ones.
   const live = s.world.sanctions.filter((x) => x.liftedTick === null);
   const done = s.world.sanctions.filter((x) => x.liftedTick !== null).slice(-6);
@@ -479,6 +493,13 @@ export function foreignAfterVerb(
   if (!x) return;
   const verb = String(item.verb);
   const ok = SUCCESS.has(tier);
+  // M10 slice 5: a diplomacy act is hostile or courting by its content flags.
+  const act =
+    verb === 'diplomacy'
+      ? content.diplomacy.acts.find((a) => a.id === item.params['act'])
+      : undefined;
+  const hostile = F.bloc.hostileVerbs.includes(verb) || (act?.hostile ?? false);
+  const court = F.bloc.courtVerbs.includes(verb) || (act?.court ?? false);
   // Folding under sanctions.
   if (ok && F.sanctions.foldVerbs.includes(verb) && sanctionersOf(s, 'player').includes(x.id)) {
     liftSanction(s, x.id, 'player');
@@ -490,7 +511,7 @@ export function foreignAfterVerb(
     if (emitter && cause) emitter.emitFollowUp(cause, 'PlayerFolded', { to: x.id });
   }
   // Hostility.
-  if (F.bloc.hostileVerbs.includes(verb)) {
+  if (hostile) {
     x.beliefs.hostility = round2(clamp(x.beliefs.hostility + F.beliefs.hostilePerAct, 0, 100));
     addGrudge(s, content, x, 'player', verb);
     for (const id of nationIds(s)) {
@@ -504,12 +525,8 @@ export function foreignAfterVerb(
     const leader = s.world.nations[b.leader];
     if (!leader) continue;
     const inBloc = b.leader === x.id || b.members.includes(x.id);
-    const courting =
-      ok &&
-      F.bloc.courtVerbs.includes(verb) &&
-      !inBloc &&
-      trustIn(leader, x.id) < F.targeting.rivalTrustBelow;
-    const against = inBloc && F.bloc.hostileVerbs.includes(verb);
+    const courting = ok && court && !inBloc && trustIn(leader, x.id) < F.targeting.rivalTrustBelow;
+    const against = inBloc && hostile;
     if (!courting && !against) continue;
     s.world.defections = [
       ...s.world.defections,
@@ -521,4 +538,6 @@ export function foreignAfterVerb(
     if (emitter && cause)
       emitter.emitFollowUp(cause, 'BlocDefection', { bloc: b.id, verb, target: x.id });
   }
+  // M10 slice 5: treaty clauses this act breaches, pact obligations it honours.
+  treatyAfterVerb(s, content, item, emitter, cause);
 }

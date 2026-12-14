@@ -177,6 +177,33 @@ export interface EventDataMap {
   SanctionsLifted: { by: string; target: string };
   PlayerFolded: { to: string };
   BlocDefection: { bloc: string; verb: string; target: string };
+  // M10 slice 5: diplomacy and treaties (section 13).
+  DiplomacyResolved: { nation: string; act: string; tier: string; caught: boolean };
+  TreatySigned: { treaty: string; template: string; ratification: boolean; nation: string };
+  TreatyRatified: {
+    treaty: string;
+    template: string;
+    parties: string[];
+    tally: { yes: number; no: number; abstain: number };
+    threshold: { kind: string; fraction: number | null; of: string };
+  };
+  TreatyRejected: {
+    treaty: string;
+    template: string;
+    parties: string[];
+    tally: { yes: number; no: number; abstain: number };
+    threshold: { kind: string; fraction: number | null; of: string };
+  };
+  TreatyInForce: { treaty: string };
+  TreatyExpired: { treaty: string };
+  TreatyBreached: { treaty: string; clause: string; breaches: number };
+  TreatyBroken: { treaty: string; by: string };
+  PactTriggered: { treaty: string; aggressor: string; victim: string };
+  PactHonoured: { treaty: string; nation: string; aggressor: string; victim: string };
+  PactAbandoned: { treaty: string; nation: string; aggressor: string; victim: string };
+  ObligationIncurred: { treaty: string; aggressor: string; victim: string; dueTick: number };
+  ObligationHonoured: { treaty: string; aggressor: string; victim: string };
+  ObligationBroken: { treaty: string; aggressor: string; victim: string };
   // M10 slice 3b: the civil coup (mass uprising) and the soft coup (leadership spill)
   UprisingTipped: { point: string; mobilization: number };
   StreetsCleared: { refusedShare: number; refusers: string[]; result: string | null };
