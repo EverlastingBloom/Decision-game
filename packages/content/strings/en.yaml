@@ -449,6 +449,12 @@ diplomacy.act.aid: Aid
 diplomacy.act.proxy_support: Back their opposition
 diplomacy.act.show_of_force: Show of force
 diplomacy.act.propose_treaty: Propose a treaty
+diplomacy.act.summit: Call a summit
+summit.issue.trade_terms: Trade terms
+summit.issue.border: The border
+summit.issue.basing: Basing rights
+summit.issue.joint_statement: A joint statement
+summit.issue.sanctions: Their sanctions
 treaty.trade_pact: Trade pact
 treaty.defense_pact: Defense pact
 treaty.non_aggression: Non-aggression pact

@@ -50,6 +50,8 @@ export function emptyWorldAI(): Omit<
     folds: [],
     foreignBacking: 0,
     obligations: [],
+    summits: [],
+    crisisLatch: [],
   };
 }
 

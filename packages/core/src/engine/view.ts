@@ -507,7 +507,7 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
     reputation: buildReputation(s, content),
     agendaOptions,
     crises: { uprising: buildUprisingView(s), spill: spillView(s, content) },
-    world: buildWorldView(s),
+    world: buildWorldView(s, content.diplomacy.summits.crisis.threatsFrom),
     gameOver: s.gameOver ? { ...s.gameOver } : null,
     verbs: buildVerbsView(s, content),
     advice: buildAdviceView(s),
@@ -609,6 +609,22 @@ export interface TreatyView {
   billId: string | null;
   vote: { yes: number; no: number; abstain: number; passed: boolean } | null;
 }
+/** M10 slice 6a: a summit as you see it (their ideals and reservation stay hidden). */
+export interface SummitView {
+  id: string;
+  nation: string;
+  crisis: boolean;
+  status: string;
+  round: number;
+  maxRounds: number;
+  deadlineTick: number;
+  issues: { id: string; binary: boolean; position: number; counter: number | null }[];
+  /** Your leverage over them, rounded to a tenth. */
+  leverage: number;
+  /** Whether threats are on the table this round. */
+  threats: boolean;
+  log: { round: number; by: string; move: string; issue: string | null; outcome: string | null }[];
+}
 /** M10 slice 5: what a defense pact asks of you. */
 export interface ObligationView {
   treaty: string;
@@ -632,9 +648,11 @@ export interface WorldView {
   /** M10 slice 5: your treaties, and your pact obligations (open first). */
   treaties: TreatyView[];
   obligations: ObligationView[];
+  /** M10 slice 6a: open summits first, then the last few closed. */
+  summits: SummitView[];
 }
 
-function buildWorldView(s: WorldState): WorldView {
+function buildWorldView(s: WorldState, threatsFrom: number): WorldView {
   const w = s.world;
   const on = w.sanctions.find((x) => x.target === 'player' && x.liftedTick === null);
   const nations: NationView[] = Object.values(w.nations)
@@ -701,6 +719,26 @@ function buildWorldView(s: WorldState): WorldView {
           s.info.secrets.some((x) => x.id === t.secretId && x.revealedTick !== null),
         billId: t.billId,
         vote: t.vote ? { ...t.vote.tally, passed: t.vote.passed } : null,
+      })),
+    summits: [...w.summits]
+      .sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1))
+      .map((x) => ({
+        id: x.id,
+        nation: x.nation,
+        crisis: x.crisis,
+        status: x.status,
+        round: x.round,
+        maxRounds: x.maxRounds,
+        deadlineTick: x.deadlineTick,
+        issues: x.issues.map((i) => ({
+          id: i.id,
+          binary: i.binary,
+          position: x.positions[i.id] ?? 0,
+          counter: x.counter ? (x.counter[i.id] ?? null) : null,
+        })),
+        leverage: Math.round(x.leverage * 10) / 10 + 0,
+        threats: !x.crisis || x.round + 1 >= threatsFrom,
+        log: x.log.map((m) => ({ ...m })),
       })),
     obligations: w.obligations
       .filter((o) => o.party === 'player')

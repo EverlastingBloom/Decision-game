@@ -18,7 +18,8 @@
 # Effect fields: trust, tension (their view of you), border (border tension), growth and
 # stability (theirs), observation (+ levels on them, at most 3), embassy (open / close),
 # resolve (every nation's view of your resolve), approval (yours), sanction / lift (join or
-# leave sanctions on them), drag (lost demand for your exports for `cycles`: their retaliation).
+# leave sanctions on them), drag (lost demand for your exports for `cycles`: their retaliation),
+# summit (open a summit with them; needs.summit: whether one may already be open).
 # With no act named (the action wheel sends none), the verb does this one: every legal
 # verb-target pair resolves (section 1A). It must need nothing.
 defaultAct: share_intel
@@ -98,6 +99,15 @@ acts:
     hostile: true
     effect: { tension: 4, border: 4, resolve: 4 }
     onFailure: { tension: 6, border: 6, resolve: -2 }
+  - id: summit
+    labelKey: diplomacy.act.summit
+    kind: cooperative
+    base: 55
+    perTrust: 0.4
+    court: true
+    needs: { summit: false }
+    effect: { summit: true }
+    onFailure: { trust: -2 }
   - id: propose_treaty
     labelKey: diplomacy.act.propose_treaty
     kind: cooperative
@@ -282,3 +292,92 @@ pacts:
 # walks out and the treaty is broken. A treaty rejected at home costs the partner's trust.
 breach: { trust: -12, maxBreaches: 2 }
 rejection: { trust: -8 }
+
+# Summits and crisis diplomacy (section 13 mini-game), M10 slice 6a (D-117).
+# A summit is a negotiation with one nation over a few issues. Every position is 0..1: how far
+# the outcome the issue names goes (trade_terms 1: full market access for you; border 1: the
+# line drawn your way; basing 1: you grant them bases; joint_statement 1: a joint statement;
+# sanctions 1: they lift theirs). Yes / no issues are 0 or 1. The nation wants each issue near its own ideal
+# (`ideal`, plus `goals` x the nation's goal weights, within 0..1) and weighs it by `weight` (plus
+# `goals` weights the same way). Its utility is the weighted closeness of the table to its ideals:
+#   U = sum_k w_k (1 - |position_k - ideal_k|) / sum_k w_k
+# and it accepts when U reaches its reservation:
+#   R = base + perTrust (trust - 50) + perHostility (hostility - 50) - leverage x L
+#       - believed threats and bluffs - clock x round (crisis only)
+# L, your leverage (-1..1): military balance, their trade dependence on you, a defense pact with
+# a nation stronger than them, and your majority at home (a thin one counts against you).
+# Each round is one move of yours (Offer, Package, Concede, Threat, Bluff, Accept their counter,
+# WalkAway), at `move` cost; then they accept, counter (their ask on the issue that matters most
+# to them moves `counter` of the way from the table toward their ideal), or, past `patience`
+# rounds without a better table, walk away. Every summit ends within `maxRounds`.
+# A leader with a weak coalition (majority margin under `weakMargin`) cannot concede.
+summits:
+  maxRounds: 5
+  patience: 3
+  lapse: 2
+  move: { attention: 1 }
+  reservation: { base: 0.75, perTrust: -0.004, perHostility: 0.003, leverage: 0.15 }
+  leverage: { military: 0.4, dependence: 0.3, alliance: 0.2, domestic: 0.3 }
+  weakMargin: 0.03
+  counter: 0.35
+  concede: 0.3
+  threat: { base: 45, value: 0.08, failTrust: -6, failTension: 6 }
+  bluff: { base: 50, value: 0.05, calledResolve: -6 }
+  # Agreed: a photo-op at home; failed or walked out of: their trust and tension.
+  photoOp: { approval: 1.5 }
+  fail: { trust: -4, tension: 3 }
+  # Crisis diplomacy: a time-limited summit that opens by itself when your escalation with a
+  # nation reaches `opensAt` (over `issues`). Threats are on the table only from round
+  # `threatsFrom`. Each failed round raises border tension by `failBorder` and theirs by
+  # `failTension` (the harsher options for both sides); the clock lowers both sides' demands.
+  # Unanswered by `deadline` cycles, or failed, the crisis hardens (`lapseBorder`).
+  crisis:
+    opensAt: skirmish
+    rounds: 3
+    deadline: 2
+    issues: [border, joint_statement]
+    threatsFrom: 2
+    clock: 0.04
+    failBorder: 4
+    failTension: 4
+    lapseBorder: 8
+  # Issues for an ordinary summit (`sanctions` only while they sanction you; `basing` only while
+  # no basing agreement with them is live). `onAgree` scales with your share (a yes / no issue
+  # counts when it is 1). Your utility is not modelled: you decide what you want. Fields: demand (export demand for `cycles`), trust, border (border tension),
+  # tension (their view), approval, lift (their sanctions on you), treaty (a treaty to sign).
+  issues:
+    - id: trade_terms
+      labelKey: summit.issue.trade_terms
+      binary: false
+      ideal: 0.25
+      weight: 0.5
+      goals: { securePorts: 0.3, extractResources: 0.2 }
+      onAgree: { demand: 3, cycles: 8, trust: 3 }
+    - id: border
+      labelKey: summit.issue.border
+      binary: false
+      ideal: 0.2
+      weight: 0.6
+      goals: { containRival: -0.1, domesticDistraction: -0.1 }
+      onAgree: { border: -15, tension: -8, trust: 2 }
+    - id: basing
+      labelKey: summit.issue.basing
+      binary: true
+      ideal: 0
+      weight: 0.4
+      goals: { containRival: 0.8, blocCohesion: 0.6, defendAllies: 0.4 }
+      onAgree: { treaty: basing_agreement, trust: 4 }
+    - id: joint_statement
+      labelKey: summit.issue.joint_statement
+      binary: true
+      ideal: 0.6
+      weight: 0.3
+      goals: { hedge: 0.2, spreadModel: 0.2 }
+      onAgree: { approval: 1.5, trust: 3 }
+    - id: sanctions
+      labelKey: summit.issue.sanctions
+      binary: true
+      ideal: 0
+      weight: 0.7
+      goals: { blocCohesion: 0.2 }
+      onAgree: { lift: true, trust: 2 }

@@ -253,6 +253,35 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
     const def = D.acts.find((x) => x.id === D.defaultAct);
     if (!def || Object.keys(def.needs).length > 0)
       err('dangling-ref', 'diplomacy', 'defaultAct', 'the default act must exist and need nothing');
+    // M10 slice 6a: summit issues, the crisis issues, and treaties an agreement signs.
+    const SU = D.summits;
+    for (const d of dupes(SU.issues.map((x) => x.id)))
+      err('duplicate-id', 'diplomacy', d, 'duplicate summit issue "' + d + '"');
+    SU.issues.forEach((x, i) => {
+      needString('diplomacy', 'summits.issues.' + i + '.labelKey', x.labelKey);
+      if (x.onAgree.treaty !== undefined && !D.treaties.some((t) => t.id === x.onAgree.treaty))
+        err(
+          'dangling-ref',
+          'diplomacy',
+          'summits.issues.' + i + '.onAgree.treaty',
+          'unknown treaty "' + x.onAgree.treaty + '"',
+        );
+    });
+    for (const id of SU.crisis.issues)
+      if (!SU.issues.some((x) => x.id === id))
+        err(
+          'dangling-ref',
+          'diplomacy',
+          'summits.crisis.issues',
+          'unknown summit issue "' + id + '"',
+        );
+    if (SU.crisis.threatsFrom > SU.crisis.rounds)
+      err(
+        'range',
+        'diplomacy',
+        'summits.crisis.threatsFrom',
+        'threats would never come on the table',
+      );
     if (!D.acts.some((x) => x.needs.treaty))
       err('dangling-ref', 'diplomacy', 'acts', 'no act proposes a treaty');
     for (const t of data.nations) {

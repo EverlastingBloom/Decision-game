@@ -165,6 +165,14 @@ export function validateState(s: WorldState, opts: ValidateOptions = {}): Violat
     if (t.status === 'inForce' && t.inForceTick === null)
       bad('refs', path, 'in force without a date');
   }
+  // M10 slice 6a: a summit names a real nation, stays within its rounds, and keeps its table in 0..1.
+  for (const x of s.world.summits ?? []) {
+    const path = `world.summits.${x.id}`;
+    if (s.world.nations[x.nation] === undefined) bad('refs', path, `unknown nation ${x.nation}`);
+    if (x.round > x.maxRounds) bad('range', path, 'past its last round');
+    for (const v of Object.values(x.positions))
+      if (!(v >= 0 && v <= 1)) bad('range', path, 'a position out of 0..1');
+  }
   for (const o of s.world.obligations ?? []) {
     if (!s.world.treaties[o.treaty]) bad('refs', `world.obligations.${o.id}`, 'unknown treaty');
     if (o.dueTick < o.sinceTick) bad('range', `world.obligations.${o.id}`, 'due before it began');

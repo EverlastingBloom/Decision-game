@@ -204,6 +204,22 @@ export interface EventDataMap {
   ObligationIncurred: { treaty: string; aggressor: string; victim: string; dueTick: number };
   ObligationHonoured: { treaty: string; aggressor: string; victim: string };
   ObligationBroken: { treaty: string; aggressor: string; victim: string };
+  // M10 slice 6a: summits and crisis diplomacy.
+  SummitOpened: { summit: string; nation: string; crisis: boolean; issues: string[] };
+  SummitRound: {
+    summit: string;
+    round: number;
+    answer: string;
+    utility: number;
+    reservation: number;
+  };
+  SummitConcluded: {
+    summit: string;
+    nation: string;
+    crisis: boolean;
+    status: string;
+    rounds: number;
+  };
   // M10 slice 3b: the civil coup (mass uprising) and the soft coup (leadership spill)
   UprisingTipped: { point: string; mobilization: number };
   StreetsCleared: { refusedShare: number; refusers: string[]; result: string | null };

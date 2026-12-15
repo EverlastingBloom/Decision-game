@@ -4,6 +4,7 @@
  * subscribers, validates invariants (dev), and returns the new state plus events. On any
  * command error the original state is returned unchanged.
  */
+import { summitMove } from '../foreign/summit';
 import { resolveEventDecision } from '../flags/generator';
 import { resolveUltimatum, ultimatumAfterAction } from '../difficulty/tension';
 import { decree, draftRepeal, setBudgetLines } from '../law/special';
@@ -480,6 +481,16 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
           break;
         }
         const e = expelMember(draft, content, emitter, null, cmd.actor);
+        errors = e ? err(e.code, e.message) : [];
+        break;
+      }
+      case 'SummitMove': {
+        // M10 slice 6a: summit moves, like negotiation moves, happen in Negotiation.
+        if (draft.phase !== 'Negotiation') {
+          errors = err('WrongPhase', `summit moves happen in Negotiation (now ${draft.phase})`);
+          break;
+        }
+        const e = summitMove(draft, content, emitter, cmd.summit, cmd.move);
         errors = e ? err(e.code, e.message) : [];
         break;
       }

@@ -2,6 +2,7 @@
  * Command surface (SPEC, section 3). The client sends commands; it never mutates state.
  * Shapes for later milestones are reserved here so the union stays stable.
  */
+import type { SummitOffer } from '../foreign/summit';
 import type { ActorId, BillId, DecisionId, NegotiationId, PartyId, VerbId } from '../state/ids';
 import type { ActorRef, AgendaItem, IssueKind, TargetRef } from '../state/types';
 
@@ -118,6 +119,8 @@ export type Command =
   | { t: 'Repeal'; billId: BillId }
   /** M5: speak in a bill's debate (section 10). */
   | { t: 'Speech'; billId: BillId; tone: 'technical' | 'emotional' | 'partisan' | 'conciliatory' }
+  /** M10 slice 6a: a move at a summit (section 13). */
+  | { t: 'SummitMove'; summit: string; move: SummitOffer }
   | { t: 'AdvancePhase' }
   | { t: 'ResolveDecision'; decisionId: DecisionId; optionId: string }
   /** M8: cross-check an intel report with an independent source (costs Attention). */

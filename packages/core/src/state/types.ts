@@ -1593,6 +1593,53 @@ export interface Obligation {
   dueTick: Tick;
   status: 'open' | 'honoured' | 'broken';
 }
+/**
+ * M10 slice 6a: a summit (section 13), a negotiation with one nation. It mirrors the coalition
+ * `NegotiationSession` (issues, positions, rounds, leverage, pressure, log, status); the
+ * nation's side is its own AI, since the coalition AI rests on parties (D-117).
+ */
+export interface SummitIssue {
+  id: string;
+  /** Yes / no (0 or 1) rather than a share. */
+  binary: boolean;
+  /** Hidden: where the nation wants it, and how much it cares (0..1 and > 0). */
+  ideal: number;
+  weight: number;
+}
+export interface SummitMove {
+  round: number;
+  by: 'player' | 'nation';
+  move: 'Offer' | 'Package' | 'Concede' | 'Threat' | 'Bluff' | 'Accept' | 'WalkAway' | 'Counter';
+  issue: string | null;
+  /** A check's tier (threats and bluffs), else null. */
+  outcome: string | null;
+}
+export interface Summit {
+  id: string;
+  nation: NationId;
+  /** Crisis diplomacy: time-limited, escalating. */
+  crisis: boolean;
+  issues: SummitIssue[];
+  /** What is on the table, by issue (0..1). */
+  positions: Record<string, number>;
+  /** Their last counter (the whole table), if any. */
+  counter: Record<string, number> | null;
+  round: number;
+  maxRounds: number;
+  /** Your leverage over them, -1..1, fixed at the opening. */
+  leverage: number;
+  /** Believed threats and bluffs (lower their reservation); the clock (crisis rounds). */
+  pressure: { threats: number; bluffs: number; clock: number };
+  /** Rounds since their utility last rose (patience). */
+  stale: number;
+  /** Their utility of the best table so far. */
+  best: number;
+  log: SummitMove[];
+  status: 'open' | 'agreed' | 'failed' | 'lapsed';
+  openedTick: Tick;
+  deadlineTick: Tick;
+  closedTick: Tick | null;
+}
 export interface WorldNations {
   nations: Record<NationId, ForeignNation>;
   worldRate: number;
@@ -1603,6 +1650,10 @@ export interface WorldNations {
   treaties: Record<TreatyId, Treaty>;
   /** M10 slice 5: defense-pact obligations (open ones, and the last few settled). */
   obligations: Obligation[];
+  /** M10 slice 6a: summits (open ones, and the last few closed). */
+  summits: Summit[];
+  /** M10 slice 6a: nations whose crisis summit has opened and whose escalation has not eased. */
+  crisisLatch: NationId[];
   /** M10 slice 4: the business cycle behind global demand (demand = 100 + cycle). */
   demandCycle: number;
   /** M10 slice 4: demand lost for your exports (sanctions, tariffs, neighbours' crises). */

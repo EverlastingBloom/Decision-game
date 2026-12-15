@@ -1,6 +1,6 @@
 # foreign
 
-**Status:** M10 slice 4 (D-115): the world AI. Slice 5 (D-116): the diplomacy toolbox and treaties. Summits and the war room come in slices 6 and 7. Spec: docs/DESIGN.md section 13.
+**Status:** M10 slice 4 (D-115): the world AI. Slice 5 (D-116): the diplomacy toolbox and treaties. Slice 6a (D-117): summits and crisis diplomacy. The war room comes in slice 7. Spec: docs/DESIGN.md section 13.
 
 **Purpose.** Foreign nations as lite engines with their own leaders, goals, economies, and domestic politics; the world update loop; contagion into the player's country.
 
@@ -10,7 +10,7 @@
 
 **API.** `foreignUpkeep` (Aftermath, before the escalation ladder), `foreignAfterVerb` (after each resolved verb), `seedWorldAI` (generation and the v13 -> v14 migration), `scoreActions` / `chooseAction` (the goal engine), `sanctionersOf`, `liftSanction`, `grudgeOf`, `addGrudge`, `makeForeignLeader`.
 
-**Files.** `setup.ts` (leaders, goals, relations, blocs), `world.ts` (steps 1 and 4: economies, statuses, world shocks, contagion, demand drag, relations), `ai.ts` (steps 2, 3, 5: the goal engine, actions, sanction packages, fog; the player's visible acts), `diplomacy.ts` (the `diplomacy` verb: `planDiplomacy`, `diplomacyOdds`, `applyDiplomacy`), `treaties.ts` (`signTreaty`, ratification hooks for the procedure, `treatyUpkeep`, `treatyAfterVerb`, `seedTreaties`).
+**Files.** `setup.ts` (leaders, goals, relations, blocs), `world.ts` (steps 1 and 4: economies, statuses, world shocks, contagion, demand drag, relations), `ai.ts` (steps 2, 3, 5: the goal engine, actions, sanction packages, fog; the player's visible acts), `diplomacy.ts` (the `diplomacy` verb: `planDiplomacy`, `diplomacyOdds`, `applyDiplomacy`), `treaties.ts` (`signTreaty`, ratification hooks for the procedure, `treatyUpkeep`, `treatyAfterVerb`, `seedTreaties`), `summit.ts` (`openSummit`, `summitMove` for the `SummitMove` command, `summitLeverage`, `summitUtility`, `summitReservation`, `summitUpkeep`: crisis summits and lapses).
 
 **Invariants.**
 
@@ -22,3 +22,4 @@
 - A defense trigger fires once per incident (an aggressor outside the treaty against one party); the incident ends when the attack does.
 - A treaty awaiting ratification has its bill in the pipeline; killed or withdrawn, the treaty is rejected and the bill leaves.
 - A secret annex is an ordinary secret (section 14): only the leak engine reveals it.
+- Every summit ends within its rounds or lapses at its deadline; a crisis summit opens once per crisis (`crisisLatch`). The view never shows a nation's ideals or reservation.

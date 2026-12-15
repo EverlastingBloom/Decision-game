@@ -1528,3 +1528,56 @@ The v8 migration test now clears treaties along with nations, as a real v8 save 
 The bots never propose treaties, so these runs measure only the starting pact and the new loop order. The fairness gate passes, and the competent band gap stays an M11 item (D-103).
 
 **Later.** Nations do not propose treaties to you yet, and alliance cost-of-support and client status are not modelled. Summits (slice 6) are where offers and counter-offers belong.
+
+## D-117 · M10 slice 6a: summits and crisis diplomacy; slice 6 split in three
+
+**The split.** D-104's slice 6 has three parts of very different shape. The politics engine models one lower chamber and no separate president, so the presidential and semi-presidential presets need real procedure work (a second chamber's vote, filibuster and cloture, impeachment, cohabitation). It is split like slice 3:
+
+- **6a (this decision):** summits and crisis diplomacy.
+- **6b:** the three constitution presets and the procedure they need.
+- **6c:** the remaining section 15 scenarios.
+
+**Summits mirror `NegotiationSession` but have their own AI.**
+
+- A `Summit` (in `world.summits`) carries the session's shape: issues, positions, round and maxRounds, leverage, pressure, a log, and a status. Its moves are the section 13 list: Offer, Package, Concede, Threat, Bluff, plus Accept (adopt their counter) and WalkAway.
+- **Why not the coalition AI itself:** it rests on Banzhaf power, red lines, portfolios, and party credibility, none of which a nation has. A summit reuses the move vocabulary and the check machinery, including M9 adaptation and the `CheckResolved` event; the counterpart's evaluation is a small nation AI.
+- **Issues:** positions are 0..1 (yes/no issues are 0 or 1). Each issue has a content ideal and weight, and the nation's goals move the ideal. The issues are trade terms, the border, basing rights, a joint statement, and their sanctions (only while they sanction you); basing is offered only while no basing agreement with them is live.
+- **Acceptance:** the nation's utility is the weighted closeness of the table to its ideals. It accepts when that reaches `R = 0.75 − 0.004 (trust − 50) + 0.003 (hostility − 50) − 0.15 L − believed threats and bluffs − clock`.
+- **Your leverage L** (−1..1, fixed at the opening) sums four terms: military balance from the section 12 Power model (0.4), their trade dependence on you (0.3), a defense pact with a nation stronger than them (0.2), and your majority margin at home (0.3; a thin one counts against you).
+- **Otherwise they counter:** their ask on the issue that matters most to them moves 0.35 of the way toward their ideal. They walk away after 3 rounds without a better table, or at the last round.
+- **Why base 0.75:** at 0.62 a regional power accepted the player's greediest table on the first move.
+- **Concessions:** a leader whose majority margin is under 3% of the seats cannot concede ("a leader with a weak coalition cannot concede").
+- **Threats and bluffs:** a threat is a seeded check (base 45) that lowers their reservation by 0.08 when believed; failed, it costs trust and tension and raises their view of your hostility. A bluff (base 50) lowers it by 0.05; called, every nation's view of your resolve drops 6.
+- **Agreed:** a photo-op (+1.5 approval), plus each issue's effects scaled by its position. Trade terms bring export demand for 8 cycles; the border lowers border tension; basing signs a basing agreement, which then goes to ratification (D-116); their sanctions are lifted; a joint statement brings approval.
+- **Failed or walked out of:** −4 trust, +3 tension.
+- Summits are opened by a new `summit` diplomacy act, and moves are a `SummitMove` command in the Negotiation phase, like coalition moves. An ordinary summit lapses after 2 cycles. The view shows the table, their counter, rounds, the deadline, and your leverage to a tenth; their ideals and reservation stay hidden.
+
+**Crisis diplomacy.**
+
+- When your escalation with a nation reaches `skirmish`, a crisis summit (border and a joint statement, 3 rounds) opens by itself, once per crisis. `world.crisisLatch` holds it until the escalation eases below the rung.
+- **Threats** come on the table only from round 2: harsher options unlock as it goes.
+- **Each failed round** raises border tension by 4 and their tension with you by 4, the harsher options for both sides. The clock lowers their reservation by 0.04 a round.
+- **Left unanswered for 2 cycles, or failed**, the crisis hardens: border tension +8.
+- The client has no summit screen until the war room (slice 7). In the 40-run balance and the 300-run soak no bot run reached skirmish since slice 4's war aversion (D-115), so no crisis summit opened. Before the war room ships, a lapsed crisis is a cost the player cannot yet answer; the war room must surface `SummitOpened` and `SummitMove`.
+
+**State v16.** The v15 → v16 migration adds `world.summits` and `world.crisisLatch`. `validateState` checks that a summit names a real nation, stays within its rounds, and keeps its positions in 0..1.
+
+**Tests.** `summit.test.ts` has 16 tests:
+
+- opening by the verb, one at a time;
+- sanctions on the table only while they sanction you;
+- accept versus counter, accepting a counter;
+- leverage lowering the reservation;
+- every summit ending within its rounds over 20 seeds of mixed moves;
+- the thin-majority rule;
+- threats lowering the reservation or costing trust;
+- an agreement cooling the border, lifting sanctions, and giving a photo-op;
+- bases signing a basing agreement for ratification, and walking out costing trust;
+- crisis summits: opening once per crisis, threats arriving late, failed rounds escalating, lapsing at the deadline;
+- the command through the engine, with no ideals in the view;
+- the migration.
+
+**Checks.**
+
+- The gate tier passed: 68 files, 611 tests. 300 soak runs had 0 failures and 0 replay mismatches.
+- **Balance** (40 runs): unchanged from D-116 to the run. Competent 90 / 80 / 53 / 38%; Oracle 98 / 95 / 73 / 63%.

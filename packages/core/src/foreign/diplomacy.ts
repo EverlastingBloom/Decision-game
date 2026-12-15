@@ -23,6 +23,7 @@ import type {
 } from '../state/types';
 import { liftSanction, sanctionOn } from './ai';
 import { nationIdeologyGap } from './setup';
+import { openSummit, openSummitWith } from './summit';
 import { hasTreaty, signTreaty, treatyTemplate } from './treaties';
 import { nationIds, playerSanctions } from './world';
 
@@ -51,6 +52,10 @@ export function planDiplomacy(
   const act = content.diplomacy.acts.find((a) => a.id === actId);
   if (!act) return `unknown diplomacy act "${actId}"`;
   const N = act.needs;
+  if (N.summit !== undefined && !!openSummitWith(s, nation.id) !== N.summit)
+    return N.summit
+      ? `no summit with ${nation.name} is open`
+      : `a summit with ${nation.name} is already open`;
   if (N.embassy !== undefined && nation.embassy !== N.embassy)
     return N.embassy
       ? `no embassy in ${nation.name}`
@@ -116,6 +121,7 @@ export function diplomacyOdds(
 
 function applyEffect(
   s: WorldState,
+  content: ContentBundle,
   n: ForeignNation,
   e: DiplomacyEffectDef,
   mult: number,
@@ -153,6 +159,7 @@ function applyEffect(
     const soc = s.nation.society;
     soc.approval = round2(clamp(soc.approval + e.approval * mult, 0, 100));
   }
+  if (e.summit) openSummit(s, content, n.id, false, null, null);
   if (e.sanction) sanctionOn(s, 'player', n.id);
   if (e.lift) liftSanction(s, 'player', n.id);
   if (e.drag)
@@ -182,7 +189,7 @@ export function applyDiplomacy(
   const good = tier === 'critical_success' || tier === 'success' || tier === 'partial';
   const mult = tier === 'critical_success' ? 1.5 : tier === 'partial' ? 0.5 : 1;
   if (good) {
-    applyEffect(s, p.nation, a.effect, mult, source);
+    applyEffect(s, content, p.nation, a.effect, mult, source);
     if (p.treaty) {
       // A partial success: they sign, but not the annex.
       const annex = tier === 'partial' ? null : p.annex;
@@ -205,7 +212,7 @@ export function applyDiplomacy(
   // Covert acts that fail quietly do nothing; a critical failure is caught.
   const caught = tier === 'critical_failure';
   if (a.kind !== 'covert' || caught)
-    applyEffect(s, p.nation, a.onFailure, caught ? 1.5 : 1, source);
+    applyEffect(s, content, p.nation, a.onFailure, caught ? 1.5 : 1, source);
   return {
     detail: `${a.id} ${p.nation.id} ${tier}${caught && a.kind === 'covert' ? ' (caught)' : ''}`,
     signed: null,

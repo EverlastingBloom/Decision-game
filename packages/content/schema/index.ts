@@ -4074,6 +4074,8 @@ const diplomacyEffectSchema = z
       .object({ amount: nonNegNum, cycles: z.number().int().min(1) })
       .strict()
       .optional(),
+    /** M10 slice 6a: open a summit with them. */
+    summit: z.boolean().optional(),
   })
   .strict();
 export type DiplomacyEffectDef = z.infer<typeof diplomacyEffectSchema>;
@@ -4092,6 +4094,7 @@ export const diplomacyActSchema = z
         embassy: z.boolean().optional(),
         sanctioning: z.boolean().optional(),
         treaty: z.boolean().optional(),
+        summit: z.boolean().optional(),
       })
       .strict()
       .default({}),
@@ -4153,6 +4156,81 @@ export const treatyTemplateSchema = z
   .strict();
 export type TreatyTemplateDef = z.infer<typeof treatyTemplateSchema>;
 
+/** M10 slice 6a: summits and crisis diplomacy (section 13). */
+export const summitIssueSchema = z
+  .object({
+    id: z.string().regex(/^[a-z_]+$/),
+    labelKey: z.string(),
+    binary: z.boolean(),
+    ideal: unitF,
+    weight: z.number().positive(),
+    goals: z.record(z.enum(NATION_GOALS), z.number()).default({}),
+    onAgree: z
+      .object({
+        demand: z.number().optional(),
+        cycles: z.number().int().min(1).optional(),
+        trust: z.number().optional(),
+        border: z.number().optional(),
+        tension: z.number().optional(),
+        approval: z.number().optional(),
+        lift: z.boolean().optional(),
+        treaty: z.string().optional(),
+      })
+      .strict(),
+  })
+  .strict();
+export type SummitIssueDef = z.infer<typeof summitIssueSchema>;
+
+const summitsSchema = z
+  .object({
+    maxRounds: z.number().int().min(1),
+    patience: z.number().int().min(1),
+    lapse: z.number().int().min(1),
+    move: z.object({ attention: nonNegNum }).strict(),
+    reservation: z
+      .object({ base: unitF, perTrust: z.number(), perHostility: z.number(), leverage: nonNegNum })
+      .strict(),
+    leverage: z
+      .object({
+        military: nonNegNum,
+        dependence: nonNegNum,
+        alliance: nonNegNum,
+        domestic: nonNegNum,
+      })
+      .strict(),
+    weakMargin: unitF,
+    counter: unitF,
+    concede: unitF,
+    threat: z
+      .object({
+        base: z.number().min(0).max(100),
+        value: unitF,
+        failTrust: z.number(),
+        failTension: z.number(),
+      })
+      .strict(),
+    bluff: z
+      .object({ base: z.number().min(0).max(100), value: unitF, calledResolve: z.number() })
+      .strict(),
+    photoOp: z.object({ approval: z.number() }).strict(),
+    fail: z.object({ trust: z.number(), tension: z.number() }).strict(),
+    crisis: z
+      .object({
+        opensAt: z.enum(['showOfForce', 'skirmish', 'limitedWar', 'fullWar']),
+        rounds: z.number().int().min(1),
+        deadline: z.number().int().min(1),
+        issues: z.array(z.string()).min(1),
+        threatsFrom: z.number().int().min(1),
+        clock: unitF,
+        failBorder: z.number(),
+        failTension: z.number(),
+        lapseBorder: z.number(),
+      })
+      .strict(),
+    issues: z.array(summitIssueSchema).min(1),
+  })
+  .strict();
+
 export const diplomacySchema = z
   .object({
     billTitle: z.string(),
@@ -4204,6 +4282,7 @@ export const diplomacySchema = z
       .strict(),
     breach: z.object({ trust: z.number(), maxBreaches: z.number().int().min(1) }).strict(),
     rejection: z.object({ trust: z.number() }).strict(),
+    summits: summitsSchema,
   })
   .strict();
 export type DiplomacyDef = z.infer<typeof diplomacySchema>;

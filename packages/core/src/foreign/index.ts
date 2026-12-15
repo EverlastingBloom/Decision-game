@@ -17,6 +17,7 @@ import type { ContentBundle } from '@mandate/content/schema';
 import type { Emitter } from '../engine/bus';
 import type { GameEvent } from '../engine/events';
 import { nationsAct } from './ai';
+import { summitUpkeep } from './summit';
 import { treatyUpkeep } from './treaties';
 import { contagion, relationsUpkeep, updateDemandDrag, worldEconomy } from './world';
 
@@ -61,6 +62,18 @@ export {
   type SignArgs,
 } from './treaties';
 export {
+  majorityMargin,
+  openSummit,
+  openSummitWith,
+  summitIssues,
+  summitLeverage,
+  summitMove,
+  summitReservation,
+  summitUpkeep,
+  summitUtility,
+  type SummitOffer,
+} from './summit';
+export {
   applyDiplomacy,
   diplomacyOdds,
   planDiplomacy,
@@ -82,4 +95,6 @@ export function foreignUpkeep(
   const trade = treatyUpkeep(s, content, emitter ? emitter.all() : [], emitter, cause);
   updateDemandDrag(s, content, crisis - trade);
   relationsUpkeep(s, content);
+  // M10 slice 6a: crises open summits; unanswered summits lapse.
+  summitUpkeep(s, content, emitter, cause);
 }

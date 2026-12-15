@@ -364,6 +364,13 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     }
     return s as unknown as Record<string, unknown>;
   },
+  // M10 slice 6a (D-117): summits and the crisis latch.
+  15: (raw) => {
+    const s = raw as unknown as WorldState;
+    (s.world as { summits?: unknown[] }).summits ??= [];
+    (s.world as { crisisLatch?: unknown[] }).crisisLatch ??= [];
+    return s as unknown as Record<string, unknown>;
+  },
 };
 
 export class SaveError extends Error {
