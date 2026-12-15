@@ -398,6 +398,17 @@ export function mergeParties(
     m.partyLines = lines;
     m.successor = m.successor.filter((p) => p !== from);
   }
+  // M10 slice 6b: the second chamber's seats and the presidency follow the merger.
+  const up = s.institutions.legislature.upper;
+  if (up && up.seats[from] !== undefined) {
+    const seats: Record<PartyId, number> = {};
+    for (const p of Object.keys(up.seats).sort() as PartyId[])
+      if (p !== from) seats[p] = up.seats[p] ?? 0;
+    seats[into] = (seats[into] ?? 0) + (up.seats[from] ?? 0);
+    up.seats = seats;
+  }
+  const pres = s.politics.presidency;
+  if (pres?.party === from) pres.party = into;
   retargetSubject(s.flags, from, into);
   for (const ses of s.coalitionSys.sessions) {
     ses.parties = ses.parties.filter((p) => p !== from);

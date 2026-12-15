@@ -311,6 +311,30 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
       err('structure', file, 'chambers', 'exactly one lower chamber is required');
     if (c.veto.holder !== 'none' && c.veto.override === null)
       err('structure', file, 'veto.override', 'a veto needs an override rule (or null holder)');
+    // M10 slice 6b (D-118): the engine reads the lower chamber first and seats at most one upper.
+    if (c.chambers[0]?.role !== 'lower')
+      err('structure', file, 'chambers.0', 'the lower chamber must come first');
+    if (c.chambers.filter((ch) => ch.role === 'upper').length > 1)
+      err('structure', file, 'chambers', 'at most one upper chamber');
+    if (c.procedure.filibuster && c.procedure.cloture === null)
+      err('structure', file, 'procedure.cloture', 'a filibuster needs a cloture rule');
+    if (c.procedure.filibuster && !c.chambers.some((ch) => ch.role === 'upper'))
+      err('structure', file, 'procedure.filibuster', 'a filibuster needs an upper chamber');
+    if (
+      c.impeachment.enabled &&
+      c.impeachment.trial !== 'court' &&
+      !chamberIds.includes(c.impeachment.trial)
+    )
+      err(
+        'dangling-ref',
+        file,
+        'impeachment.trial',
+        `unknown trial chamber "${c.impeachment.trial}"`,
+      );
+    if (c.impeachment.enabled && !chamberIds.includes(c.impeachment.initiator))
+      err('dangling-ref', file, 'impeachment.initiator', 'unknown initiating chamber');
+    if (c.regime === 'presidential' && c.confidence.required)
+      err('structure', file, 'confidence.required', 'a presidential regime has no confidence vote');
   }
   const P = data.politics;
   for (const d of dupes(P.blocs.map((b) => b.id)))

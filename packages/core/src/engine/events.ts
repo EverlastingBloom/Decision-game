@@ -204,6 +204,23 @@ export interface EventDataMap {
   ObligationIncurred: { treaty: string; aggressor: string; victim: string; dueTick: number };
   ObligationHonoured: { treaty: string; aggressor: string; victim: string };
   ObligationBroken: { treaty: string; aggressor: string; victim: string };
+  // M10 slice 6b: the second chamber, impeachment, the presidency, and cohabitation.
+  UpperVoteHeld: {
+    billId: string;
+    chamber: string;
+    tally: { yes: number; no: number; abstain: number };
+    passed: boolean;
+    purpose: string;
+  };
+  Filibustered: { billId: string; waited: number; killed: boolean };
+  ImpeachmentVoted: { motionId: string; stage: string; convicted: boolean };
+  PresidentialElectionHeld: {
+    finalists: string[];
+    shares: Record<string, number>;
+    winner: string | null;
+  };
+  DissolutionWarned: { president: string; atTick: number };
+  AssemblyDissolved: { president: string };
   // M10 slice 6a: summits and crisis diplomacy.
   SummitOpened: { summit: string; nation: string; crisis: boolean; issues: string[] };
   SummitRound: {

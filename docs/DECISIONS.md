@@ -1581,3 +1581,85 @@ The bots never propose treaties, so these runs measure only the starting pact an
 
 - The gate tier passed: 68 files, 611 tests. 300 soak runs had 0 failures and 0 replay mismatches.
 - **Balance** (40 runs): unchanged from D-116 to the run. Competent 90 / 80 / 53 / 38%; Oracle 98 / 95 / 73 / 63%.
+
+## D-118 · M10 slice 6b: the last three constitution presets and the procedure they need
+
+Section 8 lists six presets; three existed (Westminster-style, Rhine-style, parliamentary republic, the Valdoria default). This slice adds the other three as content. A preset is chosen by `NewGameSetup.constitutionId` (and now `sim:soak --constitution <id>`); Valdoria's default is unchanged, so default runs only move through the content hash.
+
+**Levant-style** (`levant_style`): one chamber of 120 (the Majlis), largest remainder at a 1.5% threshold, a simple no-confidence majority, the government falls into new talks, and a failed confidence vote calls the election by itself. New constitution field `fragmentation.extraParties` (default 0) seats that many more parties from the template's pool, up to all of it: Levant-style takes 2, so Valdoria fields its whole pool of 6–7 instead of 5. The pool caps it; a template that wants more micro-parties needs a bigger pool.
+
+**Presidential-republic** (`presidential_republic`): a house of 300 (FPTP, strategic voting 0.4) and a senate of 100 (largest remainder). You are the directly elected president:
+
+- your party governs alone, whatever the chambers hold (divided government); there is no confidence vote (lint now refuses a presidential regime with one), and confidence motions never topple anything without a confidence rule;
+- the presidential run-off falls with the house election (both 16 cycles); losing it ends the run (cause `removed`);
+- you hold the veto, and a presidential regime never vetoes its own bills; overrides need two thirds of all members in both chambers;
+- the senate has a filibuster, broken by cloture at three fifths of all senators;
+- executive orders replace decrees: law at once for 4 cycles, slide 2, trust 1 (a decree costs 5 and 3), still reviewed by the courts. They apply only when emergency powers are off and the head of state holds `decree`;
+- impeachment is enabled: the house initiates, the senate tries, two thirds of all senators convict.
+
+**Semi-presidential** (`semi_presidential`): an assembly of 300 (FPTP), a senate of 150 (D'Hondt at 5%), confidence by simple majority. You are the prime minister. An elected president (a party's candidate, 20-cycle term, so its run-off drifts against the assembly's 16) holds the veto (overridden by an absolute majority of both chambers), the decree, and the dissolution. **Cohabitation** is when the president's party sits outside your government:
+
+- the president vetoes bills more than 30 from its party (50 otherwise);
+- it keeps the decree from you;
+- with your approval under 40 it warns, then dissolves the assembly a cycle later if approval is still under 40 (a snap election). A recovery inside the warning stays its hand. The warning is the tripwire.
+
+**The second chamber.** No legislators are seated in it (the section 22 scale limit); `legislature.upper` keeps its seats by party, allocated at every election from the national vote under the chamber's own rule (district, ranked, and college rules fall back to largest remainder, since the upper chamber has no districts). It votes by party bloc:
+
+- government parties whip yes;
+- the others vote free: yes when within `upper.freeDistance` (30) of the bill;
+- each member holds the line with `upper.lineHold` (0.92), one draw per seat from the `votes` stream, forked by the vote.
+
+The `VoteChamber2` stage is live. Under a filibuster rule a bill short of cloture waits a cycle (`Filibustered`) and dies after `filibusterCycles` (2) waits. A treaty's ratification records the upper vote when it fails there. Overrides now need every chamber, so section 8 test 3 holds at the engine level as well as in the 30-case table. A party merger carries its upper seats and the presidency. A split-off party has no upper seats until the next election.
+
+Free distance was set by a probe: at 40 no upper vote failed in 24 runs; at 30 the senate filibustered 21–26 bills per 12 runs without changing who survived.
+
+**The presidency.** `politics.presidency` (party, next election, last run-off, a pending dissolution, filibustered bills) exists only where the head of state is directly elected outside a parliamentary regime.
+
+- The run-off takes the top two by vote share. Every other party's voters go to the nearer finalist (`transfer` 0.7; the rest stay home).
+- The sitting president's party gets `incumbency` 4 points. Without it a competent president lost re-election in 5 of 12 runs, mostly coin-flip run-offs against the second party; with it, 3 of 12.
+- The first presidential term counts from cycle 0, like the chambers', so equal terms fall together.
+- Between legislative elections the run-off reads a fresh national vote from a fork of the `elections` stream. `holdElection` holds the legislative election unless only the presidency is due.
+- **Not modelled:** presidential term limits. `headOfState.termLimit` is data only, and `termLimit` stays a cause the engine does not yet raise.
+
+**Impeachment** applies only outside parliamentary regimes, where the confidence vote does that job.
+
+- **Tabling.** The opposition tables it when your party lacks a majority in the house and either your approval is under 32 or a `scandal:<you>` flag is at least 0.5. Its cooldown is 8 cycles, and the vote comes a cycle later (the warning).
+- **The house vote** is the whip's: your side whips no, the rest yes.
+- **The trial** follows a cycle later, the next tripwire. A senate tries by party blocs: opposition members cross to you with 0.05 + approval/100 × 0.4. A court convicts with 0.2 + scandal × 0.5.
+- **A conviction** ends the run with the new cause `impeached`.
+
+**State v17.** The v16 → v17 migration adds `legislature.upper` (null), `politics.presidency` (null), and `constitution.fragmentation` ({extraParties: 0}). `validateState` checks:
+
+- the upper chamber agrees with the constitution;
+- its seats sum to its size, name real parties, and its majority is in sync;
+- the president's party is real.
+
+The view shows the upper seats, the presidency (with cohabitation and a pending dissolution, both public), and the filibustered bills. New events: `UpperVoteHeld`, `Filibustered`, `ImpeachmentVoted`, `PresidentialElectionHeld`, `DissolutionWarned`, `AssemblyDissolved`. The client shows none of them yet; the chamber screen should grow a senate and a presidency panel with the war room (slice 7).
+
+**Lint.** New checks:
+
+- the lower chamber comes first, with at most one upper chamber;
+- a filibuster needs cloture and an upper chamber;
+- impeachment names real chambers;
+- a presidential regime has no confidence vote.
+
+**Tests.** `constitutions.test.ts`, 24 tests:
+
+- the presets generate valid worlds, and the default has no upper chamber or presidency;
+- a filibuster holds a bill, then kills it; cloture then a party-bloc vote;
+- an override fails in the second chamber;
+- impeachment: tabling, no impeachment under parliamentary regimes, no confidence votes under presidential ones, senate and court trials, initiation through to conviction ending the run;
+- the run-off: transfers and incumbency; a lost presidential run-off ends the run; a dual executive's run-off only changes the president;
+- cohabitation: veto, decree, warning then dissolution, and recovery;
+- executive orders; mergers; the migration;
+- whole random-bot cycles per preset;
+- the linter.
+
+**Checks.**
+
+- The gate tier passed: 69 files, 635 tests.
+- **Soak:** 300 default runs over 30 cycles, and 100 runs of 40 cycles per new preset, all with 0 failures and 0 replay mismatches.
+- **Balance** (40 runs, default constitution): unchanged from D-117 to the run. Competent 90 / 80 / 53 / 38%; Random 23 / 20 / 10 / 8%; Habitual 0; Oracle 98 / 95 / 73 / 63%.
+- **Presets** (a 12-seed probe, 40 cycles; not tuned against the section 17 bands, which are measured on the default):
+  - Competent survival: Levant 10 of 12, Presidential 8, Semi-presidential 7.
+  - Presidential losses come from run-offs and one impeachment. Semi-presidential losses come from FPTP swings and a cohabiting president's dissolution.

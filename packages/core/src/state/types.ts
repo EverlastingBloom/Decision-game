@@ -174,6 +174,8 @@ export interface GameOverRecord {
     /** M10 slice 3b: the civil coup (the streets) and the soft coup (your own party). */
     | 'uprising'
     | 'spill'
+    /** M10 slice 6b: convicted at an impeachment trial. */
+    | 'impeached'
     | 'other';
   terminalEvent: EventId | null;
 }
@@ -775,6 +777,13 @@ export interface OfficeState {
     | 'regional';
 }
 
+/** M10 slice 6b: a second chamber, voting by party blocs (no individual legislators). */
+export interface UpperChamber {
+  chamber: ChamberId;
+  size: number;
+  majority: number;
+  seats: Record<PartyId, number>;
+}
 export interface ChamberState {
   id: ChamberId;
   nameKey: string;
@@ -783,7 +792,12 @@ export interface ChamberState {
 
 export interface InstitutionSet {
   offices: Record<OfficeId, OfficeState>;
-  legislature: { chambers: ChamberState[]; majority: number };
+  legislature: {
+    chambers: ChamberState[];
+    majority: number;
+    /** M10 slice 6b: the second chamber's seats by party (bicameral constitutions), else null. */
+    upper: UpperChamber | null;
+  };
   executive: { headOfGovernment: OfficeId; headOfState: OfficeId | null };
   courts: { independence: Pct; packed: boolean; judicialReview: 'strong' | 'weak' | 'none' };
   centralBank: { independence: number; neutralRate: number; inflationTarget: number };
@@ -1789,7 +1803,10 @@ export type MotionKind =
   | 'confidence'
   | 'noConfidence'
   | 'constructiveNoConfidence'
-  | 'override';
+  | 'override'
+  /** M10 slice 6b: impeachment (initiation in one chamber, then the trial). */
+  | 'impeachment'
+  | 'impeachmentTrial';
 export type PartyLine = 'yes' | 'no' | 'free';
 
 export interface Motion {
@@ -1853,6 +1870,21 @@ export interface PoliticsState {
   uprising: UprisingRecord | null;
   /** M10 slice 3b: the leadership spill in progress, or the last one (section 15 soft coup). */
   spill: SpillRecord | null;
+  /** M10 slice 6b: the elected presidency (presidential and semi-presidential), else null. */
+  presidency: Presidency | null;
+}
+
+/** M10 slice 6b: the elected presidency. */
+export interface Presidency {
+  /** The president's party: yours under a presidential regime; any party's under a dual one. */
+  party: PartyId | null;
+  nextElectionTick: Tick;
+  /** The last run-off: the two finalists and their shares (percent). */
+  lastRunoff: { tick: Tick; finalists: PartyId[]; shares: Record<PartyId, number> } | null;
+  /** Cohabitation: the president has warned it will dissolve the assembly at this tick. */
+  dissolveAt: Tick | null;
+  /** Bills held back by a filibuster, and how many cycles each has waited. */
+  filibustered: Record<BillId, number>;
 }
 
 /** M10 slice 3b: what the uprising hook keeps (the scenario instance keeps its state). */

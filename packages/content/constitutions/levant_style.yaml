@@ -1,0 +1,51 @@
+# Levant-style (section 8 preset, M10 slice 6b, D-118): a highly fragmented proportional
+# parliament. A 1.5% threshold lets micro-parties in, and the founding pool adds two more
+# parties to the usual count, so majorities need many partners and kingmakers abound. A simple
+# no-confidence majority brings a government down into new talks, and a failed confidence vote
+# calls an election by itself.
+id: levant_style
+labelKey: constitution.levant_style
+regime: parliamentary
+headOfState: { elected: parliament, powers: [], termTicks: 20, termLimit: 2 }
+headOfGovernment:
+  { selection: coalitionNegotiation, powers: [appointPm, foreignPolicy, commandForces] }
+chambers:
+  - {
+      id: majlis,
+      nameKey: chamber.majlis,
+      size: 120,
+      role: lower,
+      termTicks: 16,
+      dissolvable: true,
+    }
+electoral:
+  majlis: { system: largestRemainder, threshold: 1.5 }
+confidence: { required: true, mode: simple, votesAgainstToFall: majority, onFall: formation }
+veto: { holder: none, override: null, lineItem: false }
+amendment: { threshold: { kind: fraction, fraction: 0.6667, of: members }, extraStep: none }
+impeachment:
+  {
+    enabled: false,
+    initiator: majlis,
+    trial: court,
+    threshold: { kind: fraction, fraction: 0.6667, of: members },
+  }
+emergencyPowers:
+  {
+    enabled: true,
+    duration: 2,
+    renewalThreshold: { kind: absolute, of: members },
+    checks: [court, legislature],
+  }
+courts: { judicialReview: weak, appointment: legislature, independence: [40, 65] }
+referendum: { enabled: false, binding: false, initiator: [], quorum: null }
+federalism: { enabled: false, regions: [], reservedPowers: [] }
+snapElection: { whoCalls: automaticOnFailedConfidence, cooldownTicks: 6 }
+procedure:
+  committeeStage: true
+  readings: 3
+  passage: { kind: simple, of: present }
+  filibuster: false
+  cloture: null
+fragmentation: { extraParties: 2 }
+centralBankIndependence: [0.4, 0.7]

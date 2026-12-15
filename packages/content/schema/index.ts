@@ -9,6 +9,7 @@ const range = z
   .refine(([a, b]) => a <= b, { message: 'range min must be <= max' });
 export type Range = z.infer<typeof range>;
 const pos0 = z.number().min(0);
+const unit0 = z.number().min(0).max(1);
 const num = z.number();
 const pos = z.number().min(0);
 const nonNegNum = z.number().min(0);
@@ -306,6 +307,11 @@ export const constitutionSchema = z
         cloture: thresholdRuleSchema.nullable(),
       })
       .strict(),
+    /** M10 slice 6b: parties the founding pool adds over the template's count (micro-parties). */
+    fragmentation: z
+      .object({ extraParties: z.number().int().min(0).max(6) })
+      .strict()
+      .default({ extraParties: 0 }),
     centralBankIndependence: range,
   })
   .strict();
@@ -473,6 +479,46 @@ export const politicsSchema = z
       .object({ hostileDistance: pos0, delayCycles: z.number().int().min(0).max(4) })
       .strict(),
     veto: z.object({ distance: pos0 }).strict(),
+    /** M10 slice 6b: the second chamber, impeachment, the presidency, and cohabitation. */
+    upper: z
+      .object({
+        /** Chance a member votes with the party line (a free vote splits on the bill's fit). */
+        lineHold: unit0,
+        /** A free vote: yes if the party sits within this distance of the bill. */
+        freeDistance: pos0,
+        /** A filibustered bill waits a cycle, and dies after this many. */
+        filibusterCycles: z.number().int().min(1),
+      })
+      .strict(),
+    impeachment: z
+      .object({
+        approvalBelow: pos0,
+        /** ... or a scandal flag on you at least this strong. */
+        scandalAbove: unit0,
+        cooldown: z.number().int().min(1),
+        /** Opposition members cross to you with this chance, plus approval/100 x approvalPull. */
+        crossBase: unit0,
+        approvalPull: unit0,
+        /** A court trial convicts with this chance, plus scandal x scandalWeight. */
+        court: z.object({ base: unit0, scandalWeight: unit0 }).strict(),
+      })
+      .strict(),
+    presidency: z
+      .object({
+        /** Run-off: a party's voters go to the nearer finalist, this share of them (the rest stay home). */
+        transfer: unit0,
+        /** Points added to the sitting president's party in the run-off (name, office, record). */
+        incumbency: pos0,
+      })
+      .strict(),
+    cohabitation: z
+      .object({
+        vetoDistance: pos0,
+        dissolveApprovalBelow: pos0,
+        /** The president warns this many cycles before dissolving. */
+        warning: z.number().int().min(1),
+      })
+      .strict(),
     /** M10 slice 3b: the mass uprising model (section 15, civil coup). */
     uprising: uprisingSchema,
     /** M10 slice 3b: the leadership spill model (section 15, soft coup). */
@@ -2353,6 +2399,10 @@ export const lawSchema = z
         shutdownCut: z.number().min(0),
         shutdownApproval: z.number(),
       })
+      .strict(),
+    /** M10 slice 6b: executive orders (a presidential decree without emergency powers). */
+    executiveOrders: z
+      .object({ duration: z.number().int().min(1), slide: pos0, trustCost: pos0 })
       .strict(),
     decrees: z
       .object({

@@ -11,6 +11,7 @@
  * when the constitution lists the court as a check. Sunset: a law past its sunset expires and
  * its persistent levers are taken back. Repeal is a bill; repealing a popular law is noticed.
  */
+import { cohabitation } from '../politics/presidency';
 import type { ContentBundle } from '@mandate/content/schema';
 import { plantFlag } from '../flags';
 import { clamp } from '../math';
@@ -271,12 +272,22 @@ export function decree(
   args: { clauses: DraftClause[]; title?: string },
 ): { bill: Bill; events: LawEvent[] } | string {
   const E = s.constitution.emergencyPowers;
-  if (!E.enabled) return 'the constitution grants no emergency powers';
-  const D = content.law.decrees;
+  // M10 slice 6b: a presidential executive rules by executive order instead (shorter, cheaper);
+  // a dual executive's decree is the president's, refused to you in cohabitation.
+  const order =
+    !E.enabled &&
+    s.constitution.regime === 'presidential' &&
+    s.constitution.headOfState.powers.includes('decree');
+  if (!E.enabled && !order) return 'the constitution grants no emergency powers';
+  if (cohabitation(s)) return 'the president, in cohabitation, will not sign your decree';
+  const X = content.law.executiveOrders;
+  const D = order
+    ? { ...content.law.decrees, slide: X.slide, trustCost: X.trustCost }
+    : content.law.decrees;
   const b = draftFromClauses(s, content, {
     clauses: args.clauses,
     ...(args.title !== undefined ? { title: args.title } : {}),
-    sunsetCycles: Math.max(1, E.duration),
+    sunsetCycles: Math.max(1, order ? X.duration : E.duration),
   });
   if (typeof b === 'string') return b;
   b.tags = [...new Set([...b.tags, 'decree'])].sort();

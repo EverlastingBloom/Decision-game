@@ -280,6 +280,17 @@ export function noteRatificationVote(s: WorldState, b: Bill, record: VoteRecord)
   if (t) t.vote = { tally: { ...record.tally }, passed: record.passed };
 }
 
+/** Record a vote from the second chamber (its tally replaces the first's when it fails). */
+export function noteRatificationTally(
+  s: WorldState,
+  b: Bill,
+  tally: { yes: number; no: number; abstain: number },
+  passed: boolean,
+): void {
+  const t = b.treaty ? s.world.treaties[b.treaty] : undefined;
+  if (t && (!passed || !t.vote)) t.vote = { tally: { ...tally }, passed };
+}
+
 export interface RatificationOutcome {
   kind: 'TreatyRatified' | 'TreatyRejected';
   data: EventDataMap['TreatyRatified'];

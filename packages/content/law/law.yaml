@@ -73,6 +73,10 @@ budget:
   shutdownApproval: -5
 
 # Emergency decrees bypass the legislature for the constitution's duration.
+# M10 slice 6b (D-118): executive orders, a presidential decree without emergency powers: law at
+# once for `duration` cycles, reviewed by the courts, at a smaller price than a decree.
+executiveOrders: { duration: 4, slide: 2, trustCost: 1 }
+
 decrees:
   slide: 5
   trustCost: 3

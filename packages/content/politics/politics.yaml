@@ -158,6 +158,31 @@ committee:
   delayCycles: 1
 veto:
   distance: 50 # a veto holder this far from a bill vetoes it
+# M10 slice 6b (D-118): the second chamber, impeachment, the presidency, and cohabitation.
+# A second chamber votes by party: each member holds the party line with `lineHold` (else votes
+# the other way); a free vote goes yes when the party sits within `freeDistance` of the bill.
+# Under a filibuster rule a bill short of cloture waits a cycle, and dies after
+# `filibusterCycles` such waits.
+upper: { lineHold: 0.92, freeDistance: 30, filibusterCycles: 2 }
+# Impeachment (presidential and semi-presidential regimes with it enabled): the opposition
+# tables it, a cycle ahead, when it holds the initiating chamber and your approval is under
+# `approvalBelow` or a scandal on you is at least `scandalAbove`. In both votes your party
+# stands by you; opposition members cross to you with crossBase + approval/100 x approvalPull.
+# A court trial convicts with base + scandal x scandalWeight.
+impeachment:
+  approvalBelow: 32
+  scandalAbove: 0.5
+  cooldown: 8
+  crossBase: 0.05
+  approvalPull: 0.4
+  court: { base: 0.2, scandalWeight: 0.5 }
+# The presidential run-off: the top two by vote share; every other party's voters go to the
+# nearer finalist (`transfer` of them). The sitting president's party gets `incumbency` points.
+presidency: { transfer: 0.7, incumbency: 4 }
+# Cohabitation (semi-presidential, the president's party outside your government): the
+# president vetoes bills this far from its party, and with dissolution among its powers warns,
+# then dissolves the assembly when your approval is under `dissolveApprovalBelow`.
+cohabitation: { vetoDistance: 30, dissolveApprovalBelow: 40, warning: 1 }
 # Civil coup (section 15, M10 slice 3b): the mass uprising model, run by the mass_uprising
 # scenario's `uprising` hook. Mobilization (0..max) moves each cycle by
 #   gain x (UP - pivot) x organizers - decay,

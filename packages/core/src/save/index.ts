@@ -131,6 +131,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       snapPending: false,
       uprising: null,
       spill: null,
+      presidency: null,
       blocs: generateBlocs(content, rngStream(s.rng, 'migration.v3')),
       motions: [],
       lastVote: null,
@@ -369,6 +370,14 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     const s = raw as unknown as WorldState;
     (s.world as { summits?: unknown[] }).summits ??= [];
     (s.world as { crisisLatch?: unknown[] }).crisisLatch ??= [];
+    return s as unknown as Record<string, unknown>;
+  },
+  // M10 slice 6b: the second chamber and the presidency (no earlier preset had either).
+  16: (raw) => {
+    const s = raw as unknown as WorldState;
+    (s.institutions.legislature as { upper?: unknown }).upper ??= null;
+    (s.politics as { presidency?: unknown }).presidency ??= null;
+    (s.constitution as { fragmentation?: unknown }).fragmentation ??= { extraParties: 0 };
     return s as unknown as Record<string, unknown>;
   },
 };

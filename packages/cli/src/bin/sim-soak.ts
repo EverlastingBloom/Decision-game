@@ -1,5 +1,6 @@
 /**
  * pnpm sim:soak --runs 500 --cycles 20 [--bot random] [--start 1] [--full] [--jobs N]
+ *               [--constitution presidential_republic]
  * Runs many seeded games; asserts zero invariant failures, no exceptions, no stuck phases,
  * and that every run terminates (section 20). Also re-verifies every 25th run's replay hash.
  * Games run on `--jobs N` worker processes (default: one per physical core; D-110), and the report
@@ -17,6 +18,7 @@ const start = num(args, 'start', 1);
 const bot = str(args, 'bot', 'random');
 const roundTrip = args['full'] === true;
 const jobs = num(args, 'jobs', defaultJobs());
+const constitution = str(args, 'constitution', '') || null;
 
 // Validate after every dispatch (throws on the first violation), full re-serialization with --full.
 const engine = makeEngine({ validateEachDispatch: true, roundTripEachDispatch: roundTrip });
@@ -35,6 +37,7 @@ function soak(i: number): Soak {
     seed,
     cycles,
     bot,
+    constitution,
     validateEachDispatch: true,
     roundTripEachDispatch: roundTrip,
   });

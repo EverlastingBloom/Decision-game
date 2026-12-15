@@ -50,6 +50,8 @@ export interface RunOptions {
   /** M9: the difficulty tier and adaptation setting (default Statesman, Observant). */
   tier?: WorldState['difficulty']['tier'];
   adaptation?: WorldState['difficulty']['adaptation'];
+  /** M10 slice 6b: a constitution preset in place of the template's. */
+  constitution?: string | null;
 }
 
 export function makeEngine(
@@ -63,7 +65,7 @@ export function makeEngine(
 
 /** Play `cycles` full cycles (or until GameOver) with a bot, recording a replay. */
 export function runGame(engine: Engine, opts: RunOptions): RunResult {
-  const base = defaultSetup(opts.seed);
+  const base = defaultSetup(opts.seed, { constitutionId: opts.constitution ?? null });
   const rec = recordReplay(engine, {
     ...base,
     difficulty: {

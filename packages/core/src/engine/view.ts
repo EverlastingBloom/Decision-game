@@ -4,6 +4,7 @@
  * Displayed noise is deterministic: `hash(target, metric, tick, level)`, never the live RNG,
  * so reopening a screen never re-rolls uncertainty. Hidden values are `null` (shown as "?").
  */
+import { cohabitation } from '../politics/presidency';
 import { buildReputation, type ReputationView } from './view-reputation';
 import { cloneJson } from '../save/canonical';
 import { buildDifficultyView, type DifficultyView } from './view-difficulty';
@@ -141,6 +142,22 @@ export interface FoggedView {
     nextElectionTick: number;
     snapCallableFromTick: number;
     electionCalled: boolean;
+    /** M10 slice 6b: the second chamber's seats by party (public), when there is one. */
+    upper: {
+      chamber: string;
+      size: number;
+      majority: number;
+      seats: Record<string, number>;
+    } | null;
+    /** M10 slice 6b: the elected presidency (public), and bills a filibuster holds back. */
+    presidency: {
+      party: string | null;
+      nextElectionTick: number;
+      cohabitation: boolean;
+      dissolveAt: number | null;
+      lastRunoff: { tick: number; shares: Record<string, number> } | null;
+    } | null;
+    filibustered: string[];
     /** Pending motions with the whip count as the player sees it. */
     motions: {
       id: string;
@@ -447,6 +464,27 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
       nextElectionTick: s.politics.nextElectionTick,
       snapCallableFromTick: s.politics.snapCallableFromTick,
       electionCalled: s.politics.snapPending,
+      upper: (() => {
+        const u = s.institutions.legislature.upper;
+        return u
+          ? { chamber: u.chamber, size: u.size, majority: u.majority, seats: { ...u.seats } }
+          : null;
+      })(),
+      presidency: (() => {
+        const p = s.politics.presidency;
+        return p
+          ? {
+              party: p.party,
+              nextElectionTick: p.nextElectionTick,
+              cohabitation: cohabitation(s),
+              dissolveAt: p.dissolveAt,
+              lastRunoff: p.lastRunoff
+                ? { tick: p.lastRunoff.tick, shares: { ...p.lastRunoff.shares } }
+                : null,
+            }
+          : null;
+      })(),
+      filibustered: Object.keys(s.politics.presidency?.filibustered ?? {}).sort(),
       motions: s.politics.motions.map((m) => ({
         id: m.id,
         kind: m.kind,

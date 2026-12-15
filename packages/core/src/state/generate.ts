@@ -4,6 +4,7 @@
  * traits use its own 'npc.<id>' stream so adding an actor never reshuffles the others.
  */
 import { bestGovernment, largestParty } from '../coalition/government';
+import { seatUpper, seedPresidency } from '../politics/presidency';
 import type { ArchetypeDef, CastEntryDef, ContentBundle, Range } from '@mandate/content/schema';
 import { calibrateEconomy } from '../economy';
 import {
@@ -72,7 +73,7 @@ import type {
 /** Two decimals, no -0 (saves have no -0). */
 const round2g = (x: number): number => Math.round(x * 100) / 100 + 0;
 
-export const STATE_VERSION = 16;
+export const STATE_VERSION = 17;
 
 export interface NewGameSetup {
   seed: number;
@@ -285,7 +286,10 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
     nameKey: c.nameKey,
     size: c.size,
   }));
-  const chosen = wg.shuffle(template.parties.pool).slice(0, template.parties.count);
+  // M10 slice 6b: a fragmenting constitution seats more of the pool (up to all of it).
+  const chosen = wg
+    .shuffle(template.parties.pool)
+    .slice(0, template.parties.count + constitution.fragmentation.extraParties);
   const parties: Record<PartyId, Party> = {};
   chosen.forEach((p, i) => {
     const id = brand<PartyId>(`party:${slug(p.short)}`);
@@ -349,7 +353,12 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
     }
     const formateur = largestParty(parties);
     if (formateur === null) throw new Error('no parties to form a government');
-    return { founding, majority, founded: bestGovernment(parties, content, majority, formateur) };
+    // M10 slice 6b: a presidential executive governs alone, whatever the chambers hold.
+    const founded =
+      constitution.regime === 'presidential'
+        ? { formateur, members: [formateur], seats: parties[formateur]?.seats ?? 0 }
+        : bestGovernment(parties, content, majority, formateur);
+    return { founding, majority, founded };
   };
   let { founding, majority, founded } = found();
   // D-102: the tier's founding swing moves vote share from that government to the opposition
@@ -906,6 +915,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       legislature: {
         chambers,
         majority,
+        upper: null,
       },
       executive: {
         headOfGovernment: brand<OfficeId>(`office:${template.headOfGovernmentOffice}`),
@@ -982,6 +992,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
       snapPending: false,
       uprising: null,
       spill: null,
+      presidency: null,
       blocs,
       motions: [],
       lastVote: null,
@@ -1016,6 +1027,9 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
   seedTreaties(state, content);
   applyGovernment(state, founded, 1, content);
   seatLegislators(state, content, founding);
+  // M10 slice 6b: the second chamber and the elected presidency (where the constitution has them).
+  seatUpper(state, founding.votesPct);
+  state.politics.presidency = seedPresidency(state, content, founding.votesPct, playerParty);
   calibrateEconomy(state, content, Math.round(sample(wg, e.bankFragility)));
   computeDerived(state, content, false);
   // M9: the tier's start (advisor honesty, a captured advisor, Day 50 crises) and first quotas.

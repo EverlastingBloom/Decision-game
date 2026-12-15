@@ -3,3 +3,4 @@ export * from './electoral';
 export * from './elections';
 export * from './whip';
 export * from './procedure';
+export * from './presidency';

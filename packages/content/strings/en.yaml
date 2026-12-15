@@ -40,9 +40,15 @@ phase.GameOver: Game Over
 constitution.parliamentary_republic: Parliamentary republic
 constitution.westminster_style: Westminster-style parliament
 constitution.rhine_style: Rhine-style parliament
+constitution.levant_style: Levant-style parliament
+constitution.presidential_republic: Presidential republic
+constitution.semi_presidential: Semi-presidential republic
 chamber.assembly: National Assembly
 chamber.commons: House of Commons
 chamber.diet: Federal Diet
+chamber.majlis: Majlis
+chamber.house: House of Representatives
+chamber.senate: Senate
 
 office.prime_minister: Prime Minister
 office.president: President
@@ -108,6 +114,8 @@ motion.constructiveNoConfidence: Constructive motion of no confidence
 motion.confidence: Confidence vote
 motion.bill: Bill vote
 motion.override: Veto override
+motion.impeachment: Impeachment
+motion.impeachmentTrial: Impeachment trial
 
 archetype.populist: Populist
 archetype.spymaster: Spymaster
@@ -469,6 +477,7 @@ treaty.annex.basing_rights: Secret basing rights
 treaty.annex.arms_deal: Secret arms deal
 treaty.annex.intel_exchange: Secret intelligence exchange
 gameover.spill: Your own party replaced you.
+gameover.impeached: You were impeached and removed from office.
 
 # Game screen (M7 redesign): scenes, top bar, inbox, settings
 ui.status: Status

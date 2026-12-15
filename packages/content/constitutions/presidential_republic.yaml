@@ -1,0 +1,65 @@
+# Presidential-republic (section 8 preset, M10 slice 6b, D-118): separation of powers. You are
+# the directly elected executive: your party governs whether or not it holds the chambers
+# (divided government), there is no confidence vote, and you lose office by losing the
+# presidential run-off or by impeachment (the house initiates, the senate tries, two thirds of
+# all senators convict). Two chambers; a senate minority can filibuster unless three fifths of
+# all senators vote for cloture. You veto; both chambers override by two thirds. Executive
+# orders stand in for decrees.
+id: presidential_republic
+labelKey: constitution.presidential_republic
+regime: presidential
+headOfState:
+  {
+    elected: direct,
+    powers: [veto, foreignPolicy, commandForces, pardon, decree],
+    termTicks: 16,
+    termLimit: 2,
+  }
+headOfGovernment: { selection: directElection, powers: [foreignPolicy, commandForces, decree] }
+chambers:
+  - { id: house, nameKey: chamber.house, size: 300, role: lower, termTicks: 16, dissolvable: false }
+  - {
+      id: senate,
+      nameKey: chamber.senate,
+      size: 100,
+      role: upper,
+      termTicks: 16,
+      dissolvable: false,
+    }
+electoral:
+  house: { system: fptp, threshold: 0, strategicVoting: 0.4 }
+  senate: { system: largestRemainder, threshold: 0 }
+confidence: { required: false, mode: simple, votesAgainstToFall: majority, onFall: election }
+veto:
+  {
+    holder: headOfState,
+    override: { kind: fraction, fraction: 0.6667, of: members },
+    lineItem: false,
+  }
+amendment:
+  { threshold: { kind: fraction, fraction: 0.6667, of: members }, extraStep: secondChamber }
+impeachment:
+  {
+    enabled: true,
+    initiator: house,
+    trial: senate,
+    threshold: { kind: fraction, fraction: 0.6667, of: members },
+  }
+emergencyPowers:
+  {
+    enabled: false,
+    duration: 0,
+    renewalThreshold: { kind: fraction, fraction: 0.6667, of: members },
+    checks: [court, legislature],
+  }
+courts: { judicialReview: strong, appointment: executive, independence: [60, 85] }
+referendum: { enabled: false, binding: false, initiator: [], quorum: null }
+federalism: { enabled: false, regions: [], reservedPowers: [] }
+snapElection: { whoCalls: automaticOnFailedConfidence, cooldownTicks: 16 }
+procedure:
+  committeeStage: true
+  readings: 3
+  passage: { kind: simple, of: present }
+  filibuster: true
+  cloture: { kind: fraction, fraction: 0.6, of: members }
+centralBankIndependence: [0.75, 0.95]

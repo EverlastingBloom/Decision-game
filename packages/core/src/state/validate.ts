@@ -310,6 +310,31 @@ export function validateState(s: WorldState, opts: ValidateOptions = {}): Violat
       if (s.parties[p as PartyId] === undefined)
         bad('politics', `politics.motions.${m.id}`, `unknown party ${p}`);
   }
+  // M10 slice 6b: the second chamber's seats sum to its size; the president's party exists.
+  const upper = s.institutions.legislature.upper;
+  const upperDef = s.constitution.chambers.find((c) => c.role === 'upper');
+  if ((upper === null) !== (upperDef === undefined))
+    bad(
+      'seats',
+      'institutions.legislature.upper',
+      'upper chamber out of step with the constitution',
+    );
+  if (upper) {
+    let sum = 0;
+    for (const [p, n] of Object.entries(upper.seats)) {
+      if (s.parties[p as PartyId] === undefined)
+        bad('seats', `institutions.legislature.upper.seats.${p}`, 'unknown party');
+      if (n < 0) bad('seats', `institutions.legislature.upper.seats.${p}`, 'negative seats');
+      sum += n;
+    }
+    if (sum !== upper.size)
+      bad('seats', 'institutions.legislature.upper', `seats sum to ${sum}, size is ${upper.size}`);
+    if (upper.majority !== Math.floor(upper.size / 2) + 1)
+      bad('seats', 'institutions.legislature.upper.majority', 'majority out of sync with size');
+  }
+  const pres = s.politics.presidency;
+  if (pres?.party && s.parties[pres.party] === undefined)
+    bad('politics', 'politics.presidency.party', `unknown party ${pres.party}`);
 
   // 3. Debt identity; no negative output, population, or seats.
   const econ = s.nation.econ;

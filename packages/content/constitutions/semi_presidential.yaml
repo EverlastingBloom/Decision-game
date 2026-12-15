@@ -1,0 +1,59 @@
+# Semi-presidential (section 8 preset, M10 slice 6b, D-118): a dual executive. You are the
+# prime minister, answerable to the assembly; an elected president (a party's candidate) holds
+# the veto, the decree, and the dissolution. When the president's party is outside your
+# government, it is cohabitation: the president vetoes more readily, keeps the decree from you,
+# and may dissolve the assembly when your approval sags (with a public warning first).
+id: semi_presidential
+labelKey: constitution.semi_presidential
+regime: semiPresidential
+headOfState:
+  {
+    elected: direct,
+    powers: [dissolve, veto, foreignPolicy, commandForces, decree],
+    termTicks: 20,
+    termLimit: 2,
+  }
+headOfGovernment: { selection: presidentAppoints, powers: [appointPm, foreignPolicy] }
+chambers:
+  - {
+      id: assembly,
+      nameKey: chamber.assembly,
+      size: 300,
+      role: lower,
+      termTicks: 16,
+      dissolvable: true,
+    }
+  - {
+      id: upper_senate,
+      nameKey: chamber.senate,
+      size: 150,
+      role: upper,
+      termTicks: 16,
+      dissolvable: false,
+    }
+electoral:
+  assembly: { system: fptp, threshold: 0, strategicVoting: 0.3 }
+  upper_senate: { system: dhondt, threshold: 5 }
+confidence: { required: true, mode: simple, votesAgainstToFall: majority, onFall: formation }
+veto: { holder: headOfState, override: { kind: absolute, of: members }, lineItem: false }
+amendment: { threshold: { kind: fraction, fraction: 0.6, of: members }, extraStep: referendum }
+impeachment:
+  {
+    enabled: false,
+    initiator: assembly,
+    trial: court,
+    threshold: { kind: fraction, fraction: 0.6667, of: members },
+  }
+emergencyPowers:
+  { enabled: true, duration: 3, renewalThreshold: { kind: absolute, of: members }, checks: [court] }
+courts: { judicialReview: weak, appointment: council, independence: [55, 80] }
+referendum: { enabled: true, binding: true, initiator: [government], quorum: null }
+federalism: { enabled: false, regions: [], reservedPowers: [] }
+snapElection: { whoCalls: headOfState, cooldownTicks: 8 }
+procedure:
+  committeeStage: true
+  readings: 3
+  passage: { kind: simple, of: present }
+  filibuster: false
+  cloture: null
+centralBankIndependence: [0.7, 0.9]
