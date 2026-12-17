@@ -25,6 +25,9 @@ review:
   narrowShare: 0.5
   riskyTags: [rights, federalism, retroactivity, delegation]
   perRiskyTag: 10
+  # M10 slice 6c (D-120): a struck law plants the visible `court_struck` flag that the
+  # constitutional_crisis scenario reads.
+  struckFlag: { strength: 0.6, halfLife: 6 }
 
 # Killed bills stay on the books (and may be re-introduced after this cycle) for this long.
 killedRetention: 4

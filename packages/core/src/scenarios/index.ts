@@ -22,7 +22,8 @@ import { applyEffects, emitTemplate, fill } from '../flags/templates';
 import { clamp } from '../math';
 import { evaluate, parseConditionCached } from '../plans/condition';
 import { rngStream } from '../rng';
-import type { ActorId, OfficeId, PartyId } from '../state/ids';
+import { FOREIGN_LEADER_ROLE } from '../foreign/setup';
+import type { ActorId, NationId, OfficeId, PartyId, RegionId } from '../state/ids';
 import type { GameOverRecord, ProbabilityTerm, ScenarioInstance, WorldState } from '../state/types';
 
 type Roles = Record<string, string>;
@@ -106,11 +107,51 @@ function actorPool(s: WorldState, from: string): ActorId[] {
         )
         .sort();
     }
+    case 'domestic':
+      // M10 slice 6c: domestic figures only (foreign leaders are inert actors abroad).
+      return (Object.keys(s.actors) as ActorId[])
+        .filter(
+          (a) =>
+            alive(a) &&
+            a !== s.player.actorId &&
+            s.actors[a]?.status === 'active' &&
+            s.actors[a]?.role !== FOREIGN_LEADER_ROLE,
+        )
+        .sort();
     default:
       return (Object.keys(s.actors) as ActorId[])
         .filter((a) => alive(a) && a !== s.player.actorId)
         .sort();
   }
+}
+
+/**
+ * M10 slice 6c: a region, a foreign nation, or a press outlet, scored by `by`. Regions read their
+ * own fields; nations read `border` (border tension), `tension` and `trust` (toward you),
+ * `hostility` (what they believe of you), or their own numeric fields; outlets their fields.
+ */
+function placeScores(s: WorldState, kind: string, by: string): [string, number][] {
+  const num = (v: unknown): number => (typeof v === 'number' ? v : 0);
+  if (kind === 'region')
+    return Object.values(s.nation.society.regions).map((r) => [
+      r.id,
+      num((r as unknown as Record<string, unknown>)[by]),
+    ]);
+  if (kind === 'nation')
+    return Object.values(s.world.nations).map((n) => [
+      n.id,
+      by === 'border'
+        ? (s.nation.security.borderTension[n.id] ?? 0)
+        : by === 'tension' || by === 'trust'
+          ? n.relationToPlayer[by]
+          : by === 'hostility'
+            ? n.beliefs.hostility
+            : num((n as unknown as Record<string, unknown>)[by]),
+    ]);
+  return Object.values(s.info.outlets).map((o) => [
+    o.id,
+    num((o as unknown as Record<string, unknown>)[by]),
+  ]);
 }
 
 function partyPool(s: WorldState, from: string): PartyId[] {
@@ -144,7 +185,13 @@ export function castRoles(s: WorldState, def: ScenarioDef, given: Roles = {}): R
     if (!sel) return null;
     const taken = new Set(sel.notRoles.map((r) => roles[r]).filter(Boolean));
     const sign = sel.lowest ? 1 : -1;
-    if (sel.kind === 'actor') {
+    if (sel.kind === 'region' || sel.kind === 'nation' || sel.kind === 'outlet') {
+      const pick = placeScores(s, sel.kind, sel.by)
+        .filter(([id]) => !taken.has(id))
+        .sort((a, b) => sign * (a[1] - b[1]) || (a[0] < b[0] ? -1 : 1))[0];
+      if (!pick) return null;
+      roles[name] = pick[0];
+    } else if (sel.kind === 'actor') {
       const pick = actorPool(s, sel.from)
         .filter((a) => !taken.has(a))
         .sort((a, b) => {
@@ -319,6 +366,14 @@ function enterState(
 
 function roleKeys(s: WorldState, value: string): Set<string> {
   const keys = new Set<string>([value]);
+  // M10 slice 6c: a region or nation role is hit by a verb on that region or nation (and a
+  // region's by one on its governor).
+  const region = s.nation.society.regions[value as RegionId];
+  if (region) {
+    keys.add(`region:${value}`);
+    if (region.governor) keys.add(`actor:${region.governor}`);
+  }
+  if (s.world.nations[value as NationId]) keys.add(`nation:${value}`);
   if (s.actors[value as ActorId]) keys.add(`actor:${value}`);
   const party = s.parties[value as PartyId];
   if (party) {

@@ -43,6 +43,9 @@
               - { when: 'flag:martyr:{recruit} > 0', add: 0.15 }
               - { when: 'flag:scandal:{plotter} > 0', add: 0.1 }
               - { when: 'scenario.mass_protest_wave.active', add: 0.15 }
+              # M10 slice 6c: a lost region or rule without the courts unsettles the officers.
+              - { when: 'flag:secession > 0', add: 0.15 }
+              - { when: 'flag:autocracy > 0', add: 0.1 }
           minCycles: 1
       # Reward, reform, share power.
       outs:
@@ -277,6 +280,8 @@
         - { when: 'econ.inflation > 6', add: 0.05 }
         - { when: 'flag:police_violence > 0', add: 0.1 }
         - { when: 'scenario.mass_protest_wave.active', add: 0.1 }
+        # M10 slice 6c: rule without the courts gives the street a cause.
+        - { when: 'flag:autocracy > 0', add: 0.08 }
     cooldown: 12
   states:
     Simmering:
@@ -407,3 +412,465 @@
       outcome: { id: replaced, event: leader_replaced, gameOver: spill }
     PartySplits:
       outcome: { id: split, event: party_splits_after_spill }
+
+# ---- M10 slice 6c (D-120): the remaining section 15 scenarios. ----
+
+- id: shadow_cabinet
+  labelKey: scenario.shadow_cabinet
+  catastrophic: true
+  roles:
+    deputy: { kind: actor, from: cabinet, by: ambition }
+  # Section 15: an ambitious deputy fills the vacuum a weak or ailing leader leaves. Ambition ->
+  # Parallel (a government inside the government) -> Usurpation, or Loyal | PowerSharing |
+  # Isolated | Exposed. Outs: delegate (share power), promote or reward (a harmless post),
+  # isolate or dismiss, expose (leak, investigate).
+  start: Ambition
+  trigger:
+    when: 'actor.{deputy}.traits.ambition > 70 and (society.approval < 42 or player.health < 60)'
+    chance:
+      base: 0.04
+      modifiers:
+        - { when: 'society.approval < 35', add: 0.04 }
+        - { when: 'player.health < 45', add: 0.06 }
+        # A deputy who already shares power has less to take.
+        - { when: 'flag:deputy_power:{deputy} > 0', add: -0.04 }
+    cooldown: 16
+  states:
+    Ambition:
+      herald: deputy_media_appearances
+      tripwires: [{ event: deputy_media_appearances, chance: 0.3, subject: '{deputy}' }]
+      transitions:
+        - to: Loyal
+          when: 'actor.{deputy}.traits.loyalty > 70 or society.approval >= 50'
+          chance: { base: 0.4 }
+          minCycles: 1
+        - to: Parallel
+          chance:
+            base: 0.25
+            modifiers:
+              - { when: 'society.approval < 35', add: 0.15 }
+              - { when: 'player.health < 50', add: 0.2 }
+          minCycles: 1
+      outs:
+        - { verbs: [delegate], role: deputy, to: PowerSharing }
+        - { verbs: [appoint, reward], role: deputy, to: Loyal }
+        - { verbs: [isolate, dismiss], role: deputy, to: Isolated }
+        - { verbs: [leak, investigate], role: deputy, to: Exposed }
+    Parallel:
+      herald: parallel_briefings
+      tripwires: [{ event: parallel_briefings, chance: 0.35, subject: '{deputy}' }]
+      transitions:
+        - to: Ambition
+          when: 'society.approval >= 48 and player.health >= 60'
+          chance: { base: 0.4 }
+        - to: Usurpation
+          chance:
+            base: 0.15
+            modifiers:
+              - { when: 'society.approval < 30', add: 0.15 }
+              - { when: 'player.health < 40', add: 0.25 }
+              - { when: 'actor.{deputy}.traits.loyalty < 30', add: 0.1 }
+          minCycles: 2
+      outs:
+        - { verbs: [delegate], role: deputy, to: PowerSharing }
+        - { verbs: [isolate, dismiss], role: deputy, to: Isolated }
+        - { verbs: [leak, investigate], role: deputy, to: Exposed }
+    Usurpation:
+      irreversible: true
+      outcome: { id: usurped, event: deputy_usurps, gameOver: usurped }
+    Loyal:
+      onEnter: [{ entity: { ref: '{deputy}', field: loyalty, delta: 5 } }]
+      outcome: { id: loyal }
+    PowerSharing:
+      onEnter:
+        - { entity: { ref: '{deputy}', field: ambition, delta: -20 } }
+        - {
+            plantFlag: { key: 'deputy_power:{deputy}', strength: 0.8, visible: true, halfLife: 16 },
+          }
+      outcome: { id: power_sharing, event: power_sharing_deal }
+    Isolated:
+      onEnter: [{ entity: { ref: '{deputy}', field: loyalty, delta: -20 } }]
+      outcome: { id: isolated }
+    Exposed:
+      onEnter: [{ entity: { ref: '{deputy}', field: ambition, delta: -30 } }]
+      outcome: { id: exposed, event: deputy_exposed }
+
+- id: foreign_asset
+  labelKey: scenario.foreign_asset
+  catastrophic: false
+  roles:
+    asset: { kind: actor, from: domestic, by: foreignInfluence }
+    patron: { kind: nation, from: any, by: hostility }
+  # Section 15: someone near power answers to a capital abroad that wants a result. Planted ->
+  # Active -> Turned | Expelled | Scandal | Hidden (the long con). Outs: audit or investigate
+  # (exposes them, they are expelled), counterintelligence or persuasion (turned), an arrest.
+  start: Planted
+  trigger:
+    when: 'actor.{asset}.traits.foreignInfluence > 25 and nation.{patron}.hostility > 50'
+    chance:
+      base: 0.05
+      modifiers:
+        - { when: 'nation.{patron}.tension > 50', add: 0.04 }
+        - { when: 'flag:long_con:{asset} > 0', add: 0.1 }
+    cooldown: 16
+  states:
+    Planted:
+      tripwires: [{ event: odd_advice_patterns, chance: 0.3, subject: '{asset}' }]
+      transitions:
+        - { to: Active, chance: { base: 0.35 }, minCycles: 1 }
+      outs:
+        - { verbs: [audit, investigate, arrest], role: asset, to: Expelled }
+        - { verbs: [counterintel, persuade, bribe], role: asset, to: Turned }
+    Active:
+      onEnter: [{ entity: { ref: '{patron}', field: tension, delta: 3 } }]
+      tripwires:
+        - { event: financial_anomalies, chance: 0.3, subject: '{asset}' }
+        - { event: foreign_contact_leak, chance: 0.15, subject: '{asset}' }
+      transitions:
+        - to: Scandal
+          chance:
+            base: 0.12
+            modifiers: [{ when: 'flag:ScandalLeak > 0', add: 0.15 }]
+          minCycles: 2
+        - { to: Hidden, chance: { base: 0.15 }, minCycles: 3 }
+      outs:
+        - { verbs: [audit, investigate, arrest], role: asset, to: Expelled }
+        - { verbs: [counterintel, persuade, bribe], role: asset, to: Turned }
+    Turned:
+      onEnter:
+        - { entity: { ref: '{asset}', field: foreignInfluence, delta: -40 } }
+        - { entity: { ref: '{patron}', field: trust, delta: -5 } }
+      outcome: { id: turned, event: asset_turned }
+    Expelled:
+      onEnter:
+        - { entity: { ref: '{asset}', field: foreignInfluence, delta: -60 } }
+        - { entity: { ref: '{patron}', field: tension, delta: 8 } }
+      outcome: { id: expelled, event: asset_expelled }
+    Scandal:
+      onEnter: [{ entity: { ref: '{asset}', field: foreignInfluence, delta: -60 } }]
+      outcome: { id: scandal, event: foreign_asset_scandal }
+    Hidden:
+      # The long con: nobody found them, and one day the patron calls it in.
+      onEnter:
+        - { plantFlag: { key: 'long_con:{asset}', strength: 0.7, visible: false, halfLife: 24 } }
+      outcome: { id: hidden, event: long_con_triggers }
+
+- id: oligarch_media_capture
+  labelKey: scenario.oligarch_media_capture
+  catastrophic: false
+  roles:
+    outlet: { kind: outlet, from: any, by: independence, lowest: true }
+  # Section 15: a weak, indebted outlet is bought through a front. OwnershipChange -> Captured
+  # | Reform | Contested | Scandal. Outs on the press: regulate (audit, investigate), buy a
+  # competitor (reward), leak the ownership deal.
+  start: OwnershipChange
+  trigger:
+    # A weak outlet, and either a slump (its debts) or low trust in institutions (lax rules).
+    when: 'outlet.{outlet}.independence < 0.4 and (econ.gdpGrowth < 1 or society.institutionalTrust < 45)'
+    chance:
+      base: 0.01
+      modifiers:
+        - { when: 'econ.gdpGrowth < 0', add: 0.02 }
+        - { when: 'society.institutionalTrust < 40', add: 0.01 }
+    cooldown: 20
+  states:
+    OwnershipChange:
+      herald: ownership_change
+      tripwires: [{ event: tone_shift, chance: 0.35 }]
+      transitions:
+        - { to: Captured, chance: { base: 0.3 }, minCycles: 2 }
+      outs:
+        - { verbs: [audit, investigate], role: 'institution:press', to: Reform }
+        - { verbs: [reward], role: 'institution:press', to: Contested }
+        - { verbs: [leak], role: 'institution:press', to: Scandal }
+    Captured:
+      onEnter:
+        - { entity: { ref: '{outlet}', field: independence, delta: -0.15 } }
+        - { entity: { ref: '{outlet}', field: credibility, delta: -0.05 } }
+      outcome: { id: captured, event: press_captured }
+    Reform:
+      onEnter: [{ entity: { ref: '{outlet}', field: independence, delta: 0.2 } }]
+      outcome: { id: reform, event: media_reform }
+    Contested:
+      onEnter: [{ metric: { path: econ.deficit, delta: 0.1 } }]
+      outcome: { id: contested }
+    Scandal:
+      onEnter: [{ entity: { ref: '{outlet}', field: credibility, delta: -0.2 } }]
+      outcome: { id: scandal, event: ownership_scandal }
+
+- id: regional_separatism
+  labelKey: scenario.regional_separatism
+  catastrophic: true
+  roles:
+    region: { kind: region, from: any, by: separatism }
+  # Section 15: a region's grievances find a governor and a party. Grievance -> Surge ->
+  # Referendum -> Secession, or Repression -> CivilConflict, or Autonomy | FiscalDeal | Calm.
+  # Outs on the region (or its governor): devolve (concede, negotiate), a fiscal deal (reward),
+  # repression (arrest, mission).
+  start: Grievance
+  trigger:
+    when: 'region.{region}.separatism > 10 and region.{region}.unrest > 30'
+    chance:
+      base: 0.03
+      modifiers:
+        - { when: 'region.{region}.unrest > 40', add: 0.05 }
+        - { when: 'region.{region}.separatism > 15', add: 0.03 }
+        - { when: 'flag:autonomy:{region} > 0', add: -0.05 }
+    cooldown: 16
+  states:
+    Grievance:
+      herald: governor_rhetoric
+      tripwires: [{ event: governor_rhetoric, chance: 0.3, subject: '{region}' }]
+      transitions:
+        - to: Calm
+          when: 'region.{region}.unrest < 25'
+          chance: { base: 0.5 }
+          minCycles: 1
+        - to: Surge
+          chance:
+            base: 0.25
+            modifiers: [{ when: 'region.{region}.unrest > 40', add: 0.15 }]
+          minCycles: 1
+      outs:
+        - { verbs: [concede, negotiate], role: region, to: Autonomy }
+        - { verbs: [reward], role: region, to: FiscalDeal }
+    Surge:
+      herald: regional_party_surge
+      onEnter: [{ entity: { ref: '{region}', field: separatism, delta: 10 } }]
+      tripwires: [{ event: regional_party_surge, chance: 0.3, subject: '{region}' }]
+      transitions:
+        - to: Grievance
+          when: 'region.{region}.unrest < 28'
+          chance: { base: 0.4 }
+        - to: Referendum
+          when: 'region.{region}.separatism > 25'
+          chance: { base: 0.25 }
+          minCycles: 2
+      outs:
+        - { verbs: [concede, negotiate], role: region, to: Autonomy }
+        - { verbs: [reward], role: region, to: FiscalDeal }
+        - { verbs: [arrest, mission], role: region, to: Repression }
+    Repression:
+      onEnter:
+        - { entity: { ref: '{region}', field: unrest, delta: 15 } }
+        - { entity: { ref: '{region}', field: separatism, delta: 10 } }
+        - { metric: { path: society.approval, delta: -2 } }
+      tripwires: [{ event: regional_party_surge, chance: 0.4, subject: '{region}' }]
+      transitions:
+        - to: CivilConflict
+          when: 'region.{region}.unrest > 60'
+          chance: { base: 0.25 }
+          minCycles: 1
+        - { to: Grievance, chance: { base: 0.35 }, minCycles: 2 }
+      outs: [{ verbs: [negotiate, concede], role: region, to: Autonomy }]
+    Referendum:
+      herald: referendum_called
+      transitions:
+        - to: Secession
+          when: 'region.{region}.separatism > 40'
+          chance: { base: 0.4 }
+          minCycles: 1
+        - { to: Autonomy, chance: { base: 0.5 }, minCycles: 1 }
+      outs:
+        - { verbs: [concede, negotiate], role: region, to: Autonomy }
+        - { verbs: [arrest, mission], role: region, to: Repression }
+    Calm:
+      outcome: { id: calm }
+    Autonomy:
+      onEnter:
+        - { entity: { ref: '{region}', field: separatism, delta: -15 } }
+        - { plantFlag: { key: 'autonomy:{region}', strength: 0.8, visible: true, halfLife: 24 } }
+      outcome: { id: autonomy, event: regional_autonomy }
+    FiscalDeal:
+      onEnter: [{ entity: { ref: '{region}', field: separatism, delta: -8 } }]
+      outcome: { id: fiscal_deal, event: regional_fiscal_deal }
+    Secession:
+      irreversible: true
+      onEnter:
+        - { entity: { ref: '{region}', field: separatism, delta: 60 } }
+        - { metric: { path: society.stability, delta: -12 } }
+        - { metric: { path: society.approval, delta: -8 } }
+        - { metric: { path: econ.gdpGrowth, delta: -1.5 } }
+        - { plantFlag: { key: secession, visible: true, strength: 1, halfLife: 24 } }
+      outcome: { id: secession, event: region_secedes }
+    CivilConflict:
+      irreversible: true
+      onEnter:
+        - { entity: { ref: '{region}', field: unrest, delta: 25 } }
+        - { metric: { path: society.stability, delta: -10 } }
+        - { metric: { path: society.approval, delta: -5 } }
+        - { plantFlag: { key: civil_war, visible: true, strength: 0.6, halfLife: 12 } }
+      outcome: { id: civil_conflict, event: regional_conflict }
+
+- id: border_crisis
+  labelKey: scenario.border_crisis
+  catastrophic: true
+  roles:
+    rival: { kind: nation, from: any, by: border }
+  # Section 15: tension on a border, a hegemon's pressure, a government that wants a distraction.
+  # Notes -> Brink -> LimitedWar -> WiderWar, or Standoff (you mobilized), Deescalation, a
+  # Ceasefire. It drives the real escalation ladder through border tension. Outs on the rival:
+  # a summit or talks (diplomacy, negotiate), concessions, mobilizing (deploy, mission).
+  start: Notes
+  trigger:
+    when: 'nation.{rival}.border > 35 and nation.{rival}.escalation < 3'
+    chance:
+      base: 0.06
+      modifiers:
+        - { when: 'nation.{rival}.hostility > 60', add: 0.05 }
+        - { when: 'nation.{rival}.border > 50', add: 0.05 }
+        # A domestic distraction is tempting.
+        - { when: 'society.approval < 38', add: 0.03 }
+    cooldown: 12
+  states:
+    Notes:
+      herald: diplomatic_notes
+      tripwires: [{ event: diplomatic_notes, chance: 0.3, subject: '{rival}' }]
+      transitions:
+        - to: Deescalation
+          when: 'nation.{rival}.border < 25'
+          chance: { base: 0.5 }
+          minCycles: 1
+        - to: Brink
+          chance:
+            base: 0.25
+            modifiers: [{ when: 'nation.{rival}.hostility > 65', add: 0.15 }]
+          minCycles: 1
+      outs:
+        - { verbs: [diplomacy, negotiate, concede], role: rival, to: Deescalation }
+        - { verbs: [deploy, mission], role: rival, to: Standoff }
+    Brink:
+      herald: troop_movements
+      onEnter: [{ entity: { ref: '{rival}', field: border, delta: 8 } }]
+      tripwires: [{ event: troop_movements, chance: 0.35, subject: '{rival}' }]
+      transitions:
+        - to: Notes
+          when: 'nation.{rival}.border < 40'
+          chance: { base: 0.4 }
+        - to: LimitedWar
+          chance:
+            base: 0.15
+            modifiers: [{ when: 'nation.{rival}.border > 60', add: 0.2 }]
+          minCycles: 1
+      outs:
+        - { verbs: [diplomacy, negotiate, concede], role: rival, to: Deescalation }
+        - { verbs: [deploy, mission], role: rival, to: Standoff }
+    Standoff:
+      tripwires: [{ event: troop_movements, chance: 0.3, subject: '{rival}' }]
+      transitions:
+        - { to: Deescalation, chance: { base: 0.3 }, minCycles: 1 }
+        - { to: LimitedWar, chance: { base: 0.1 }, minCycles: 1 }
+      outs: [{ verbs: [diplomacy, negotiate, concede], role: rival, to: Deescalation }]
+    LimitedWar:
+      irreversible: true
+      herald: limited_war_begins
+      # Border tension to the limited-war rung: the escalation ladder takes it from there.
+      onEnter: [{ entity: { ref: '{rival}', field: border, delta: 25 } }]
+      transitions:
+        - to: Ceasefire
+          when: 'nation.{rival}.escalation < 3'
+          chance: { base: 0.4 }
+          minCycles: 2
+        - to: WiderWar
+          chance:
+            base: 0.08
+            modifiers: [{ when: 'nation.{rival}.border > 80', add: 0.12 }]
+          minCycles: 2
+      outs: [{ verbs: [diplomacy, negotiate, concede], role: rival, to: Ceasefire }]
+    WiderWar:
+      irreversible: true
+      onEnter: [{ entity: { ref: '{rival}', field: border, delta: 25 } }]
+      outcome: { id: wider_war, event: wider_war_breaks_out }
+    Deescalation:
+      onEnter: [{ entity: { ref: '{rival}', field: border, delta: -10 } }]
+      outcome: { id: deescalation, event: border_deescalation }
+    Ceasefire:
+      onEnter: [{ entity: { ref: '{rival}', field: border, delta: -20 } }]
+      outcome: { id: ceasefire, event: ceasefire_signed }
+
+- id: constitutional_crisis
+  labelKey: scenario.constitutional_crisis
+  catastrophic: true
+  # Section 15: a court strikes a law (the `court_struck` flag) and the government is tempted to
+  # defy it. Ruling -> Defiance -> Erosion | Autocracy, or Packing, a Referendum, RuleOfLaw.
+  # Outs: obey (concede to the courts), pack the court (appoint, pressure the courts), take it to
+  # the people (declare).
+  start: Ruling
+  trigger:
+    when: 'flag:court_struck > 0'
+    chance:
+      base: 0.2
+      modifiers:
+        - { when: 'player.slide > 20', add: 0.2 }
+        - { when: 'society.approval > 55', add: 0.1 }
+    cooldown: 16
+  states:
+    Ruling:
+      herald: court_leaks
+      tripwires: [{ event: court_leaks, chance: 0.3 }]
+      transitions:
+        - to: RuleOfLaw
+          when: 'player.slide < 15'
+          chance: { base: 0.35 }
+          minCycles: 1
+        - to: Defiance
+          chance:
+            base: 0.2
+            modifiers: [{ when: 'player.slide > 30', add: 0.2 }]
+          minCycles: 1
+      outs:
+        - { verbs: [concede], role: 'institution:courts', to: RuleOfLaw }
+        - { verbs: [appoint, pressure], role: 'institution:courts', to: Packing }
+        - { verbs: [declare], role: 'public:public', to: Referendum }
+    Defiance:
+      herald: army_statement
+      onEnter: [{ metric: { path: society.institutionalTrust, delta: -4 } }]
+      tripwires: [{ event: army_statement, chance: 0.3 }]
+      transitions:
+        - { to: Erosion, chance: { base: 0.25 }, minCycles: 1 }
+        - to: Autocracy
+          chance:
+            base: 0.1
+            modifiers:
+              - { when: 'player.slide > 50', add: 0.2 }
+              - { when: 'courts.independence < 40', add: 0.1 }
+          minCycles: 2
+      outs:
+        - { verbs: [concede], role: 'institution:courts', to: RuleOfLaw }
+        - { verbs: [appoint, pressure], role: 'institution:courts', to: Packing }
+        - { verbs: [declare], role: 'public:public', to: Referendum }
+    Packing:
+      onEnter:
+        - { entity: { ref: courts, field: independence, delta: -20 } }
+        - { entity: { ref: courts, field: packed, delta: 1 } }
+        - { entity: { ref: player, field: slide, delta: 5 } }
+        - { metric: { path: society.institutionalTrust, delta: -5 } }
+      herald: court_packed
+      transitions:
+        - to: RuleOfLaw
+          when: 'society.approval < 35'
+          chance: { base: 0.3 }
+        - { to: Erosion, chance: { base: 0.5 }, minCycles: 1 }
+    Referendum:
+      transitions:
+        - { to: RuleOfLaw, when: 'society.approval < 45', chance: { base: 0.8 } }
+        - { to: Erosion, when: 'society.approval >= 45', chance: { base: 0.8 } }
+    RuleOfLaw:
+      onEnter:
+        - { entity: { ref: courts, field: independence, delta: 5 } }
+        - { metric: { path: society.institutionalTrust, delta: 3 } }
+      outcome: { id: rule_of_law, event: rule_of_law_holds }
+    Erosion:
+      onEnter:
+        - { entity: { ref: courts, field: independence, delta: -15 } }
+        - { entity: { ref: player, field: slide, delta: 8 } }
+        - { metric: { path: society.institutionalTrust, delta: -8 } }
+      outcome: { id: erosion, event: institutions_erode }
+    Autocracy:
+      irreversible: true
+      onEnter:
+        - { entity: { ref: courts, field: independence, delta: -30 } }
+        - { entity: { ref: player, field: slide, delta: 20 } }
+        - { metric: { path: society.institutionalTrust, delta: -15 } }
+        - { plantFlag: { key: autocracy, visible: true, strength: 1, halfLife: 24 } }
+      outcome: { id: autocracy, event: autocracy_declared }

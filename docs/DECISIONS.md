@@ -1663,3 +1663,115 @@ The view shows the upper seats, the presidency (with cohabitation and a pending 
 - **Presets** (a 12-seed probe, 40 cycles; not tuned against the section 17 bands, which are measured on the default):
   - Competent survival: Levant 10 of 12, Presidential 8, Semi-presidential 7.
   - Presidential losses come from run-offs and one impeachment. Semi-presidential losses come from FPTP swings and a cohabiting president's dissolution.
+
+## D-120 · M10 slice 6c: the remaining section 15 scenarios
+
+D-119 is the Design session's (main menu and saves). This slice adds the six section 15 scenarios D-104 left: shadow cabinet, foreign asset, oligarch media capture, regional separatism, border crisis, and constitutional crisis. All twelve section 15 rows now exist as content. Each new scenario is content on the M6 framework (no code hook of its own). The framework gains three generic pieces.
+
+**Framework.**
+
+- **Roles** can be a `region`, a foreign `nation`, or a press `outlet`, picked by a number:
+
+  - regions by their own fields;
+  - nations by `border` (border tension), `tension` or `trust` toward you, or `hostility` (what they believe of you);
+  - outlets by their fields.
+
+  A new actor source, `domestic`, excludes the inert foreign leaders.
+
+- **Outs.** A region role is hit by a verb on the region or on its governor; a nation role by a verb on the nation.
+- **Condition paths:**
+  - `region.<id>.<field>`;
+  - `nation.<id>.border | escalation | tension | trust | hostility`, where `escalation` is the ladder's rank, 0 to 4;
+  - `outlet.<id>.<field>`;
+  - `courts.<field>`.
+- **The `entity` effect** (`{ ref, field, delta }`) moves a number on a role's entity, the courts, or the player:
+
+  - region: separatism, unrest;
+  - nation: border tension, tension, trust;
+  - outlet: independence, credibility (0..1);
+  - actor: ambition, loyalty, foreignInfluence;
+  - courts: independence, packed;
+  - player: slide.
+
+  Percent fields clamp to 0..100. Lint checks the field against the role's kind.
+
+- **`court_struck`.** A court that strikes a law (or a decree) plants the visible `court_struck` flag (strength 0.6, half-life 6; `law.review.struckFlag`).
+- **New readers.** The flags the new scenarios plant all have readers:
+  - `secession` and `autocracy` raise the military coup's odds of moving to PlotForming;
+  - `autocracy` raises the mass uprising's trigger;
+  - `deputy_power`, `long_con`, and `autonomy` feed back into their own scenarios' triggers.
+- **New game-over cause:** `usurped`.
+
+**The scenarios** (states → endings; outs in brackets).
+
+- **Shadow cabinet** (catastrophic).
+  - **Trigger:** the most ambitious cabinet member is over 70 ambition, and approval is under 42 or your health under 60.
+  - **States:** Ambition (the deputy's media appearances) → Parallel (parallel briefings) → Usurpation, which ends the run.
+  - **Outs** [delegate → power-sharing; appoint or reward → loyal; isolate or dismiss → isolated; leak or investigate → exposed].
+  - **Not modelled:** health and burnout never change in play, so the health term only matters once something moves them.
+- **Foreign asset.**
+  - **Trigger:** the domestic actor with the most foreign influence (over 25) and the nation most hostile to you (over 50).
+  - **States:** Planted (odd advice) → Active (financial anomalies, a leaked contact; their tension with you +3) → Scandal, or Hidden. Hidden is the long con: it pays out for the patron and makes the next asset likelier.
+  - **Outs** [audit, investigate, or arrest → expelled, patron tension +8; counterintel, persuade, or bribe → turned].
+- **Oligarch media capture.**
+  - **Trigger:** the least independent outlet (under 0.4), with a slump or low institutional trust.
+  - **States:** OwnershipChange (new owners; tone shifts) → Captured (independence −0.15, credibility −0.05).
+  - **Outs on `institution:press`** [audit or investigate → reform, independence +0.2; reward → contested, budget cost; leak → scandal, outlet credibility −0.2].
+- **Regional separatism** (catastrophic).
+  - **Trigger:** the most separatist region, over 10 separatism and over 30 unrest.
+  - **States:** Grievance (governor rhetoric) → Surge (a regional party; separatism +10) → Referendum → Secession, which needs separatism over 40. Repression can lead to CivilConflict.
+  - **Outs** [concede or negotiate → autonomy, separatism −15; reward → fiscal deal; arrest or mission → repression, unrest +15 and separatism +10].
+  - **Secession and civil conflict do not end the run.** They are stability, approval, and growth shocks, plus flags the barracks read.
+- **Border crisis** (catastrophic).
+  - **Trigger:** the most tense border, over 35 and below limited war.
+  - **States:** Notes → Brink (troop movements; border +8) → LimitedWar (border +25) → WiderWar (border +25), or Standoff, Deescalation, Ceasefire. The war states raise border tension onto the escalation ladder, so the section 12 machinery (war weariness, casualties, costs, the crisis summit of D-117) takes over.
+  - **Outs** [diplomacy, negotiate, or concede → de-escalation or ceasefire; deploy or mission → standoff].
+- **Constitutional crisis** (catastrophic).
+  - **Trigger:** `court_struck`, likelier with slide over 20 or approval over 55.
+  - **States:** Ruling (court leaks) → Defiance (an army statement) → Erosion or Autocracy. Packing and Referendum branch off.
+  - **Outs** [concede on the courts → rule of law; appoint or pressure the courts → packing: independence −20, packed, slide +5; declare → a referendum won only with approval of 45 or more].
+  - **Autocracy** (courts −30, slide +20, trust −15) does not end the run.
+
+**Tuning.** The first probe (30 seeds, 40 cycles) had media capture in 24 to 28 runs and separatism in none: regional unrest tops out near 40 in bot play. Media capture now needs a slump or low trust, at a lower base. Separatism fires from unrest 30. After tuning, in 30 seeds per bot:
+
+| Bot       | Shadow cabinet | Foreign asset | Media capture | Separatism | Border crisis | Constitutional crisis |
+| --------- | -------------- | ------------- | ------------- | ---------- | ------------- | --------------------- |
+| Random    | 6              | 9             | 5             | 6          | 3             | 10                    |
+| Competent | 0              | 0             | 4             | 8          | 3             | 0                     |
+
+- Random runs ended `usurped` twice.
+- Competent survival was unchanged (27 of 30).
+- The 2,000-run "every scenario fires" check is slice 7's gate.
+
+**Not done.**
+
+- No state version bump: the scenario framework's state shape did not change.
+- The client shows the new scenarios through the existing scenario, event, and post-mortem paths only; the war room (slice 7) is where a border crisis should surface.
+
+**Tests.** `section15-scenarios.test.ts`, 20 tests:
+
+- role casting for regions, nations, outlets, and domestic actors;
+- the new condition paths;
+- the entity effect on every kind, with clamps;
+- the struck-law flag;
+- the lint field check;
+- each scenario's main outs and endings (usurpation ending the run, power-sharing, expulsion, the long con, reform and capture, autonomy and repression, secession, de-escalation and a limited war on the ladder, packing and obeying the court);
+- the telegraph rule for the four catastrophic ones over 60 rigged seeds each.
+
+**Shared checkout.** The Design session had uncommitted `strings/en.yaml` edits. Goldens, replays, gates, soak, and balance ran against a scratch copy of the content with HEAD's strings plus this slice's (content hash 57ca805d76fc190c), and only this slice's string lines were staged.
+
+**Checks.**
+
+- The gate tier passed: 71 files, 665 tests.
+- **Soak:** 300 random runs over 30 cycles and 300 competent runs over 40, all with 0 failures and 0 replay mismatches.
+- **Performance:** 20.1 against 19.9 ms per cycle, with and without the six scenarios: random bot, 6 seeds, bot and view included, within noise.
+- **Balance** (40 runs):
+
+  | Bot       | Before             | After              |
+  | --------- | ------------------ | ------------------ |
+  | Competent | 90 / 80 / 53 / 38% | 85 / 75 / 48 / 38% |
+  | Random    | 23 / 20 / 10 / 8%  | 20 / 13 / 8 / 3%   |
+  | Habitual  | 0                  | 0                  |
+  | Oracle    | 98 / 95 / 73 / 63% | 95 / 90 / 70 / 65% |
+
+  Every move is toward the section 17 bands. The new cause `usurped` ends 1 of 160 Competent runs, 11 of 160 Random, and 18 of 160 Habitual: a deputy fills the gap a weak leader leaves. Bots never take the outs on purpose, so it is a cost of weakness the player can answer.

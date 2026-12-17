@@ -168,6 +168,22 @@ export function reviewBill(
     b.constitutionalRisk = billRisk(content, b.clauses);
     return { ruling: 'narrowed', p };
   }
+  // M10 slice 6c: a struck law is a public clash with the court (constitutional_crisis reads it).
+  const F = content.law.review.struckFlag;
+  plantFlag(
+    s.flags,
+    {
+      key: 'court_struck',
+      subjects: [],
+      strength: F.strength,
+      visible: true,
+      ttl: null,
+      halfLife: F.halfLife,
+      source: null,
+    },
+    s.tick,
+    content.tunables.flags.replantGain,
+  );
   return { ruling: 'struck', p };
 }
 

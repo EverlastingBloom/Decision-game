@@ -2345,6 +2345,8 @@ export const lawSchema = z
         /** Risk added per distinct risky tag (rights, federalism, retroactivity, delegation). */
         riskyTags: z.array(z.string()),
         perRiskyTag: z.number().min(0),
+        /** M10 slice 6c: a struck law plants `court_struck` (read by constitutional_crisis). */
+        struckFlag: z.object({ strength: unit0, halfLife: z.number().positive() }).strict(),
       })
       .strict(),
     /** Killed bills stay visible (and re-introducible after this cycle) for this long. */
@@ -2482,9 +2484,29 @@ const flagPlantSchema = z
     halfLife: z.number().positive().nullable().default(8),
   })
   .strict();
+/**
+ * M10 slice 6c (D-120): move a number on a scenario role's entity, or on the courts or the
+ * player. `ref` is a role in braces (a region, nation, outlet, or actor), `courts`, or
+ * `player`; the field must be one the kind allows (see ENTITY_FIELDS). Values clamp to 0..100
+ * (an outlet's 0..1 fields to 0..1);
+ * `courts.packed` turns on with a positive delta and off with a negative one.
+ */
+export const ENTITY_FIELDS = {
+  region: ['separatism', 'unrest'],
+  nation: ['border', 'tension', 'trust'],
+  outlet: ['independence', 'credibility'],
+  actor: ['ambition', 'loyalty', 'foreignInfluence'],
+  courts: ['independence', 'packed'],
+  player: ['slide'],
+} as const;
+const entityFieldNames = [...new Set(Object.values(ENTITY_FIELDS).flat())] as [string, ...string[]];
+const entityDeltaSchema = z
+  .object({ ref: z.string(), field: z.enum(entityFieldNames), delta: z.number() })
+  .strict();
 const templateEffectSchema = z.union([
   z.object({ metric: metricDeltaSchema }).strict(),
   z.object({ plantFlag: flagPlantSchema }).strict(),
+  z.object({ entity: entityDeltaSchema }).strict(),
 ]);
 
 /**
@@ -2640,7 +2662,8 @@ const scenarioChanceSchema = z
 /** How a role is cast when a scenario starts without one given. */
 const roleSelectorSchema = z
   .object({
-    kind: z.enum(['actor', 'party']),
+    /** M10 slice 6c: also a region, a foreign nation, or a press outlet (picked from all). */
+    kind: z.enum(['actor', 'party', 'region', 'nation', 'outlet']),
     /** M10 slice 3b: `ownParty` is the player's party (a party role) or its members (an actor role). */
     from: z.enum([
       'commanders',
@@ -2649,6 +2672,8 @@ const roleSelectorSchema = z
       'opposition',
       'partners',
       'ownParty',
+      /** M10 slice 6c: any living domestic actor (no foreign leaders), never you. */
+      'domestic',
       'any',
     ]),
     /** Pick the highest of this actor trait (or party field), or the lowest with `lowest`. */
@@ -2665,7 +2690,15 @@ const roleSelectorSchema = z
  */
 export const SCENARIO_ENGINES = ['coupPlot', 'coupExecution', 'uprising', 'spill'] as const;
 /** How a run can end through a scenario. */
-export const SCENARIO_GAME_OVERS = ['coup', 'removed', 'uprising', 'spill', 'other'] as const;
+export const SCENARIO_GAME_OVERS = [
+  'coup',
+  'removed',
+  'uprising',
+  'spill',
+  /** M10 slice 6c: your deputy took the government (shadow cabinet). */
+  'usurped',
+  'other',
+] as const;
 const scenarioStateSchema = z
   .object({
     onEnter: z.array(templateEffectSchema).default([]),

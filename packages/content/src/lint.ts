@@ -6,7 +6,7 @@
  * Brief Guide limits (section 1A: at most 90 words, no numbers), orphan flags (warning until
  * sprouts exist in M6; see DECISIONS.md), every verb defines all five outcome tiers (schema).
  */
-import { AXIS_IDS, type ContentData, type EffectDef } from '../schema/index';
+import { AXIS_IDS, ENTITY_FIELDS, type ContentData, type EffectDef } from '../schema/index';
 import { lintUiLabels } from './ui-lint';
 
 const TIER_NAMES = [
@@ -532,6 +532,25 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
         if (!templateIds.has(st.herald))
           err('dangling-ref', file, `states.${name}.herald`, `unknown event "${st.herald}"`);
         else if (warningIds.has(st.herald) && !st.irreversible) tripwires += 1;
+      }
+      // M10 slice 6c: an entity effect names a role (or courts, player) and a field that kind has.
+      for (const ef of st.onEnter) {
+        if (!('entity' in ef)) continue;
+        const ref = ef.entity.ref;
+        const role = /^\{([a-zA-Z_]+)\}$/.exec(ref)?.[1];
+        const kind = role !== undefined ? sc.roles[role]?.kind : ref;
+        const fields =
+          kind !== undefined
+            ? (ENTITY_FIELDS as Record<string, readonly string[]>)[kind]
+            : undefined;
+        if (!fields) err('dangling-ref', file, `states.${name}.onEnter`, `unknown entity "${ref}"`);
+        else if (!fields.includes(ef.entity.field))
+          err(
+            'structure',
+            file,
+            `states.${name}.onEnter`,
+            `a ${kind} has no field "${ef.entity.field}"`,
+          );
       }
       if (st.outcome?.event && !templateIds.has(st.outcome.event))
         err('dangling-ref', file, `states.${name}.outcome`, `unknown event "${st.outcome.event}"`);

@@ -176,6 +176,8 @@ export interface GameOverRecord {
     | 'spill'
     /** M10 slice 6b: convicted at an impeachment trial. */
     | 'impeached'
+    /** M10 slice 6c: your deputy took the government (shadow cabinet). */
+    | 'usurped'
     | 'other';
   terminalEvent: EventId | null;
 }

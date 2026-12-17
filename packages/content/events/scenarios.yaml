@@ -199,3 +199,189 @@
   labelKey: event.foreign_ultimatum
   warning: true
   valence: -0.5
+# M10 slice 6c (D-120): the remaining section 15 scenarios.
+# Shadow cabinet.
+- id: deputy_media_appearances
+  domain: media
+  severity: low
+  labelKey: event.deputy_media_appearances
+  warning: true
+- id: parallel_briefings
+  domain: politics
+  severity: medium
+  labelKey: event.parallel_briefings
+  warning: true
+- id: power_sharing_deal
+  domain: politics
+  severity: medium
+  labelKey: event.power_sharing_deal
+  effects: [{ metric: { path: society.approval, delta: -1 } }]
+- id: deputy_exposed
+  domain: politics
+  severity: medium
+  labelKey: event.deputy_exposed
+  effects: [{ metric: { path: society.institutionalTrust, delta: -2 } }]
+- id: deputy_usurps
+  domain: politics
+  severity: high
+  labelKey: event.deputy_usurps
+  valence: -1
+# Foreign asset.
+- id: odd_advice_patterns
+  domain: security
+  severity: low
+  labelKey: event.odd_advice_patterns
+  warning: true
+- id: financial_anomalies
+  domain: security
+  severity: medium
+  labelKey: event.financial_anomalies
+  warning: true
+- id: foreign_contact_leak
+  domain: media
+  severity: medium
+  labelKey: event.foreign_contact_leak
+  warning: true
+- id: asset_turned
+  domain: security
+  severity: medium
+  labelKey: event.asset_turned
+- id: asset_expelled
+  domain: foreign
+  severity: medium
+  labelKey: event.asset_expelled
+- id: foreign_asset_scandal
+  domain: politics
+  severity: high
+  labelKey: event.foreign_asset_scandal
+  valence: -0.6
+  effects:
+    - { metric: { path: society.approval, delta: -4 } }
+    - { metric: { path: society.institutionalTrust, delta: -4 } }
+- id: long_con_triggers
+  domain: security
+  severity: high
+  labelKey: event.long_con_triggers
+  valence: -0.5
+  effects:
+    - { metric: { path: society.approval, delta: -3 } }
+    - { metric: { path: society.stability, delta: -3 } }
+# Oligarch media capture.
+- id: ownership_change
+  domain: media
+  severity: low
+  labelKey: event.ownership_change
+  warning: true
+- id: tone_shift
+  domain: media
+  severity: low
+  labelKey: event.tone_shift
+  warning: true
+- id: press_captured
+  domain: media
+  severity: medium
+  labelKey: event.press_captured
+  effects: [{ metric: { path: society.institutionalTrust, delta: -2 } }]
+- id: media_reform
+  domain: media
+  severity: low
+  labelKey: event.media_reform
+- id: ownership_scandal
+  domain: media
+  severity: medium
+  labelKey: event.ownership_scandal
+  effects: [{ metric: { path: society.institutionalTrust, delta: -2 } }]
+# Regional separatism.
+- id: governor_rhetoric
+  domain: politics
+  severity: low
+  labelKey: event.governor_rhetoric
+  warning: true
+- id: regional_party_surge
+  domain: politics
+  severity: medium
+  labelKey: event.regional_party_surge
+  warning: true
+- id: referendum_called
+  domain: politics
+  severity: high
+  labelKey: event.referendum_called
+  warning: true
+- id: regional_autonomy
+  domain: politics
+  severity: medium
+  labelKey: event.regional_autonomy
+  effects: [{ metric: { path: society.approval, delta: -1 } }]
+- id: regional_fiscal_deal
+  domain: economy
+  severity: low
+  labelKey: event.regional_fiscal_deal
+  effects: [{ metric: { path: econ.deficit, delta: 0.3 } }]
+- id: region_secedes
+  domain: politics
+  severity: high
+  labelKey: event.region_secedes
+  valence: -0.9
+- id: regional_conflict
+  domain: security
+  severity: high
+  labelKey: event.regional_conflict
+  valence: -0.8
+# Border crisis and proxy war.
+- id: diplomatic_notes
+  domain: foreign
+  severity: low
+  labelKey: event.diplomatic_notes
+  warning: true
+- id: troop_movements
+  domain: security
+  severity: medium
+  labelKey: event.troop_movements
+  warning: true
+- id: border_deescalation
+  domain: foreign
+  severity: low
+  labelKey: event.border_deescalation
+- id: limited_war_begins
+  domain: security
+  severity: high
+  labelKey: event.limited_war_begins
+  valence: -0.7
+- id: ceasefire_signed
+  domain: foreign
+  severity: medium
+  labelKey: event.ceasefire_signed
+- id: wider_war_breaks_out
+  domain: security
+  severity: high
+  labelKey: event.wider_war_breaks_out
+  valence: -1
+# Constitutional crisis.
+- id: court_leaks
+  domain: politics
+  severity: low
+  labelKey: event.court_leaks
+  warning: true
+- id: army_statement
+  domain: security
+  severity: medium
+  labelKey: event.army_statement
+  warning: true
+- id: court_packed
+  domain: politics
+  severity: medium
+  labelKey: event.court_packed
+- id: rule_of_law_holds
+  domain: politics
+  severity: low
+  labelKey: event.rule_of_law_holds
+- id: institutions_erode
+  domain: politics
+  severity: medium
+  labelKey: event.institutions_erode
+  valence: -0.4
+- id: autocracy_declared
+  domain: politics
+  severity: high
+  labelKey: event.autocracy_declared
+  valence: -0.8

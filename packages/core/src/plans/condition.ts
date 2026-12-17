@@ -231,6 +231,15 @@ function findId<T>(
   );
 }
 
+/** The escalation ladder's ranks (M10 slice 6c, for `nation.<id>.escalation`). */
+const ESCALATION_RANK: Record<string, number> = {
+  none: 0,
+  showOfForce: 1,
+  skirmish: 2,
+  limitedWar: 3,
+  fullWar: 4,
+};
+
 /** Resolve a path to a value (null when it does not exist). Pure. */
 export function resolvePath(env: CondEnv, path: string): CondValue {
   const s = env.state;
@@ -300,6 +309,33 @@ export function resolvePath(env: CondEnv, path: string): CondValue {
       if (rest[0] === 'state') return inst?.state ?? '';
       return null;
     }
+    case 'region': {
+      // M10 slice 6c: region.<id>.<field> (separatism, unrest, population, governorAmbition).
+      const r = a === undefined ? undefined : findId(s.nation.society.regions, 'region', a);
+      return r ? walk(r, rest) : null;
+    }
+    case 'nation': {
+      // M10 slice 6c: nation.<id>.border (border tension), .escalation (the ladder's rank,
+      // 0 none .. 4 full war), .tension / .trust (toward you), .hostility (what they believe of
+      // you), or the nation's own fields.
+      const n = a === undefined ? undefined : findId(s.world.nations, 'nation', a);
+      if (!n) return null;
+      const f = rest[0];
+      if (f === 'border') return s.nation.security.borderTension[n.id] ?? 0;
+      if (f === 'escalation')
+        return ESCALATION_RANK[s.nation.security.escalation[n.id] ?? 'none'] ?? 0;
+      if (f === 'tension' || f === 'trust') return n.relationToPlayer[f];
+      if (f === 'hostility') return n.beliefs.hostility;
+      return walk(n, rest);
+    }
+    case 'outlet': {
+      // M10 slice 6c: outlet.<id>.<field> (independence, credibility, circulation: 0..1).
+      const o = a === undefined ? undefined : findId(s.info.outlets, 'outlet', a);
+      return o ? walk(o, rest) : null;
+    }
+    case 'courts':
+      // M10 slice 6c: courts.independence, courts.packed, courts.judicialReview.
+      return walk(s.institutions.courts, parts.slice(1));
     case 'coup': {
       // M10: coup.rebelShare, coup.evidence, coup.detected (the coup's code-hook record).
       const c = s.nation.military.coup;

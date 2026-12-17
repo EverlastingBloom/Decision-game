@@ -6,7 +6,7 @@ import type { ContentBundle, EventTemplateDef } from '@mandate/content/schema';
 import type { Emitter } from '../engine/bus';
 import type { GameEvent } from '../engine/events';
 import { clamp } from '../math';
-import type { ActorId, EventId, PartyId } from '../state/ids';
+import type { ActorId, EventId, NationId, OutletId, PartyId, RegionId } from '../state/ids';
 import type { FlagSubject, WorldState } from '../state/types';
 import { readMetric, writeMetric } from '../telemetry';
 import { injectStory } from '../info/press';
@@ -52,6 +52,50 @@ export function applyMetric(
   return next - before;
 }
 
+const pct = (v: number): number => Math.round(clamp(v, 0, 100) * 100) / 100;
+
+/**
+ * M10 slice 6c (D-120): move a number on an entity a scenario role names (a region, a foreign
+ * nation, an outlet, an actor), on the courts, or on the player. Percent fields clamp to 0..100,
+ * an outlet's (independence, credibility) to 0..1. Unknown refs and fields that
+ * kind does not carry are ignored (content lint checks the field names).
+ */
+export function applyEntity(s: WorldState, ref: string, field: string, delta: number): void {
+  if (ref === 'courts') {
+    const c = s.institutions.courts;
+    if (field === 'independence') c.independence = pct(c.independence + delta);
+    else if (field === 'packed' && delta !== 0) c.packed = delta > 0;
+    return;
+  }
+  if (ref === 'player') {
+    if (field === 'slide') s.player.slide = pct(s.player.slide + delta);
+    return;
+  }
+  const region = s.nation.society.regions[ref as RegionId];
+  if (region) {
+    if (field === 'separatism' || field === 'unrest') region[field] = pct(region[field] + delta);
+    return;
+  }
+  const nation = s.world.nations[ref as NationId];
+  if (nation) {
+    if (field === 'border') {
+      const t = s.nation.security.borderTension;
+      t[ref as NationId] = pct((t[ref as NationId] ?? 0) + delta);
+    } else if (field === 'tension' || field === 'trust')
+      nation.relationToPlayer[field] = pct(nation.relationToPlayer[field] + delta);
+    return;
+  }
+  const outlet = s.info.outlets[ref as OutletId];
+  if (outlet) {
+    if (field === 'independence' || field === 'credibility')
+      outlet[field] = Math.round(clamp(outlet[field] + delta, 0, 1) * 1000) / 1000;
+    return;
+  }
+  const actor = s.actors[ref as ActorId];
+  if (actor && (field === 'ambition' || field === 'loyalty' || field === 'foreignInfluence'))
+    actor.traits[field] = pct(actor.traits[field] + delta);
+}
+
 export function applyEffects(
   s: WorldState,
   content: ContentBundle,
@@ -62,6 +106,8 @@ export function applyEffects(
 ): void {
   for (const e of effects) {
     if ('metric' in e) applyMetric(s, content, e.metric.path, e.metric.delta);
+    else if ('entity' in e)
+      applyEntity(s, fill(e.entity.ref, binding), e.entity.field, e.entity.delta);
     else
       plantFlag(
         s.flags,

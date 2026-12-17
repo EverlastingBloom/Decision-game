@@ -325,6 +325,12 @@ scenario.populist_outsider_rise: Charismatic outsider
 scenario.mass_protest_wave: Protest wave
 scenario.mass_uprising: Mass uprising
 scenario.leadership_spill: Leadership spill
+scenario.shadow_cabinet: Shadow cabinet
+scenario.foreign_asset: Foreign asset
+scenario.oligarch_media_capture: Oligarch media capture
+scenario.regional_separatism: Regional separatism
+scenario.border_crisis: Border crisis
+scenario.constitutional_crisis: Constitutional crisis
 event.anonymous_warning: An anonymous note warns of trouble in the barracks.
 event.coup_rumor: Rumors of a plot among senior officers.
 event.deployment_anomaly: Units have moved without orders you can find.
@@ -899,6 +905,12 @@ manual.scenario.populist_outsider_rise: 'Outsiders: they rise on grievances the 
 manual.scenario.mass_protest_wave: 'Protest waves: they build from local anger; how the state answers decides how far they go.'
 manual.scenario.mass_uprising: 'Uprisings: the street grows with the organizers behind it; elites, the economy, and the army decide when it tips.'
 manual.scenario.leadership_spill: 'Leadership spills: a challenger counts pledges in private; what you see of the count is only an estimate.'
+manual.scenario.shadow_cabinet: 'Deputies: an ambitious one fills the space a weak leader leaves, first on television, then in the briefing room.'
+manual.scenario.foreign_asset: 'Foreign assets: someone close to power answers to a capital abroad. Odd advice and odd money come first.'
+manual.scenario.oligarch_media_capture: 'Media capture: a struggling outlet changes hands, and its tone changes before anyone reads the filing.'
+manual.scenario.regional_separatism: 'Separatism: a governor finds a grievance, a regional party finds voters, and a referendum finds a date.'
+manual.scenario.border_crisis: 'Border crises: notes, then troop movements, then shots. Each step is easier to take than to undo.'
+manual.scenario.constitutional_crisis: 'Constitutional crises: a court strikes a law, and what the government does next decides what the constitution is worth.'
 manual.tell.portrait: 'Faces give people away, though not every nervous face is lying.'
 manual.tell.contradiction: 'A claim that contradicts what you already know is worth a second look.'
 manual.tell.crossCheck: 'Checking a claim against another source can expose a lie.'
@@ -1243,3 +1255,42 @@ ui.hand.anyone: 'Anyone'
 ui.hand.probe: 'Probe'
 ui.hand.short: 'Short'
 ui.odds.hidden: '+ {n} more you have not uncovered yet'
+
+# M10 slice 6c (D-120): the remaining section 15 scenarios.
+event.deputy_media_appearances: 'Your deputy is on every channel this week, answering questions put to you.'
+event.parallel_briefings: 'Ministers have been briefed in your deputy’s office before they were briefed in yours.'
+event.power_sharing_deal: 'You and your deputy have divided the government between you.'
+event.deputy_exposed: 'The papers have your deputy’s plans for the succession, in their own words.'
+event.deputy_usurps: 'Your deputy has the cabinet, the party, and the keys. You no longer govern.'
+event.odd_advice_patterns: 'One adviser’s counsel keeps landing on the same foreign capital’s side.'
+event.financial_anomalies: 'Payments through a shell company reach someone close to the government.'
+event.foreign_contact_leak: 'A photograph of an official dining with a foreign handler is circulating.'
+event.asset_turned: 'The asset now reports to you, and still to them, as far as they know.'
+event.asset_expelled: 'The asset is gone, and their patrons have recalled a diplomat in protest.'
+event.foreign_asset_scandal: 'A foreign agent in the government: the story runs for weeks.'
+event.long_con_triggers: 'Years of quiet influence pay out for a foreign capital, all at once.'
+event.ownership_change: 'A struggling outlet has new owners, through a holding company nobody had heard of.'
+event.tone_shift: 'An outlet’s coverage has turned, story by story, toward its new owners’ interests.'
+event.press_captured: 'The outlet now speaks for its owner, and its readers have not noticed.'
+event.media_reform: 'Ownership rules tightened: the outlet answers to its editors again.'
+event.ownership_scandal: 'The ownership deal is public, and so is who brokered it.'
+event.governor_rhetoric: 'A governor speaks of the capital as a foreign power.'
+event.regional_party_surge: 'A regional party is polling far ahead in its home region.'
+event.referendum_called: 'The region has set a date for a referendum on its future.'
+event.regional_autonomy: 'The region governs itself in most things now.'
+event.regional_fiscal_deal: 'The region keeps more of its taxes, and the treasury pays the difference.'
+event.region_secedes: 'The region has declared independence and stopped answering the capital.'
+event.regional_conflict: 'Fighting has broken out between the region’s militias and the state.'
+event.diplomatic_notes: 'Sharp diplomatic notes are going back and forth over the border.'
+event.troop_movements: 'Columns are moving toward the border on both sides.'
+event.border_deescalation: 'Both sides have pulled back from the border.'
+event.limited_war_begins: 'The border war has begun.'
+event.ceasefire_signed: 'A ceasefire holds along the border, for now.'
+event.wider_war_breaks_out: 'The border war has become a wider war.'
+event.court_leaks: 'Clerks at the high court are telling reporters what the judges think of the government.'
+event.army_statement: 'The army has issued a statement on its duty to the constitution.'
+event.court_packed: 'New judges sit on the high court, chosen for their views.'
+event.rule_of_law_holds: 'The government has bowed to the court. The constitution held.'
+event.institutions_erode: 'The court’s rulings now mean whatever the government says they mean.'
+event.autocracy_declared: 'The government now rules without the courts.'
+gameover.usurped: Your deputy took the government from you.
