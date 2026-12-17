@@ -1,6 +1,11 @@
 # Status
 
-**Date:** 2026-12-17 · **Milestone:** M10 Military and Foreign Policy: all 7 slices done (plan D-104; slice 6 split into 6a, 6b, 6c by D-117). Alpha checklist: 3 of 4 pass; the last is your playtest of a release .exe (D-123). M9 done; its balance gate closed on the user's call (D-102, D-103).
+**Date:** 2026-12-18 · **Milestone:** M11 Content, Balance, Art, Audio, Polish started (plan D-124). M10 Military and Foreign Policy: all 7 slices done (plan D-104; slice 6 split into 6a, 6b, 6c by D-117). Alpha checklist: 3 of 4 pass; the last is your playtest of a release .exe (D-123). M9 done; its balance gate closed on the user's call (D-102, D-103).
+
+## M11: Content, Balance, Art, Audio, Polish (plan: D-124)
+
+- **Slice 1 done:** `pnpm bench` times the engine per cycle after content loads (section 20 budget: p95 under 50 ms; heap growth bounded over 200 cycles, 64 MB proposed) in the observer sandbox so runs reach 200 cycles. Competent bot, 3 x 200 cycles: mean 13.5 ms, p95 17.1 ms, worst 40.4 ms, heap +3.8 MB. CI runs it after the gate tier; the nightly soak now checks scenario coverage (D-124).
+- **Next:** slice 2, the coverage config with the spec floors.
 
 ## M10: Military and Foreign Policy (plan: D-104)
 

@@ -1821,3 +1821,23 @@ D-119 is the Design session's (main menu and saves). This slice adds the six sec
 **Files shared with the Design session.** `newgame.tsx`, `session.ts`, `main.tsx`, and `en.yaml` carry that session's uncommitted edits, so this commit holds HEAD plus only these changes; the working copies carry both.
 
 **Tests.** `ledger.test.ts` (3). Gate tier: 73 files, 675 tests.
+## D-124 · M11 plan (content, balance, art, audio, polish), and slice 1: the performance bench
+
+**Context.** M10 is feature complete (D-122, D-123); alpha closes on the user's release-.exe playtest. M11 (section 21) brings content to the v1 inventory (section 19), tunes balance, replaces placeholder art, adds adaptive audio, and runs the accessibility, localization, and performance passes. Its gate: a clean content linter, soak and balance sign-off per tier, the accessibility checklist, and deliberate visual baselines. `docs/PRODUCTION.md` lists the beta checklist and orders the first production slices.
+
+**Plan.** Slices, in order; infrastructure that every later slice leans on comes first, and client storage work waits for the main-menu session's uncommitted save code to land.
+
+1. **Performance bench** (this entry): `pnpm bench` and a CI step.
+2. **Coverage config** with the spec's floors (section 20: `core` lines 85%, branches 75%).
+3. **Pseudo-locale** run: accented, ~35% longer strings, checked for clipping.
+4. **Content inventory** against the section 19 v1 table: a report from the linter, then content slices to close the gaps.
+5. **`ScenarioPack`** content type (Y12, assigned to M11 by section 21).
+6. **Balance sign-off** per tier from `sim:balance`.
+7. **Storage, crash handling, Run Report** (`TauriFs`, temp-then-rename, crash bundle, local log), together with the Design session, which owns the client save code.
+8. **Accessibility pass** and visual baselines; audio; art through the asset manifest (with the art session).
+
+**Slice 1 decision.** `pnpm bench` (`cli/src/bin/bench.ts`) loads content and builds the engine before timing, then plays seeded runs with a bot and times each cycle: the engine's dispatches alone (the budget) and everything including the bot and the view it reads. It runs in the engine's observer sandbox (harness only: removal and the run limit do not end the run), because every real run ends by cycle 80 at the term limit, so no run could reach section 20's 200 cycles. `--play` uses real endings. The heap is measured after a forced GC at cycle 10 and at the end. It exits 1 when the engine's 95th-percentile cycle is over 50 ms (section 20) or heap growth is over 64 MB. The 64 MB is **proposed**: the spec says only "bounded"; it is about 17 times today's growth, generous because CI machines vary (section 20 asks for generous tolerance). CI runs `pnpm bench --seeds 2 --cycles 200` after the gate tier, and the nightly soak now runs with `--coverage`.
+
+**Numbers** (competent bot, 3 seeds x 200 cycles, this machine): engine mean 13.5 ms per cycle, p50 13.3, p95 17.1, worst 40.4; with the bot 23.6 ms p95; heap growth 3.3 to 3.8 MB per run. With real endings, runs last 16 to 80 cycles at similar costs (p95 12 to 19 ms).
+
+**Not done here.** The gap register row in `docs/PRODUCTION.md` (performance budgets: Missing) is in another session's uncommitted file; it should read Partial (simulation budget measured and in CI; the client frame budget is not).

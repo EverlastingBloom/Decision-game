@@ -71,6 +71,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Full gates and statistical bands
         run: pnpm test:gates
+      # Section 20 budget (D-124): engine p95 per cycle under 50 ms, heap growth bounded over 200 cycles.
+      - name: Performance budget
+        run: pnpm bench --seeds 2 --cycles 200
 
   soak:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -84,4 +87,5 @@ jobs:
           node-version: 20
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm sim:soak --runs 2000 --cycles 40
+      # --coverage (D-122): fails if any scenario never fires.
+      - run: pnpm sim:soak --runs 2000 --cycles 40 --coverage
