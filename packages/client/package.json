@@ -7,9 +7,11 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:pseudo": "vite build --mode pseudo --outDir dist-pseudo",
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc --noEmit -p .",
     "test:browser": "playwright test",
+    "test:pseudo": "playwright test -c playwright.pseudo.config.ts",
     "tauri": "tauri",
     "icon": "node scripts/make-icon.mjs src-tauri/app-icon.png && tauri icon src-tauri/app-icon.png -o src-tauri/icons"
   },

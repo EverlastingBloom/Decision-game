@@ -17,6 +17,7 @@ import {
   type OddsPreview,
   type TargetRef,
 } from '@mandate/core';
+import { pseudoLocalize } from './pseudo';
 import { isQuiet, QUIET_SKIP_CAP } from './quiet';
 
 export const content = bundleJson as unknown as ContentBundle;
@@ -117,7 +118,24 @@ export class GameSession {
   }
 }
 
+/** The pseudo-locale test build (D-126): `vite build --mode pseudo`. */
+const PSEUDO = import.meta.env.MODE === 'pseudo';
+const pseudoCache = new Map<string, string>();
+/** Keys asked for and not found, for the pseudo scan to report (`window.__missingStrings`). */
+const missingKeys = new Set<string>();
+if (PSEUDO) (globalThis as { __missingStrings?: Set<string> }).__missingStrings = missingKeys;
 /** Look up a UI string (section 18: no user-visible text in code). */
 export function t(key: string): string {
-  return content.strings['en']?.[key] ?? key;
+  const s = content.strings['en']?.[key];
+  if (s === undefined) {
+    if (PSEUDO) missingKeys.add(key);
+    return key;
+  }
+  return PSEUDO ? pseudoCached(s) : s;
+}
+
+function pseudoCached(s: string): string {
+  let p = pseudoCache.get(s);
+  if (p === undefined) pseudoCache.set(s, (p = pseudoLocalize(s)));
+  return p;
 }

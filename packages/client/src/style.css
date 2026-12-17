@@ -840,11 +840,16 @@ table.grid-table {
   gap: 4px;
   align-content: start;
 }
+/* wraps: a long government tag (a translation, 200% size) drops below rather than squeezing the name (D-126) */
 .party-card header {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: start;
   gap: 10px;
+}
+.party-card header > div {
+  flex: 1 1 8em;
+  min-width: 0;
 }
 .party-card h4 {
   font-size: 15px;
@@ -2431,6 +2436,14 @@ button.wheel-verb {
 .hud-res .res {
   min-width: 96px;
 }
+/* two lines at most: a longer label (a translation, 200% size) ends in an ellipsis, the full text in the tooltip (D-126) */
+.hud-res .res .lbl {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
 .hud-actions {
   display: flex;
   align-items: center;
@@ -2439,6 +2452,7 @@ button.wheel-verb {
 .feed-toggle {
   display: none;
   position: relative;
+  flex: none; /* never narrower than its word when the tray beside it fills (D-126) */
 }
 .feed-toggle .badge,
 .dock-btn .badge {

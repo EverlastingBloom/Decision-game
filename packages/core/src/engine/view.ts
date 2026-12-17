@@ -130,6 +130,8 @@ export interface FoggedView {
     telemetry: Record<string, FoggedMetric>;
     /** Active economic shocks are public news. */
     shocks: { labelKey: string; untilTick: number }[];
+    /** The regions and their names: public (the map). */
+    regions: { id: string; name: string }[];
   };
   actors: FoggedActor[];
   parties: FoggedParty[];
@@ -451,6 +453,9 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
         labelKey: content.shocks.find((d) => d.id === a.shockId)?.labelKey ?? a.shockId,
         untilTick: a.untilTick,
       })),
+      regions: Object.values(s.nation.society.regions)
+        .map((r) => ({ id: String(r.id), name: r.name }))
+        .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
     },
     actors,
     parties,

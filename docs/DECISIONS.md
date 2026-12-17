@@ -1851,3 +1851,21 @@ D-119 is the Design session's (main menu and saves). This slice adds the six sec
 **Proposed, not the spec's.** The 95% floor for math and rules applies to lines only. Math branches are at 82%: the uncovered ones are guards for inputs the callers never send (non-finite or empty arrays). Raising them to 95 would mean tests for impossible inputs, so branch coverage keeps the global 75% floor there. The client, cli and content packages have no floors (section 20 names only core).
 
 **Not done here.** The gap register row in `docs/PRODUCTION.md` (test coverage) is in another session's uncommitted file; it should read Done for core.
+
+## D-126 · M11 slice 3: the pseudo-locale scan
+
+**Decision.** A pseudo-locale test build (`vite build --mode pseudo`, `pnpm test:pseudo`): `t()` returns every string accented, in brackets, and 35% longer (`client/src/pseudo.ts`; `{param}` placeholders kept). Release builds never include it: the mode check is a build-time constant. A Playwright scan (`client/e2e/pseudo.spec.ts`, its own config, Edge locally and Chromium in CI) starts a fixed-seed run and walks every room and tab at the first Briefing and again two cycles in, at 100% and 200% interface size, on a 1920 x 1080 window. It fails on any text that is cut off: clipped by a box that hides overflow, spilling sideways out of its own box, or off the edge of the window. Text in a scroller, or wholly outside a clipping box (a panel slid away), is reachable and passes. CI runs it after the browser determinism test.
+
+**Truncation rule (proposed; the spec says "no clipping at 200%").** A one-line ellipsis or a line clamp passes only when the full text is in a `title` on the line or around it, so it stays readable on hover. Plain clipping never passes. The ribbon drops words on purpose as it narrows; with this rule it now carries the full text: the breadcrumb (nation, term, cycle, phase), the phase hint, and the two capital meters have tooltips.
+
+**What the scan found and fixed.**
+- At 200%, the capital labels wrapped to three lines and ran off the top of the ribbon: now two lines at most, clamped, with the tooltip. English fits whole.
+- The party card squeezed the leader's name into a 45 px column beside a long government tag: the header wraps, and the tag drops below.
+- The Inbox toggle shrank below its own word when the action tray filled: it keeps its width.
+- A long branch label spilled its 9em gauge column in the Military tab: it breaks.
+- **Missing string keys** (the pseudo build records every key `t()` cannot find): 124 keys added to en.yaml for verb categories (14), actor roles (16), law areas (14), every flag kind content plants (75), two target groups, and the World room's tab hints. These used to show English built from ids by `humanize()`. Two of them were bugs: the War Room asked for `branch.branch:army` (ids carry their kind; the keys do not) and for region keys that never existed, which turned "Halvard Highlands" into "Halvard highlands". The view now lists region names (`view.nation.regions`, no save change).
+- `testkit/test/string-keys.test.ts` checks, without a browser, that every branch, category, role, law area, and planted flag kind has a key.
+
+**Not done here (gap).** Content still carries English directly in some fields: verb labels and bill and clause titles. Section 19 says content refers to string keys. Moving those to keys changes the content schema and the view, so it is its own slice in the localization pass. Proper names (people, parties, nations, regions) stay as they are. The Silkscreen pixel font has no accented glyphs, so accented text in headings falls back to another font (art and Design: a font with Latin Extended, or a fallback chosen on purpose). The gap register row in `docs/PRODUCTION.md` (localization) is in another session's uncommitted file; it should read Partial.
+
+**Checks.** Seeds 5, 7, 11, 23, 42, and 99 pass at both sizes; undoing one fix makes the scan fail. Release build checked in Edge in English at 100% and 200%.

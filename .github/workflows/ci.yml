@@ -53,6 +53,9 @@ jobs:
       - run: pnpm --filter @mandate/client exec playwright install --with-deps chromium
       - name: Browser determinism + keyboard-only cycle
         run: pnpm test:browser
+      # Every screen in the pseudo-locale at 100% and 200%: no text cut off (D-126).
+      - name: Pseudo-locale scan
+        run: pnpm test:pseudo
         env:
           CI: 'true'
 

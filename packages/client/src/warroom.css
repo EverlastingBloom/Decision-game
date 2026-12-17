@@ -175,6 +175,10 @@ ul.plain li {
 .gauge-row .bar {
   margin: 3px 0;
 }
+/* a label longer than its column (a long word, a translation) breaks rather than spills (D-126) */
+.gauge-row > span:first-child {
+  overflow-wrap: anywhere;
+}
 .bar.range > span {
   background: var(--dim);
 }

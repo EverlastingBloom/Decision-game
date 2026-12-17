@@ -31,8 +31,13 @@ const RUNGS = ['none', 'showOfForce', 'skirmish', 'limitedWar', 'fullWar'] as co
 
 const nationName = (v: FoggedView, id: string | null): string =>
   id === null ? '' : (v.world.nations.find((n) => n.id === id)?.name ?? humanize(id));
-const regionName = (id: string | null): string =>
-  id === null ? '' : tf(`region.${id}`, humanize(id.replace(/^region:/, '')));
+const regionName = (v: FoggedView, id: string | null): string =>
+  id === null ? '' : (v.nation.regions.find((r) => r.id === id)?.name ?? humanize(id));
+/** Branch ids carry their kind (`branch:army`); the string keys do not (`branch.army`). */
+const branchName = (id: string): string => {
+  const bare = id.replace(/^branch:/, '');
+  return tf(`branch.${bare}`, humanize(bare));
+};
 const actorName = (v: FoggedView, id: string | null): string =>
   id === null ? '' : (v.actors.find((a) => a.id === id)?.name ?? humanize(id));
 const rungOf = (m: MilitaryView, nation: string): string =>
@@ -522,7 +527,7 @@ function MissionOrders({ v, send }: { v: FoggedView; send: Send }) {
   const regions = v.verbs.targets.filter((x) => x.kind === 'region').map((x) => String(x.id));
   const targets = [
     ...v.world.nations.map((n) => ({ kind: 'nation' as const, id: n.id, label: n.name })),
-    ...regions.map((r) => ({ kind: 'region' as const, id: r, label: regionName(r) })),
+    ...regions.map((r) => ({ kind: 'region' as const, id: r, label: regionName(v, r) })),
   ];
   const [target, setTarget] = useState(targets[0] ? `${targets[0].kind}|${targets[0].id}` : '');
   const [kind, id] = target.split('|') as ['nation' | 'region', string];
@@ -574,7 +579,7 @@ function MissionOrders({ v, send }: { v: FoggedView; send: Send }) {
           <option value="">{t('ui.mil.branch.default')}</option>
           {(def?.branches ?? []).map((b) => (
             <option key={b} value={b}>
-              {tf(`branch.${b}`, humanize(b))}
+              {branchName(b)}
             </option>
           ))}
         </select>
@@ -620,9 +625,10 @@ export function MilitaryScene({ snap, send }: { snap: SessionSnapshot; send: Sen
           {m.branches.map((b) => (
             <article class="branch" key={b.id}>
               <h4>
-                {tf(`branch.${b.id}`, humanize(b.id))}{' '}
-                <span class="note mono">{b.size.toLocaleString('en')}</span>
-                {b.stationedRegion && <span class="note"> · {regionName(b.stationedRegion)}</span>}
+                {branchName(b.id)} <span class="note mono">{b.size.toLocaleString('en')}</span>
+                {b.stationedRegion && (
+                  <span class="note"> · {regionName(v, b.stationedRegion)}</span>
+                )}
               </h4>
               <Gauge label={t('ui.mil.quality')} value={b.quality} />
               <Gauge label={t('ui.mil.readiness')} value={b.readiness} />
@@ -644,8 +650,7 @@ export function MilitaryScene({ snap, send }: { snap: SessionSnapshot; send: Sen
               <ul class="plain">
                 {m.onOrder.map((o, k) => (
                   <li key={k}>
-                    {tf(`procure.${o.item}`, humanize(o.item))} ·{' '}
-                    {tf(`branch.${o.branch}`, humanize(o.branch))} ·{' '}
+                    {tf(`procure.${o.item}`, humanize(o.item))} · {branchName(o.branch)} ·{' '}
                     {t('ui.war.due').replace('{n}', String(Math.max(0, o.dueTick - v.tick)))}
                   </li>
                 ))}
@@ -698,8 +703,8 @@ export function MilitaryScene({ snap, send }: { snap: SessionSnapshot; send: Sen
                 <li key={o.id}>
                   <span class="mono">{o.sinceTick}</span> ·{' '}
                   {tf(`mission.${o.mission}`, humanize(o.mission))} →{' '}
-                  {o.nation ? nationName(v, o.nation) : regionName(o.region)} ·{' '}
-                  {tf(`branch.${o.branch}`, humanize(o.branch))}
+                  {o.nation ? nationName(v, o.nation) : regionName(v, o.region)} ·{' '}
+                  {branchName(o.branch)}
                   {o.commander && ` · ${actorName(v, o.commander)}`}
                   {o.objective &&
                     ` · ${tf(`ui.mil.objective.${o.objective}`, humanize(o.objective))}`}

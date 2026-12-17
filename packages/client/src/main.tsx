@@ -152,13 +152,13 @@ function HudTop({
   const v = snap.view;
   const p = v.player;
   const at = PHASES.indexOf(v.phase as (typeof PHASES)[number]);
+  const where = `${v.nation.name} · ${t('ui.term')} ${v.term} · ${t('ui.cycle')} ${v.cycleInTerm} · ${t(`phase.${v.phase}`)}`;
   return (
     <header class="hud-top" aria-label={t('ui.status')}>
       <div class="hud-brand">
         <h1>{GAME_TITLE}</h1>
-        <span class="where">
-          {v.nation.name} · {t('ui.term')} {v.term} · {t('ui.cycle')} {v.cycleInTerm} ·{' '}
-          {t(`phase.${v.phase}`)}
+        <span class="where" title={where}>
+          {where}
         </span>
       </div>
       <div class="phase-box">
@@ -174,7 +174,9 @@ function HudTop({
             </li>
           ))}
         </ol>
-        <p class="phase-now">{tf(`phase.${v.phase}.now`, '')}</p>
+        <p class="phase-now" title={tf(`phase.${v.phase}.now`, '')}>
+          {tf(`phase.${v.phase}.now`, '')}
+        </p>
       </div>
       <div class="hud-res">
         <div class="res" title={`${t('ui.attention')} ${p.attention}/${p.attentionMax}`}>
@@ -189,7 +191,11 @@ function HudTop({
           </div>
         </div>
         {(['public', 'elite'] as const).map((k) => (
-          <div class="res" key={k}>
+          <div
+            class="res"
+            key={k}
+            title={`${t(`ui.capital.${k}`)} ${Math.round(p.capitals[k])}/${p.capitalCaps[k]}`}
+          >
             <span class="lbl">{t(`ui.capital.${k}`)}</span>
             <div class={`meter ${k}`}>
               <span
