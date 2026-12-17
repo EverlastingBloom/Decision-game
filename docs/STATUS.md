@@ -5,7 +5,8 @@
 ## M11: Content, Balance, Art, Audio, Polish (plan: D-124)
 
 - **Slice 1 done:** `pnpm bench` times the engine per cycle after content loads (section 20 budget: p95 under 50 ms; heap growth bounded over 200 cycles, 64 MB proposed) in the observer sandbox so runs reach 200 cycles. Competent bot, 3 x 200 cycles: mean 13.5 ms, p95 17.1 ms, worst 40.4 ms, heap +3.8 MB. CI runs it after the gate tier; the nightly soak now checks scenario coverage (D-124).
-- **Next:** slice 2, the coverage config with the spec floors.
+- **Slice 2 done:** `pnpm test:coverage` enforces the section 20 floors on core in CI (lines 85%, branches 75%; math and checks 95% of lines). Today: lines 94.5%, branches 81.6% (D-125).
+- **Next:** slice 3, the pseudo-locale (every string accented and 35% longer) and a clipping pass over every screen.
 
 ## M10: Military and Foreign Policy (plan: D-104)
 

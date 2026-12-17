@@ -11,6 +11,7 @@
   "scripts": {
     "test": "vitest run",
     "test:gates": "vitest run -c vitest.gates.config.ts",
+    "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "lint": "eslint .",
     "typecheck": "pnpm -r typecheck",
@@ -36,6 +37,7 @@
   "devDependencies": {
     "@eslint/js": "9.15.0",
     "@types/node": "18.19.64",
+    "@vitest/coverage-v8": "2.1.8",
     "eslint": "9.15.0",
     "fast-check": "3.23.1",
     "globals": "15.12.0",

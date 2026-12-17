@@ -74,6 +74,9 @@ jobs:
       # Section 20 budget (D-124): engine p95 per cycle under 50 ms, heap growth bounded over 200 cycles.
       - name: Performance budget
         run: pnpm bench --seeds 2 --cycles 200
+      # Section 20 coverage floors (D-125): core lines 85%, branches 75%; math and checks 95% of lines.
+      - name: Coverage floors
+        run: pnpm test:coverage
 
   soak:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
