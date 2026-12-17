@@ -11,7 +11,7 @@
  *   shows your odds and why, and a click queues it. Targets that are not on the board (the
  *   public, regions, other people) appear in a strip above it.
  */
-import { useContext, useMemo, useRef, useState } from 'preact/hooks';
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type {
   Command,
   FoggedActor,
@@ -190,7 +190,15 @@ export function PowerMap({
   const v = snap.view;
   const colours = useMemo(() => partyColours(v), [v]);
   const { you, cabinet, parties, factions, toks } = useMemo(() => layout(v), [v]);
-  const [hover, setHover] = useState<{ key: string; x: number; y: number } | null>(null);
+  /** The hovered token's body, in the map's own layout pixels (UI scale undone). */
+  const [hover, setHover] = useState<{
+    key: string;
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+  } | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const [q, setQ] = useState('');
   const box = useRef<HTMLDivElement>(null);
   // The session caches odds per state (D-109), so every caller shares one preview per target.
@@ -235,9 +243,22 @@ export function PowerMap({
     role: 'button' as const,
     'aria-label': tok.kind === 'you' ? t('ui.you') : targetName(v, tok.ref),
     onMouseEnter: (e: MouseEvent) => {
-      const b = box.current?.getBoundingClientRect();
-      const g = (e.currentTarget as SVGGElement).getBoundingClientRect();
-      if (b) setHover({ key: tok.key, x: g.left + g.width / 2 - b.left, y: g.top - b.top });
+      const el = box.current;
+      if (!el) return;
+      const g = e.currentTarget as SVGGElement;
+      const body = g.querySelector('.party-disc, .faction-disc, .face-ring, .you-ring') ?? g;
+      const b = el.getBoundingClientRect();
+      const r = body.getBoundingClientRect();
+      // getBoundingClientRect is in screen pixels; the card is placed in layout pixels, which
+      // differ when the interface-size setting zooms the page.
+      const k = b.width / Math.max(1, el.offsetWidth);
+      setHover({
+        key: tok.key,
+        left: (r.left - b.left) / k,
+        right: (r.right - b.left) / k,
+        top: (r.top - b.top) / k,
+        bottom: (r.bottom - b.top) / k,
+      });
     },
     onMouseLeave: () => setHover((h) => (h?.key === tok.key ? null : h)),
     onClick: (e: MouseEvent) => {
@@ -280,6 +301,35 @@ export function PowerMap({
   const govParties = parties.filter((p) => p.inGovernment);
   const power = v.coalitionDetail.power;
   const partner = (pid: string) => v.coalitionDetail.partners.find((x) => x.party === pid);
+
+  // Place the card where it covers nothing it describes: above the token, else below, else
+  // beside it; always inside the map. Runs before paint, so the card never shows misplaced.
+  useLayoutEffect(() => {
+    const c = cardRef.current;
+    const el = box.current;
+    if (!c || !el || !hover) return;
+    const W = el.clientWidth;
+    const H = el.clientHeight;
+    const cw = c.offsetWidth;
+    const ch = c.offsetHeight;
+    const gap = 10;
+    const m = 4;
+    const cx = (hover.left + hover.right) / 2;
+    const cy = (hover.top + hover.bottom) / 2;
+    const clamp = (x: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, x));
+    let left = clamp(cx - cw / 2, m, W - cw - m);
+    let top: number;
+    if (hover.top - gap - ch >= m) top = hover.top - gap - ch;
+    else if (hover.bottom + gap + ch <= H - m) top = hover.bottom + gap;
+    else {
+      top = clamp(cy - ch / 2, m, H - ch - m);
+      left =
+        hover.right + gap + cw <= W - m ? hover.right + gap : clamp(hover.left - gap - cw, m, W);
+    }
+    c.style.left = `${Math.round(left)}px`;
+    c.style.top = `${Math.round(top)}px`;
+    c.style.visibility = 'visible';
+  });
 
   // ------------------------------------------------------------------ the hover card
   const card = (() => {
@@ -365,13 +415,8 @@ export function PowerMap({
         </>
       );
     }
-    const flip = hover.y < 190;
     return (
-      <div
-        class={`hovercard${flip ? ' below' : ''}`}
-        style={{ left: `${hover.x}px`, top: `${flip ? hover.y + (tok.r * 2 + 18) : hover.y}px` }}
-        role="status"
-      >
+      <div class="hovercard" ref={cardRef} role="status">
         {body}
         {queued.length > 0 && (
           <span class="hc-queued">
@@ -474,66 +519,72 @@ export function PowerMap({
         }
       }}
     >
-      <div class="map-lenses" role="radiogroup" aria-label={t('ui.map.lens')}>
-        <span class="ml-k">{t('ui.map.lens')}</span>
-        {LENSES.map((l) => (
-          <button
-            key={l}
-            role="radio"
-            aria-checked={lens === l}
-            class={lens === l ? 'on' : ''}
-            onClick={() => onLens(l)}
-            title={t(`ui.map.lens.${l}.hint`)}
-          >
-            {t(`ui.map.lens.${l}`)}
-          </button>
-        ))}
-      </div>
+      <div class="map-head">
+        {!armed && (
+          <div class="map-lenses" role="radiogroup" aria-label={t('ui.map.lens')}>
+            <span class="ml-k">{t('ui.map.lens')}</span>
+            {LENSES.map((l) => (
+              <button
+                key={l}
+                role="radio"
+                aria-checked={lens === l}
+                class={lens === l ? 'on' : ''}
+                onClick={() => onLens(l)}
+                title={t(`ui.map.lens.${l}.hint`)}
+              >
+                {t(`ui.map.lens.${l}`)}
+              </button>
+            ))}
+          </div>
+        )}
 
-      {lens === 'moves' && !armed && v.verbs.queued.length === 0 && v.verbs.recent.length === 0 && (
-        <p class="map-note" role="status">
-          {t('ui.map.lens.moves.empty')}
-        </p>
-      )}
-      {armed && (
-        <div class="map-armed" role="status">
-          <span class="ma-verb">{armed.label}</span>
-          <span class="ma-text">{t('ui.map.armed')}</span>
-          {offBoard.length > 0 && (
-            <div class="ma-more">
-              <span class="ml-k">{t('ui.map.alsoAt')}</span>
-              {offBoard.length > 8 && (
-                <input
-                  type="search"
-                  class="search mini"
-                  placeholder={t('ui.search')}
-                  aria-label={t('ui.search')}
-                  value={q}
-                  onInput={(e) => setQ((e.target as HTMLInputElement).value)}
-                />
-              )}
-              <div class="ma-chips">
-                {filtered.slice(0, 40).map((x) => (
-                  <button
-                    key={keyOf(x)}
-                    class="chip"
-                    title={targetKind(v, x)}
-                    onClick={(e) => play(x, { x: e.clientX, y: e.clientY })}
-                    onMouseEnter={() => undefined}
-                  >
-                    {targetName(v, x)}
-                    <span class="note"> · {targetKind(v, x)}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
+        {lens === 'moves' &&
+          !armed &&
+          v.verbs.queued.length === 0 &&
+          v.verbs.recent.length === 0 && (
+            <p class="map-note" role="status">
+              {t('ui.map.lens.moves.empty')}
+            </p>
           )}
-          <button class="ma-cancel" onClick={onDisarm}>
-            {t('ui.map.cancel')}
-          </button>
-        </div>
-      )}
-
+        {armed && (
+          <div class="map-armed" role="status">
+            <span class="ma-verb">{armed.label}</span>
+            <span class="ma-text">{t('ui.map.armed')}</span>
+            {offBoard.length > 0 && (
+              <div class="ma-more">
+                <span class="ml-k">{t('ui.map.alsoAt')}</span>
+                {offBoard.length > 8 && (
+                  <input
+                    type="search"
+                    class="search mini"
+                    placeholder={t('ui.search')}
+                    aria-label={t('ui.search')}
+                    value={q}
+                    onInput={(e) => setQ((e.target as HTMLInputElement).value)}
+                  />
+                )}
+                <div class="ma-chips">
+                  {filtered.slice(0, 40).map((x) => (
+                    <button
+                      key={keyOf(x)}
+                      class="chip"
+                      title={targetKind(v, x)}
+                      onClick={(e) => play(x, { x: e.clientX, y: e.clientY })}
+                      onMouseEnter={() => undefined}
+                    >
+                      {targetName(v, x)}
+                      <span class="note"> · {targetKind(v, x)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <button class="ma-cancel" onClick={onDisarm}>
+              {t('ui.map.cancel')}
+            </button>
+          </div>
+        )}
+      </div>
       <svg class="map-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
         <defs>
           <radialGradient id="map-glow" cx="50%" cy="50%" r="50%">

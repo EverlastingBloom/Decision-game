@@ -7,8 +7,8 @@
  * coloured as a good or bad idea (section 1A); a card you cannot afford says so and still
  * plays, so the engine's answer is the one you see.
  */
-import { Fragment } from 'preact';
-import { useMemo, useState } from 'preact/hooks';
+import { Fragment, type ComponentChildren } from 'preact';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { FoggedView, VerbCatalogEntry } from '@mandate/core';
 import { CategoryGlyph } from './icons';
 import { t } from './session';
@@ -86,6 +86,73 @@ function Card({
   );
 }
 
+/**
+ * A row that scrolls sideways (the tabs, the cards). The mouse wheel scrolls it, and arrow
+ * buttons appear at an end only while there is more to see that way, so nothing sits hidden
+ * past the edge without a sign of it.
+ */
+function HScroll({
+  cls,
+  role,
+  children,
+}: {
+  cls: string;
+  role?: 'tablist';
+  children: ComponentChildren;
+}) {
+  const row = useRef<HTMLDivElement>(null);
+  const [ends, setEnds] = useState({ left: false, right: false });
+  const update = (): void => {
+    const el = row.current;
+    if (!el) return;
+    const left = el.scrollLeft > 2;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+    setEnds((e) => (e.left === left && e.right === right ? e : { left, right }));
+  };
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
+  const step = (dir: number): void => {
+    const el = row.current;
+    if (el) el.scrollBy({ left: dir * Math.max(120, el.clientWidth * 0.8), behavior: 'smooth' });
+  };
+  return (
+    <div class={`hscroll${ends.left ? ' more-left' : ''}${ends.right ? ' more-right' : ''}`}>
+      <div
+        ref={row}
+        class={cls}
+        role={role}
+        onScroll={update}
+        onWheel={(e) => {
+          const el = row.current;
+          if (!el || el.scrollWidth <= el.clientWidth) return;
+          const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+          if (d === 0) return;
+          e.preventDefault();
+          el.scrollLeft += d;
+        }}
+      >
+        {children}
+      </div>
+      {ends.left && (
+        <button class="hs-arrow left" tabIndex={-1} aria-hidden="true" onClick={() => step(-1)}>
+          ‹
+        </button>
+      )}
+      {ends.right && (
+        <button class="hs-arrow right" tabIndex={-1} aria-hidden="true" onClick={() => step(1)}>
+          ›
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function Hand({
   v,
   armed,
@@ -107,7 +174,7 @@ export function Hand({
       : cards;
   return (
     <div class="hand" aria-label={t('ui.hand')}>
-      <div class="hand-tabs" role="tablist">
+      <HScroll cls="hand-tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'all'} onClick={() => setTab('all')}>
           {t('ui.hand.all')}
         </button>
@@ -123,8 +190,8 @@ export function Hand({
             <span>{tf(`category.${c}`, humanize(c))}</span>
           </button>
         ))}
-      </div>
-      <div class="hand-cards">
+      </HScroll>
+      <HScroll cls="hand-cards">
         {sorted.map((c, i) => {
           const prev = sorted[i - 1];
           const sep = tab === 'all' && prev && prev.category !== c.category;
@@ -140,7 +207,7 @@ export function Hand({
             </Fragment>
           );
         })}
-      </div>
+      </HScroll>
     </div>
   );
 }
