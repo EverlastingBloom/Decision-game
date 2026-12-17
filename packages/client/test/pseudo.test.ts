@@ -13,6 +13,12 @@ describe('pseudo-locale', () => {
     expect(p.length - 2).toBeGreaterThanOrEqual('End Phase'.length + letters * PSEUDO_EXPANSION);
   });
 
+  it('pads long strings in word-sized pieces, so paragraphs still wrap', () => {
+    const p = pseudoLocalize('You lead a government you do not control. Everyone wants something.');
+    const longest = Math.max(...p.split(' ').map((w) => w.length));
+    expect(longest).toBeLessThanOrEqual('government'.length + 1);
+  });
+
   it('keeps {param} placeholders, digits and punctuation', () => {
     const p = pseudoLocalize('Cycle {n} of {max}: 50%');
     expect(p).toContain('{n}');

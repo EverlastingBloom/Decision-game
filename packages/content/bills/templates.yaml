@@ -67,3 +67,74 @@
   clauses:
     - { def: decentralization, params: { scope: 2 } }
     - { def: anti_corruption_agency, params: { budget: 1 } }
+# M11 slice 4c (D-129): the clause library grew, so the templates did too (v1: 25).
+- id: energy_relief
+  labelKey: bill.template.energy_relief
+  clauses:
+    - { def: energy_price_cap, params: { capPct: 20 } }
+    - { def: renewables_subsidy, params: { amount: 3 } }
+  sunsetCycles: 8
+- id: budget_repair
+  labelKey: bill.template.budget_repair
+  clauses:
+    - { def: vat_increase, params: { points: 2 } }
+    - { def: property_tax, params: { rate: 1 } }
+    - { def: tax_amnesty, params: { discount: 30 } }
+- id: open_markets
+  labelKey: bill.template.open_markets
+  clauses:
+    - { def: free_trade_agreement, params: { depth: 2 } }
+    - { def: export_credit, params: { budget: 2 } }
+- id: industrial_strategy
+  labelKey: bill.template.industrial_strategy
+  clauses:
+    - { def: export_credit, params: { budget: 3 } }
+    - { def: tariff_increase, params: { tariff: 10 } }
+    - { def: nuclear_buildout, params: { plants: 1 } }
+- id: land_and_regions
+  labelKey: bill.template.land_and_regions
+  clauses:
+    - { def: land_reform, params: { scope: 1 } }
+    - { def: regional_equalization, params: { amount: 2 } }
+- id: modern_workplace
+  labelKey: bill.template.modern_workplace
+  clauses:
+    - { def: shorter_work_week, params: { hours: 2 } }
+    - { def: anti_discrimination, params: { scope: 2 } }
+- id: essential_services
+  labelKey: bill.template.essential_services
+  clauses:
+    - { def: strike_restrictions, params: { scope: 1 } }
+    - { def: labor_flexibility, params: { scope: 1 } }
+- id: secure_borders
+  labelKey: bill.template.secure_borders
+  clauses:
+    - { def: border_controls, params: { scope: 2 } }
+    - { def: police_powers, params: { scope: 1 } }
+- id: honour_service
+  labelKey: bill.template.honour_service
+  clauses:
+    - { def: veterans_benefits, params: { amount: 2 } }
+    - { def: defense_spending, params: { raisePct: 0.3 } }
+- id: housing_emergency
+  labelKey: bill.template.housing_emergency
+  clauses:
+    - { def: social_housing, params: { units: 3 } }
+    - { def: rent_control, params: { capPct: 3 } }
+    - { def: property_tax, params: { rate: 1 } }
+- id: health_first
+  labelKey: bill.template.health_first
+  clauses:
+    - { def: medicine_price_controls, params: { capPct: 20 } }
+    - { def: public_health_expansion, params: { coverage: 10 } }
+- id: schools_first
+  labelKey: bill.template.schools_first
+  clauses:
+    - { def: teacher_pay, params: { raisePct: 5 } }
+    - { def: tuition_free, params: { share: 30 } }
+- id: sound_money
+  labelKey: bill.template.sound_money
+  clauses:
+    - { def: central_bank_independence, params: { scope: 2 } }
+    - { def: bank_capital_rules, params: { tightening: 20 } }
+    - { def: financial_transaction_tax, params: { rate: 2 } }

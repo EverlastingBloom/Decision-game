@@ -146,3 +146,96 @@
         hidden: true,
         requires: 'flag:rent_control:housing_shortage > 0.3',
       }
+
+# M11 slice 4c (D-129): more of society.
+
+- id: basic_income_pilot
+  area: welfare
+  label: Basic income pilot
+  params: [{ name: coverage, min: 5, max: 50, step: 5, default: 10 }]
+  tags: [welfare, spending]
+  ideology: { economic: -35, social: -10, national: 0, authority: 0 }
+  winners: [low_income, unemployed]
+  losers: [treasury]
+  enforcement: { cost: 0.05, compliance: 0.9 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.transfersPct, delta: '0.05 * coverage' }
+    - { at: 0, metric: society.approval, delta: '0.04 * coverage' }
+    - { at: 2, metric: society.gini, delta: '-0.04 * coverage', hidden: true }
+    - { at: 3, metric: econ.unemployment, delta: '0.01 * coverage', hidden: true }
+
+- id: shorter_work_week
+  area: labor
+  label: Shorter working week
+  params: [{ name: hours, min: 1, max: 5, step: 1, default: 2 }]
+  tags: [labor]
+  ideology: { economic: -25, social: -10, national: 0, authority: 5 }
+  winners: [workers, unions]
+  losers: [business, small_business]
+  enforcement: { cost: 0.05, compliance: 0.75 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: society.approval, delta: '0.5 * hours', bloc: urban }
+    - { at: 2, metric: econ.gdpGrowth, delta: '-0.08 * hours', hidden: true }
+    - { at: 2, metric: econ.unemployment, delta: '-0.1 * hours', hidden: true }
+
+- id: strike_restrictions
+  area: labor
+  label: Restrict strikes in essential services
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 1 }]
+  tags: [labor, rights]
+  ideology: { economic: 30, social: 15, national: 10, authority: 40 }
+  winners: [business, order_voters]
+  losers: [unions, workers]
+  enforcement: { cost: 0.05, compliance: 0.7 }
+  constitutionalRisk: 40
+  effects:
+    - { at: 0, metric: society.unrest, delta: '-1 * scope' }
+    - { at: 1, metric: society.institutionalTrust, delta: '-0.5 * scope', hidden: true }
+    - { at: 3, chance: 0.15, startScenario: mass_protest_wave, requires: 'society.unrest > 50' }
+
+- id: medicine_price_controls
+  area: health
+  label: Medicine price controls
+  params: [{ name: capPct, min: 5, max: 50, step: 5, default: 20 }]
+  tags: [health, regulation]
+  ideology: { economic: -25, social: 0, national: 5, authority: 10 }
+  winners: [patients, pensioners]
+  losers: [private_insurers, industry]
+  enforcement: { cost: 0.05, compliance: 0.8 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: society.approval, delta: '0.05 * capPct' }
+    - { at: 1, metric: econ.inflation, delta: '-0.01 * capPct', hidden: true }
+    - { at: 4, metric: econ.gdpGrowth, delta: '-0.005 * capPct', hidden: true }
+
+- id: teacher_pay
+  area: education
+  label: "Raise teachers' pay"
+  params: [{ name: raisePct, min: 1, max: 20, step: 1, default: 5 }]
+  tags: [education, spending]
+  ideology: { economic: -15, social: -5, national: 0, authority: 0 }
+  winners: [unions, students]
+  losers: [treasury]
+  enforcement: { cost: 0.02, compliance: 1 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.spendingPct, delta: '0.04 * raisePct' }
+    - { at: 0, metric: society.approval, delta: '0.08 * raisePct' }
+    - { at: 6, metric: econ.gdpGrowth, delta: '0.01 * raisePct', hidden: true }
+
+- id: social_housing
+  area: housing
+  label: Build social housing
+  params: [{ name: units, min: 1, max: 10, step: 1, default: 3 }]
+  tags: [housing, spending, investment]
+  ideology: { economic: -20, social: -5, national: 5, authority: 5 }
+  winners: [tenants, construction]
+  losers: [treasury, landlords]
+  enforcement: { cost: 0.1, compliance: 0.9 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.spendingPct, delta: '0.15 * units' }
+    - { at: 4, metric: society.approval, delta: '0.3 * units', bloc: urban }
+    - { at: 4, metric: society.gini, delta: '-0.15 * units', hidden: true }

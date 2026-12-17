@@ -120,3 +120,66 @@
     - { at: 0, metric: policy.spendingPct, delta: 'raisePct' }
     - { at: 1, plantFlag: { key: 'military:courted', strength: 0.4, visible: false } }
     - { at: 2, metric: security.terrorThreat, delta: '-2 * raisePct', hidden: true }
+
+# M11 slice 4c (D-129): more of the state.
+
+- id: border_controls
+  area: security
+  label: Tighten border controls
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 2 }]
+  tags: [security]
+  ideology: { economic: 5, social: 30, national: 45, authority: 25 }
+  winners: [security_voters, order_voters]
+  losers: [minorities, business]
+  enforcement: { cost: 0.15, compliance: 0.85 }
+  constitutionalRisk: 15
+  effects:
+    - { at: 0, metric: security.terrorThreat, delta: '-1 * scope' }
+    - { at: 0, metric: society.approval, delta: '0.8 * scope', bloc: rural }
+    - { at: 1, metric: econ.tradeBalance, delta: '-0.2 * scope', hidden: true }
+    - { at: 1, metric: society.unrest, delta: '0.5 * scope', hidden: true }
+
+- id: anti_discrimination
+  area: rights
+  label: Anti-discrimination law
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 2 }]
+  tags: [rights]
+  ideology: { economic: 0, social: -40, national: -10, authority: -5 }
+  winners: [minorities, civil_liberties]
+  losers: [business]
+  enforcement: { cost: 0.05, compliance: 0.7 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: society.approval, delta: '0.5 * scope', bloc: urban }
+    - { at: 0, metric: society.approval, delta: '-0.5 * scope', bloc: rural }
+    - { at: 2, metric: society.institutionalTrust, delta: '1 * scope', hidden: true }
+
+- id: regional_equalization
+  area: governance
+  label: Regional equalization fund
+  params: [{ name: amount, min: 1, max: 5, step: 1, default: 2 }]
+  tags: [governance, federalism, spending]
+  ideology: { economic: -15, social: 0, national: 10, authority: 5 }
+  winners: [regions, rural_poor]
+  losers: [treasury, urban_middle]
+  enforcement: { cost: 0.05, compliance: 0.85 }
+  constitutionalRisk: 10
+  effects:
+    - { at: 0, metric: policy.spendingPct, delta: '0.1 * amount' }
+    - { at: 1, metric: society.regions.all.separatism, delta: '-1 * amount' }
+    - { at: 1, metric: society.regions.rural.unrest, delta: '-0.5 * amount', hidden: true }
+
+- id: veterans_benefits
+  area: defense
+  label: "Veterans' benefits"
+  params: [{ name: amount, min: 1, max: 5, step: 1, default: 2 }]
+  tags: [defense, welfare, spending]
+  ideology: { economic: -5, social: 10, national: 30, authority: 10 }
+  winners: [military]
+  losers: [treasury]
+  enforcement: { cost: 0.02, compliance: 1 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.transfersPct, delta: '0.05 * amount' }
+    - { at: 0, metric: society.approval, delta: '0.2 * amount' }
+    - { at: 1, plantFlag: { key: 'military:courted', strength: 0.3, visible: false } }

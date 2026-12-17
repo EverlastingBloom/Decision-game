@@ -1912,3 +1912,34 @@ The causes of runs #28 to #74 before these are not known; whatever they were, a 
 **Titles in the save.** A drafted template's title is the English string, as bill titles already are (the first clause's label). Moving titles to keys is part of the content-strings gap in D-126.
 
 **Tests.** `bill-templates.test.ts`: every template drafts through the engine exactly as the draft screen sends it, keeping its title, clauses, parameters, enforcement, and sunset. The content inventory test no longer lists bill templates as a gap below the MVP floor. The pseudo-locale scan opens a template on the draft screen at both sizes.
+
+## D-129 · M11 slice 4c: twenty more clauses; bill templates to v1
+
+**Decision.** Twenty clauses join the library (25 → 45 of the v1 70), spread over the areas section 19 names:
+
+- **Energy:** subsidize renewable power; cap household energy prices.
+- **Tax:** raise the sales tax; a tax amnesty; property tax.
+- **Finance:** central bank independence; a financial transaction tax.
+- **Trade:** a free trade agreement; an export credit agency.
+- **Agriculture:** land reform.
+- **Welfare:** a basic income pilot.
+- **Labour:** a shorter working week; strike limits in essential services.
+- **Health:** medicine price controls.
+- **Education:** teachers' pay.
+- **Housing:** social housing.
+- **Security:** border controls.
+- **Rights:** anti-discrimination.
+- **Federalism:** a regional equalization fund.
+- **Defence:** veterans' benefits.
+
+Each one follows the existing format and magnitudes: a cost or a downside (the linter rejects positive-only lists), hidden second-order effects, and metric paths the existing clauses already use. Flags reuse kinds that sprouts already read (land reform angers oligarchs as the wealth tax does; veterans' benefits court the military), so no flag is orphaned. Strike limits can start the protest wave, as protest restrictions do.
+
+**Templates** grow from 12 to 25, the v1 target, by pairing the new clauses with the old: energy relief (sunset 8), budget repair, open markets, industrial strategy, land and the regions, a modern workplace, the essential services act, secure borders, honour their service, housing emergency, health first, schools first, sound money.
+
+**Strings.** Five new parameter names have keys, and `string-keys.test.ts` now requires a key for every clause parameter. Clause names stay English in YAML like the rest (`label`), the content-strings gap of D-126. Moving them to keys is mechanical (`clause.<id>` = the label), so adding them now costs nothing later.
+
+**Replays.** Bots draft from a larger catalog, so both golden replays were re-recorded (seed 1 5c2dd68defd27157, seed 2 0b20b7dca411ad69).
+
+**CI browser job.** It had failed since the new-game screen (D-100): the determinism test looked for the build hashes before a run existed. Both e2e tests now start a run first, by keyboard, passing through a main menu or prologue only if one is there. The pseudo scan was written against a build with the prologue; the committed build opens on the first-run guide instead, a dialog that swallows the room keys, so the scan never reached a room tab. It now scans the guide and closes it when there is one, and presses 1 (the desk, which never toggles) before each room key, since a room key closes its room when that room is already open. The guide then showed a flaw in the pseudo-locale itself: the 35% padding was one unbroken run (about 100 characters on a paragraph), wider than any real word, so a paragraph box always overflowed. The padding now comes in words of at most 8 characters (`pseudo.ts`, with a test). Checked on a clean checkout in Edge.
+
+**Left for v1:** 25 more clauses (slice 4d) and three nation templates (slice 4e).

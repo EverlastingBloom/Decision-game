@@ -60,6 +60,11 @@ describe('string keys for the ids the client shows (D-126)', () => {
     ).toEqual([]);
   });
 
+  it('every clause parameter (the draft screen labels its sliders with them)', () => {
+    const names = content.clauses.flatMap((c) => c.params.map((p) => p.name));
+    expect(missing('param.', names)).toEqual([]);
+  });
+
   it('every flag kind content plants', () => {
     const kinds = plantedFlagKinds();
     expect(kinds).toContain('isolated');

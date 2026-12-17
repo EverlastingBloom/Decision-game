@@ -159,3 +159,159 @@
     - { at: 0, metric: policy.spendingPct, delta: '0.1 * amount' }
     - { at: 0, metric: society.approval, delta: '0.4 * amount', bloc: rural }
     - { at: 2, plantFlag: { key: 'farm_subsidies:dependency', strength: 0.3, visible: false } }
+
+# M11 slice 4c (D-129): more of the economy.
+
+- id: renewables_subsidy
+  area: energy
+  label: Subsidize renewable power
+  params: [{ name: amount, min: 1, max: 10, step: 1, default: 3 }]
+  tags: [energy, spending, environment]
+  ideology: { economic: -10, social: -20, national: -5, authority: 0 }
+  winners: [green_voters, construction]
+  losers: [treasury, energy]
+  enforcement: { cost: 0.05, compliance: 0.9 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: sector.energy.subsidy, delta: 'amount' }
+    - { at: 0, metric: policy.spendingPct, delta: '0.1 * amount' }
+    - { at: 1, metric: society.approval, delta: '0.2 * amount', bloc: urban }
+    - { at: 6, metric: econ.gdpGrowth, delta: '0.03 * amount', hidden: true }
+
+- id: energy_price_cap
+  area: energy
+  label: Cap household energy prices
+  params: [{ name: capPct, min: 5, max: 50, step: 5, default: 20 }]
+  tags: [energy, spending, regulation]
+  ideology: { economic: -25, social: 0, national: 5, authority: 15 }
+  winners: [low_income, consumers]
+  losers: [energy, treasury]
+  enforcement: { cost: 0.1, compliance: 0.85 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: econ.inflation, delta: '-0.03 * capPct' }
+    - { at: 0, metric: econ.deficit, delta: '0.03 * capPct' }
+    - { at: 0, metric: society.approval, delta: '0.06 * capPct' }
+    - { at: 4, metric: econ.gdpGrowth, delta: '-0.01 * capPct', hidden: true }
+
+- id: vat_increase
+  area: tax
+  label: Raise the sales tax
+  params: [{ name: points, min: 1, max: 5, step: 1, default: 2 }]
+  tags: [tax, regressive]
+  ideology: { economic: 20, social: 0, national: 0, authority: 0 }
+  winners: [treasury]
+  losers: [consumers, low_income, services]
+  enforcement: { cost: 0.05, compliance: 0.9 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: econ.deficit, delta: '-0.6 * points' }
+    - { at: 0, metric: society.approval, delta: '-0.8 * points' }
+    - { at: 1, metric: econ.inflation, delta: '0.3 * points', hidden: true }
+    - { at: 1, metric: society.gini, delta: '0.2 * points', hidden: true }
+
+- id: tax_amnesty
+  area: tax
+  label: Tax amnesty
+  params: [{ name: discount, min: 10, max: 50, step: 10, default: 30 }]
+  tags: [tax, retroactivity]
+  ideology: { economic: 20, social: 0, national: 0, authority: 5 }
+  winners: [treasury, high_income]
+  losers: [institutional_trust, low_income]
+  enforcement: { cost: 0.02, compliance: 0.8 }
+  constitutionalRisk: 20
+  effects:
+    - { at: 0, metric: econ.deficit, delta: '-0.04 * discount' }
+    - { at: 1, metric: society.corruption, delta: '0.05 * discount', hidden: true }
+    - { at: 1, metric: society.institutionalTrust, delta: '-0.04 * discount', hidden: true }
+
+- id: property_tax
+  area: tax
+  label: Property tax
+  params: [{ name: rate, min: 1, max: 5, step: 1, default: 1 }]
+  tags: [tax]
+  ideology: { economic: -25, social: 0, national: 0, authority: 5 }
+  winners: [treasury, tenants]
+  losers: [landlords, urban_middle]
+  enforcement: { cost: 0.1, compliance: 0.8 }
+  constitutionalRisk: 10
+  effects:
+    - { at: 0, metric: econ.deficit, delta: '-0.3 * rate' }
+    - { at: 0, metric: society.approval, delta: '-0.5 * rate', bloc: urban }
+    - { at: 2, metric: society.gini, delta: '-0.3 * rate', hidden: true }
+
+- id: central_bank_independence
+  area: finance
+  label: Central bank independence
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 2 }]
+  tags: [finance, delegation]
+  ideology: { economic: 15, social: 0, national: -5, authority: -15 }
+  winners: [depositors, finance]
+  losers: [central_ministries]
+  enforcement: { cost: 0, compliance: 1 }
+  constitutionalRisk: 15
+  effects:
+    - { at: 0, metric: society.institutionalTrust, delta: '1 * scope' }
+    - { at: 1, metric: econ.gdpGrowth, delta: '-0.05 * scope', hidden: true }
+    - { at: 2, metric: econ.inflation, delta: '-0.4 * scope', hidden: true }
+
+- id: financial_transaction_tax
+  area: finance
+  label: Financial transaction tax
+  params: [{ name: rate, min: 1, max: 10, step: 1, default: 2 }]
+  tags: [tax, finance]
+  ideology: { economic: -30, social: 0, national: 5, authority: 5 }
+  winners: [treasury, low_income]
+  losers: [finance]
+  enforcement: { cost: 0.1, compliance: 0.75 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: econ.deficit, delta: '-0.15 * rate' }
+    - { at: 1, metric: econ.gdpGrowth, delta: '-0.02 * rate', hidden: true }
+    - { at: 2, metric: econ.bankFragility, delta: '-0.2 * rate', hidden: true }
+
+- id: free_trade_agreement
+  area: trade
+  label: Free trade agreement
+  params: [{ name: depth, min: 1, max: 3, step: 1, default: 2 }]
+  tags: [trade]
+  ideology: { economic: 30, social: -10, national: -30, authority: 0 }
+  winners: [tech, finance, consumers]
+  losers: [agriculture, industry]
+  enforcement: { cost: 0.05, compliance: 0.9 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: society.approval, delta: '-0.5 * depth', bloc: rural }
+    - { at: 2, metric: econ.tradeBalance, delta: '0.4 * depth', hidden: true }
+    - { at: 2, metric: econ.unemployment, delta: '0.1 * depth', hidden: true }
+    - { at: 3, metric: econ.gdpGrowth, delta: '0.1 * depth', hidden: true }
+
+- id: export_credit
+  area: trade
+  label: Export credit agency
+  params: [{ name: budget, min: 1, max: 5, step: 1, default: 2 }]
+  tags: [trade, spending]
+  ideology: { economic: 5, social: 0, national: 15, authority: 5 }
+  winners: [industry]
+  losers: [treasury]
+  enforcement: { cost: 0.05, compliance: 0.9 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.spendingPct, delta: '0.08 * budget' }
+    - { at: 2, metric: econ.tradeBalance, delta: '0.2 * budget', hidden: true }
+
+- id: land_reform
+  area: agriculture
+  label: Land reform
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 1 }]
+  tags: [agriculture, rights, retroactivity]
+  ideology: { economic: -40, social: 0, national: 10, authority: 15 }
+  winners: [rural_poor]
+  losers: [oligarchs, landlords, agriculture]
+  enforcement: { cost: 0.2, compliance: 0.6 }
+  constitutionalRisk: 45
+  effects:
+    - { at: 0, metric: society.approval, delta: '1 * scope', bloc: rural }
+    - { at: 1, metric: society.regions.rural.unrest, delta: '-1 * scope', hidden: true }
+    - { at: 2, metric: society.gini, delta: '-1 * scope', hidden: true }
+    - { at: 2, plantFlag: { key: 'wealth_tax:oligarch_anger', strength: 0.5, visible: false } }

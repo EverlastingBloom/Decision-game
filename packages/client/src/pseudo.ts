@@ -15,6 +15,12 @@ const ACCENT = new Map(Array.from(PLAIN, (ch, i) => [ch, ACCENTED_CHARS[i] ?? ch
 /** How much longer than English the pseudo-locale is (German and Finnish run 30 to 35% longer). */
 export const PSEUDO_EXPANSION = 0.35;
 const PAD = '~·';
+/**
+ * The padding is split into words no longer than this, so it wraps the way a translation does. One
+ * unbroken run (a hundred characters on a paragraph) is wider than any real word and would flag
+ * every paragraph box as overflowing.
+ */
+const PAD_WORD = 8;
 
 export function pseudoLocalize(text: string): string {
   let out = '';
@@ -35,5 +41,8 @@ export function pseudoLocalize(text: string): string {
   const extra = Math.ceil(letters * PSEUDO_EXPANSION);
   let pad = '';
   while (pad.length < extra) pad += PAD;
-  return `[${out}${extra > 0 ? ' ' + pad.slice(0, extra) : ''}]`;
+  pad = pad.slice(0, extra);
+  const words: string[] = [];
+  for (let i = 0; i < pad.length; i += PAD_WORD) words.push(pad.slice(i, i + PAD_WORD));
+  return `[${out}${words.length > 0 ? ' ' + words.join(' ') : ''}]`;
 }

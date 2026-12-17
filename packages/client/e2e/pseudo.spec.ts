@@ -161,6 +161,13 @@ for (const scale of [100, 200]) {
       await skip.click();
     }
     await expect(dock).toBeVisible();
+    // Builds without the prologue open on a first-run guide, a dialog that holds the room keys.
+    const guide = page.getByRole('dialog');
+    if (await guide.isVisible()) {
+      await scanInto(page, 'guide', all);
+      await guide.getByRole('button').first().click();
+      await expect(guide).toBeHidden();
+    }
     await scanInto(page, 'desk', all);
 
     // Twice round the rooms: at the first Briefing, and two cycles in once the run has a past.
@@ -170,6 +177,9 @@ for (const scale of [100, 200]) {
         for (let i = 0; i < 10; i++) await page.keyboard.press('Space');
       }
       for (const room of ROOMS) {
+        // A room key closes the room it names when that room is already open, so start from the
+        // desk (1 never toggles): the run may open in the Country room.
+        await page.keyboard.press('1');
         await page.keyboard.press(room.key);
         for (const [i, scene] of room.scenes.entries()) {
           if (i > 0) await page.getByRole('tab', { name: L(`ui.scene.${scene}`) }).click();
