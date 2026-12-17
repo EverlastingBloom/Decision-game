@@ -1,6 +1,8 @@
 /**
  * pnpm sim:soak --runs 500 --cycles 20 [--bot random] [--start 1] [--full] [--jobs N]
- *               [--constitution presidential_republic]
+ *               [--constitution presidential_republic] [--coverage]
+ * --coverage (M10 slice 7, D-122): also count, per scenario, the runs that started it, and fail
+ * when any scenario in content never fired (the alpha gate runs it at --runs 2000).
  * Runs many seeded games; asserts zero invariant failures, no exceptions, no stuck phases,
  * and that every run terminates (section 20). Also re-verifies every 25th run's replay hash.
  * Games run on `--jobs N` worker processes (default: one per physical core; D-110), and the report
@@ -19,6 +21,7 @@ const bot = str(args, 'bot', 'random');
 const roundTrip = args['full'] === true;
 const jobs = num(args, 'jobs', defaultJobs());
 const constitution = str(args, 'constitution', '') || null;
+const coverage = args['coverage'] === true;
 
 // Validate after every dispatch (throws on the first violation), full re-serialization with --full.
 const engine = makeEngine({ validateEachDispatch: true, roundTripEachDispatch: roundTrip });
@@ -29,6 +32,8 @@ interface Soak {
   failure: string | null;
   /** A line for the replay report, or null when it matches or was not checked. */
   mismatch: string | null;
+  /** Scenario defs this run started. */
+  scenarios: string[];
 }
 
 function soak(i: number): Soak {
@@ -52,7 +57,7 @@ function soak(i: number): Soak {
     if (!rp.matches)
       mismatch = `seed ${seed}: replay mismatch (checkpoint ${rp.firstDivergentCheckpoint}, rejected ${rp.rejectedCommand})`;
   }
-  return { seed, failure, mismatch };
+  return { seed, failure, mismatch, scenarios: r.scenariosStarted };
 }
 
 async function main(): Promise<void> {
@@ -74,11 +79,22 @@ async function main(): Promise<void> {
       console.error(r.mismatch);
     }
   }
+  let unfired = 0;
+  if (coverage) {
+    const fired = new Map<string, number>();
+    for (const r of results) for (const d of r.scenarios) fired.set(d, (fired.get(d) ?? 0) + 1);
+    console.log('scenario coverage (runs that started each):');
+    for (const def of engine.content.scenarios.map((x) => x.id).sort()) {
+      const n = fired.get(def) ?? 0;
+      if (n === 0) unfired++;
+      console.log(`  ${def.padEnd(28)} ${String(n).padStart(5)}${n === 0 ? '  NEVER' : ''}`);
+    }
+  }
   const secs = ((Date.now() - t0) / 1000).toFixed(1);
   console.log(
-    `soak: runs=${runs} cycles=${cycles} bot=${bot} failures=${failures} replayMismatches=${replayMismatches} time=${secs}s workers=${Math.min(jobs, runs)}`,
+    `soak: runs=${runs} cycles=${cycles} bot=${bot} failures=${failures} replayMismatches=${replayMismatches}${coverage ? ` unfiredScenarios=${unfired}` : ''} time=${secs}s workers=${Math.min(jobs, runs)}`,
   );
-  process.exit(failures + replayMismatches > 0 ? 1 : 0);
+  process.exit(failures + replayMismatches + unfired > 0 ? 1 : 0);
 }
 
 if (isPoolWorker()) serveJobs(soak);

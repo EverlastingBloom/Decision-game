@@ -122,6 +122,8 @@ export type Command =
   /** M10 slice 6a: a move at a summit (section 13). */
   | { t: 'SummitMove'; summit: string; move: SummitOffer }
   | { t: 'AdvancePhase' }
+  /** M10 slice 7: step down. Ends the run (cause `resigned`), on your terms rather than theirs. */
+  | { t: 'Resign' }
   | { t: 'ResolveDecision'; decisionId: DecisionId; optionId: string }
   /** M8: cross-check an intel report with an independent source (costs Attention). */
   | { t: 'VerifyReport'; reportId: string }

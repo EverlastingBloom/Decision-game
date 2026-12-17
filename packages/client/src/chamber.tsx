@@ -316,3 +316,109 @@ export function CoalitionStanding({ snap }: { snap: SessionSnapshot }) {
     </section>
   );
 }
+
+/**
+ * M10 slice 7: the second chamber and the presidency (D-118), where the constitution has them.
+ * The senate is shown by party, as one bar; the presidency by its party, its next run-off, and
+ * whether it sits in cohabitation with you. Display only.
+ */
+export function UpperHouse({ snap }: { snap: SessionSnapshot }) {
+  const v = snap.view;
+  const L = v.legislature;
+  const up = L.upper;
+  const pres = L.presidency;
+  if (!up && !pres) return null;
+  const colours = partyColours(v);
+  const seats = up
+    ? Object.entries(up.seats)
+        .filter(([, n]) => n > 0)
+        .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+    : [];
+  const govSeats = seats
+    .filter(([p]) => v.parties.find((x) => x.id === p)?.inGovernment)
+    .reduce((n, [, k]) => n + k, 0);
+  const billTitle = (id: string): string => L.bills.find((b) => b.id === id)?.title ?? humanize(id);
+  return (
+    <div class="two-col">
+      {up && (
+        <section class="block" aria-label={t(`chamber.${up.chamber.replace('chamber:', '')}`)}>
+          <h3>{t(`chamber.${up.chamber.replace('chamber:', '')}`)}</h3>
+          <div class="seat-strip" role="img" aria-label={t('ui.upper.strip')}>
+            {seats.map(([p, n]) => (
+              <span
+                key={p}
+                style={{ flexGrow: n, background: colours[p] ?? 'var(--faint)' }}
+                title={`${partyShort(v, p)} · ${n}`}
+              />
+            ))}
+          </div>
+          <ul class="legend-list">
+            {seats.map(([p, n]) => (
+              <li key={p}>
+                <PartyDot colour={colours[p] ?? 'var(--faint)'} /> {partyShort(v, p)}{' '}
+                <strong class="mono">{n}</strong>
+              </li>
+            ))}
+          </ul>
+          <p class="count-line">
+            {t('ui.upper.line')
+              .replace('{gov}', String(govSeats))
+              .replace('{size}', String(up.size))
+              .replace('{need}', String(up.majority))}
+          </p>
+          {L.filibustered.length > 0 && (
+            <>
+              <h4>{t('ui.upper.filibuster')}</h4>
+              <ul class="plain">
+                {L.filibustered.map((b) => (
+                  <li key={b}>{billTitle(b)}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+      {pres && (
+        <section class="block" aria-label={t('ui.presidency')}>
+          <h3>{t('ui.presidency')}</h3>
+          <p>
+            {pres.party ? (
+              <>
+                <PartyDot colour={colours[pres.party] ?? 'var(--faint)'} />{' '}
+                {v.parties.find((p) => p.id === pres.party)?.name ?? humanize(pres.party)}
+              </>
+            ) : (
+              t('ui.presidency.none')
+            )}
+          </p>
+          {pres.cohabitation && <p class="tag strong">{t('ui.presidency.cohabitation')}</p>}
+          {pres.dissolveAt !== null && (
+            <p class="note warn">
+              {t('ui.presidency.dissolve').replace(
+                '{n}',
+                String(Math.max(0, pres.dissolveAt - v.tick)),
+              )}
+            </p>
+          )}
+          <p class="note">
+            {t('ui.presidency.next').replace(
+              '{n}',
+              String(Math.max(0, pres.nextElectionTick - v.tick)),
+            )}
+          </p>
+          {pres.lastRunoff && (
+            <ul class="plain">
+              {Object.entries(pres.lastRunoff.shares)
+                .sort((a, b) => b[1] - a[1])
+                .map(([p, share]) => (
+                  <li key={p}>
+                    {partyShort(v, p)} <strong class="mono">{share}%</strong>
+                  </li>
+                ))}
+            </ul>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

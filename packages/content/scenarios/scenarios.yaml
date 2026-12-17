@@ -170,23 +170,24 @@
   catastrophic: true
   start: Jitters
   trigger:
-    when: 'econ.bankFragility > 60 and econ.bondYield > 7'
+    # D-122: was fragility > 60 and yield > 7, out of reach (20-cycle runs peak near 41).
+    when: 'econ.bankFragility > 36 and econ.bondYield > 6.5'
     chance:
-      base: 0.1
+      base: 0.15
       modifiers: [{ when: 'flag:optimistic_forecast > 0', add: 0.1 }]
     cooldown: 12
   states:
     Jitters:
       tripwires: [{ event: spread_widening, chance: 0.5 }]
       transitions:
-        - { to: Contained, when: 'econ.bankFragility < 45', chance: { base: 0.6 } }
-        - { to: Run, when: 'econ.bankFragility > 55', chance: { base: 0.35 }, minCycles: 1 }
+        - { to: Contained, when: 'econ.bankFragility < 30', chance: { base: 0.6 } }
+        - { to: Run, when: 'econ.bankFragility > 34', chance: { base: 0.35 }, minCycles: 1 }
       outs: [{ verbs: [declare], role: 'public:public', to: Contained }]
     Run:
       onEnter: [{ metric: { path: econ.bondYield, delta: 1 } }]
       tripwires: [{ event: deposit_outflows, chance: 0.6 }]
       transitions:
-        - { to: Contained, when: 'econ.bankFragility < 50', chance: { base: 0.5 } }
+        - { to: Contained, when: 'econ.bankFragility < 32', chance: { base: 0.5 } }
         - { to: Panic, chance: { base: 0.4 }, minCycles: 1 }
       outs: [{ verbs: [declare, audit], role: 'public:public', to: Contained }]
     Panic:
@@ -238,21 +239,22 @@
   catastrophic: false
   start: Gathering
   trigger:
-    when: 'society.unrest > 65'
+    # D-122: was unrest > 65, out of reach (20-cycle runs peak near 45).
+    when: 'society.unrest > 38'
     chance: { base: 0.1, modifiers: [{ when: 'flag:civil_war > 0', add: 0.2 }] }
     cooldown: 10
   states:
     Gathering:
       tripwires: [{ event: protest_organizing, chance: 0.5 }]
       transitions:
-        - { to: Dispersed, when: 'society.unrest < 45', chance: { base: 0.6 } }
-        - { to: Wave, when: 'society.unrest > 55', chance: { base: 0.4 }, minCycles: 1 }
+        - { to: Dispersed, when: 'society.unrest < 28', chance: { base: 0.6 } }
+        - { to: Wave, when: 'society.unrest > 34', chance: { base: 0.4 }, minCycles: 1 }
       outs: [{ verbs: [concede, negotiate], role: 'public:public', to: Dispersed }]
     Wave:
       onEnter: [{ metric: { path: society.stability, delta: -3 } }]
       tripwires: [{ event: protest_wave, chance: 0.6 }]
       transitions:
-        - { to: Dispersed, when: 'society.unrest < 50', chance: { base: 0.5 } }
+        - { to: Dispersed, when: 'society.unrest < 30', chance: { base: 0.5 } }
         - { to: Reform, chance: { base: 0.2 }, minCycles: 2 }
       outs: [{ verbs: [concede], role: 'public:public', to: Reform }]
     Dispersed:

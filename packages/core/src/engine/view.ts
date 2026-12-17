@@ -5,6 +5,7 @@
  * so reopening a screen never re-rolls uncertainty. Hidden values are `null` (shown as "?").
  */
 import { cohabitation } from '../politics/presidency';
+import { buildMilitaryView, type MilitaryView } from './view-military';
 import { buildReputation, type ReputationView } from './view-reputation';
 import { cloneJson } from '../save/canonical';
 import { buildDifficultyView, type DifficultyView } from './view-difficulty';
@@ -227,6 +228,8 @@ export interface FoggedView {
    * they were caught.
    */
   world: WorldView;
+  /** M10 slice 7: your forces, borders, operations, and coup-proofing (the war room). */
+  military: MilitaryView;
   gameOver: GameOverRecord | null;
   /** M4: the verb panel (catalog from content), queue, outcomes, probes, honeymoon. */
   verbs: VerbsView;
@@ -546,6 +549,7 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
     agendaOptions,
     crises: { uprising: buildUprisingView(s), spill: spillView(s, content) },
     world: buildWorldView(s, content.diplomacy.summits.crisis.threatsFrom),
+    military: buildMilitaryView(s, content),
     gameOver: s.gameOver ? { ...s.gameOver } : null,
     verbs: buildVerbsView(s, content),
     advice: buildAdviceView(s),

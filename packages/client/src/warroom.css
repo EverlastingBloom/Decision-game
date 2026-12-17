@@ -1,0 +1,225 @@
+/* The World room (M10 slice 7, D-122): war room, military, situation. Flat fills, no filters. */
+
+.world-board {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.wb-ring {
+  fill: none;
+  stroke: var(--line);
+  stroke-dasharray: 2 6;
+}
+.wb-line {
+  stroke: var(--dim);
+}
+/* The rung shows as the line's pattern and its label, never colour alone. */
+.wb-line.rung-none {
+  stroke: var(--line);
+  stroke-dasharray: 1 6;
+}
+.wb-line.rung-showOfForce {
+  stroke-dasharray: 6 6;
+}
+.wb-line.rung-skirmish {
+  stroke: var(--amber);
+  stroke-dasharray: 10 4;
+}
+.wb-line.rung-limitedWar {
+  stroke: var(--red);
+}
+.wb-line.rung-fullWar {
+  stroke: var(--red);
+  stroke-width: 6 !important;
+}
+.wb-node {
+  cursor: pointer;
+}
+.wb-node circle {
+  fill: var(--panel);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.wb-node:hover circle,
+.wb-node:focus circle {
+  stroke: var(--mood);
+  stroke-width: 3;
+}
+.wb-node:focus {
+  outline: none;
+}
+.wb-node.status-unrest circle,
+.wb-node.status-crisis circle {
+  stroke-dasharray: 4 3;
+}
+.wb-node.status-coup circle,
+.wb-node.status-civilWar circle {
+  stroke-dasharray: 2 2;
+  stroke-width: 3;
+}
+.wb-node circle.rel-warm {
+  fill: color-mix(in srgb, var(--teal) 35%, var(--panel));
+}
+.wb-node circle.rel-cool {
+  fill: var(--panel);
+}
+.wb-node circle.rel-cold {
+  fill: color-mix(in srgb, var(--red) 30%, var(--panel));
+}
+.wb-node circle.rel-fog {
+  fill: var(--bg);
+  stroke-dasharray: 3 3;
+}
+.wb-trust {
+  fill: var(--ink);
+  font: bold 11px var(--mono);
+  pointer-events: none;
+}
+.wb-pin path {
+  fill: var(--amber);
+  stroke: var(--void);
+}
+.wb-pin text {
+  fill: var(--void);
+  font: bold 9px var(--mono);
+}
+.wb-name {
+  fill: var(--ink);
+  font: 12px var(--read);
+}
+.wb-rung {
+  fill: var(--dim);
+  font: 10px var(--read);
+}
+.wb-you circle {
+  fill: var(--mood);
+}
+.wb-you text {
+  fill: var(--void);
+  font: bold 11px var(--read);
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 6px 0;
+}
+.kv dt {
+  color: var(--dim);
+}
+.kv dd {
+  margin: 0;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+ul.plain {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+}
+ul.plain li {
+  padding: 2px 0;
+}
+.note.warn {
+  color: var(--amber);
+}
+
+.summit {
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+.summit header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.summit.crisis {
+  border-top: 2px solid var(--red);
+}
+.issues {
+  width: 100%;
+  border-collapse: collapse;
+}
+.issues th,
+.issues td {
+  text-align: left;
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.issue-moves,
+.summit-moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.summit-moves {
+  margin-top: 6px;
+}
+.summit-log {
+  color: var(--dim);
+  font-size: 0.9em;
+  margin: 6px 0 0;
+}
+
+.gauge-row {
+  display: grid;
+  grid-template-columns: 9em 1fr 3em;
+  align-items: center;
+  gap: 8px;
+}
+.gauge-row .bar {
+  margin: 3px 0;
+}
+.bar.range > span {
+  background: var(--dim);
+}
+.branch h4 {
+  margin: 8px 0 2px;
+}
+.borders li {
+  display: grid;
+  grid-template-columns: 8em 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+}
+.rung-chip {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 0.85em;
+  margin-right: 4px;
+}
+.rung-chip.rung-skirmish {
+  border-style: dashed;
+  border-color: var(--amber);
+}
+.rung-chip.rung-limitedWar,
+.rung-chip.rung-fullWar {
+  border-color: var(--red);
+  border-width: 2px;
+}
+.rung-key {
+  margin-top: 6px;
+}
+
+.seat-strip {
+  display: flex;
+  height: 14px;
+  border-radius: 3px;
+  overflow: hidden;
+  margin: 6px 0;
+  gap: 1px;
+}
+.seat-strip > span {
+  display: block;
+}
+
+.resign {
+  margin-top: 12px;
+}

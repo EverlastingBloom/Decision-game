@@ -30,7 +30,7 @@ import type { Command, CommandError } from './commands';
 import type { GameEvent } from './events';
 import { proposeBill } from '../politics/procedure';
 import { handleDebug } from './debug';
-import { advancePhase, type PhaseContext } from './phases';
+import { advancePhase, enterGameOver, type PhaseContext } from './phases';
 import { buildView, type FoggedView } from './view';
 import { previewOdds, type OddsPreview } from './odds-preview';
 import { onWitnessed } from '../actors/upkeep';
@@ -348,6 +348,11 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
       }
       case 'ApplyVerb':
         errors = handleApplyVerb(ctx, cmd);
+        break;
+      case 'Resign':
+        // M10 slice 7: "resign on terms" (section 15 soft coup): you leave before they remove you.
+        errors = [];
+        enterGameOver(ctx, 'resigned', null);
         break;
       case 'CommitPlan':
         errors = QUEUE_PHASES.has(draft.phase)

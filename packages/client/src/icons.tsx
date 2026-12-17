@@ -3,6 +3,17 @@
  * Each icon is a grid of characters: '#' is the mood colour, '+' the ink colour, '.' empty.
  */
 const ICONS: Record<string, string[]> = {
+  // M10 slice 7: the World room (a globe with a meridian).
+  warroom: [
+    '..####..',
+    '.#+##+#.',
+    '#+.##.+#',
+    '########',
+    '#+.##.+#',
+    '#+.##.+#',
+    '.#+##+#.',
+    '..####..',
+  ],
   desk: [
     '........',
     '.++.....',

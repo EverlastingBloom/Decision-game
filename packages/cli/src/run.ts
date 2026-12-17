@@ -7,6 +7,7 @@ import {
   stateHash,
   validateState,
   type Engine,
+  type GameEvent,
   type ReplayFile,
   type Violation,
   type WorldState,
@@ -38,6 +39,8 @@ export interface RunResult {
   error: string | null;
   replay: ReplayFile;
   events: number;
+  /** Scenario defs started in this run, sorted, each once (M10 slice 7 coverage, D-122). */
+  scenariosStarted: string[];
 }
 
 export interface RunOptions {
@@ -77,6 +80,10 @@ export function runGame(engine: Engine, opts: RunOptions): RunResult {
   const bot = makeBot(opts.bot, opts.seed);
   const cycles: CycleSummary[] = [];
   let events = 0;
+  const started = new Set<string>();
+  const note = (evs: readonly GameEvent[]): void => {
+    for (const e of evs) if (e.kind === 'ScenarioStarted') started.add(e.data.def);
+  };
   let stuck = false;
   let error: string | null = null;
   const startTick = rec.state.tick;
@@ -90,10 +97,12 @@ export function runGame(engine: Engine, opts: RunOptions): RunResult {
         // The Oracle bot alone may read the truth (section 20); every other bot ignores it.
         const r = rec.dispatch(bot.choose(view, rec.state, engine.content));
         events += r.events.length;
+        note(r.events);
         if (r.errors.length > 0) {
           // A rejected command is legal feedback; fall back to advancing.
           const r2 = rec.dispatch({ t: 'AdvancePhase' });
           events += r2.events.length;
+          note(r2.events);
         }
         if (++n > MAX_COMMANDS_PER_CYCLE) {
           stuck = true;
@@ -128,5 +137,6 @@ export function runGame(engine: Engine, opts: RunOptions): RunResult {
     error,
     replay: rec.finish(),
     events,
+    scenariosStarted: [...started].sort(),
   };
 }

@@ -15,7 +15,8 @@ import {
   type TargetRef,
 } from '@mandate/core';
 import { AdviceMemos, FrontPage, MetricGrid, Rumors } from './briefing';
-import { Chamber, CoalitionStanding, LastVote, Motions, PartyRoster } from './chamber';
+import { Chamber, CoalitionStanding, LastVote, Motions, PartyRoster, UpperHouse } from './chamber';
+import { MilitaryScene, SituationScene, WarRoomScene } from './warroom';
 import { Hand } from './hand';
 import { PowerMap, type Lens } from './powermap';
 import { Vitals } from './vitals';
@@ -56,6 +57,10 @@ const SCENES = [
   'laws',
   'actions',
   'notebook',
+  // M10 slice 7 (D-122): the World room.
+  'warroom',
+  'military',
+  'situation',
 ] as const;
 type Scene = (typeof SCENES)[number];
 /**
@@ -68,6 +73,7 @@ const ROOMS: { id: string; icon: Scene; scenes: Scene[] }[] = [
   { id: 'people', icon: 'cabinet', scenes: ['cabinet'] },
   { id: 'parliament', icon: 'parliament', scenes: ['parliament', 'negotiation', 'laws'] },
   { id: 'notebook', icon: 'notebook', scenes: ['notebook', 'actions'] },
+  { id: 'world', icon: 'warroom', scenes: ['warroom', 'military', 'situation'] },
 ];
 const HOME = { id: 'map', icon: 'desk', scenes: ['desk'] } as (typeof ROOMS)[number];
 const roomOf = (s: Scene) => ROOMS.find((r) => r.scenes.includes(s)) ?? HOME;
@@ -354,6 +360,12 @@ function SceneView({
       return <PressRoom snap={snap} send={send} />;
     case 'notebook':
       return <NotebookScene snap={snap} send={send} />;
+    case 'warroom':
+      return <WarRoomScene snap={snap} send={send} />;
+    case 'military':
+      return <MilitaryScene snap={snap} send={send} />;
+    case 'situation':
+      return <SituationScene snap={snap} send={send} />;
     case 'parliament':
       return (
         <>
@@ -369,6 +381,7 @@ function SceneView({
             <LastVote snap={snap} />
           </div>
           <PartyRoster snap={snap} />
+          <UpperHouse snap={snap} />
         </>
       );
     case 'negotiation':

@@ -35,3 +35,5 @@
 - Escalation entries and deployments name real nations, branches, and actors; branch size and morale stay in range (`validateState`).
 - Coup-proofing levels, paranoia, and drivers stay in 0..100; a kickback names a real actor; a new world (and a migrated save) starts with discontent at its equilibrium.
 - No platform-variant math: `detExp` and `detLn` only.
+
+**The war room (M10 slice 7, D-122).** `engine/view-military.ts` shows this module to the player: forces, borders (tension and the `escalationOf` rung), operations, coup-proofing. The client's World room (`client/src/warroom.tsx`) sends `mission` with `mission`, `branch`, and `commander` params from its order form.

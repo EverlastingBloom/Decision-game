@@ -15,3 +15,5 @@
 - Re-planting a key strengthens it with diminishing returns instead of duplicating.
 - Expired flags are purged at Aftermath; validateState asserts none remain.
 - Keys follow domain:what:subject. M6 adds sprout rules and the orphan-flag error.
+
+**Derived metrics (D-122).** `applyMetric` on `econ.debtToGdp` moves the debt stock and recomputes the ratio, so the debt identity (debt / GDP x 100) holds; a bank-run bailout adds debt this way.

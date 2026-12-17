@@ -48,6 +48,14 @@ export function applyMetric(
     : pct
       ? clamp(before + delta, 0, 100)
       : before + delta;
+  if (path === 'econ.debtToGdp') {
+    // M10 slice 7 (D-122): debt/GDP is derived (the debt identity). A change to it is new (or
+    // forgiven) debt, so the stock moves and the ratio is recomputed from it.
+    const e = s.nation.econ;
+    e.debt = Math.max(0, (next * e.gdp) / 100);
+    e.debtToGdp = (e.debt / e.gdp) * 100;
+    return e.debtToGdp - before;
+  }
   writeMetric(s, path, next);
   return next - before;
 }

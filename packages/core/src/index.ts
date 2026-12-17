@@ -41,6 +41,7 @@ export {
   type FoggedParty,
   type FoggedFaction,
 } from './engine/view';
+export type { MilitaryView } from './engine/view-military';
 export * from './save';
 export {
   createFlagStore,

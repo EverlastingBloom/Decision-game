@@ -1775,3 +1775,32 @@ D-119 is the Design session's (main menu and saves). This slice adds the six sec
   | Oracle    | 98 / 95 / 73 / 63% | 95 / 90 / 70 / 65% |
 
   Every move is toward the section 17 bands. The new cause `usurped` ends 1 of 160 Competent runs, 11 of 160 Random, and 18 of 160 Habitual: a deputy fills the gap a weak leader leaves. Bots never take the outs on purpose, so it is a cost of weakness the player can answer.
+## D-122 · M10 slice 7: the World room, senate and presidency panels, Resign, scenario coverage
+
+**Context.** Slice 7 of the M10 plan (D-104): the client surfaces for sections 12 and 13 (the war room, summits, missions), the second chamber and presidency from D-118, a way to step down, and the gate that every section 15 scenario fires in 2,000 soak runs.
+
+**Decision.**
+
+- **Resign.** A new `Resign` command, legal in any phase, ends the run through `enterGameOver` with the cause `resigned` ("resign on terms", section 15). The Situation screen asks once before sending it. No bot sends it.
+- **Military view.** The view gains `military` (`engine/view-military.ts`): branches (size, quality, readiness, equipment, morale, station), the budget share, doctrine, service, coup-proofing levels and purge scars, every neighbour's border tension and escalation rung with cycles at war, recent casualties, the last 8 operations, living commanders, and procurement on order. Officers' discontent, politicization, and the CRI are left out on purpose: section 12 has a plot show through warnings, not a meter. No state change, so no version bump.
+- **The World room** (sixth room, key 6; `client/src/warroom.tsx`), three scenes:
+  - **War room:** a board of the neighbours (distance as the ring, trust as the number and the fill, "?" where trust is fogged, border tension as the line's weight, the rung as its dash pattern and label, a pin for rumours about the nation or its leader numbered by spread). This is the section 13 world map, kept abstract (no geography). Beside it: the diplomacy desk (every act from content, a treaty template and an optional secret annex when proposing), summit tables played move by move (offer or concede per issue, a package, threat, bluff, accept, walk away, with the log), treaties with their status and votes, pact obligations with their deadline, and the world's recent visible actions.
+  - **Military:** forces, borders, coup-proofing, operations, and a mission order form (where, which mission fits it, which branch, which commander; blank branch or commander lets the engine choose).
+  - **Situation:** the uprising, a leadership spill (pledge ranges), impeachment motions, and Resign.
+- **Parliament** gains the second chamber (seats by party, the government's share against the majority, filibustered bills) and the presidency (party, cohabitation, a dissolution warning, the next election, the last run-off), shown only when the constitution has them.
+- **Quiet-phase skip fix (bug).** D-109's skip never counted an open summit, so Negotiation was always skipped and summits lapsed without the player ever getting a move. An open summit now stops Negotiation (`quiet.ts`, regression test in `quiet.test.ts`).
+- **Scenario coverage.** `sim:soak --coverage` counts the runs that start each scenario and fails when one never fires. The first 2,000-run check found two that could not fire: `bank_run` (bank fragility above 60 and a yield above 7; 20-cycle runs peak near 41 fragility) and `mass_protest_wave` (unrest above 65; runs peak near 45). Both were retuned to the reachable range: bank run above 36 fragility and a 6.5 yield (base 0.15), with its stages scaled (contained below 30, run above 34, contained from the run below 32); protest wave above 38 unrest, dispersing below 28 (below 30 from the wave), wave above 34.
+- **Debt identity fix (bug).** With bank runs firing, the Bailout outcome's `econ.debtToGdp +10` broke the invariant debt/GDP = debt / GDP x 100, because it wrote the derived ratio. `applyMetric` on `econ.debtToGdp` now moves the debt stock and recomputes the ratio (regression test in `world-room.test.ts`).
+- **Room dock.** The rooms grid sizes to the number of rooms instead of a fixed five columns.
+
+**Gate.** Section 12 acceptance tests 1 to 4 (`coup.test.ts`, `military.test.ts`, `institution.test.ts`) and section 13 tests 1 to 4 (`foreign.test.ts`, `diplomacy.test.ts`) pass in the gate tier. Scenario coverage over 2,000 random-bot runs of 20 cycles: 0 failures, 0 replay mismatches, every scenario started at least once (bank run 78, protest wave 46, uprising 3, leadership spill 13, populist outsider 14; the rest 96 to 351).
+
+**Performance.** No new per-cycle engine work. The view's military section costs 0.009 ms against 1.40 ms for the whole view (seed 42, mean of 3,000 calls).
+
+**Accessibility and text.** Every new string is in `en.yaml` with parameters. The board's nodes are focusable buttons with a spoken summary; the rung shows as a label and a pattern, trust as a number, so colour is never the only signal.
+
+**Consequences.** Every section 12 and 13 system now has a client surface. The client still always starts on the default constitution; a constitution picker for new games is a Design-session item. Content hash `b00315016f7154a3`; replays unchanged (seed 1 `9819d8c85c25d56e`, seed 2 `c593bb1fb7ec07f2`).
+
+**Release check.** `pnpm desktop:build` builds the installer; the World room checked in Edge (Playwright `msedge`) against the release bundle at 100% and 200% zoom. Army sizes are grouped in English, whatever the machine locale.
+
+**Tests.** `world-room.test.ts` (6), `quiet.test.ts` (+1). Gate tier: 72 files, 672 tests.

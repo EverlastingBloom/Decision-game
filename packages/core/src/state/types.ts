@@ -178,6 +178,8 @@ export interface GameOverRecord {
     | 'impeached'
     /** M10 slice 6c: your deputy took the government (shadow cabinet). */
     | 'usurped'
+    /** M10 slice 7: you stepped down (the Resign command). */
+    | 'resigned'
     | 'other';
   terminalEvent: EventId | null;
 }

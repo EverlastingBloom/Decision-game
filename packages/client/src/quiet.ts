@@ -4,7 +4,8 @@
  * for what the player can actually do in that phase:
  * - Briefing, Agenda and Election always stop. Agenda is the guaranteed window to act.
  * - Negotiation stops for a pending decision, an open negotiation, a bill in debate (the speech
- *   window), or an amendment awaiting the player (Speech and Negotiate work only here).
+ *   window), an amendment awaiting the player (Speech and Negotiate work only here), or an open
+ *   summit (summit moves are played only here; M10 slice 7, D-122).
  * - Resolution and Aftermath stop only for a pending decision (ultimatums are decisions too).
  * - A government in formation or the end of the run always stops.
  */
@@ -21,6 +22,7 @@ export function isQuiet(v: FoggedView): boolean {
   if (v.pendingDecisions.length > 0) return false;
   if (v.phase === 'Negotiation') {
     if (v.negotiations.some((n) => n.status === 'open')) return false;
+    if (v.world.summits.some((s) => s.status === 'open')) return false;
     for (const b of v.legislature.bills) {
       if (b.status === 'Debate') return false;
       if (b.amendments.some((a) => a.status === 'proposed')) return false;

@@ -21,6 +21,7 @@ function quietView(phase: string): FoggedView {
     formation: null,
     gameOver: null,
     legislature: { ...v.legislature, bills: [] },
+    world: { ...v.world, summits: [] },
   };
 }
 
@@ -63,6 +64,18 @@ describe('isQuiet', () => {
     expect(isQuiet(bill('Committee', 'proposed'))).toBe(false);
     expect(isQuiet(bill('Committee', 'accepted'))).toBe(true);
     expect(isQuiet({ ...bill('Debate', null), phase: 'Aftermath' })).toBe(true);
+  });
+
+  it('an open summit stops Negotiation (its moves are played only there; D-122)', () => {
+    const v = quietView('Negotiation');
+    const summit = (status: string) =>
+      ({
+        ...v,
+        world: { ...v.world, summits: [{ status } as FoggedView['world']['summits'][number]] },
+      }) as FoggedView;
+    expect(isQuiet(summit('open'))).toBe(false);
+    expect(isQuiet(summit('agreed'))).toBe(true);
+    expect(isQuiet({ ...summit('open'), phase: 'Resolution' })).toBe(true);
   });
 
   it('formation and the end of the run always stop', () => {
