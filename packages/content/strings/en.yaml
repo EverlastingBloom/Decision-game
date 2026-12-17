@@ -741,6 +741,11 @@ param.discount: 'Discount (%)'
 param.depth: 'Depth'
 param.hours: 'Hours off the week'
 param.units: 'Homes (thousands)'
+param.cover: 'Cover'
+param.pace: 'Pace'
+param.places: 'Places (thousands)'
+param.size: 'Size'
+param.years: 'Years'
 
 # Game screen, playtest round 3 (D-076)
 ui.scene.cabinet: 'Cabinet'

@@ -239,3 +239,154 @@
     - { at: 0, metric: policy.spendingPct, delta: '0.15 * units' }
     - { at: 4, metric: society.approval, delta: '0.3 * units', bloc: urban }
     - { at: 4, metric: society.gini, delta: '-0.15 * units', hidden: true }
+
+# M11 slice 4d (D-130): society, part three.
+
+- id: pension_age_rise
+  area: welfare
+  label: Raise the pension age
+  params: [{ name: years, min: 1, max: 5, step: 1, default: 2 }]
+  tags: [welfare]
+  ideology: { economic: 25, social: 0, national: 0, authority: 5 }
+  winners: [treasury, young_workers]
+  losers: [pensioners, workers]
+  enforcement: { cost: 0.02, compliance: 0.95 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: econ.deficit, delta: '-0.4 * years' }
+    - { at: 0, metric: society.approval, delta: '-0.8 * years' }
+    - { at: 1, metric: society.unrest, delta: '0.6 * years', hidden: true }
+    - { at: 2, chance: 0.1, startScenario: mass_protest_wave, requires: 'society.unrest > 50' }
+
+- id: disability_support
+  area: welfare
+  label: Disability support
+  params: [{ name: amount, min: 1, max: 5, step: 1, default: 2 }]
+  tags: [welfare, spending]
+  ideology: { economic: -20, social: -5, national: 0, authority: 0 }
+  winners: [low_income, families]
+  losers: [treasury]
+  enforcement: { cost: 0.05, compliance: 0.85 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.transfersPct, delta: '0.06 * amount' }
+    - { at: 0, metric: society.approval, delta: '0.1 * amount' }
+    - { at: 1, metric: society.gini, delta: '-0.05 * amount', hidden: true }
+
+- id: gig_worker_protections
+  area: labor
+  label: Protections for gig workers
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 2 }]
+  tags: [labor, rights]
+  ideology: { economic: -25, social: -5, national: 0, authority: 10 }
+  winners: [workers, young_workers]
+  losers: [tech, services]
+  enforcement: { cost: 0.1, compliance: 0.7 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: society.approval, delta: '0.4 * scope', bloc: urban }
+    - { at: 2, metric: econ.gdpGrowth, delta: '-0.03 * scope', hidden: true }
+
+- id: apprenticeship_scheme
+  area: labor
+  label: National apprenticeship scheme
+  params: [{ name: places, min: 1, max: 10, step: 1, default: 3 }]
+  tags: [labor, education, spending]
+  ideology: { economic: -5, social: 5, national: 10, authority: 5 }
+  winners: [young_workers, industry]
+  losers: [treasury]
+  enforcement: { cost: 0.05, compliance: 0.9 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.spendingPct, delta: '0.04 * places' }
+    - { at: 3, metric: econ.unemployment, delta: '-0.05 * places', hidden: true }
+
+- id: mental_health_services
+  area: health
+  label: Mental health services
+  params: [{ name: budget, min: 1, max: 5, step: 1, default: 2 }]
+  tags: [health, spending]
+  ideology: { economic: -15, social: -10, national: 0, authority: 0 }
+  winners: [patients, families]
+  losers: [treasury]
+  enforcement: { cost: 0.05, compliance: 0.9 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.spendingPct, delta: '0.05 * budget' }
+    - { at: 0, metric: society.approval, delta: '0.15 * budget' }
+    - { at: 3, metric: society.stability, delta: '0.2 * budget', hidden: true }
+
+- id: health_privatization
+  area: health
+  label: Open public health to private providers
+  params: [{ name: share, min: 10, max: 50, step: 10, default: 20 }]
+  tags: [health]
+  ideology: { economic: 35, social: 0, national: 0, authority: 0 }
+  winners: [private_insurers, treasury]
+  losers: [patients, unions]
+  enforcement: { cost: 0.05, compliance: 0.85 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: econ.deficit, delta: '-0.02 * share' }
+    - { at: 0, metric: society.approval, delta: '-0.03 * share' }
+    - { at: 2, metric: society.gini, delta: '0.01 * share', hidden: true }
+
+- id: school_meals
+  area: education
+  label: Free school meals
+  params: [{ name: coverage, min: 10, max: 100, step: 10, default: 50 }]
+  tags: [education, welfare, spending, family]
+  ideology: { economic: -15, social: 5, national: 5, authority: 0 }
+  winners: [families, low_income]
+  losers: [treasury]
+  enforcement: { cost: 0.02, compliance: 0.95 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.transfersPct, delta: '0.005 * coverage' }
+    - { at: 0, metric: society.approval, delta: '0.01 * coverage' }
+    - { at: 2, metric: society.gini, delta: '-0.005 * coverage', hidden: true }
+
+- id: university_cuts
+  area: education
+  label: Cut university funding
+  params: [{ name: cutPct, min: 5, max: 30, step: 5, default: 10 }]
+  tags: [education]
+  ideology: { economic: 25, social: 5, national: 0, authority: 0 }
+  winners: [treasury]
+  losers: [students, young_workers]
+  enforcement: { cost: 0, compliance: 1 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: econ.deficit, delta: '-0.03 * cutPct' }
+    - { at: 0, metric: society.approval, delta: '-0.04 * cutPct', bloc: urban }
+    - { at: 1, metric: society.unrest, delta: '0.03 * cutPct', hidden: true }
+    - { at: 6, metric: econ.gdpGrowth, delta: '-0.005 * cutPct', hidden: true }
+
+- id: mortgage_relief
+  area: housing
+  label: Mortgage relief
+  params: [{ name: amount, min: 1, max: 5, step: 1, default: 2 }]
+  tags: [housing, spending]
+  ideology: { economic: -10, social: 10, national: 0, authority: 0 }
+  winners: [urban_middle, families]
+  losers: [treasury, tenants]
+  enforcement: { cost: 0.02, compliance: 0.95 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.transfersPct, delta: '0.05 * amount' }
+    - { at: 0, metric: society.approval, delta: '0.2 * amount', bloc: urban }
+    - { at: 2, metric: econ.bankFragility, delta: '0.3 * amount', hidden: true }
+
+- id: planning_reform
+  area: housing
+  label: Loosen planning rules
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 2 }]
+  tags: [housing, regulation]
+  ideology: { economic: 25, social: 0, national: 0, authority: -5 }
+  winners: [construction, tenants]
+  losers: [local_residents, landlords]
+  enforcement: { cost: 0.02, compliance: 0.9 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: society.approval, delta: '-0.4 * scope', bloc: rural }
+    - { at: 4, metric: econ.gdpGrowth, delta: '0.05 * scope', hidden: true }

@@ -1943,3 +1943,30 @@ Each one follows the existing format and magnitudes: a cost or a downside (the l
 **CI browser job.** It had failed since the new-game screen (D-100): the determinism test looked for the build hashes before a run existed. Both e2e tests now start a run first, by keyboard, passing through a main menu or prologue only if one is there. The pseudo scan was written against a build with the prologue; the committed build opens on the first-run guide instead, a dialog that swallows the room keys, so the scan never reached a room tab. It now scans the guide and closes it when there is one, and presses 1 (the desk, which never toggles) before each room key, since a room key closes its room when that room is already open. The guide then showed a flaw in the pseudo-locale itself: the 35% padding was one unbroken run (about 100 characters on a paragraph), wider than any real word, so a paragraph box always overflowed. The padding now comes in words of at most 8 characters (`pseudo.ts`, with a test). Checked on a clean checkout in Edge.
 
 **Left for v1:** 25 more clauses (slice 4d) and three nation templates (slice 4e).
+
+## D-130 · M11 slice 4d: the clause library at v1 size
+
+**Decision.** Twenty-six more clauses (45 → 71; the v1 target is 70), written in the same format, magnitudes and metric paths as D-129:
+
+- **Energy:** phase out coal; modernize the grid.
+- **Tax:** inheritance tax; a tax credit for low earners.
+- **Finance:** a bank deposit guarantee.
+- **Trade:** buy-national procurement.
+- **Agriculture:** rural broadband.
+- **Welfare:** raise the pension age; disability support.
+- **Labour:** protections for gig workers; a national apprenticeship scheme.
+- **Health:** mental health services; private providers in public health.
+- **Education:** free school meals; university cuts.
+- **Housing:** mortgage relief; looser planning rules.
+- **Security:** community policing; special terrorism courts.
+- **Rights:** freedom of information; a foreign agents registry.
+- **Governance:** regional language rights; civil service reform.
+- **Defence:** arms export controls; a larger reserve; a cyber defence command.
+
+Some are cuts or hard choices, not only spending: the pension age, university cuts, private providers, the foreign agents registry. That keeps the library from leaning one way ideologically. Several clauses have a delayed sting. The deposit guarantee slowly raises bank fragility again (moral hazard). Mortgage relief adds fragility. Civil service reform costs trust before it pays. The pension age can start the protest wave. Flags reuse kinds sprouts already read (coal phase-out feeds industry flight; terrorism courts feed police abuse; the reserves court the military). Five new parameter labels (cover, pace, places, size, years).
+
+The 25 templates stay as they are (25 is the v1 target); the new clauses are drafted by hand.
+
+**Replays.** Re-recorded (seed 1 d216ab00863958ec, seed 2 d7e93bcfdc3f3939).
+
+**Left for v1 content:** three nation templates (slice 4e). Section 19 counts portrait parts, but they are the art session's.

@@ -315,3 +315,115 @@
     - { at: 1, metric: society.regions.rural.unrest, delta: '-1 * scope', hidden: true }
     - { at: 2, metric: society.gini, delta: '-1 * scope', hidden: true }
     - { at: 2, plantFlag: { key: 'wealth_tax:oligarch_anger', strength: 0.5, visible: false } }
+
+# M11 slice 4d (D-130): the economy, part three.
+
+- id: coal_phaseout
+  area: energy
+  label: Phase out coal
+  params: [{ name: pace, min: 1, max: 3, step: 1, default: 1 }]
+  tags: [energy, environment]
+  ideology: { economic: -5, social: -25, national: -10, authority: 10 }
+  winners: [green_voters]
+  losers: [energy, workers, rural_poor]
+  enforcement: { cost: 0.1, compliance: 0.8 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: society.approval, delta: '0.4 * pace', bloc: urban }
+    - { at: 1, metric: society.regions.rural.unrest, delta: '1 * pace', hidden: true }
+    - { at: 2, metric: econ.gdpGrowth, delta: '-0.05 * pace', hidden: true }
+    - {
+        at: 4,
+        plantFlag: { key: 'carbon_tax:industry_flight', strength: 0.3, visible: false },
+        chance: 0.3,
+      }
+
+- id: grid_modernization
+  area: energy
+  label: Modernize the power grid
+  params: [{ name: budget, min: 1, max: 5, step: 1, default: 2 }]
+  tags: [energy, investment, spending]
+  ideology: { economic: -5, social: -5, national: 10, authority: 5 }
+  winners: [construction, energy]
+  losers: [treasury]
+  enforcement: { cost: 0.05, compliance: 0.95 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.spendingPct, delta: '0.1 * budget' }
+    - { at: 6, metric: econ.gdpGrowth, delta: '0.02 * budget', hidden: true }
+    - { at: 6, metric: sector.energy.subsidy, delta: '-0.2 * budget', hidden: true }
+
+- id: inheritance_tax
+  area: tax
+  label: Inheritance tax
+  params: [{ name: rate, min: 5, max: 40, step: 5, default: 20 }]
+  tags: [tax]
+  ideology: { economic: -30, social: -5, national: 0, authority: 5 }
+  winners: [treasury, low_income]
+  losers: [high_income, oligarchs, agriculture]
+  enforcement: { cost: 0.1, compliance: 0.7 }
+  constitutionalRisk: 10
+  effects:
+    - { at: 0, metric: econ.deficit, delta: '-0.03 * rate' }
+    - { at: 0, metric: society.approval, delta: '-0.03 * rate', bloc: rural }
+    - { at: 2, metric: society.gini, delta: '-0.03 * rate', hidden: true }
+
+- id: low_income_tax_credit
+  area: tax
+  label: Tax credit for low earners
+  params: [{ name: amount, min: 1, max: 5, step: 1, default: 2 }]
+  tags: [tax, welfare, spending]
+  ideology: { economic: -20, social: 0, national: 0, authority: 0 }
+  winners: [low_income, workers]
+  losers: [treasury]
+  enforcement: { cost: 0.05, compliance: 0.9 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.transfersPct, delta: '0.1 * amount' }
+    - { at: 0, metric: econ.deficit, delta: '0.1 * amount' }
+    - { at: 1, metric: society.gini, delta: '-0.2 * amount', hidden: true }
+
+- id: deposit_guarantee
+  area: finance
+  label: Bank deposit guarantee
+  params: [{ name: cover, min: 1, max: 3, step: 1, default: 2 }]
+  tags: [finance]
+  ideology: { economic: -10, social: 0, national: 5, authority: 10 }
+  winners: [depositors]
+  losers: [treasury]
+  enforcement: { cost: 0.02, compliance: 1 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: econ.bankFragility, delta: '-2 * cover' }
+    - { at: 0, metric: econ.deficit, delta: '0.2 * cover' }
+    - { at: 4, metric: econ.bankFragility, delta: '0.8 * cover', hidden: true }
+
+- id: buy_national
+  area: trade
+  label: Buy-national procurement
+  params: [{ name: share, min: 10, max: 50, step: 10, default: 20 }]
+  tags: [trade, spending]
+  ideology: { economic: 5, social: 5, national: 35, authority: 10 }
+  winners: [industry, workers]
+  losers: [consumers, treasury]
+  enforcement: { cost: 0.05, compliance: 0.8 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: society.approval, delta: '0.02 * share', bloc: rural }
+    - { at: 1, metric: econ.inflation, delta: '0.01 * share', hidden: true }
+    - { at: 2, metric: econ.tradeBalance, delta: '0.01 * share', hidden: true }
+
+- id: rural_broadband
+  area: agriculture
+  label: Rural broadband
+  params: [{ name: budget, min: 1, max: 5, step: 1, default: 2 }]
+  tags: [agriculture, investment, spending]
+  ideology: { economic: -5, social: 0, national: 10, authority: 0 }
+  winners: [rural_poor, tech]
+  losers: [treasury]
+  enforcement: { cost: 0.05, compliance: 0.9 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.spendingPct, delta: '0.06 * budget' }
+    - { at: 2, metric: society.approval, delta: '0.3 * budget', bloc: rural }
+    - { at: 6, metric: econ.gdpGrowth, delta: '0.01 * budget', hidden: true }

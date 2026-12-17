@@ -183,3 +183,141 @@
     - { at: 0, metric: policy.transfersPct, delta: '0.05 * amount' }
     - { at: 0, metric: society.approval, delta: '0.2 * amount' }
     - { at: 1, plantFlag: { key: 'military:courted', strength: 0.3, visible: false } }
+
+# M11 slice 4d (D-130): the state, part three.
+
+- id: community_policing
+  area: security
+  label: Community policing
+  params: [{ name: budget, min: 1, max: 5, step: 1, default: 2 }]
+  tags: [security, spending]
+  ideology: { economic: -5, social: -10, national: 5, authority: 10 }
+  winners: [local_residents, police]
+  losers: [treasury]
+  enforcement: { cost: 0.05, compliance: 0.85 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 0, metric: policy.spendingPct, delta: '0.05 * budget' }
+    - { at: 2, metric: security.crime, delta: '-0.8 * budget', hidden: true }
+    - { at: 2, metric: society.institutionalTrust, delta: '0.3 * budget', hidden: true }
+
+- id: terror_courts
+  area: security
+  label: Special terrorism courts
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 1 }]
+  tags: [security, rights]
+  ideology: { economic: 0, social: 20, national: 30, authority: 50 }
+  winners: [security_voters, intelligence_services]
+  losers: [civil_liberties, minorities]
+  enforcement: { cost: 0.1, compliance: 0.9 }
+  constitutionalRisk: 50
+  effects:
+    - { at: 0, metric: security.terrorThreat, delta: '-1.5 * scope' }
+    - { at: 1, metric: society.institutionalTrust, delta: '-0.8 * scope', hidden: true }
+    - {
+        at: 2,
+        plantFlag: { key: 'police_powers:abuse', strength: 0.3, visible: false },
+        chance: 0.3,
+      }
+
+- id: freedom_of_information
+  area: rights
+  label: Freedom of information
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 2 }]
+  tags: [rights]
+  ideology: { economic: 0, social: -20, national: -5, authority: -35 }
+  winners: [press, civil_liberties]
+  losers: [government_secrecy, central_ministries]
+  enforcement: { cost: 0.05, compliance: 0.75 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: society.mediaFreedom, delta: '1.5 * scope' }
+    - { at: 2, metric: society.institutionalTrust, delta: '0.5 * scope', hidden: true }
+    - { at: 3, plantFlag: { key: 'press:emboldened', strength: 0.3, visible: false } }
+
+- id: foreign_agents_law
+  area: rights
+  label: Foreign agents registry
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 1 }]
+  tags: [rights, security]
+  ideology: { economic: 0, social: 25, national: 35, authority: 45 }
+  winners: [security_voters]
+  losers: [press, civil_liberties]
+  enforcement: { cost: 0.05, compliance: 0.8 }
+  constitutionalRisk: 45
+  effects:
+    - { at: 0, metric: society.approval, delta: '0.3 * scope', bloc: rural }
+    - { at: 1, metric: society.mediaFreedom, delta: '-2 * scope', hidden: true }
+    - { at: 1, metric: society.institutionalTrust, delta: '-1 * scope', hidden: true }
+
+- id: regional_language_rights
+  area: governance
+  label: Regional language rights
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 1 }]
+  tags: [governance, federalism, rights]
+  ideology: { economic: 0, social: -10, national: -25, authority: -10 }
+  winners: [regions, minorities]
+  losers: [central_ministries]
+  enforcement: { cost: 0.05, compliance: 0.85 }
+  constitutionalRisk: 25
+  effects:
+    - { at: 0, metric: society.approval, delta: '-0.3 * scope', bloc: urban }
+    - { at: 1, metric: society.regions.all.separatism, delta: '-1.5 * scope' }
+
+- id: civil_service_reform
+  area: governance
+  label: Civil service reform
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 2 }]
+  tags: [governance]
+  ideology: { economic: 10, social: -5, national: 0, authority: -5 }
+  winners: [reformers, institutional_trust]
+  losers: [central_ministries, corrupt_officials]
+  enforcement: { cost: 0.1, compliance: 0.7 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: society.institutionalTrust, delta: '-0.3 * scope', hidden: true }
+    - { at: 3, metric: society.corruption, delta: '-1 * scope', hidden: true }
+    - { at: 3, metric: society.institutionalTrust, delta: '0.8 * scope', hidden: true }
+
+- id: arms_export_controls
+  area: defense
+  label: Arms export controls
+  params: [{ name: scope, min: 1, max: 3, step: 1, default: 2 }]
+  tags: [defense, trade]
+  ideology: { economic: 0, social: -15, national: -15, authority: 5 }
+  winners: [civil_liberties]
+  losers: [arms_industry]
+  enforcement: { cost: 0.05, compliance: 0.8 }
+  constitutionalRisk: 0
+  effects:
+    - { at: 1, metric: econ.tradeBalance, delta: '-0.15 * scope', hidden: true }
+    - { at: 2, metric: society.institutionalTrust, delta: '0.3 * scope', hidden: true }
+
+- id: reserve_expansion
+  area: defense
+  label: Expand the reserves
+  params: [{ name: size, min: 1, max: 5, step: 1, default: 2 }]
+  tags: [defense, spending]
+  ideology: { economic: 0, social: 10, national: 30, authority: 20 }
+  winners: [military]
+  losers: [treasury, young_workers]
+  enforcement: { cost: 0.05, compliance: 0.85 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: policy.spendingPct, delta: '0.08 * size' }
+    - { at: 0, metric: society.approval, delta: '0.1 * size', bloc: rural }
+    - { at: 1, plantFlag: { key: 'military:courted', strength: 0.3, visible: false } }
+
+- id: cyber_defense
+  area: defense
+  label: Cyber defence command
+  params: [{ name: budget, min: 1, max: 5, step: 1, default: 2 }]
+  tags: [defense, security, spending]
+  ideology: { economic: 0, social: 5, national: 20, authority: 15 }
+  winners: [intelligence_services, tech]
+  losers: [treasury]
+  enforcement: { cost: 0.05, compliance: 0.95 }
+  constitutionalRisk: 5
+  effects:
+    - { at: 0, metric: policy.spendingPct, delta: '0.05 * budget' }
+    - { at: 2, metric: security.terrorThreat, delta: '-0.6 * budget', hidden: true }

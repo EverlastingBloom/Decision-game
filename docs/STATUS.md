@@ -11,7 +11,8 @@
 - **CI green again** (D-127): it had failed on every run since #28. The gates job never built the content bundle, one test did not type-check, and DECISIONS.md was not Prettier-formatted.
 - **Slice 4b done:** twelve bill templates (MVP 8): the draft screen starts from an empty bill or a template whose clauses and parameters the player can change. A lint rule keeps template and clause parameters on their steps; it fixed a clause default the engine rounded away (D-128).
 - **Slice 4c done:** twenty more clauses (45 of 70) across energy, tax, finance, trade, agriculture, welfare, labour, health, education, housing, security, rights, federalism, and defence; bill templates reach 25, the v1 target (D-129).
-- **Next:** slice 4d, the last 25 clauses; then 4e, three nation templates.
+- **Slice 4d done:** 26 more clauses; the library is at its v1 size, 71 of 70 (D-130).
+- **Next:** slice 4e, three nation templates.
 
 ## M10: Military and Foreign Policy (plan: D-104)
 
