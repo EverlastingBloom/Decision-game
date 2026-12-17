@@ -66,6 +66,7 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
     ['nations', data.nations.map((n) => n.id)],
     ['verbs', data.verbs.map((v) => v.id)],
     ['clauses', data.clauses.map((c) => c.id)],
+    ['bills', data.billTemplates.map((b) => b.id)],
   ];
   for (const [name, ids] of collections) {
     for (const d of dupes(ids)) err('duplicate-id', name, d, `duplicate id "${d}"`);
@@ -76,6 +77,19 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
   const METRIC =
     /^(?:(?:econ|society|security)\.[a-zA-Z]+|policy\.(?:spendingPct|transfersPct|taxAdjust|regulation|playerRate)|sector\.(?:agriculture|industry|energy|tech|finance|services|public)\.(?:subsidy|tax)|society\.regions\.(?:rural|urban|all)\.(?:unrest|separatism))$/;
   for (const c of data.clauses) {
+    // D-128: a default off its step is not what the slider shows (the engine rounds to the step).
+    for (const p of c.params)
+      if (
+        p.default < p.min ||
+        p.default > p.max ||
+        Math.abs(Math.round(p.default / p.step) * p.step - p.default) > 1e-9
+      )
+        err(
+          'clause-param',
+          `clauses/${c.id}`,
+          `params.${p.name}`,
+          `default ${p.default} is not a multiple of ${p.step} in ${p.min}..${p.max}`,
+        );
     const names = new Set(c.params.map((p) => p.name));
     for (const p of c.params)
       if (p.default < p.min || p.default > p.max)
@@ -122,6 +136,35 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
         `Add "${key}: ..." to strings/en.yaml`,
       );
   };
+
+  // M11 slice 4b (D-128): bill templates draft cleanly. Every clause exists, each parameter is
+  // the clause's own and inside its range on a multiple of its step (the engine rounds to one),
+  // no clause twice, and no more clauses than
+  // a bill may carry, so a template never meets a draft error.
+  for (const [i, bt] of data.billTemplates.entries()) {
+    const file = `bills/${bt.id}`;
+    needString(file, 'labelKey', bt.labelKey);
+    if (bt.clauses.length > data.law.maxClauses)
+      err('bill-template', file, 'clauses', `more than ${data.law.maxClauses} clauses`);
+    for (const d of dupes(bt.clauses.map((c) => c.def)))
+      err('bill-template', file, 'clauses', `clause "${d}" twice`);
+    bt.clauses.forEach((c, j) => {
+      const path = `${i}.clauses.${j}`;
+      const def = data.clauses.find((x) => x.id === c.def);
+      if (!def) return err('dangling-ref', file, path, `unknown clause "${c.def}"`);
+      for (const [k, v] of Object.entries(c.params)) {
+        const p = def.params.find((x) => x.name === k);
+        if (!p) err('bill-template', file, `${path}.params.${k}`, `${c.def} has no parameter ${k}`);
+        else if (v < p.min || v > p.max || Math.abs(Math.round(v / p.step) * p.step - v) > 1e-9)
+          err(
+            'bill-template',
+            file,
+            `${path}.params.${k}`,
+            `${v} is not a multiple of ${p.step} in ${p.min}..${p.max}`,
+          );
+      }
+    });
+  }
 
   // references and strings
   const archetypeIds = new Set(data.archetypes.map((a) => a.id));

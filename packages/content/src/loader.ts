@@ -30,6 +30,7 @@ import {
   coalitionSchema,
   clauseDefSchema,
   lawSchema,
+  billTemplateSchema,
   eventTemplateSchema,
   sproutSchema,
   scenarioDefSchema,
@@ -138,6 +139,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
   const coalition = load('coalition', coalitionSchema, false);
   const clauses = load('clauses', clauseDefSchema, true);
   const law = load('law', lawSchema, false);
+  const billTemplates = load('bills', billTemplateSchema, true);
   const events = load('events', eventTemplateSchema, true);
   const sprouts = load('sprouts', sproutSchema, true);
   const scenarios = load('scenarios', scenarioDefSchema, true);
@@ -233,6 +235,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     coalition: coalition[0],
     clauses,
     law: law[0],
+    billTemplates,
     events,
     sprouts,
     scenarios,

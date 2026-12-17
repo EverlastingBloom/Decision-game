@@ -1,11 +1,11 @@
 /**
- * Law Workshop scene (M5, section 10): pick a clause from the catalog, set its parameters and
- * enforcement, draft a bill or decree it; follow bills through the stages (introduce, answer
+ * Law Workshop scene (M5, section 10): start from a bill template or an empty bill (M11, D-128),
+ * pick a clause from the catalog, set its parameters and enforcement, draft a bill or decree it; follow bills through the stages (introduce, answer
  * amendments, speak, set the budget); read the statute book as the ministers report it, repeal.
  */
 import { useState } from 'preact/hooks';
-import type { BillId, Command } from '@mandate/core';
-import { t, type SessionSnapshot } from './session';
+import type { BillId, Command, FoggedView } from '@mandate/core';
+import { content, t, type SessionSnapshot } from './session';
 import { Empty, humanize, tf } from './ui';
 
 const TONES = ['technical', 'emotional', 'partisan', 'conciliatory'] as const;
@@ -43,6 +43,107 @@ function StageTrack({ status }: { status: string }) {
   );
 }
 
+type ClauseEntry = FoggedView['laws']['catalog'][number];
+
+/** One clause's parameters as sliders (the single clause and each clause of a template). */
+function ParamSliders({
+  def,
+  value,
+  onChange,
+}: {
+  def: ClauseEntry;
+  value: (name: string) => number;
+  onChange: (name: string, v: number) => void;
+}) {
+  return (
+    <>
+      {def.params.map((p) => {
+        const val = value(p.name);
+        return (
+          <label key={p.name} class="field slider">
+            <span>
+              {tf(`param.${p.name}`, humanize(p.name))} <strong class="mono">{val}</strong>
+            </span>
+            <input
+              type="range"
+              min={p.min}
+              max={p.max}
+              step={p.step}
+              value={val}
+              onInput={(e) => onChange(p.name, Number((e.target as HTMLInputElement).value))}
+            />
+            <span class="range-ends note">
+              <span>{p.min}</span>
+              <span>{p.max}</span>
+            </span>
+          </label>
+        );
+      })}
+    </>
+  );
+}
+
+/** A bill template, ready to change and draft (section 9: "pick a template or start empty"). */
+function TemplateDraft({
+  snap,
+  id,
+  send,
+}: {
+  snap: SessionSnapshot;
+  id: string;
+  send: (c: Command) => void;
+}) {
+  const catalog = snap.view.laws.catalog;
+  const tpl = content.billTemplates.find((b) => b.id === id);
+  const [vals, setVals] = useState<Record<string, number>>({});
+  if (!tpl) return null;
+  const rows = tpl.clauses.flatMap((c, i) => {
+    const def = catalog.find((x) => x.id === c.def);
+    return def ? [{ c, i, def }] : [];
+  });
+  const value = (i: number, c: (typeof tpl.clauses)[number], def: ClauseEntry, name: string) =>
+    vals[`${i}.${name}`] ?? c.params[name] ?? def.params.find((p) => p.name === name)?.default ?? 0;
+  const clauses = rows.map(({ c, i, def }) => ({
+    def: c.def,
+    params: Object.fromEntries(def.params.map((p) => [p.name, value(i, c, def, p.name)])),
+    enforcementLevel: c.enforcementLevel,
+  }));
+  return (
+    <div class="template-draft">
+      {rows.map(({ c, i, def }) => (
+        <div class="clause-detail" key={`${i}`}>
+          <h4 class="title">
+            {def.label} <span class="tag">{t(`enforcement.${c.enforcementLevel}`)}</span>
+          </h4>
+          <ParamSliders
+            def={def}
+            value={(name) => value(i, c, def, name)}
+            onChange={(name, v) => setVals({ ...vals, [`${i}.${name}`]: v })}
+          />
+        </div>
+      ))}
+      {tpl.sunsetCycles !== undefined && (
+        <p class="note">{t('ui.law.sunset').replace('{n}', String(tpl.sunsetCycles))}</p>
+      )}
+      <div class="actions-row">
+        <button
+          class="primary"
+          onClick={() =>
+            send({
+              t: 'DraftBill',
+              clauses,
+              title: t(tpl.labelKey),
+              ...(tpl.sunsetCycles !== undefined ? { sunsetCycles: tpl.sunsetCycles } : {}),
+            })
+          }
+        >
+          {t('law.draft')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function LawPanel({ snap, send }: { snap: SessionSnapshot; send: (c: Command) => void }) {
   const v = snap.view;
   const catalog = v.laws.catalog;
@@ -52,6 +153,7 @@ export function LawPanel({ snap, send }: { snap: SessionSnapshot; send: (c: Comm
   const def = catalog.find((c) => c.id === clauseId);
   const [params, setParams] = useState<Record<string, number>>({});
   const [level, setLevel] = useState<(typeof LEVELS)[number]>('standard');
+  const [template, setTemplate] = useState('');
   const shown = area ? catalog.filter((c) => c.area === area) : catalog;
   const clause = {
     def: clauseId,
@@ -65,82 +167,87 @@ export function LawPanel({ snap, send }: { snap: SessionSnapshot; send: (c: Comm
     <div class="two-col">
       <section class="block" aria-label={t('law.panel')}>
         <h3>{t('ui.law.draftTitle')}</h3>
-        <div class="filters" role="group" aria-label={t('ui.law.area')}>
-          <button class="chip-btn" aria-pressed={area === ''} onClick={() => setArea('')}>
-            {t('ui.all')}
-          </button>
-          {areas.map((a) => (
-            <button key={a} class="chip-btn" aria-pressed={area === a} onClick={() => setArea(a)}>
-              {tf(`area.${a}`, humanize(a))}
-            </button>
-          ))}
-        </div>
-        <div class="clause-list" role="listbox" aria-label={t('law.clause')}>
-          {shown.map((c) => (
-            <button
-              key={c.id}
-              role="option"
-              aria-selected={c.id === clauseId}
-              class="clause-item"
-              onClick={() => {
-                setClause(c.id);
-                setParams({});
-              }}
-            >
-              <span>{c.label}</span>
-              <span class="note">{tf(`area.${c.area}`, humanize(c.area))}</span>
-            </button>
-          ))}
-        </div>
-        {def && (
-          <div class="clause-detail">
-            <h4 class="title">{def.label}</h4>
-            {def.params.map((p) => {
-              const val = params[p.name] ?? p.default;
-              return (
-                <label key={p.name} class="field slider">
-                  <span>
-                    {tf(`param.${p.name}`, humanize(p.name))} <strong class="mono">{val}</strong>
-                  </span>
-                  <input
-                    type="range"
-                    min={p.min}
-                    max={p.max}
-                    step={p.step}
-                    value={val}
-                    onInput={(e) =>
-                      setParams({
-                        ...params,
-                        [p.name]: Number((e.target as HTMLInputElement).value),
-                      })
-                    }
-                  />
-                  <span class="range-ends note">
-                    <span>{p.min}</span>
-                    <span>{p.max}</span>
-                  </span>
-                </label>
-              );
-            })}
-            <div class="field">
-              <span>{t('law.enforcement')}</span>
-              <div class="segmented" role="group" aria-label={t('law.enforcement')}>
-                {LEVELS.map((l) => (
-                  <button key={l} aria-pressed={level === l} onClick={() => setLevel(l)}>
-                    {t(`enforcement.${l}`)}
+        <label class="field">
+          <span>{t('ui.law.startFrom')}</span>
+          <select value={template} onChange={(e) => setTemplate(e.currentTarget.value)}>
+            <option value="">{t('ui.law.startEmpty')}</option>
+            {content.billTemplates.map((b) => (
+              <option key={b.id} value={b.id}>
+                {t(b.labelKey)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {template ? (
+          <TemplateDraft key={template} snap={snap} id={template} send={send} />
+        ) : (
+          <>
+            <div class="filters" role="group" aria-label={t('ui.law.area')}>
+              <button class="chip-btn" aria-pressed={area === ''} onClick={() => setArea('')}>
+                {t('ui.all')}
+              </button>
+              {areas.map((a) => (
+                <button
+                  key={a}
+                  class="chip-btn"
+                  aria-pressed={area === a}
+                  onClick={() => setArea(a)}
+                >
+                  {tf(`area.${a}`, humanize(a))}
+                </button>
+              ))}
+            </div>
+            <div class="clause-list" role="listbox" aria-label={t('law.clause')}>
+              {shown.map((c) => (
+                <button
+                  key={c.id}
+                  role="option"
+                  aria-selected={c.id === clauseId}
+                  class="clause-item"
+                  onClick={() => {
+                    setClause(c.id);
+                    setParams({});
+                  }}
+                >
+                  <span>{c.label}</span>
+                  <span class="note">{tf(`area.${c.area}`, humanize(c.area))}</span>
+                </button>
+              ))}
+            </div>
+            {def && (
+              <div class="clause-detail">
+                <h4 class="title">{def.label}</h4>
+                <ParamSliders
+                  def={def}
+                  value={(name) =>
+                    params[name] ?? def.params.find((p) => p.name === name)?.default ?? 0
+                  }
+                  onChange={(name, v) => setParams({ ...params, [name]: v })}
+                />
+                <div class="field">
+                  <span>{t('law.enforcement')}</span>
+                  <div class="segmented" role="group" aria-label={t('law.enforcement')}>
+                    {LEVELS.map((l) => (
+                      <button key={l} aria-pressed={level === l} onClick={() => setLevel(l)}>
+                        {t(`enforcement.${l}`)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div class="actions-row">
+                  <button
+                    class="primary"
+                    onClick={() => send({ t: 'DraftBill', clauses: [clause] })}
+                  >
+                    {t('law.draft')}
                   </button>
-                ))}
+                  <button onClick={() => send({ t: 'Decree', clauses: [clause] })}>
+                    {t('law.decree')}
+                  </button>
+                </div>
               </div>
-            </div>
-            <div class="actions-row">
-              <button class="primary" onClick={() => send({ t: 'DraftBill', clauses: [clause] })}>
-                {t('law.draft')}
-              </button>
-              <button onClick={() => send({ t: 'Decree', clauses: [clause] })}>
-                {t('law.decree')}
-              </button>
-            </div>
-          </div>
+            )}
+          </>
         )}
       </section>
 

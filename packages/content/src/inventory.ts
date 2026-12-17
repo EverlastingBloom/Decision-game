@@ -35,7 +35,7 @@ export function contentInventory(d: ContentData): InventoryRow[] {
   const have: Record<string, { n: number | null; note?: string }> = {
     Verbs: { n: d.verbs.length },
     Clauses: { n: d.clauses.length },
-    'Bill templates': { n: 0, note: 'not built: no pre-made bills yet' },
+    'Bill templates': { n: d.billTemplates.length },
     'Systemic event templates': { n: d.events.length },
     'Sprout rules': { n: d.sprouts.length },
     Scenarios: { n: d.scenarios.length },

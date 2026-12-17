@@ -2459,6 +2459,30 @@ export const lawSchema = z
   .strict();
 export type LawDef = z.infer<typeof lawSchema>;
 
+// Bill templates (section 9: the draft screen lets the player "pick a template or start empty";
+// section 19 inventory). Pre-made starting points: a title, clauses with their parameters, and
+// an optional sunset. The player can change everything before drafting (M11 slice 4b, D-128).
+export const billTemplateSchema = z
+  .object({
+    id: z.string().regex(/^[a-z_]+$/),
+    labelKey: z.string(),
+    clauses: z
+      .array(
+        z
+          .object({
+            def: z.string(),
+            params: z.record(z.number()).default({}),
+            enforcementLevel: z.enum(['lenient', 'standard', 'strict']).default('standard'),
+          })
+          .strict(),
+      )
+      .min(1),
+    /** Cycles until the law lapses; none means it stands until repealed. */
+    sunsetCycles: z.number().int().min(1).optional(),
+  })
+  .strict();
+export type BillTemplateDef = z.infer<typeof billTemplateSchema>;
+
 // ---------------------------------------------------------------------------------------------
 // The Butterfly System (section 15): event templates and sprout rules
 // ---------------------------------------------------------------------------------------------
@@ -4392,6 +4416,7 @@ export const bundleDataSchema = z
     coalition: coalitionSchema,
     clauses: z.array(clauseDefSchema),
     law: lawSchema,
+    billTemplates: z.array(billTemplateSchema),
     events: z.array(eventTemplateSchema),
     sprouts: z.array(sproutSchema),
     scenarios: z.array(scenarioDefSchema),
@@ -4415,7 +4440,7 @@ export interface ContentBundle extends ContentData {
 }
 
 /** Bumped whenever content shapes change incompatibly. */
-export const CONTENT_SCHEMA_VERSION = 10;
+export const CONTENT_SCHEMA_VERSION = 11;
 
 export const TRAIT_NAMES = traitNames;
 export const SKILL_NAMES = skillNames;

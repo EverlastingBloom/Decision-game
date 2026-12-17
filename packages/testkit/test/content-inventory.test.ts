@@ -7,9 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { compileContent, contentInventory, CONTENT_ROOT } from '@mandate/content/loader';
 
 /** Below the MVP floor today, with the slice that closes each. */
-const BELOW_MVP: Record<string, string> = {
-  'Bill templates': 'M11 slice 4b: pre-made bills on the draft screen (section 9)',
-};
+const BELOW_MVP: Record<string, string> = {};
 
 describe('content inventory (section 19)', () => {
   const r = compileContent(process.env['MANDATE_CONTENT_ROOT'] ?? CONTENT_ROOT);
@@ -24,7 +22,7 @@ describe('content inventory (section 19)', () => {
     }
   });
 
-  it('archetypes and synergies reach v1', () => {
+  it('archetypes and synergies reach v1 (D-127)', () => {
     const at = (type: string) => rows.find((x) => x.type === type)!;
     expect(at('Personality archetypes').have).toBeGreaterThanOrEqual(
       at('Personality archetypes').v1,

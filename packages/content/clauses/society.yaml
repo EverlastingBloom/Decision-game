@@ -22,7 +22,7 @@
 - id: unemployment_benefit
   area: welfare
   label: Unemployment benefit
-  params: [{ name: weeks, min: 4, max: 52, step: 4, default: 26 }]
+  params: [{ name: weeks, min: 4, max: 52, step: 4, default: 28 }]
   tags: [welfare, spending]
   ideology: { economic: -30, social: -5, national: 0, authority: 0 }
   winners: [unemployed, unions]

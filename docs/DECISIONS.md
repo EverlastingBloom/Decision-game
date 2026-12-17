@@ -1900,3 +1900,15 @@ Also, the term-limit test in `engine.test.ts` assumed seed 1 lasts the whole run
 The causes of runs #28 to #74 before these are not known; whatever they were, a clean checkout of this commit passes every CI step locally.
 
 **Next (slices 4b to 4d).** Bill templates; clauses from 25 to 70 across tax, spending, labour, energy, security, rights, and federalism; and three more nation templates.
+
+## D-128 · M11 slice 4b: bill templates on the draft screen
+
+**Decision.** Twelve bill templates in `content/bills/templates.yaml` (section 19: MVP 8, v1 25). Each is a pre-made starting point: a title (a string key), clauses with their parameters and enforcement level, and an optional sunset. The draft screen gains "Start from": an empty bill (the old single-clause picker) or a template. A template lays out each clause with its sliders; the player can change any value, then drafts it as one bill under the template's title. A drafted template is an ordinary bill, with no hidden effects. The client reads the templates from the content bundle, as it reads strings and tunables, so neither the view nor the save changes. `CONTENT_SCHEMA_VERSION` 11 (a new content folder; nothing reads the number but the bundle).
+
+**The twelve:** austerity package, green transition, the workers' deal, law and order, security and defence act (sunset after 8 cycles), clean government, fair taxation, growth and investment, rural compact, social security, families first, home rule. They use the 25 existing clauses. The v1 target of 25 waits for the clause library to grow (slice 4c), so the new ones can draw on more than recombinations.
+
+**Lint.** A template's clauses must exist, appear once, number no more than a bill may carry (6), and use only each clause's own parameters, inside its range and on a multiple of its step. That is how the engine rounds a parameter, so the slider and the law agree. The same rule now holds for clause defaults. It found one: `unemployment_benefit` weeks defaulted to 26 on a step of 4, so the slider said 26 and the law said 28. The default is now 28. `billPosition` measures a clause's ideological intensity as value ÷ default, so a 28-week bill had counted as 1.08 times its authored position and now counts as exactly 1. That moved the seed 2 golden replay (final a36373e2b9a3e1e0 → 62e78cbbeb3e391b); seed 1 is unchanged.
+
+**Titles in the save.** A drafted template's title is the English string, as bill titles already are (the first clause's label). Moving titles to keys is part of the content-strings gap in D-126.
+
+**Tests.** `bill-templates.test.ts`: every template drafts through the engine exactly as the draft screen sends it, keeping its title, clauses, parameters, enforcement, and sunset. The content inventory test no longer lists bill templates as a gap below the MVP floor. The pseudo-locale scan opens a template on the draft screen at both sizes.

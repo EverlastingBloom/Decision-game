@@ -174,6 +174,13 @@ for (const scale of [100, 200]) {
         for (const [i, scene] of room.scenes.entries()) {
           if (i > 0) await page.getByRole('tab', { name: L(`ui.scene.${scene}`) }).click();
           await scanInto(page, `${pass} / ${scene}`, all);
+          if (scene === 'laws') {
+            // A bill template open on the draft screen (D-128): its clauses, sliders, and sunset.
+            const from = page.getByRole('combobox', { name: L('ui.law.startFrom') });
+            await from.selectOption({ index: 1 });
+            await scanInto(page, `${pass} / laws (template)`, all);
+            await from.selectOption({ index: 0 });
+          }
         }
         await page.keyboard.press(room.key); // back to the desk
       }

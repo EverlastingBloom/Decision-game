@@ -1,0 +1,69 @@
+# Bill templates (section 9: "pick a template or start empty"; section 19: MVP 8, v1 25).
+# Pre-made starting points the player can change before drafting: a title, clauses with their
+# parameters, an enforcement level, and an optional sunset. Templates carry no hidden effects;
+# a drafted template is an ordinary bill (M11 slice 4b, D-128). More follow as clauses grow.
+- id: austerity_package
+  labelKey: bill.template.austerity_package
+  clauses:
+    - { def: fuel_subsidy_cut, params: { cutPct: 40 } }
+    - { def: labor_flexibility, params: { scope: 2 } }
+- id: green_transition
+  labelKey: bill.template.green_transition
+  clauses:
+    - { def: carbon_tax, params: { rate: 30 } }
+    - { def: nuclear_buildout, params: { plants: 2 } }
+- id: workers_deal
+  labelKey: bill.template.workers_deal
+  clauses:
+    - { def: minimum_wage, params: { raisePct: 8 } }
+    - { def: union_rights, params: { scope: 2 } }
+    - { def: unemployment_benefit, params: { weeks: 28 } }
+- id: law_and_order
+  labelKey: bill.template.law_and_order
+  clauses:
+    - { def: police_powers, params: { scope: 2 } }
+    - { def: protest_restrictions, params: { scope: 1 }, enforcementLevel: strict }
+- id: security_act
+  labelKey: bill.template.security_act
+  clauses:
+    - { def: surveillance_powers, params: { scope: 1 } }
+    - { def: defense_spending, params: { raisePct: 0.5 } }
+  sunsetCycles: 8
+- id: clean_government
+  labelKey: bill.template.clean_government
+  clauses:
+    - { def: anti_corruption_agency, params: { budget: 2 } }
+    - { def: press_freedom_law, params: { scope: 2 } }
+- id: fair_taxation
+  labelKey: bill.template.fair_taxation
+  clauses:
+    - { def: income_tax_top_rate, params: { change: 5 } }
+    - { def: wealth_tax, params: { rate: 1 } }
+- id: growth_and_investment
+  labelKey: bill.template.growth_and_investment
+  clauses:
+    - { def: corporate_tax_cut, params: { cut: 5 } }
+    - { def: labor_flexibility, params: { scope: 1 } }
+    - { def: bank_capital_rules, params: { tightening: 5 }, enforcementLevel: lenient }
+- id: rural_compact
+  labelKey: bill.template.rural_compact
+  clauses:
+    - { def: farm_subsidies, params: { amount: 3 } }
+    - { def: tariff_increase, params: { tariff: 15 } }
+    - { def: decentralization, params: { scope: 1 } }
+- id: social_security
+  labelKey: bill.template.social_security
+  clauses:
+    - { def: pension_increase, params: { raisePct: 5 } }
+    - { def: public_health_expansion, params: { coverage: 15 } }
+- id: families_first
+  labelKey: bill.template.families_first
+  clauses:
+    - { def: child_benefit, params: { amount: 3 } }
+    - { def: rent_control, params: { capPct: 3 } }
+    - { def: tuition_free, params: { share: 50 } }
+- id: home_rule
+  labelKey: bill.template.home_rule
+  clauses:
+    - { def: decentralization, params: { scope: 2 } }
+    - { def: anti_corruption_agency, params: { budget: 1 } }
