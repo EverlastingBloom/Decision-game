@@ -1,6 +1,6 @@
 # Status
 
-**Date:** 2026-12-17 · **Milestone:** M10 Military and Foreign Policy: all 7 slices done (plan D-104; slice 6 split into 6a, 6b, 6c by D-117); the alpha checklist is next. M9 done; its balance gate closed on the user's call (D-102, D-103).
+**Date:** 2026-12-17 · **Milestone:** M10 Military and Foreign Policy: all 7 slices done (plan D-104; slice 6 split into 6a, 6b, 6c by D-117). Alpha checklist: 3 of 4 pass; the last is your playtest of a release .exe (D-123). M9 done; its balance gate closed on the user's call (D-102, D-103).
 
 ## M10: Military and Foreign Policy (plan: D-104)
 
@@ -14,7 +14,13 @@
 - **Slice 6b done:** the last three section 8 presets. Levant-style: one fragmented chamber (1.5% threshold, more parties from the pool), simple no-confidence. Presidential-republic: you are the elected president; your party governs alone, no confidence votes, a run-off with the house election (losing it ends the run), a senate with a filibuster and cloture, overrides in both chambers, executive orders, and impeachment (house initiates, senate tries, conviction ends the run). Semi-presidential: you are PM beside an elected president of some party; in cohabitation it vetoes more, keeps the decree, and warns, then dissolves the assembly when your approval sags. Second chambers vote by party blocs. Default runs are unchanged. State v17 (D-118). `constitutions.test.ts`, 24 tests.
 - **Slice 6c done:** the six remaining section 15 scenarios, all twelve now in content. Shadow cabinet (a deputy running a parallel government can usurp it, ending the run), foreign asset (expel, turn, a scandal, or the long con), oligarch media capture, regional separatism (autonomy, a fiscal deal, repression, a referendum and secession, civil conflict), border crisis (notes, the brink, a limited war that rides the escalation ladder, a wider war, talks or a standoff), and constitutional crisis (a struck law; obey, pack the court, or a referendum; erosion or autocracy). Scenario roles can now be regions, nations, and outlets, and an entity effect moves their numbers. No state change (D-120). `section15-scenarios.test.ts`, 20 tests.
 - **Slice 7 done:** the client surfaces and the M10 gate. A sixth room, World (key 6): the war room (a board of the neighbours with trust, border tension, the escalation rung and rumour pins; the diplomacy desk with treaty and secret-annex choices; summit tables played move by move; treaties, pact duties, world news), the Military screen (forces, borders, coup-proofing, operations, a mission order form), and Situation (uprising, spill, impeachment, and `Resign`, which ends the run on your terms). Parliament shows the second chamber and the presidency where the constitution has them. The view gains `military`, with officers' mood and the CRI kept hidden. Fixes: the quiet-phase skip now stops on Negotiation for an open summit (summits used to lapse untouched), and a bailout adds real debt instead of writing debt/GDP. `sim:soak --coverage` found `bank_run` and `mass_protest_wave` could never fire; both were retuned, and every scenario now fires in 2,000 runs. Sections 12 and 13 acceptance tests pass. No state change (D-122). `world-room.test.ts` (6), `quiet.test.ts` (+1).
-- **Next:** the alpha checklist in `docs/PRODUCTION.md` (end of M10).
+- **Alpha gate review (D-123):** an audit of every command and view section against the client found five systems with no screen; all now have one. The agenda focus and Expel sit in the target drawer, the favor ledger in People, visible flags ("What is in the air") in the Notebook, and the new-game screen offers the constitution preset and a world seed. `ledger.test.ts` (3).
+- **Alpha checklist** (`docs/PRODUCTION.md`):
+  - [x] Every section 12 and 13 acceptance test passes; every scenario fires at least once in 2,000 soak runs (D-122: 0 failures, rarest is the mass uprising at 3 runs).
+  - [x] Every system has a client surface (D-122 World room, senate and presidency panels, summits; D-123 the five gaps above).
+  - [ ] You play a full term in a release .exe (`pnpm desktop:build`) and report any error. The installer is `packages/client/src-tauri/target/release/bundle/nsis/Mandate_0.1.0_x64-setup.exe`.
+  - [x] Save compatibility policy decided (D-121); it must be built before any outside playtest.
+- **Next:** your playtest of the release .exe closes M10 and alpha; then M11 (its first slices are listed in `docs/PRODUCTION.md`).
 
 ## M9: Adaptive Opposition and Difficulty (plan: D-087)
 

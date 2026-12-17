@@ -23,6 +23,7 @@ import {
 } from './ui';
 import { costText } from './verbs';
 import { verbsForKind } from './wheel-geom';
+import { AgendaToggle, ExpelButton } from './ledger';
 
 function sameTarget(a: TargetRef, b: TargetRef): boolean {
   return a.kind === b.kind && String(a.id) === String(b.id);
@@ -237,6 +238,9 @@ export function TargetDrawer({
         {target.kind === 'actor' && <ActorFacts v={v} id={id} />}
         {target.kind === 'party' && <PartyFacts v={v} id={id} />}
         {target.kind === 'faction' && <FactionFacts v={v} id={id} />}
+        {/* D-123: the agenda focus and expelling a member of your party. */}
+        <AgendaToggle v={v} target={target} send={send} />
+        {target.kind === 'actor' && <ExpelButton v={v} id={id} send={send} />}
 
         {queued.length > 0 && (
           <p class="queued-note">

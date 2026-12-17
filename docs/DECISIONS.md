@@ -1804,3 +1804,20 @@ D-119 is the Design session's (main menu and saves). This slice adds the six sec
 **Release check.** `pnpm desktop:build` builds the installer; the World room checked in Edge (Playwright `msedge`) against the release bundle at 100% and 200% zoom. Army sizes are grouped in English, whatever the machine locale.
 
 **Tests.** `world-room.test.ts` (6), `quiet.test.ts` (+1). Gate tier: 72 files, 672 tests.
+## D-123 · Alpha gate review: five systems without a client surface, closed
+
+**Context.** The Alpha checklist (`docs/PRODUCTION.md`, end of M10) asks that every system has a client surface. An audit compared every `Command` the engine accepts and every `FoggedView` section with what the client sends and reads. Five gaps: the agenda focus (`SetAgenda`, the Agenda phase's main act in section 4 and one of the two ways to attend a faction's tension meter in section 17), expelling a member of your party (`Expel`, section 9, also a counter in a leadership spill), the favor ledger (`view.favors`, the desk's ledger in section 18), visible flags (`view.visibleFlags`, section 15), and the new-game screen's constitution preset and seed (section 18 lists "Seed input, template, constitution preset, tier, adaptation dial"; only the tier was there, so the D-118 presets and the D-122 senate and presidency panels could not be reached in play). `view.coalition` is unused but superseded by `coalitionDetail`, so it is not a gap.
+
+**Decision.**
+
+- **Agenda focus** in the target drawer (`client/src/ledger.tsx`, `AgendaToggle`): for a faction or another party, "On this cycle's agenda" with its attention cost and a toggle. It sends the whole list (`SetAgenda` replaces it), so taking one off refunds its attention. Outside the Agenda phase it shows the rule and stays disabled.
+- **Expel** in the drawer of a member of your own party (`ExpelButton`), with one confirmation; legal in Agenda and Negotiation, as the engine rules.
+- **Favor ledger** in the People scene (`FavorLedger`): who owes whom, the weight, and when it falls due.
+- **What is in the air** in the Notebook (`FlagsInPlay`): visible flags by strength, each read as its kind, the act it names (a verb's label where there is one), and who it is about. Ids the view cannot name are title-cased, never shown raw.
+- **New game:** a constitution choice (the nation's own preset first, then the other five) and an optional world seed (a whole number, blank for a new world). Adaptation stays tied to tier, as the section 17 table sets it. `RunChoice` and `RunOptions` carry `constitution` and `seed` through to `engine.init`.
+
+**Alpha checklist.** Item 1 (sections 12 and 13 acceptance tests; every scenario fires in 2,000 soaks) passed in D-122. Item 2 (every system has a client surface) passes with this entry. Item 4 (save compatibility policy) was decided in D-121. Item 3, a full term played by the user in a release .exe, is the user's to do; M10 closes on it.
+
+**Files shared with the Design session.** `newgame.tsx`, `session.ts`, `main.tsx`, and `en.yaml` carry that session's uncommitted edits, so this commit holds HEAD plus only these changes; the working copies carry both.
+
+**Tests.** `ledger.test.ts` (3). Gate tier: 73 files, 675 tests.

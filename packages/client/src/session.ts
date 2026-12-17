@@ -30,6 +30,8 @@ export interface RunOptions {
   tier?: 'Observer' | 'Statesman' | 'Realpolitik' | 'Day50';
   adaptation?: 'Naive' | 'Observant' | 'Ruthless' | 'Paranoid';
   knowledge?: KnowledgeBase | null;
+  /** D-123: a constitution preset id, or null for the nation's own. */
+  constitutionId?: string | null;
 }
 
 export interface SessionSnapshot {
@@ -61,7 +63,7 @@ export class GameSession {
         chaosMode: false,
         consequenceSpeed: 1,
       },
-      constitutionId: null,
+      constitutionId: opts.constitutionId ?? null,
       // M9: what earlier runs taught you, and the legend they left (section 17).
       ...(opts.knowledge ? { knowledge: opts.knowledge } : {}),
     });

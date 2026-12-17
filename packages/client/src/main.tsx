@@ -781,10 +781,11 @@ function App() {
     if (c.cleanSlate) forgetKnowledge();
     const kb = c.cleanSlate ? null : knowledge;
     const session = new GameSession({
-      seed: (Date.now() >>> 0) % 2147483647,
+      seed: c.seed ?? (Date.now() >>> 0) % 2147483647,
       tier: c.tier,
       adaptation: c.adaptation,
       knowledge: kb,
+      constitutionId: c.constitution,
     });
     setRun((cur) => ({ session, n: (cur?.n ?? 0) + 1 }));
   };

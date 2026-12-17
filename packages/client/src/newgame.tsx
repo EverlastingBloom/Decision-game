@@ -7,7 +7,7 @@
 import { useState } from 'preact/hooks';
 import type { KnowledgeBase } from '@mandate/core';
 import { GAME_TITLE } from '@mandate/core';
-import { t } from './session';
+import { content, t } from './session';
 
 export type Tier = 'Observer' | 'Statesman' | 'Realpolitik' | 'Day50';
 export type Adaptation = 'Naive' | 'Observant' | 'Ruthless' | 'Paranoid';
@@ -26,6 +26,17 @@ export interface RunChoice {
   adaptation: Adaptation;
   /** Start without the knowledge and legend of earlier runs. */
   cleanSlate: boolean;
+  /** D-123: a constitution preset, or null for the nation's own. */
+  constitution: string | null;
+  /** D-123: a seed to replay a world, or null for a fresh one. */
+  seed: number | null;
+}
+
+/** The seed field: digits only, at most what the engine's seed range holds. */
+const SEED_MAX = 2147483646;
+function parseSeed(raw: string): number | null {
+  const n = Number(raw.trim());
+  return raw.trim() !== '' && Number.isInteger(n) && n >= 1 && n <= SEED_MAX ? n : null;
 }
 
 export function NewGameScreen({
@@ -37,6 +48,10 @@ export function NewGameScreen({
 }) {
   const [tier, setTier] = useState<Tier>('Statesman');
   const [cleanSlate, setCleanSlate] = useState(false);
+  const [constitution, setConstitution] = useState('');
+  const [seedText, setSeedText] = useState('');
+  const seedBad = seedText.trim() !== '' && parseSeed(seedText) === null;
+  const own = content.nations[0]?.constitution ?? '';
   const runs = knowledge?.runsCompleted ?? 0;
   return (
     <div class="newgame" role="main">
@@ -57,6 +72,37 @@ export function NewGameScreen({
             </button>
           ))}
         </div>
+        <div class="newgame-setup">
+          <label class="field">
+            <span>{t('ui.newgame.constitution')}</span>
+            <select value={constitution} onChange={(e) => setConstitution(e.currentTarget.value)}>
+              <option value="">
+                {t('ui.newgame.constitution.own').replace('{name}', t(`constitution.${own}`))}
+              </option>
+              {content.constitutions
+                .filter((c) => c.id !== own)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {t(c.labelKey)}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label class="field">
+            <span>{t('ui.newgame.seed')}</span>
+            <input
+              type="number"
+              min={1}
+              max={SEED_MAX}
+              step={1}
+              value={seedText}
+              placeholder={t('ui.newgame.seed.random')}
+              aria-invalid={seedBad}
+              onInput={(e) => setSeedText(e.currentTarget.value)}
+            />
+            {seedBad && <span class="note warn">{t('ui.newgame.seed.bad')}</span>}
+          </label>
+        </div>
         {runs > 0 && (
           <div class="legend-note">
             <p>{t('ui.newgame.legend').replace('{n}', String(runs))}</p>
@@ -72,7 +118,16 @@ export function NewGameScreen({
         )}
         <button
           class="primary newgame-start"
-          onClick={() => onStart({ tier, adaptation: ADAPTATION[tier], cleanSlate })}
+          disabled={seedBad}
+          onClick={() =>
+            onStart({
+              tier,
+              adaptation: ADAPTATION[tier],
+              cleanSlate,
+              constitution: constitution || null,
+              seed: parseSeed(seedText),
+            })
+          }
           autoFocus
         >
           {t('ui.newgame.start')}

@@ -10,6 +10,7 @@ import { UiCtx } from './context';
 import { hexOf, portraitFrames, SIZE, TELL_PEAK, tellOf } from './portrait';
 import { t, type SessionSnapshot } from './session';
 import { Empty, humanize, officeName, PartyDot, partyColours, refFor, tf } from './ui';
+import { FavorLedger } from './ledger';
 
 /** The sharpness every portrait is drawn at, at the least (D-106: no hidden faces). */
 export const FACE_FLOOR = 3;
@@ -241,6 +242,8 @@ export function CabinetScene({ snap }: { snap: SessionSnapshot }) {
         </div>
       </section>
       <FactionMoods snap={snap} />
+      {/* D-123: the favor ledger. */}
+      <FavorLedger v={v} />
       {groups.map(([pid, list]) => (
         <section class="block" key={pid || 'none'} aria-label={pid}>
           <h3>{v.parties.find((p) => p.id === pid)?.name ?? t('ui.cabinet.independents')}</h3>

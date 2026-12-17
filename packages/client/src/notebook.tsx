@@ -9,6 +9,7 @@ import { useState } from 'preact/hooks';
 import type { Command, FoggedView } from '@mandate/core';
 import { content, t, type SessionSnapshot } from './session';
 import { Empty, humanize, tf } from './ui';
+import { FlagsInPlay } from './ledger';
 
 function verbLabel(v: FoggedView, id: string): string {
   return v.verbs.catalog.find((c) => c.id === id)?.label ?? humanize(id);
@@ -207,6 +208,8 @@ export function NotebookScene({
       </section>
       {/* M9: your Habit Meter and what the world thinks of you (section 16). */}
       <ReputationPanel snap={snap} />
+      {/* D-123: the flags you can see. */}
+      <FlagsInPlay v={v} />
     </>
   );
 }
