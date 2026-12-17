@@ -32,6 +32,8 @@ export default tseslint.config(
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
+      // The pseudo-locale test build (D-126).
+      'packages/client/dist-pseudo/**',
       'docs/**',
       'packages/client/playwright-report/**',
       'packages/client/test-results/**',
