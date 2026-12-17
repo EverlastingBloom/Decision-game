@@ -117,3 +117,16 @@
   when: [{ verb: reward, target: $T }, { verb: appoint, target: $T }]
   within: 3
   effect: { checkModifier: { source: 'Loyalty rewarded', value: 6 } }
+# M11 slice 4 (D-127): the military and foreign verbs. Force that worked makes the next talks
+# easier; reorganizing the army twice running meets the barracks' resistance.
+- id: guns_then_talks
+  when:
+    - { verb: mission, target: $T, outcome: [success, critical_success] }
+    - { verb: diplomacy, target: $T }
+  within: 2
+  effect: { checkModifier: { source: 'They have seen what you can do', value: 6 } }
+- id: reform_whiplash
+  when: [{ verb: military_reform, target: $T, count: 2 }]
+  within: 2
+  effect:
+    checkModifier: { source: 'Another reorganization', value: -8, visible: false }

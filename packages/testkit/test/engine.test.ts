@@ -50,13 +50,22 @@ describe('term cycle state machine', () => {
     expect(sc.state.tick).toBe(17);
   });
 
+  // A passive run can also end early (a scenario's ending, losing office), so one fixed seed is
+  // not enough (D-127: a new cast made seed 1 end as 'usurped'). No run outlives the limit, and
+  // a run that reaches it ends with termLimit on exactly the last cycle.
   it('ends the run with GameOver(termLimit) after the configured number of terms', () => {
-    const sc = scenario(buildWorld()).advance(200);
-    expect(sc.state.phase).toBe('GameOver');
-    expect(sc.state.gameOver?.cause).toBe('termLimit');
-    expect(sc.state.tick).toBe(
-      loadContent().tunables.run.terms * loadContent().tunables.engine.cyclesPerTerm,
-    );
+    const limit = loadContent().tunables.run.terms * loadContent().tunables.engine.cyclesPerTerm;
+    let reached = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const sc = scenario(buildWorld({ seed })).advance(200);
+      expect(sc.state.phase).toBe('GameOver');
+      expect(sc.state.tick).toBeLessThanOrEqual(limit);
+      if (sc.state.gameOver?.cause === 'termLimit') {
+        expect(sc.state.tick).toBe(limit);
+        reached++;
+      } else expect(sc.state.tick).toBeLessThan(limit);
+    }
+    expect(reached).toBeGreaterThan(0);
   });
 
   it('refills attention and capital income at each Briefing, clamped to caps', () => {

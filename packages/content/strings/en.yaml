@@ -121,6 +121,8 @@ archetype.populist: Populist
 archetype.spymaster: Spymaster
 archetype.dove: Dove
 archetype.dynast: Dynast
+archetype.hawk: Hawk
+archetype.apparatchik: Apparatchik
 
 # M4: verbs, rumors, advice, plots. Flavor text describes; it never grades a choice (section 1A).
 status.honeymoon: The press, the markets, and your partners are still giving you the benefit of the doubt.
@@ -898,6 +900,8 @@ manual.archetype.populist: 'Populists: ambitious, vain, and at their best in fro
 manual.archetype.spymaster: 'Spymasters: suspicious of everyone and skilled at intrigue.'
 manual.archetype.dove: 'Doves: honest negotiators who look for the deal everyone can live with.'
 manual.archetype.dynast: 'Dynasts: family and legacy come first; read them by their kin.'
+manual.archetype.hawk: 'Hawks: they see a threat at every border and want it answered with strength.'
+manual.archetype.apparatchik: 'Apparatchiks: the party machine made them, and they rarely move without it.'
 manual.scenario.military_coup: 'Coups: grievance, then plotting, then recruiting, and only then the move. Warnings come first.'
 manual.scenario.coalition_betrayal: 'Coalition betrayal: a partner wavers, gets courted, and either stays or walks.'
 manual.scenario.bank_run: 'Bank runs: jitters and widening spreads come before the panic. Talk alone can start one.'

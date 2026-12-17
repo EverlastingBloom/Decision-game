@@ -1,5 +1,5 @@
 # Personality archetypes (section 7). Trait distributions for the generator, never scripts.
-# M4 ships 12 (target: 14 by v1).
+# 14, the v1 target: the spec's 12, then Hawk and Apparatchik (M11 slice 4, D-127).
 - id: technocrat
   labelKey: archetype.technocrat
   traits:
@@ -288,3 +288,51 @@
       oratory: [35, 65],
     }
   ideologySpread: 30
+- id: hawk
+  labelKey: archetype.hawk
+  traits:
+    {
+      corruption: [10, 45],
+      ideologyRigidity: [55, 85],
+      ambition: [45, 80],
+      courage: [65, 95],
+      loyalty: [40, 75],
+      vanity: [40, 75],
+      paranoia: [45, 80],
+      competence: [40, 75],
+      foreignInfluence: [0, 15],
+      honesty: [30, 65],
+    }
+  skills:
+    {
+      negotiation: [10, 40],
+      intrigue: [30, 60],
+      administration: [35, 65],
+      military: [55, 90],
+      oratory: [45, 80],
+    }
+  ideologySpread: 20
+- id: apparatchik
+  labelKey: archetype.apparatchik
+  traits:
+    {
+      corruption: [25, 60],
+      ideologyRigidity: [40, 70],
+      ambition: [15, 45],
+      courage: [5, 35],
+      loyalty: [70, 98],
+      vanity: [15, 45],
+      paranoia: [35, 70],
+      competence: [45, 75],
+      foreignInfluence: [0, 20],
+      honesty: [30, 60],
+    }
+  skills:
+    {
+      negotiation: [35, 65],
+      intrigue: [40, 70],
+      administration: [60, 90],
+      military: [0, 20],
+      oratory: [10, 40],
+    }
+  ideologySpread: 15

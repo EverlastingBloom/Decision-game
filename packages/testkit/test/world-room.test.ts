@@ -16,7 +16,7 @@ describe('Resign (M10 slice 7)', () => {
     expect(r.errors).toEqual([]);
     expect(r.state.phase).toBe('GameOver');
     expect(r.state.gameOver?.cause).toBe('resigned');
-    expect(validateState(r.state, content)).toEqual([]);
+    expect(validateState(r.state)).toEqual([]);
     expect(w.engine.dispatch(r.state, { t: 'AdvancePhase' }).errors.length).toBeGreaterThan(0);
     expect(w.engine.dispatch(r.state, { t: 'Resign' }).errors.length).toBeGreaterThan(0);
     const v = buildView(r.state, content);
@@ -79,6 +79,6 @@ describe('a scenario effect on debt/GDP keeps the debt identity (D-122 regressio
     expect(moved).toBeCloseTo(10, 6);
     expect(e.debtToGdp).toBeCloseTo(before + 10, 6);
     expect(Math.abs(e.debtToGdp - (e.debt / e.gdp) * 100)).toBeLessThan(1e-9);
-    expect(validateState(s, content)).toEqual([]);
+    expect(validateState(s)).toEqual([]);
   });
 });

@@ -7,7 +7,9 @@
 - **Slice 1 done:** `pnpm bench` times the engine per cycle after content loads (section 20 budget: p95 under 50 ms; heap growth bounded over 200 cycles, 64 MB proposed) in the observer sandbox so runs reach 200 cycles. Competent bot, 3 x 200 cycles: mean 13.5 ms, p95 17.1 ms, worst 40.4 ms, heap +3.8 MB. CI runs it after the gate tier; the nightly soak now checks scenario coverage (D-124).
 - **Slice 2 done:** `pnpm test:coverage` enforces the section 20 floors on core in CI (lines 85%, branches 75%; math and checks 95% of lines). Today: lines 94.5%, branches 81.6% (D-125).
 - **Slice 3 done:** `pnpm test:pseudo` builds the pseudo-locale (every string accented, bracketed, 35% longer) and scans every room and tab at 100% and 200% for cut-off text, in CI. It found and fixed four layout cuts and 124 missing string keys (labels that used to be built from ids), two of them War Room bugs. Still English in content: verb labels and bill titles (D-126).
-- **Next:** slice 4, the content inventory against section 19.
+- **Slice 4a done:** `pnpm content:lint` prints the section 19 inventory against the v1 targets, and a test holds the MVP floors. Archetypes (Hawk, Apparatchik) and synergies (guns then talks, reform whiplash) reach v1. Open: bill templates 0/25 (below the MVP floor of 8: an M5 leftover), clauses 25/70, nations 1/4 (D-127).
+- **CI green again** (D-127): it had failed on every run since #28. The gates job never built the content bundle, one test did not type-check, and DECISIONS.md was not Prettier-formatted.
+- **Next:** slice 4b, bill templates on the draft screen.
 
 ## M10: Military and Foreign Policy (plan: D-104)
 

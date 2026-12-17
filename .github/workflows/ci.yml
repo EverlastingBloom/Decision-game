@@ -72,6 +72,9 @@ jobs:
           node-version: 20
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The client tests import the built bundle (dist/bundle.json), which a fresh checkout lacks (D-127).
+      - name: Content build
+        run: pnpm content:build
       - name: Full gates and statistical bands
         run: pnpm test:gates
       # Section 20 budget (D-124): engine p95 per cycle under 50 ms, heap growth bounded over 200 cycles.
@@ -93,5 +96,6 @@ jobs:
           node-version: 20
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm content:build
       # --coverage (D-122): fails if any scenario never fires.
       - run: pnpm sim:soak --runs 2000 --cycles 40 --coverage

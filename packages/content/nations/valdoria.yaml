@@ -198,7 +198,7 @@ cast:
       role: minister,
       office: minister_defense,
       count: 1,
-      archetypes: { soldier: 2, survivor: 1, fixer: 1 },
+      archetypes: { soldier: 2, survivor: 1, fixer: 1, hawk: 1 },
       party: government,
       faction: null,
     }
@@ -222,7 +222,7 @@ cast:
       role: minister,
       office: minister_labor,
       count: 1,
-      archetypes: { reformer: 1, zealot: 1, survivor: 1 },
+      archetypes: { reformer: 1, zealot: 1, survivor: 1, apparatchik: 1 },
       party: government,
       faction: null,
     }
@@ -238,7 +238,7 @@ cast:
       role: speaker,
       office: speaker,
       count: 1,
-      archetypes: { survivor: 2, technocrat: 1 },
+      archetypes: { survivor: 2, technocrat: 1, apparatchik: 1 },
       party: government,
       faction: null,
     }
@@ -262,7 +262,7 @@ cast:
       role: general,
       office: army_chief,
       count: 1,
-      archetypes: { soldier: 4, survivor: 1, zealot: 1 },
+      archetypes: { soldier: 4, survivor: 1, zealot: 1, hawk: 1 },
       party: none,
       faction: military,
     }
@@ -270,7 +270,7 @@ cast:
       role: general,
       office: null,
       count: 2,
-      archetypes: { soldier: 3, survivor: 1, zealot: 1, fixer: 1 },
+      archetypes: { soldier: 3, survivor: 1, zealot: 1, fixer: 1, hawk: 1 },
       party: none,
       faction: military,
     }
@@ -339,6 +339,7 @@ filler:
         populist: 1,
         dove: 1,
         dynast: 1,
+        apparatchik: 2,
       },
     party: any,
     faction: null,
@@ -403,7 +404,7 @@ neighbors:
     tradeDependence: [5, 15]
     # A commodity producer: its instability swings commodity prices (a world shock).
     commodityExposure: [0.55, 0.75]
-    leader: { soldier: 2, populist: 1, zealot: 1 }
+    leader: { soldier: 2, populist: 1, zealot: 1, hawk: 1 }
   - id: ostrel
     name: Ostrel
     archetype: regionalPower

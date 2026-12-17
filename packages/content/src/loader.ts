@@ -260,4 +260,5 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
 
 export type { LintIssue } from './lint';
 export { lintContent } from './lint';
+export { contentInventory, formatInventory, type InventoryRow } from './inventory';
 export { lintClientSource, lintUiLabels, VALUE_JUDGING } from './ui-lint';

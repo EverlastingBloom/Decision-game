@@ -377,6 +377,48 @@ describe('synergies (section 6)', () => {
     const n = prepareVerb(s, content, playerItem(s, 'leak', { kind: 'actor', id: victim }))!;
     expect(n.inputs.extra.some((m) => m.source === 'synergy:expose_chain')).toBe(false);
   });
+
+  it('M11 (D-127): a mission that worked makes the next diplomacy easier; a second military reform meets resistance', () => {
+    const { s } = freshWorld(42);
+    const nation = Object.keys(s.world.nations).sort()[0]!;
+    const rec = (seq: number, verb: string, targetKey: string, tags: string[], tier: string) => ({
+      seq,
+      tick: s.tick,
+      verb,
+      actor: s.player.actorId,
+      side: 'player' as const,
+      targetKey,
+      tags,
+      tier: tier as never,
+      fallback: false,
+      event: brand<never>('ev:0'),
+    });
+    const onNation: TargetRef = { kind: 'nation', id: nation as never };
+    const guns = (tier: string) => {
+      s.verbs.history = [
+        rec(1, 'mission', `nation:${nation}`, ['mission', 'force', 'military'], tier),
+      ];
+      const p = prepareVerb(s, content, playerItem(s, 'diplomacy', onNation))!;
+      return p.inputs.extra.find((m) => m.source === 'synergy:guns_then_talks')?.value;
+    };
+    expect(guns('success')).toBe(6);
+    expect(guns('failure')).toBeUndefined();
+    const army: TargetRef = { kind: 'institution', id: 'military' as never };
+    s.verbs.history = [
+      rec(
+        2,
+        'military_reform',
+        'institution:military',
+        ['reform', 'military', 'policy'],
+        'success',
+      ),
+    ];
+    const r = prepareVerb(s, content, playerItem(s, 'military_reform', army))!;
+    expect(r.inputs.extra.find((m) => m.source === 'synergy:reform_whiplash')?.value).toBe(-8);
+    s.verbs.history = [];
+    const first = prepareVerb(s, content, playerItem(s, 'military_reform', army))!;
+    expect(first.inputs.extra.some((m) => m.source === 'synergy:reform_whiplash')).toBe(false);
+  });
 });
 
 describe('contested groups (section 6)', () => {

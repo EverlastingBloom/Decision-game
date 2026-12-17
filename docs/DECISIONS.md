@@ -1775,6 +1775,7 @@ D-119 is the Design session's (main menu and saves). This slice adds the six sec
   | Oracle    | 98 / 95 / 73 / 63% | 95 / 90 / 70 / 65% |
 
   Every move is toward the section 17 bands. The new cause `usurped` ends 1 of 160 Competent runs, 11 of 160 Random, and 18 of 160 Habitual: a deputy fills the gap a weak leader leaves. Bots never take the outs on purpose, so it is a cost of weakness the player can answer.
+
 ## D-122 · M10 slice 7: the World room, senate and presidency panels, Resign, scenario coverage
 
 **Context.** Slice 7 of the M10 plan (D-104): the client surfaces for sections 12 and 13 (the war room, summits, missions), the second chamber and presidency from D-118, a way to step down, and the gate that every section 15 scenario fires in 2,000 soak runs.
@@ -1804,6 +1805,7 @@ D-119 is the Design session's (main menu and saves). This slice adds the six sec
 **Release check.** `pnpm desktop:build` builds the installer; the World room checked in Edge (Playwright `msedge`) against the release bundle at 100% and 200% zoom. Army sizes are grouped in English, whatever the machine locale.
 
 **Tests.** `world-room.test.ts` (6), `quiet.test.ts` (+1). Gate tier: 72 files, 672 tests.
+
 ## D-123 · Alpha gate review: five systems without a client surface, closed
 
 **Context.** The Alpha checklist (`docs/PRODUCTION.md`, end of M10) asks that every system has a client surface. An audit compared every `Command` the engine accepts and every `FoggedView` section with what the client sends and reads. Five gaps: the agenda focus (`SetAgenda`, the Agenda phase's main act in section 4 and one of the two ways to attend a faction's tension meter in section 17), expelling a member of your party (`Expel`, section 9, also a counter in a leadership spill), the favor ledger (`view.favors`, the desk's ledger in section 18), visible flags (`view.visibleFlags`, section 15), and the new-game screen's constitution preset and seed (section 18 lists "Seed input, template, constitution preset, tier, adaptation dial"; only the tier was there, so the D-118 presets and the D-122 senate and presidency panels could not be reached in play). `view.coalition` is unused but superseded by `coalitionDetail`, so it is not a gap.
@@ -1821,6 +1823,7 @@ D-119 is the Design session's (main menu and saves). This slice adds the six sec
 **Files shared with the Design session.** `newgame.tsx`, `session.ts`, `main.tsx`, and `en.yaml` carry that session's uncommitted edits, so this commit holds HEAD plus only these changes; the working copies carry both.
 
 **Tests.** `ledger.test.ts` (3). Gate tier: 73 files, 675 tests.
+
 ## D-124 · M11 plan (content, balance, art, audio, polish), and slice 1: the performance bench
 
 **Context.** M10 is feature complete (D-122, D-123); alpha closes on the user's release-.exe playtest. M11 (section 21) brings content to the v1 inventory (section 19), tunes balance, replaces placeholder art, adds adaptive audio, and runs the accessibility, localization, and performance passes. Its gate: a clean content linter, soak and balance sign-off per tier, the accessibility checklist, and deliberate visual baselines. `docs/PRODUCTION.md` lists the beta checklist and orders the first production slices.
@@ -1859,6 +1862,7 @@ D-119 is the Design session's (main menu and saves). This slice adds the six sec
 **Truncation rule (proposed; the spec says "no clipping at 200%").** A one-line ellipsis or a line clamp passes only when the full text is in a `title` on the line or around it, so it stays readable on hover. Plain clipping never passes. The ribbon drops words on purpose as it narrows; with this rule it now carries the full text: the breadcrumb (nation, term, cycle, phase), the phase hint, and the two capital meters have tooltips.
 
 **What the scan found and fixed.**
+
 - At 200%, the capital labels wrapped to three lines and ran off the top of the ribbon: now two lines at most, clamped, with the tooltip. English fits whole.
 - The party card squeezed the leader's name into a 45 px column beside a long government tag: the header wraps, and the tag drops below.
 - The Inbox toggle shrank below its own word when the action tray filled: it keeps its width.
@@ -1869,3 +1873,30 @@ D-119 is the Design session's (main menu and saves). This slice adds the six sec
 **Not done here (gap).** Content still carries English directly in some fields: verb labels and bill and clause titles. Section 19 says content refers to string keys. Moving those to keys changes the content schema and the view, so it is its own slice in the localization pass. Proper names (people, parties, nations, regions) stay as they are. The Silkscreen pixel font has no accented glyphs, so accented text in headings falls back to another font (art and Design: a font with Latin Extended, or a fallback chosen on purpose). The gap register row in `docs/PRODUCTION.md` (localization) is in another session's uncommitted file; it should read Partial.
 
 **Checks.** Seeds 5, 7, 11, 23, 42, and 99 pass at both sizes; undoing one fix makes the scan fail. Release build checked in Edge in English at 100% and 200%.
+
+## D-127 · M11 slice 4a: the content inventory report; archetypes and synergies to v1
+
+**Decision.** `pnpm content:lint` now prints section 19's inventory: each content type, how many ship, and the MVP and v1 targets (`content/src/inventory.ts`; the targets are the spec's numbers, so they live beside the linter, not in YAML). It is a report, not a lint rule: the M11 gate asks for v1, and the gaps close slice by slice. `testkit/test/content-inventory.test.ts` holds every type at its MVP floor, except gaps named in the test with the slice that closes them, so a closed gap must leave the list.
+
+**Where content stands** (have / v1): verbs 37/24, clauses 25/70, bill templates 0/25, systemic events 184/70, sprouts 47/45, scenarios 13/12, synergies 24/24, counters 28/28, archetypes 14/14, constitutions 6/5, nations 1/4; portrait parts are procedural until the art session ships them.
+
+**Bill templates are below the MVP floor (0 of 8).** Section 9's draft screen lets the player "pick a template or start empty", and M5 built only the empty start. This is a gap left over from M5, not new scope; slice 4b builds it (content, schema, the view, and the draft screen).
+
+**Filled here.**
+
+- Two archetypes, the spec's 12 being its examples. **Hawk** is the Dove's opposite: brave, rigid, suspicious, militarily skilled, poor at talks. **Apparatchik** is the party machine's own: very loyal, cautious, a good administrator with little ambition. Cast weights put Hawks at the defence ministry, among the generals, and as a possible leader of the hostile neighbour; Apparatchiks among backbenchers, in the speaker's chair, and at the labour ministry. Over 20 seeds they appear 12 and 15 times in casts of about 30. Strings and Field Manual notes added.
+- Two synergies on the M10 verbs, which had none. **guns_then_talks**: a mission against a nation that succeeded within 2 cycles gives the next diplomacy with that nation +6. **reform_whiplash**: a second military reform on the army within 2 cycles takes a hidden -8 (section 6 asks for negative rules too).
+
+**Replays.** The cast changed, so both golden replays were re-recorded with new final hashes (seed 1 eb012d6be92c64e6, seed 2 a36373e2b9a3e1e0).
+
+**CI had been red since run #28 (D-080, 2026-11).** Found while checking this slice; the logs need a GitHub sign-in, so the causes come from the run annotations and a clean local checkout of HEAD run step by step. Three causes, all fixed here:
+
+- **Gates job:** it never ran `pnpm content:build`, and the client tests import the built bundle, so every gate run failed on a fresh machine (since the job split, D-108). It now builds the content first, and so does the nightly soak.
+- **Check job, typecheck:** `world-room.test.ts` (D-122) passed the content bundle to `validateState`, which takes options. It ran, but did not type-check.
+- **Check job, Prettier:** missing blank lines in D-122 to D-127.
+
+Also, the term-limit test in `engine.test.ts` assumed seed 1 lasts the whole run. With the new cast, that run ends as `usurped`. It now checks six seeds: no run outlives the limit, and a run that reaches it ends with `termLimit` on exactly the last cycle.
+
+The causes of runs #28 to #74 before these are not known; whatever they were, a clean checkout of this commit passes every CI step locally.
+
+**Next (slices 4b to 4d).** Bill templates; clauses from 25 to 70 across tax, spending, labour, energy, security, rights, and federalism; and three more nation templates.
