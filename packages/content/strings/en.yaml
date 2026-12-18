@@ -17,6 +17,7 @@ redline.no_austerity: No austerity government
 redline.no_open_borders: No open borders
 redline.no_moral_policing: No moral policing
 redline.no_strongman_rule: No strongman rule
+redline.no_secular_state: 'No secular state'
 
 # Coalition clauses (section 9). {position} is the promised position, {party} the beneficiary.
 clause.policy.economic: Keep economic policy near {position}
@@ -1528,6 +1529,11 @@ ui.flags.none: 'Nothing you can see.'
 ui.flags.about: '{flag}: {who}'
 ui.flags.detail: '{flag} ({detail})'
 ui.newgame.constitution: 'Constitution'
+ui.newgame.nation: 'Nation'
+nation.valdoria.blurb: 'A mid-income parliamentary republic of five parties, in a defence pact with a distant great power.'
+nation.ardesh.blurb: 'A large, fast-growing presidential republic: commodity money, deep inequality, a strong army.'
+nation.lunmark.blurb: 'A small, rich consensus democracy with high trust, an ageing electorate and an island region that wants more say.'
+nation.sarvenia.blurb: 'A young democracy fifteen years out of one-party rule, between its old patron and a bloc that is not sure it wants it.'
 ui.newgame.constitution.own: 'The nation’s own ({name})'
 ui.newgame.seed: 'World seed'
 ui.newgame.seed.random: 'Leave blank for a new world'

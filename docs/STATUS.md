@@ -12,7 +12,8 @@
 - **Slice 4b done:** twelve bill templates (MVP 8): the draft screen starts from an empty bill or a template whose clauses and parameters the player can change. A lint rule keeps template and clause parameters on their steps; it fixed a clause default the engine rounded away (D-128).
 - **Slice 4c done:** twenty more clauses (45 of 70) across energy, tax, finance, trade, agriculture, welfare, labour, health, education, housing, security, rights, federalism, and defence; bill templates reach 25, the v1 target (D-129).
 - **Slice 4d done:** 26 more clauses; the library is at its v1 size, 71 of 70 (D-130).
-- **Next:** slice 4e, three nation templates.
+- **Slice 4e done:** Ardesh, Lunmark and Sarvenia join Valdoria (4 of 4) and are chosen on the new-game screen; Valdoria stays the default. Debt now has a floor of zero (D-131). Section 19 content meets every v1 count except portrait parts (art session).
+- **Next:** slice 5 (ScenarioPack), per plan D-124.
 
 ## M10: Military and Foreign Policy (plan: D-104)
 

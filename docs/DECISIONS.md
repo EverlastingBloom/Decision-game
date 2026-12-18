@@ -1970,3 +1970,31 @@ The 25 templates stay as they are (25 is the v1 target); the new clauses are dra
 **Replays.** Re-recorded (seed 1 d216ab00863958ec, seed 2 d7e93bcfdc3f3939).
 
 **Left for v1 content:** three nation templates (slice 4e). Section 19 counts portrait parts, but they are the art session's.
+
+## D-131 · M11 slice 4e: three more nations, and a nation picker
+
+**Decision.** Three nation templates join Valdoria, so section 19's count of 4 is met. Each one tests the systems from a different side:
+
+- **Ardesh:** a large, fast-growing presidential republic (its own constitution is the presidential-republic preset). Commodity exports, deep inequality, a weak press, a big army, a rival across the mountains, and a distant patron that holds the defence pact.
+- **Lunmark:** a small, rich Rhine-style consensus democracy. Six parties, high trust, low corruption, a pensioners' party, an island party, a revisionist neighbour across the strait, a trade pact with the regional power, and a place in the hegemon's bloc.
+- **Sarvenia:** a fragile semi-presidential democracy fifteen years out of one-party rule. Expensive money, a trade deficit, thin trust, deep corruption, strong oligarchs, a restless army, its old patron next door, and no bloc or pact.
+
+All three share Valdoria's offices, cast roles and filler (the engine and every role-based scenario rely on them). They differ in economy, society, regions, the party pool, faction strengths, the military, the bureaucracy, volatility and the neighbourhood. Red lines reuse the existing ids except one new one: `no_secular_state`, Heritage Front's line against a socially liberal government.
+
+**The default is explicit.** Templates load in file-name order, and `content.nations[0]` is the default everywhere (core, client, goldens), so a template whose file name sorted before Valdoria's would have silently changed it. The new optional `default: true` field marks Valdoria, the loader puts the default first, and lint requires exactly one default once there are two or more nations. The schema change is additive, so `CONTENT_SCHEMA_VERSION` stays at 11. Valdoria plays exactly as before: both golden replays end on the same hashes, and only the content hash moved.
+
+**The new-game screen** gets a Nation select above the constitution, with a one-line description for each nation (`nation.<id>.blurb`). The descriptions say what a nation is, not how hard it is (FAFO). Changing the nation resets the constitution to that nation's own, since the preset list leaves the nation's own constitution out. Saves already carry `templateId`, so loading needs nothing new.
+
+**Sims:** `--nation <id>` on `sim:run` and `sim:soak`.
+
+**Tests:** `nations.test.ts` checks that every template generates a valid world under its own constitution with its own neighbours and plays 12 ticks with a bot on two seeds, and that lint enforces a single default. `string-keys.test.ts` requires a description for every nation.
+
+**Checks:** a 300-run, 40-cycle soak of each new nation found 0 failures.
+
+**An engine fix the new nations found.** The economy test runs every template for 100 neutral-policy cycles. Under neutral policy, nominal growth outruns fixed spending, so deficits turn into surpluses (fiscal drag). Valdoria drifts that way too (seed 3: 66% to 28% of GDP over 100 cycles). Sarvenia's higher inflation carried its debt below zero (seed 3: −10%), which section 11 rules out. Debt now has a floor of zero: a surplus beyond the last bond retired is spent (there is no sovereign fund), and the deficit still reports the flow. A regression test pins it. No golden moved: no recorded run reaches zero debt.
+
+**Sarvenia tuning.** Its first ranges (debt 60–85%, deficit 3–5.5, bond yield 7–10%, growth 0–3%) put some seeds in a debt spiral on cycle one, with no choice made (seed 8: 317% after 100 cycles), against the rule that disasters follow choices and are telegraphed. The ranges are now debt 55–75%, deficit 2.5–4.5, yield 6–8.5% and growth 0.5–3%. Over 100 seeds, Sarvenia's neutral-policy debt stays between 0% and 100% of GDP.
+
+**Found, not changed.** The same 100-seed sweep shows Valdoria above the test's 110% debt ceiling on seeds 8 and 62 (133% and 135%); the test samples five seeds, none of them those two. Valdoria's tuning sits under the balance bands, so it is left to the balance sign-off (slice 6).
+
+**Not done.** The balance bands (section 17) are still measured on Valdoria alone. A per-nation survival table belongs in the balance sign-off (slice 6).

@@ -95,6 +95,9 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
   const errors: LintIssue[] = [];
   const rel = (f: string): string => relative(root, f).replace(/\\/g, '/');
 
+  const isDefault = (n: unknown): boolean =>
+    typeof n === 'object' && n !== null && (n as { default?: boolean }).default === true;
+
   function load<S extends ZodTypeAny>(folder: string, schema: S, many: boolean): unknown[] {
     const items: unknown[] = [];
     for (const file of listYaml(join(root, folder))) {
@@ -124,7 +127,10 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
   const tunables = load('tunables', tunablesSchema, false);
   const archetypes = load('archetypes', archetypeSchema, true);
   const constitutions = load('constitutions', constitutionSchema, true);
-  const nations = load('nations', nationTemplateSchema, true);
+  // The default nation first (D-131): `nations[0]` is the default everywhere.
+  const nations = load('nations', nationTemplateSchema, true).sort(
+    (a, b) => Number(isDefault(b)) - Number(isDefault(a)),
+  );
   const names = load('names', namesSchema, false);
   const verbs = load('verbs', verbSchema, true);
   const economy = load('economy', economySchema, false);

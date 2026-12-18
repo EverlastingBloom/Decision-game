@@ -410,7 +410,9 @@ export function economySubstep(
   econ.spending = flows.spending;
 
   // 7. debt and bond yield (debt identity holds after every sub-step)
-  econ.debt += deficitAbs / MONTHS;
+  // D-131: debt never goes below zero. A surplus beyond the last bond retired is not modelled
+  // (there is no sovereign fund), so it is spent; the deficit still reports the flow.
+  econ.debt = Math.max(0, econ.debt + deficitAbs / MONTHS);
   econ.deficit = (deficitAbs / econ.gdp) * 100;
   econ.debtToGdp = (econ.debt / econ.gdp) * 100;
   const B = E.bonds;

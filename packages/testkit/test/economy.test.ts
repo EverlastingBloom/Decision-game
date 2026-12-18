@@ -80,9 +80,10 @@ describe('economy v1 (section 11)', () => {
           expect(v, `${template.id} seed ${seed} ${path}`).toBeLessThanOrEqual(hi);
         }
         // and stays plausibly calm without any player action
-        expect(s.nation.econ.inflation).toBeGreaterThan(0);
-        expect(s.nation.econ.inflation).toBeLessThan(6);
-        expect(s.nation.econ.debtToGdp).toBeLessThan(110);
+        const at = `${template.id} seed ${seed}`;
+        expect(s.nation.econ.inflation, at).toBeGreaterThan(0);
+        expect(s.nation.econ.inflation, at).toBeLessThan(6);
+        expect(s.nation.econ.debtToGdp, at).toBeLessThan(110);
         expect(validateState(s)).toEqual([]);
       }
     }
@@ -97,6 +98,18 @@ describe('economy v1 (section 11)', () => {
         Math.abs(s.nation.econ.debtToGdp - (s.nation.econ.debt / s.nation.econ.gdp) * 100),
       ).toBeLessThan(1e-9);
     }
+  });
+
+  it('a surplus never takes debt below zero (D-131 regression: Sarvenia, seed 3)', () => {
+    const s = world(5);
+    s.nation.econ.debt = 0.5;
+    s.nation.econ.debtToGdp = (0.5 / s.nation.econ.gdp) * 100;
+    s.nation.econ.policy.taxAdjust += 15; // a large surplus
+    const events: EconEvent[] = [];
+    for (let k = 0; k < 12; k++) economySubstep(s, content, k % 3 === 2, events);
+    expect(s.nation.econ.deficit).toBeLessThan(0);
+    expect(s.nation.econ.debt).toBe(0);
+    expect(s.nation.econ.debtToGdp).toBe(0);
   });
 
   it('sign test: raising the policy rate lowers inflation and growth, with a lag', () => {

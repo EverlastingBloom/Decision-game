@@ -28,6 +28,8 @@ export interface RunChoice {
   cleanSlate: boolean;
   /** D-123: a constitution preset, or null for the nation's own. */
   constitution: string | null;
+  /** D-131: the nation template, or null for the default. */
+  nation: string | null;
   /** D-123: a seed to replay a world, or null for a fresh one. */
   seed: number | null;
 }
@@ -49,9 +51,10 @@ export function NewGameScreen({
   const [tier, setTier] = useState<Tier>('Statesman');
   const [cleanSlate, setCleanSlate] = useState(false);
   const [constitution, setConstitution] = useState('');
+  const [nation, setNation] = useState(content.nations[0]?.id ?? '');
   const [seedText, setSeedText] = useState('');
   const seedBad = seedText.trim() !== '' && parseSeed(seedText) === null;
-  const own = content.nations[0]?.constitution ?? '';
+  const own = content.nations.find((n) => n.id === nation)?.constitution ?? '';
   const runs = knowledge?.runsCompleted ?? 0;
   return (
     <div class="newgame" role="main">
@@ -73,6 +76,24 @@ export function NewGameScreen({
           ))}
         </div>
         <div class="newgame-setup">
+          <label class="field">
+            <span>{t('ui.newgame.nation')}</span>
+            <select
+              value={nation}
+              onChange={(e) => {
+                setNation(e.currentTarget.value);
+                // The preset list leaves out the nation's own constitution, so start from it.
+                setConstitution('');
+              }}
+            >
+              {content.nations.map((n) => (
+                <option key={n.id} value={n.id}>
+                  {n.name}
+                </option>
+              ))}
+            </select>
+            <span class="note">{t(`nation.${nation}.blurb`)}</span>
+          </label>
           <label class="field">
             <span>{t('ui.newgame.constitution')}</span>
             <select value={constitution} onChange={(e) => setConstitution(e.currentTarget.value)}>
@@ -125,6 +146,7 @@ export function NewGameScreen({
               adaptation: ADAPTATION[tier],
               cleanSlate,
               constitution: constitution || null,
+              nation: nation || null,
               seed: parseSeed(seedText),
             })
           }

@@ -1,6 +1,6 @@
 /**
  * pnpm sim:soak --runs 500 --cycles 20 [--bot random] [--start 1] [--full] [--jobs N]
- *               [--constitution presidential_republic] [--coverage]
+ *               [--constitution presidential_republic] [--nation <template id>] [--coverage]
  * --coverage (M10 slice 7, D-122): also count, per scenario, the runs that started it, and fail
  * when any scenario in content never fired (the alpha gate runs it at --runs 2000).
  * Runs many seeded games; asserts zero invariant failures, no exceptions, no stuck phases,
@@ -21,6 +21,7 @@ const bot = str(args, 'bot', 'random');
 const roundTrip = args['full'] === true;
 const jobs = num(args, 'jobs', defaultJobs());
 const constitution = str(args, 'constitution', '') || null;
+const nation = str(args, 'nation', '') || null;
 const coverage = args['coverage'] === true;
 
 // Validate after every dispatch (throws on the first violation), full re-serialization with --full.
@@ -43,6 +44,7 @@ function soak(i: number): Soak {
     cycles,
     bot,
     constitution,
+    nation,
     validateEachDispatch: true,
     roundTripEachDispatch: roundTrip,
   });

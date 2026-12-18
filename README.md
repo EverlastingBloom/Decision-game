@@ -24,7 +24,7 @@ packages/
 pnpm install
 pnpm content:build
 pnpm test
-pnpm sim:run --seed 42 --cycles 20 --bot random
+pnpm sim:run --seed 42 --cycles 20 --bot random   # --nation ardesh, lunmark or sarvenia (D-131)
 pnpm sim:balance --runs 40   # survival by tier and bot (docs/BALANCE.md)
 pnpm sim:adapt                # how the world learns a habit, and answers it
 pnpm dev

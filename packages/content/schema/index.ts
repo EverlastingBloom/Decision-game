@@ -592,6 +592,11 @@ export const nationTemplateSchema = z
   .object({
     id: z.string().regex(/^[a-z_]+$/),
     name: z.string(),
+    /**
+     * M11 slice 4e (D-131): the nation a new game starts in unless the player picks another. The
+     * loader puts it first, so `nations[0]` is the default whatever the file names are.
+     */
+    default: z.boolean().optional(),
     constitution: z.string(),
     population: range,
     econ: z

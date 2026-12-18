@@ -55,6 +55,8 @@ export interface RunOptions {
   adaptation?: WorldState['difficulty']['adaptation'];
   /** M10 slice 6b: a constitution preset in place of the template's. */
   constitution?: string | null;
+  /** M11 slice 4e (D-131): a nation template other than the default. */
+  nation?: string | null;
 }
 
 export function makeEngine(
@@ -68,7 +70,10 @@ export function makeEngine(
 
 /** Play `cycles` full cycles (or until GameOver) with a bot, recording a replay. */
 export function runGame(engine: Engine, opts: RunOptions): RunResult {
-  const base = defaultSetup(opts.seed, { constitutionId: opts.constitution ?? null });
+  const base = defaultSetup(opts.seed, {
+    constitutionId: opts.constitution ?? null,
+    ...(opts.nation ? { templateId: opts.nation } : {}),
+  });
   const rec = recordReplay(engine, {
     ...base,
     difficulty: {

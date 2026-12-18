@@ -792,6 +792,7 @@ function App() {
       adaptation: c.adaptation,
       knowledge: kb,
       constitutionId: c.constitution,
+      templateId: c.nation,
     });
     setRun((cur) => ({ session, n: (cur?.n ?? 0) + 1 }));
   };

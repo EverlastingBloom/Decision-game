@@ -33,6 +33,8 @@ export interface RunOptions {
   knowledge?: KnowledgeBase | null;
   /** D-123: a constitution preset id, or null for the nation's own. */
   constitutionId?: string | null;
+  /** D-131: the nation template; the default (first) one when absent. */
+  templateId?: string | null;
 }
 
 export interface SessionSnapshot {
@@ -57,7 +59,7 @@ export class GameSession {
     });
     this.state = this.engine.init({
       seed: opts.seed,
-      templateId: content.nations[0]?.id ?? 'valdoria',
+      templateId: opts.templateId ?? content.nations[0]?.id ?? 'valdoria',
       difficulty: {
         tier: opts.tier ?? 'Statesman',
         adaptation: opts.adaptation ?? 'Observant',

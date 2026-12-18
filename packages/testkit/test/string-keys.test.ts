@@ -60,6 +60,11 @@ describe('string keys for the ids the client shows (D-126)', () => {
     ).toEqual([]);
   });
 
+  it('every nation template (the new-game screen describes each, D-131)', () => {
+    const S = content.strings['en'] ?? {};
+    expect(content.nations.map((n) => `nation.${n.id}.blurb`).filter((k) => !(k in S))).toEqual([]);
+  });
+
   it('every clause parameter (the draft screen labels its sliders with them)', () => {
     const names = content.clauses.flatMap((c) => c.params.map((p) => p.name));
     expect(missing('param.', names)).toEqual([]);

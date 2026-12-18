@@ -72,6 +72,17 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
     for (const d of dupes(ids)) err('duplicate-id', name, d, `duplicate id "${d}"`);
   }
 
+  // D-131: with more than one nation, exactly one is the default a new game starts in.
+  const defaults = data.nations.filter((n) => n.default === true);
+  if (data.nations.length > 1 && defaults.length !== 1)
+    err(
+      'nation-default',
+      'nations',
+      'default',
+      `${defaults.length} nation templates are marked default`,
+      'mark exactly one with default: true',
+    );
+
   // M5 clause library (section 10): deltas read only the clause's parameters; metrics are
   // from the supported vocabulary; every effect does something.
   const METRIC =

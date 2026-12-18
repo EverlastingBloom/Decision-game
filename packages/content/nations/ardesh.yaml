@@ -1,0 +1,448 @@
+# Nation template (M11 slice 4e, D-131): a large, fast-growing presidential republic. Commodity
+# money, deep inequality, a strong army, a press that is only half free.
+# Every number is a [min, max] range sampled by the seeded generator.
+id: ardesh
+name: Ardesh
+constitution: presidential_republic
+population: [30000000, 45000000]
+econ:
+  gdp: [300, 420] # billions, local currency
+  gdpGrowth: [2.5, 4.5]
+  inflation: [4.0, 7.0]
+  unemployment: [7.0, 11.0]
+  debtToGdp: [35, 55]
+  deficit: [2.0, 4.0]
+  tradeBalance: [-1, 4]
+  currency: [90, 110]
+  bondYield: [5.5, 8.0]
+  centralBankRate: [5.0, 7.0]
+  bankFragility: [25, 40] # hidden; rises with credit booms
+  neutralRealRate: [1.0, 1.5]
+  inflationTarget: [4, 4]
+  worldRate: [3, 3]
+  sectorShares: # relative weights, normalized by the generator
+    agriculture: [12, 18]
+    industry: [18, 24]
+    energy: [12, 18]
+    tech: [3, 6]
+    finance: [5, 8]
+    services: [22, 28]
+    public: [10, 14]
+society:
+  stability: [45, 60]
+  approval: [42, 55]
+  unrest: [20, 35]
+  gini: [40, 47]
+  mediaFreedom: [35, 55]
+  institutionalTrust: [30, 45]
+  corruption: [45, 60]
+security:
+  crime: [30, 50]
+  terrorThreat: [10, 25]
+regions:
+  count: [5, 6]
+  ruralShare: 0.6
+  unrest: [15, 35]
+  separatism: [5, 25]
+parties:
+  count: 5
+  pool:
+    - name: National Development Party
+      short: NDP
+      ideology: { economic: 15, social: 25, national: 35, authority: 25 }
+      popularity: [22, 32]
+      cohesion: [60, 80]
+    - name: Workers' and Farmers' Union
+      short: WFU
+      ideology: { economic: -45, social: 10, national: 10, authority: 5 }
+      popularity: [18, 26]
+      cohesion: [55, 75]
+      redLines: [{ id: no_austerity, target: 'economic>35' }]
+    - name: Democratic Opening
+      short: DO
+      ideology: { economic: 30, social: -30, national: -15, authority: -35 }
+      popularity: [10, 18]
+      cohesion: [45, 65]
+      redLines: [{ id: no_strongman_rule, target: 'authority>30' }]
+    - name: Faith and Nation
+      short: FN
+      ideology: { economic: 0, social: 55, national: 50, authority: 35 }
+      popularity: [8, 15]
+      cohesion: [65, 85]
+      redLines: [{ id: no_open_borders, target: 'national<-15' }]
+    - name: Highland Federation
+      short: HF
+      ideology: { economic: -10, social: 10, national: -35, authority: -10 }
+      popularity: [5, 10]
+      cohesion: [60, 80]
+    - name: Free Enterprise League
+      short: FEL
+      ideology: { economic: 55, social: 5, national: 5, authority: 0 }
+      popularity: [4, 9]
+      cohesion: [50, 70]
+    - name: Ecology Now
+      short: EN
+      ideology: { economic: -20, social: -40, national: -20, authority: -20 }
+      popularity: [3, 7]
+      cohesion: [50, 70]
+factions:
+  - {
+      id: military,
+      kind: military,
+      nameKey: faction.military,
+      strength: [65, 85],
+      loyaltyToPlayer: [35, 55],
+      tension: [15, 30],
+    }
+  - {
+      id: unions,
+      kind: unions,
+      nameKey: faction.unions,
+      strength: [40, 60],
+      loyaltyToPlayer: [25, 50],
+      tension: [20, 40],
+    }
+  - {
+      id: oligarchs,
+      kind: oligarchs,
+      nameKey: faction.oligarchs,
+      strength: [55, 75],
+      loyaltyToPlayer: [30, 55],
+      tension: [10, 30],
+    }
+  - {
+      id: church,
+      kind: church,
+      nameKey: faction.church,
+      strength: [40, 60],
+      loyaltyToPlayer: [35, 60],
+      tension: [5, 20],
+    }
+  - {
+      id: press,
+      kind: press,
+      nameKey: faction.press,
+      strength: [25, 40],
+      loyaltyToPlayer: [25, 45],
+      tension: [15, 35],
+    }
+  - {
+      id: students,
+      kind: students,
+      nameKey: faction.students,
+      strength: [20, 35],
+      loyaltyToPlayer: [20, 40],
+      tension: [20, 40],
+    }
+offices:
+  - { id: prime_minister, labelKey: office.prime_minister, institution: executive }
+  - { id: president, labelKey: office.president, institution: executive }
+  - { id: minister_finance, labelKey: office.minister_finance, institution: executive }
+  - { id: minister_interior, labelKey: office.minister_interior, institution: executive }
+  - { id: minister_defense, labelKey: office.minister_defense, institution: executive }
+  - { id: minister_foreign, labelKey: office.minister_foreign, institution: executive }
+  - { id: minister_justice, labelKey: office.minister_justice, institution: executive }
+  - { id: minister_labor, labelKey: office.minister_labor, institution: executive }
+  - { id: minister_energy, labelKey: office.minister_energy, institution: executive }
+  - { id: speaker, labelKey: office.speaker, institution: legislature }
+  - { id: central_bank_governor, labelKey: office.central_bank_governor, institution: centralBank }
+  - { id: chief_justice, labelKey: office.chief_justice, institution: courts }
+  - { id: army_chief, labelKey: office.army_chief, institution: military }
+  - { id: intelligence_chief, labelKey: office.intelligence_chief, institution: bureaucracy }
+  - { id: 'governor_{region}', labelKey: office.governor, institution: regional, perRegion: true }
+headOfGovernmentOffice: prime_minister
+headOfStateOffice: president
+militaryChiefOffice: army_chief
+cast:
+  - {
+      role: leader,
+      office: prime_minister,
+      count: 1,
+      archetypes: { reformer: 1, technocrat: 1, survivor: 1, fixer: 1 },
+      party: player,
+      faction: null,
+    }
+  - {
+      role: head_of_state,
+      office: president,
+      count: 1,
+      archetypes: { technocrat: 2, prelate: 1, survivor: 1 },
+      party: none,
+      faction: null,
+    }
+  - {
+      role: party_leader,
+      office: null,
+      count: 1,
+      archetypes: { survivor: 2, zealot: 1, reformer: 1, fixer: 1, populist: 1, dynast: 1 },
+      party: eachOtherLeader,
+      faction: null,
+    }
+  - {
+      role: minister,
+      office: minister_finance,
+      count: 1,
+      archetypes: { technocrat: 3, fixer: 1, survivor: 1 },
+      party: government,
+      faction: null,
+    }
+  - {
+      role: minister,
+      office: minister_interior,
+      count: 1,
+      archetypes: { survivor: 2, fixer: 1, zealot: 1, soldier: 1 },
+      party: government,
+      faction: null,
+    }
+  - {
+      role: minister,
+      office: minister_defense,
+      count: 1,
+      archetypes: { soldier: 2, survivor: 1, fixer: 1, hawk: 1 },
+      party: government,
+      faction: null,
+    }
+  - {
+      role: minister,
+      office: minister_foreign,
+      count: 1,
+      archetypes: { technocrat: 2, survivor: 1, reformer: 1, dove: 1 },
+      party: government,
+      faction: null,
+    }
+  - {
+      role: minister,
+      office: minister_justice,
+      count: 1,
+      archetypes: { reformer: 1, technocrat: 1, fixer: 1, zealot: 1 },
+      party: government,
+      faction: null,
+    }
+  - {
+      role: minister,
+      office: minister_labor,
+      count: 1,
+      archetypes: { reformer: 1, zealot: 1, survivor: 1, apparatchik: 1 },
+      party: government,
+      faction: null,
+    }
+  - {
+      role: minister,
+      office: minister_energy,
+      count: 1,
+      archetypes: { technocrat: 1, fixer: 2, oligarch: 1 },
+      party: government,
+      faction: null,
+    }
+  - {
+      role: speaker,
+      office: speaker,
+      count: 1,
+      archetypes: { survivor: 2, technocrat: 1, apparatchik: 1 },
+      party: government,
+      faction: null,
+    }
+  - {
+      role: central_banker,
+      office: central_bank_governor,
+      count: 1,
+      archetypes: { technocrat: 4, survivor: 1 },
+      party: none,
+      faction: null,
+    }
+  - {
+      role: judge,
+      office: chief_justice,
+      count: 1,
+      archetypes: { technocrat: 2, prelate: 1, reformer: 1 },
+      party: none,
+      faction: null,
+    }
+  - {
+      role: general,
+      office: army_chief,
+      count: 1,
+      archetypes: { soldier: 4, survivor: 1, zealot: 1, hawk: 1 },
+      party: none,
+      faction: military,
+    }
+  - {
+      role: general,
+      office: null,
+      count: 2,
+      archetypes: { soldier: 3, survivor: 1, zealot: 1, fixer: 1, hawk: 1 },
+      party: none,
+      faction: military,
+    }
+  - {
+      role: spymaster,
+      office: intelligence_chief,
+      count: 1,
+      archetypes: { spymaster: 3, soldier: 1, fixer: 1, survivor: 1 },
+      party: none,
+      faction: null,
+    }
+  - {
+      role: governor,
+      office: 'governor_{region}',
+      count: 1,
+      perRegion: true,
+      archetypes: { survivor: 2, fixer: 1, reformer: 1, zealot: 1 },
+      party: any,
+      faction: null,
+    }
+  - {
+      role: union_leader,
+      office: null,
+      count: 1,
+      archetypes: { zealot: 2, reformer: 1, fixer: 1 },
+      party: none,
+      faction: unions,
+    }
+  - {
+      role: oligarch,
+      office: null,
+      count: 1,
+      archetypes: { oligarch: 3, fixer: 1, dynast: 1 },
+      party: none,
+      faction: oligarchs,
+    }
+  - {
+      role: prelate,
+      office: null,
+      count: 1,
+      archetypes: { prelate: 4, zealot: 1 },
+      party: none,
+      faction: church,
+    }
+  - {
+      role: press_owner,
+      office: null,
+      count: 1,
+      archetypes: { oligarch: 2, fixer: 1, reformer: 1, populist: 1 },
+      party: none,
+      faction: press,
+    }
+castSize: 30
+filler:
+  {
+    role: backbencher,
+    office: null,
+    count: 1,
+    archetypes:
+      {
+        survivor: 2,
+        zealot: 1,
+        reformer: 1,
+        fixer: 1,
+        technocrat: 1,
+        populist: 1,
+        dove: 1,
+        dynast: 1,
+        apparatchik: 2,
+      },
+    party: any,
+    faction: null,
+  }
+military:
+  branches:
+    - {
+        id: army,
+        size: [120000, 180000],
+        quality: [40, 60],
+        readiness: [55, 75],
+        equipment: [40, 60],
+        morale: [50, 70],
+      }
+    - {
+        id: navy,
+        size: [10000, 18000],
+        quality: [40, 60],
+        readiness: [50, 70],
+        equipment: [40, 65],
+        morale: [50, 70],
+      }
+    - {
+        id: air_force,
+        size: [12000, 20000],
+        quality: [45, 65],
+        readiness: [50, 75],
+        equipment: [45, 70],
+        morale: [55, 75],
+      }
+    - {
+        id: gendarmerie,
+        size: [30000, 50000],
+        quality: [35, 55],
+        readiness: [60, 80],
+        equipment: [35, 55],
+        morale: [45, 65],
+      }
+  budgetShare: [2.0, 3.2]
+  discontent: [20, 40]
+  cohesion: [55, 75]
+bureaucracy:
+  compliance: [45, 65]
+  capacity: [40, 60]
+  statsQuality: [35, 65] # statistics agency: sets reporting lag
+volatility: [30, 45]
+# Foreign nations (section 13). Ardesh sits between a rival across the mountains and a richer
+# trading partner on the coast; the patron sells it arms.
+neighbors:
+  - id: qerat
+    name: Qerat
+    archetype: rival
+    distance: 1
+    strength: [60, 80]
+    readiness: [50, 70]
+    gdp: [250, 360]
+    stability: [40, 60]
+    ideology: { economic: 10, social: 40, national: 55, authority: 55 }
+    trust: [15, 30]
+    tension: [30, 45]
+    tradeDependence: [3, 10]
+    commodityExposure: [0.5, 0.7]
+    leader: { soldier: 2, zealot: 1, hawk: 2 }
+  - id: sundral
+    name: Sundral
+    archetype: regionalPower
+    distance: 1
+    strength: [45, 65]
+    readiness: [45, 65]
+    gdp: [380, 520]
+    stability: [55, 75]
+    ideology: { economic: 25, social: 0, national: 10, authority: 10 }
+    trust: [40, 55]
+    tension: [10, 20]
+    tradeDependence: [20, 35]
+    leader: { technocrat: 2, fixer: 1, survivor: 1 }
+  - id: tavi
+    name: Tavi
+    archetype: smallAlly
+    distance: 1
+    strength: [10, 25]
+    readiness: [35, 55]
+    gdp: [20, 40]
+    stability: [45, 65]
+    ideology: { economic: -5, social: 10, national: 5, authority: 0 }
+    trust: [50, 65]
+    tension: [0, 10]
+    tradeDependence: [5, 15]
+    leader: { survivor: 1, dove: 1 }
+  - id: imperial_league
+    name: Imperial League
+    archetype: patron
+    distance: 3
+    strength: [80, 95]
+    readiness: [60, 80]
+    gdp: [2000, 2800]
+    stability: [60, 80]
+    ideology: { economic: 20, social: 10, national: 20, authority: 15 }
+    trust: [40, 55]
+    tension: [5, 15]
+    tradeDependence: [15, 30]
+    leader: { dynast: 1, spymaster: 1, hawk: 1 }
+blocs:
+  - { leader: imperial_league, members: [tavi], player: true }
+treaties:
+  - { template: defense_pact, parties: [imperial_league, tavi], player: true }
