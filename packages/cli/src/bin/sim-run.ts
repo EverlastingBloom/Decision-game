@@ -1,5 +1,5 @@
 /**
- * pnpm sim:run --seed 42 --cycles 20 --bot random [--nation <template id>]
+ * pnpm sim:run --seed 42 --cycles 20 --bot random [--nation <template id>] [--pack <pack id>]
  * Prints per-cycle summaries and the final state hash.
  */
 import { num, parseArgs, str } from '../args';
@@ -10,6 +10,7 @@ const seed = num(args, 'seed', 42);
 const cycles = num(args, 'cycles', 20);
 const bot = str(args, 'bot', 'random');
 const nation = str(args, 'nation', '') || null;
+const pack = str(args, 'pack', '') || null;
 
 const engine = makeEngine({ validateEachDispatch: true, roundTripEachDispatch: true });
 const r = runGame(engine, {
@@ -17,6 +18,7 @@ const r = runGame(engine, {
   cycles,
   bot,
   nation,
+  pack,
   validateEachDispatch: true,
   roundTripEachDispatch: true,
 });

@@ -26,6 +26,9 @@ function plantedFlagKinds(): string[] {
     }
   };
   walk(content);
+  // D-132: scenario packs plant flags at the start of a run.
+  for (const p of content.packs)
+    for (const f of p.start.flags) kinds.add(f.key.split(':')[0] ?? f.key);
   return [...kinds];
 }
 

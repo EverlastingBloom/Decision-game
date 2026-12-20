@@ -67,6 +67,7 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
     ['verbs', data.verbs.map((v) => v.id)],
     ['clauses', data.clauses.map((c) => c.id)],
     ['bills', data.billTemplates.map((b) => b.id)],
+    ['packs', data.packs.map((p) => p.id)],
   ];
   for (const [name, ids] of collections) {
     for (const d of dupes(ids)) err('duplicate-id', name, d, `duplicate id "${d}"`);
@@ -147,6 +148,35 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
         `Add "${key}: ..." to strings/en.yaml`,
       );
   };
+
+  // M11 slice 5 (D-132): a scenario pack names only things that exist, and moves only metrics a
+  // clause could move.
+  const packEvents = new Set(data.events.map((e) => e.id));
+  for (const p of data.packs) {
+    const file = `packs/${p.id}`;
+    needString(file, 'labelKey', p.labelKey);
+    needString(file, 'descKey', p.descKey);
+    if (!data.nations.some((n) => n.id === p.nation))
+      err('pack-ref', file, 'nation', `unknown nation template "${p.nation}"`);
+    if (p.constitution !== null && !data.constitutions.some((c) => c.id === p.constitution))
+      err('pack-ref', file, 'constitution', `unknown constitution "${p.constitution}"`);
+    p.start.scenarios.forEach((id, i) => {
+      if (!data.scenarios.some((x) => x.id === id))
+        err('pack-ref', file, `start.scenarios.${i}`, `unknown scenario "${id}"`);
+    });
+    p.start.metrics.forEach((m, i) => {
+      if (!METRIC.test(m.path))
+        err(
+          'pack-metric',
+          file,
+          `start.metrics.${i}`,
+          `"${m.path}" is not a metric a pack can move`,
+        );
+    });
+    for (const id of Object.keys(p.eventWeights))
+      if (!packEvents.has(id))
+        err('pack-ref', file, `eventWeights.${id}`, `unknown event template "${id}"`);
+  }
 
   // M11 slice 4b (D-128): bill templates draft cleanly. Every clause exists, each parameter is
   // the clause's own and inside its range on a multiple of its step (the engine rounds to one),

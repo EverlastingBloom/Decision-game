@@ -1,0 +1,278 @@
+# Real names that must never appear in content (fictionality lint, section 23 Y12, D-132).
+# One name per line; matching is whole-word and case-insensitive. Read by the content build,
+# never shipped. Left off on purpose: the constitution style labels the spec uses (Westminster,
+# Rhine, Levant), and country names that are also common given names (Chad, Jordan, Georgia),
+# which the name pools may draw.
+
+# Sovereign states
+Afghanistan
+Albania
+Algeria
+Andorra
+Angola
+Argentina
+Armenia
+Australia
+Austria
+Azerbaijan
+Bahamas
+Bahrain
+Bangladesh
+Barbados
+Belarus
+Belgium
+Belize
+Benin
+Bhutan
+Bolivia
+Bosnia
+Botswana
+Brazil
+Brunei
+Bulgaria
+Burkina Faso
+Burundi
+Cambodia
+Cameroon
+Canada
+Cape Verde
+Chile
+China
+Colombia
+Comoros
+Congo
+Costa Rica
+Croatia
+Cuba
+Cyprus
+Czechia
+Czech Republic
+Denmark
+Djibouti
+Dominican Republic
+Ecuador
+Egypt
+El Salvador
+Eritrea
+Estonia
+Eswatini
+Ethiopia
+Fiji
+Finland
+France
+Gabon
+Gambia
+Germany
+Ghana
+Greece
+Grenada
+Guatemala
+Guinea
+Guyana
+Haiti
+Honduras
+Hungary
+Iceland
+India
+Indonesia
+Iran
+Iraq
+Ireland
+Israel
+Italy
+Ivory Coast
+Jamaica
+Japan
+Kazakhstan
+Kenya
+Kiribati
+Kosovo
+Kuwait
+Kyrgyzstan
+Laos
+Latvia
+Lebanon
+Lesotho
+Liberia
+Libya
+Liechtenstein
+Lithuania
+Luxembourg
+Madagascar
+Malawi
+Malaysia
+Maldives
+Mali
+Malta
+Mauritania
+Mauritius
+Mexico
+Micronesia
+Moldova
+Monaco
+Mongolia
+Montenegro
+Morocco
+Mozambique
+Myanmar
+Burma
+Namibia
+Nauru
+Nepal
+Netherlands
+New Zealand
+Nicaragua
+Niger
+Nigeria
+North Korea
+South Korea
+Korea
+North Macedonia
+Norway
+Oman
+Pakistan
+Palau
+Palestine
+Panama
+Papua New Guinea
+Paraguay
+Peru
+Philippines
+Poland
+Portugal
+Qatar
+Romania
+Russia
+Rwanda
+Samoa
+San Marino
+Saudi Arabia
+Senegal
+Serbia
+Seychelles
+Sierra Leone
+Singapore
+Slovakia
+Slovenia
+Somalia
+South Africa
+South Sudan
+Spain
+Sri Lanka
+Sudan
+Suriname
+Sweden
+Switzerland
+Syria
+Taiwan
+Tajikistan
+Tanzania
+Thailand
+Timor-Leste
+Togo
+Tonga
+Trinidad
+Tunisia
+Turkey
+Turkmenistan
+Tuvalu
+Uganda
+Ukraine
+United Arab Emirates
+United Kingdom
+United States
+Uruguay
+Uzbekistan
+Vanuatu
+Vatican
+Venezuela
+Vietnam
+Yemen
+Zambia
+Zimbabwe
+# Former states and blocs
+Soviet Union
+USSR
+Yugoslavia
+Czechoslovakia
+Weimar
+Prussia
+Ottoman
+Rhodesia
+European Union
+NATO
+Warsaw Pact
+
+# Leaders (surnames distinctive enough not to be ordinary words)
+Hitler
+Stalin
+Mussolini
+Lenin
+Trotsky
+Mao Zedong
+Xi Jinping
+Deng Xiaoping
+Putin
+Yeltsin
+Gorbachev
+Khrushchev
+Brezhnev
+Trump
+Biden
+Obama
+Clinton
+Reagan
+Nixon
+Roosevelt
+Eisenhower
+Churchill
+Thatcher
+Merkel
+Macron
+Mitterrand
+de Gaulle
+Erdogan
+Ataturk
+Orban
+Modi
+Nehru
+Gandhi
+Bolsonaro
+Chavez
+Maduro
+Fidel Castro
+Pinochet
+Peron
+Tito
+Ceausescu
+Gaddafi
+Saddam Hussein
+Assad
+Khomeini
+Kim Jong
+Kim Il Sung
+Netanyahu
+Zelensky
+Mandela
+Mugabe
+Pol Pot
+Suharto
+Marcos
+Duterte
+Berlusconi
+Salazar
+Kemal
+
+# Parties and movements
+Nazi
+NSDAP
+Bolshevik
+Kuomintang
+Likud
+Fidesz
+Baath
+Sinn Fein
+Tories
+Republican Party
+Democratic Party of
+Christian Democratic Union

@@ -1,0 +1,23 @@
+# Scenario pack (section 23 Y12; M11 slice 5, D-132): a small state on the line between two blocs,
+# in the manner of the Cold War's front-line democracies. Analogy, never reenactment.
+id: brinkmanship
+labelKey: pack.brinkmanship
+descKey: pack.brinkmanship.desc
+nation: lunmark
+constitution: null # Lunmark's own
+start:
+  scenarios: [border_crisis]
+  flags:
+    - { key: 'military:courted', strength: 0.5 } # the arms lobby is already at the door
+  metrics:
+    - { path: security.terrorThreat, delta: 6 }
+    - { path: society.approval, delta: 3 } # the first days rally round the flag
+# Incidents at the line, meddling, sabotage, and the paper trail of secret deals.
+eventWeights:
+  border_incident: 2
+  foreign_election_interference: 2
+  cyberattack_on_grid: 1.8
+  leaked_treaty_annex: 1.8
+  trade_sanctions_threat: 1.6
+  officers_demand_autonomy: 1.3
+  refugee_surge: 1.3

@@ -793,6 +793,7 @@ function App() {
       knowledge: kb,
       constitutionId: c.constitution,
       templateId: c.nation,
+      packId: c.pack,
     });
     setRun((cur) => ({ session, n: (cur?.n ?? 0) + 1 }));
   };

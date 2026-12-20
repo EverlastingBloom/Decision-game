@@ -380,6 +380,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     (s.constitution as { fragmentation?: unknown }).fragmentation ??= { extraParties: 0 };
     return s as unknown as Record<string, unknown>;
   },
+  // M11 slice 5 (D-132): scenario packs; every earlier run started without one.
+  17: (raw) => {
+    const s = raw as unknown as WorldState;
+    (s as { packId?: string | null }).packId ??= null;
+    return s as unknown as Record<string, unknown>;
+  },
 };
 
 export class SaveError extends Error {

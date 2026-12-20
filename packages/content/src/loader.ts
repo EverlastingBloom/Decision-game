@@ -3,7 +3,7 @@
  * Node-only (reads the filesystem). Hashing is done by the caller with core's stable hash,
  * because `content` must not depend on `core`.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
@@ -31,6 +31,7 @@ import {
   clauseDefSchema,
   lawSchema,
   billTemplateSchema,
+  scenarioPackSchema,
   eventTemplateSchema,
   sproutSchema,
   scenarioDefSchema,
@@ -45,6 +46,7 @@ import {
   actorEngineSchema,
   type ContentData,
 } from '../schema/index';
+import { lintFictionality, parseBlocklist } from './fictionality';
 import { lintContent, type LintIssue } from './lint';
 
 /** Absolute path of the content package root (where the YAML folders live). */
@@ -146,6 +148,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
   const clauses = load('clauses', clauseDefSchema, true);
   const law = load('law', lawSchema, false);
   const billTemplates = load('bills', billTemplateSchema, true);
+  const packs = load('packs', scenarioPackSchema, true);
   const events = load('events', eventTemplateSchema, true);
   const sprouts = load('sprouts', sproutSchema, true);
   const scenarios = load('scenarios', scenarioDefSchema, true);
@@ -242,6 +245,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     clauses,
     law: law[0],
     billTemplates,
+    packs,
     events,
     sprouts,
     scenarios,
@@ -260,14 +264,21 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
     return { data: null, errors: formatZod('<bundle>', parsed.error), warnings: [] };
 
   const lint = lintContent(parsed.data);
+  // D-132: no real names anywhere (the list is read here and never shipped in the bundle).
+  const blockFile = join(root, 'blocklist.txt');
+  const fiction = existsSync(blockFile)
+    ? lintFictionality(parsed.data, parseBlocklist(readFileSync(blockFile, 'utf8')))
+    : [];
+  const lintErrors = [...lint.errors, ...fiction];
   return {
-    data: lint.errors.length === 0 ? parsed.data : null,
-    errors: lint.errors,
+    data: lintErrors.length === 0 ? parsed.data : null,
+    errors: lintErrors,
     warnings: lint.warnings,
   };
 }
 
 export type { LintIssue } from './lint';
 export { lintContent } from './lint';
+export { lintFictionality, parseBlocklist } from './fictionality';
 export { contentInventory, formatInventory, type InventoryRow } from './inventory';
 export { lintClientSource, lintUiLabels, VALUE_JUDGING } from './ui-lint';

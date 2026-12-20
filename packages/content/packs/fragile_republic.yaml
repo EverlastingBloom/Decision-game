@@ -1,0 +1,25 @@
+# Scenario pack (section 23 Y12; M11 slice 5, D-132): a young democracy coming apart, in the manner
+# of the inter-war republics. Analogy, never reenactment: every name is fictional.
+id: fragile_republic
+labelKey: pack.fragile_republic
+descKey: pack.fragile_republic.desc
+nation: sarvenia
+# A fragmented parliament: micro-parties, kingmakers, governments that fall into new talks.
+constitution: levant_style
+start:
+  scenarios: [mass_protest_wave]
+  metrics:
+    - { path: econ.inflation, delta: 4 } # the money is already going soft
+    - { path: society.unrest, delta: 8 }
+    - { path: society.institutionalTrust, delta: -6 }
+    - { path: society.mediaFreedom, delta: -6 } # outlets for sale
+# Street pressure, a run on the currency, a press that can be bought, officers with opinions.
+eventWeights:
+  currency_attack: 1.8
+  bond_vigilantes: 2
+  wildcat_strike: 1.5
+  general_strike: 1.5
+  mass_protest: 1.6
+  oligarch_buys_outlet: 1.8
+  officers_demand_autonomy: 2
+  coalition_ultimatum: 1.5

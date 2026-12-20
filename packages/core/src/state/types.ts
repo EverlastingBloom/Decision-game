@@ -85,6 +85,8 @@ export interface WorldState {
   constitutionId: string;
   /** Added: nation template id this run was generated with. */
   templateId: string;
+  /** Added (M11 slice 5, D-132): the scenario pack this run started from, or null. */
+  packId: string | null;
   /** Added (M2): derived indices computed at Briefing (section 5). */
   derived: DerivedIndices;
   /** Added (M3): the constitution in force (data; reformable by amendment later). */

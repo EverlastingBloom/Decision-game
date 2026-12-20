@@ -19,6 +19,7 @@ import { clamp } from '../math';
 import { evaluate, parseConditionCached } from '../plans/condition';
 import { rngStream } from '../rng';
 import type { DecisionId } from '../state/ids';
+import { packEventFactor } from '../scenarios/packs';
 import { brand } from '../state/ids';
 import type { Decision, WorldState } from '../state/types';
 import { applyEffects, emitTemplate, templateDef } from './templates';
@@ -47,6 +48,8 @@ export function eventCandidates(s: WorldState, content: ContentBundle): Candidat
     for (const m of g.multipliers) if (holds(s, m.when)) w *= m.factor;
     const { factor, terms } = eventWeightFactor(s, content, t.id);
     w *= factor;
+    // M11 slice 5 (D-132): a scenario pack's weighting (part of the run, not adaptive).
+    w *= packEventFactor(s, content, t.id);
     if (w > 0) out.push({ template: t, weight: w, adaptive: factor, counters: terms });
   }
   return out;

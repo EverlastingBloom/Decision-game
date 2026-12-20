@@ -35,6 +35,8 @@ export interface RunOptions {
   constitutionId?: string | null;
   /** D-131: the nation template; the default (first) one when absent. */
   templateId?: string | null;
+  /** D-132: a scenario pack (it picks the nation and constitution). */
+  packId?: string | null;
 }
 
 export interface SessionSnapshot {
@@ -67,6 +69,7 @@ export class GameSession {
         consequenceSpeed: 1,
       },
       constitutionId: opts.constitutionId ?? null,
+      packId: opts.packId ?? null,
       // M9: what earlier runs taught you, and the legend they left (section 17).
       ...(opts.knowledge ? { knowledge: opts.knowledge } : {}),
     });

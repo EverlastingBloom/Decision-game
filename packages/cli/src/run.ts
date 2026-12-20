@@ -57,6 +57,8 @@ export interface RunOptions {
   constitution?: string | null;
   /** M11 slice 4e (D-131): a nation template other than the default. */
   nation?: string | null;
+  /** M11 slice 5 (D-132): a scenario pack (it picks the nation and constitution). */
+  pack?: string | null;
 }
 
 export function makeEngine(
@@ -73,6 +75,7 @@ export function runGame(engine: Engine, opts: RunOptions): RunResult {
   const base = defaultSetup(opts.seed, {
     constitutionId: opts.constitution ?? null,
     ...(opts.nation ? { templateId: opts.nation } : {}),
+    ...(opts.pack ? { packId: opts.pack } : {}),
   });
   const rec = recordReplay(engine, {
     ...base,

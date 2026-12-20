@@ -163,6 +163,7 @@ export * from './flags/sprouts';
 export * from './flags/templates';
 export * from './scenarios';
 export * from './scenarios/postmortem';
+export * from './scenarios/packs';
 export * from './flags/generator';
 // M4: verbs, actors, plans (sections 6 and 7)
 export * from './verbs/targets';

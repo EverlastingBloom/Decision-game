@@ -1998,3 +1998,31 @@ All three share Valdoria's offices, cast roles and filler (the engine and every 
 **Found, not changed.** The same 100-seed sweep shows Valdoria above the test's 110% debt ceiling on seeds 8 and 62 (133% and 135%); the test samples five seeds, none of them those two. Valdoria's tuning sits under the balance bands, so it is left to the balance sign-off (slice 6).
 
 **Not done.** The balance bands (section 17) are still measured on Valdoria alone. A per-nation survival table belongs in the balance sign-off (slice 6).
+
+## D-132 · M11 slice 5: the ScenarioPack type, two packs, and the fictionality lint
+
+**Decision.** Section 21 puts the `ScenarioPack` content type (Y12) in M11, while scope froze at alpha. A pack is therefore built only from systems that exist:
+
+- **Choices at generation:** a nation template and a constitution. A pack overrides the new-game choices of both.
+- **Starting pressure:** scenarios already running on the first day (cast the way the Day 50 tier's crises are), planted flags, and starting metrics moved within their ranges.
+- **During play:** event-weight multipliers, and nothing else.
+
+The spec's sketch also lists mutators, a Chronicle voice, per-pack endings, warning-sign sets and quota profiles. Those belong to expansion features (sections 23 and 24) that the game does not have, so the schema leaves them out rather than carrying fields that do nothing. They join it with their systems.
+
+**Packs.**
+
+- **Fragile Republic** (Sarvenia under the Levant-style constitution): a fragmented parliament, a protest wave already running, inflation 4 points higher, trust and press freedom 6 lower. Currency attacks, bond vigilantes, strikes, protests, outlet buy-ups, restive officers and coalition ultimatums are 1.5 to 2 times as likely.
+- **Brinkmanship** (Lunmark under its own constitution): a border crisis already running, the arms lobby at the door (`military:courted`), terror threat up 6, a small rally (approval up 3). Border incidents, election interference, grid cyberattacks, leaked treaty annexes, sanctions threats, officer demands and refugee surges are more likely.
+- **Decolonization** (the spec's third) waits: it needs a constitution to draft (X11).
+
+**State and saves.** The run remembers its pack as `state.packId` (null outside a pack). That is a save-shape change, so `STATE_VERSION` goes from 17 to 18, with a migration (earlier runs had no pack) and an old-save test. The new field moves every state hash: the engine probe, and both golden replays, which were re-recorded with identical command counts (seed 1 3ac247ab5636a752, seed 2 eac807d6362bc4b2). The bundle gains `packs`, so `CONTENT_SCHEMA_VERSION` goes from 11 to 12.
+
+**Lint.** A pack must name an existing nation, constitution, scenarios and event templates, and its strings. Its metrics must come from the clause vocabulary.
+
+**The fictionality lint.** `content/blocklist.txt` lists real sovereign states, former states and blocs, prominent leaders, and real parties. `compileContent` reads it (it is never shipped in the bundle) and checks every string, key and id in the content, whole-word and case-insensitive, with underscores counting as word breaks. A hit fails both `content:build` and `content:lint`. Three kinds of name are deliberately left off the list: the constitution style labels the spec itself uses (Westminster, Rhine, Levant), which name traditions rather than states; country names that are also common given names (Chad, Jordan, Georgia), which the name pools may draw; and generic party words. Today's content has no hits.
+
+**Client.** A Scenario select heads the new-game setup. Choosing a pack sets the Nation and Constitution selects to its choices and locks them, and shows the pack's description and a note that it sets both. A pack's starting crises stay in the fog until their tripwires telegraph them, as Day 50's do.
+
+**Sims and checks:** `--pack <id>` on `sim:run` and `sim:soak`. `packs.test.ts` covers the start for each pack (nation, constitution, crises, flags, numbers), that its event weights apply exactly and only where named, a 12-tick bot run, the v17 to v18 migration, the pack lint, and the fictionality lint against a fixture (hits in text, keys and ids; whole words only), plus the shipped content against the shipped list. Spec acceptance is a 500-seed soak per pack; the results are below.
+
+**Soak:** 500 runs of 40 cycles per pack, with invariants checked after every dispatch: 0 failures and 0 replay mismatches for both packs.

@@ -2488,6 +2488,46 @@ export const billTemplateSchema = z
   .strict();
 export type BillTemplateDef = z.infer<typeof billTemplateSchema>;
 
+/**
+ * M11 slice 5 (D-132): a scenario pack (Y12). Familiar pressures under fictional names, built only
+ * from systems the game already has: a nation template and constitution, crises already running
+ * at the start, planted flags, nudged starting numbers, and reweighted events. Mutators, Chronicle
+ * voices and per-pack endings are expansion features (section 23) and wait.
+ */
+export const scenarioPackSchema = z
+  .object({
+    id: z.string().regex(/^[a-z_]+$/),
+    labelKey: z.string(),
+    descKey: z.string(),
+    nation: z.string(),
+    /** A constitution preset, or null for the nation's own. */
+    constitution: z.string().nullable().default(null),
+    start: z
+      .object({
+        /** Scenarios already running on the first day (cast like the Day 50 tier's crises). */
+        scenarios: z.array(z.string()).default([]),
+        flags: z
+          .array(
+            z
+              .object({
+                key: z.string(),
+                strength: z.number().min(0).max(1),
+                visible: z.boolean().default(false),
+              })
+              .strict(),
+          )
+          .default([]),
+        /** Starting numbers moved from what the template drew (clamped to their ranges). */
+        metrics: z.array(z.object({ path: z.string(), delta: z.number() }).strict()).default([]),
+      })
+      .strict()
+      .default({}),
+    /** Event weight multipliers for this pack (template id to factor). */
+    eventWeights: z.record(z.string(), z.number().positive()).default({}),
+  })
+  .strict();
+export type ScenarioPackDef = z.infer<typeof scenarioPackSchema>;
+
 // ---------------------------------------------------------------------------------------------
 // The Butterfly System (section 15): event templates and sprout rules
 // ---------------------------------------------------------------------------------------------
@@ -4422,6 +4462,7 @@ export const bundleDataSchema = z
     clauses: z.array(clauseDefSchema),
     law: lawSchema,
     billTemplates: z.array(billTemplateSchema),
+    packs: z.array(scenarioPackSchema),
     events: z.array(eventTemplateSchema),
     sprouts: z.array(sproutSchema),
     scenarios: z.array(scenarioDefSchema),
@@ -4445,7 +4486,7 @@ export interface ContentBundle extends ContentData {
 }
 
 /** Bumped whenever content shapes change incompatibly. */
-export const CONTENT_SCHEMA_VERSION = 11;
+export const CONTENT_SCHEMA_VERSION = 12;
 
 export const TRAIT_NAMES = traitNames;
 export const SKILL_NAMES = skillNames;

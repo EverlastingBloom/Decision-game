@@ -30,6 +30,8 @@ export interface RunChoice {
   constitution: string | null;
   /** D-131: the nation template, or null for the default. */
   nation: string | null;
+  /** D-132: a scenario pack, or null. */
+  pack: string | null;
   /** D-123: a seed to replay a world, or null for a fresh one. */
   seed: number | null;
 }
@@ -52,6 +54,8 @@ export function NewGameScreen({
   const [cleanSlate, setCleanSlate] = useState(false);
   const [constitution, setConstitution] = useState('');
   const [nation, setNation] = useState(content.nations[0]?.id ?? '');
+  const [pack, setPack] = useState('');
+  const packDef = content.packs.find((p) => p.id === pack);
   const [seedText, setSeedText] = useState('');
   const seedBad = seedText.trim() !== '' && parseSeed(seedText) === null;
   const own = content.nations.find((n) => n.id === nation)?.constitution ?? '';
@@ -77,9 +81,35 @@ export function NewGameScreen({
         </div>
         <div class="newgame-setup">
           <label class="field">
+            <span>{t('ui.newgame.pack')}</span>
+            <select
+              value={pack}
+              onChange={(e) => {
+                const id = e.currentTarget.value;
+                setPack(id);
+                // A pack sets the nation and the constitution; the two selects show its choice.
+                const p = content.packs.find((x) => x.id === id);
+                if (p) {
+                  setNation(p.nation);
+                  setConstitution(p.constitution ?? '');
+                }
+              }}
+            >
+              <option value="">{t('ui.newgame.pack.none')}</option>
+              {content.packs.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {t(p.labelKey)}
+                </option>
+              ))}
+            </select>
+            {packDef && <span class="note">{t(packDef.descKey)}</span>}
+            {packDef && <span class="note">{t('ui.newgame.pack.sets')}</span>}
+          </label>
+          <label class="field">
             <span>{t('ui.newgame.nation')}</span>
             <select
               value={nation}
+              disabled={packDef !== undefined}
               onChange={(e) => {
                 setNation(e.currentTarget.value);
                 // The preset list leaves out the nation's own constitution, so start from it.
@@ -96,7 +126,11 @@ export function NewGameScreen({
           </label>
           <label class="field">
             <span>{t('ui.newgame.constitution')}</span>
-            <select value={constitution} onChange={(e) => setConstitution(e.currentTarget.value)}>
+            <select
+              value={constitution}
+              disabled={packDef !== undefined}
+              onChange={(e) => setConstitution(e.currentTarget.value)}
+            >
               <option value="">
                 {t('ui.newgame.constitution.own').replace('{name}', t(`constitution.${own}`))}
               </option>
@@ -147,6 +181,7 @@ export function NewGameScreen({
               cleanSlate,
               constitution: constitution || null,
               nation: nation || null,
+              pack: pack || null,
               seed: parseSeed(seedText),
             })
           }

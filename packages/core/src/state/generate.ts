@@ -18,6 +18,7 @@ import {
 import { createFlagStore } from '../flags';
 import { issueAdvice } from '../actors/advisors';
 import { applyTierStart } from '../difficulty/tiers';
+import { applyPackStart } from '../scenarios/packs';
 import { startFromKnowledge } from '../dossier/legend';
 import { Emitter } from '../engine/bus';
 import type { GameEvent } from '../engine/events';
@@ -73,7 +74,7 @@ import type {
 /** Two decimals, no -0 (saves have no -0). */
 const round2g = (x: number): number => Math.round(x * 100) / 100 + 0;
 
-export const STATE_VERSION = 17;
+export const STATE_VERSION = 18;
 
 export interface NewGameSetup {
   seed: number;
@@ -83,6 +84,11 @@ export interface NewGameSetup {
   constitutionId: string | null;
   /** M9: what previous runs taught (and the legend they left); omitted for a first run. */
   knowledge?: KnowledgeBase;
+  /**
+   * M11 slice 5 (D-132): a scenario pack. It picks the nation and constitution (the two fields
+   * above are then ignored) and sets the starting pressures.
+   */
+  packId?: string | null;
 }
 
 export const AXIS_IDS: readonly AxisId[] = [
@@ -205,9 +211,12 @@ export function deriveFears(traits: Traits): Fear[] {
 
 /** Build a new world from content and setup. Pure and deterministic. */
 export function generateWorld(content: ContentBundle, setup: NewGameSetup): WorldState {
-  const template = content.nations.find((n) => n.id === setup.templateId);
-  if (!template) throw new Error(`unknown nation template "${setup.templateId}"`);
-  const constitutionId = setup.constitutionId ?? template.constitution;
+  const pack = setup.packId ? content.packs.find((p) => p.id === setup.packId) : undefined;
+  if (setup.packId && !pack) throw new Error(`unknown scenario pack "${setup.packId}"`);
+  const templateId = pack ? pack.nation : setup.templateId;
+  const template = content.nations.find((n) => n.id === templateId);
+  if (!template) throw new Error(`unknown nation template "${templateId}"`);
+  const constitutionId = (pack ? pack.constitution : setup.constitutionId) ?? template.constitution;
   const constitution = content.constitutions.find((c) => c.id === constitutionId);
   if (!constitution) throw new Error(`unknown constitution "${constitutionId}"`);
   const archetypes = new Map(content.archetypes.map((a) => [a.id, a]));
@@ -979,6 +988,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
     gameOver: null,
     constitutionId,
     templateId: template.id,
+    packId: pack?.id ?? null,
     derived: initialDerived(content),
     constitution: constitutionState,
     legislators: {},
@@ -1034,6 +1044,8 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
   computeDerived(state, content, false);
   // M9: the tier's start (advisor honesty, a captured advisor, Day 50 crises) and first quotas.
   applyTierStart(state, content);
+  // M11 slice 5 (D-132): a scenario pack's crises, flags and starting numbers.
+  applyPackStart(state, content);
   // M9: persistent knowledge and the legend prior from earlier runs (sections 16 and 17).
   startFromKnowledge(state, content, setup.knowledge);
   // M4: the first Briefing's advice (later Briefings issue it when they begin). Generation
