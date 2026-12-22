@@ -6,6 +6,7 @@ and live with consequences that surface terms later. Fictional nations and peopl
 
 - **Spec (source of truth):** [docs/DESIGN.md](docs/DESIGN.md)
 - **Status:** [docs/STATUS.md](docs/STATUS.md) · **Decisions:** [docs/DECISIONS.md](docs/DECISIONS.md)
+- **Current build plan:** [docs/M11-PLAN.md](docs/M11-PLAN.md) · **Release standards:** [docs/PRODUCTION.md](docs/PRODUCTION.md)
 
 ## Layout
 
@@ -13,7 +14,7 @@ and live with consequences that surface terms later. Fictional nations and peopl
 packages/
   core/      pure deterministic simulation (no DOM, no I/O, no wall clock, no Math.random)
   content/   YAML content + zod schemas + compiler/linter
-  client/    Vite + PixiJS + Preact (reads FoggedView, sends Commands)
+  client/    Vite + Preact, SVG and DOM (reads FoggedView, sends Commands)
   cli/       headless runner: sim, soak, replay, content tools
   testkit/   fixtures, scenario builder, golden replays, bots
 ```

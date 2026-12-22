@@ -1,6 +1,6 @@
 # Status
 
-**Date:** 2026-12-18 · **Milestone:** M11 Content, Balance, Art, Audio, Polish started (plan D-124). M10 Military and Foreign Policy: all 7 slices done (plan D-104; slice 6 split into 6a, 6b, 6c by D-117). Alpha checklist: 3 of 4 pass; the last is your playtest of a release .exe (D-123). M9 done; its balance gate closed on the user's call (D-102, D-103).
+**Date:** 2026-12-23 · **Milestone:** M11 Content, Balance, Art, Audio, Polish started (plan D-124). M10 Military and Foreign Policy: all 7 slices done (plan D-104; slice 6 split into 6a, 6b, 6c by D-117). Alpha checklist: 3 of 4 pass; the last is your playtest of a release .exe (D-123). M9 done; its balance gate closed on the user's call (D-102, D-103).
 
 ## M11: Content, Balance, Art, Audio, Polish (plan: D-124)
 
@@ -16,7 +16,10 @@
 - **Slice 5 done:** the ScenarioPack type, with Fragile Republic and Brinkmanship (a Scenario select on the new-game screen, --pack on the sims, state v18), and the fictionality lint against content/blocklist.txt (D-132).
 - **Main menu and saves (D-119):** a main menu, prologue, How to Play, a pause menu, and run saves (six slots, rotating autosaves, the tier's save policy).
 - **Code review fixes (D-133):** four save-loss bugs, a load check that refuses damaged saves, checked settings, and repeated work removed from the engine and client. No game result changed.
-- **Next:** slice 6, balance sign-off per tier (and per nation; D-131 found Valdoria seeds over the 110% debt line).
+- **Plan for slices 6 to 8:** `docs/M11-PLAN.md`, with files, steps, tests and pass conditions for each sub-slice, and eight questions for you (D-134). Chaos Mode is postponed until after M12 (D-134).
+- **Problem found (D-134):** Ardesh, Sarvenia and the Fragile Republic pack cannot be won by any bot, not even the Oracle. Use Valdoria for your playtest.
+- **P0 done (2026-12-23):** CI is green for `9079b3f` (run #111). A release .exe built from it was driven through new game, seven phases, save to a slot, quit, restart, Continue (same status bar, and it plays on), and deleting a save, with no console errors.
+- **Next:** slices 6a (balance measurement) and 7a (the rules hash, D-121).
 
 ## M10: Military and Foreign Policy (plan: D-104)
 
@@ -36,7 +39,7 @@
   - [x] Every system has a client surface (D-122 World room, senate and presidency panels, summits; D-123 the five gaps above).
   - [ ] You play a full term in a release .exe (`pnpm desktop:build`) and report any error. The installer is `packages/client/src-tauri/target/release/bundle/nsis/Mandate_0.1.0_x64-setup.exe`.
   - [x] Save compatibility policy decided (D-121); it must be built before any outside playtest.
-- **Next:** your playtest of the release .exe closes M10 and alpha; then M11 (its first slices are listed in `docs/PRODUCTION.md`).
+- **Open:** your playtest of the release .exe closes M10 and alpha. M11 has started beside it.
 
 ## M9: Adaptive Opposition and Difficulty (plan: D-087)
 
@@ -118,39 +121,40 @@
 - **Command HUD (D-092):** the game screen is a stage (the chamber, large, with gauges) under a ribbon (phase track, resources) and a dock (scenes, End Phase), with event cards on the right; every other scene opens as a framed window over the dimmed stage, and Esc returns to it.
 - **Scene centrepieces (D-094):** the Press room is a newsstand (papers on a rack with tone stamps, a podium, the voter blocs as an audience) and Intel is a corkboard (claims as pinned index cards with report slips, rumours as sticky notes, secrets as folders, sources as ID badges).
 
-## Test results (actual output, 2026-11-12, Node 18.16, Windows 11)
+## Test results (actual output, 2026-12-23, Node 18.16, Windows 11)
 
-| Check                     | Command                                       | Result                                                                                                                                                                             |
-| ------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Typecheck / lint / format | per package, `pnpm lint`, `pnpm format:check` | clean                                                                                                                                                                              |
-| Content                   | `pnpm content:lint`                           | 0 errors, 0 warnings (orphan flags are now errors, and there are none)                                                                                                             |
-| Tests                     | `pnpm test`                                   | 40 files, 305 tests passed, 145 s wall                                                                                                                                             |
-| Section 15 tests 1 to 4   | `m6-gate`, `scenarios`, `postmortem`          | golden chain 27.5% (band 25 to 60%), never before cycle 5; counterfactual >= 90% vs 0%; telegraph 0 violations in 1,000 runs; linter fails on orphan, free lunch, missing tripwire |
-| Soak                      | `pnpm sim:soak --runs 2000 --cycles 20`       | failures=0, replayMismatches=0, 1,248 s                                                                                                                                            |
-| M5 gate                   | `m5-gate.test.ts`                             | budget passed, partner lost, majority rebuilt (10 of 11 eligible seeds)                                                                                                            |
-| M4 gate                   | `m4-gate-1..4`                                | 100 seeds x 100 cycles NPC-only, with sprouts, scenarios, and systemic events live: 0 failures                                                                                     |
-| M1 gate                   | `m1-gate-1..4`                                | 500 seeds x 20 cycles with the full random bot: 0 failures                                                                                                                         |
-| Golden replays            | `pnpm replay:verify`                          | 2/2 ok (seed 42 `ff224bb535721a20`, seed 7 `373982f7fff0a4e4`)                                                                                                                     |
-| Desktop .exe              | `pnpm desktop:build`                          | not built (VS C++ workload missing; parked)                                                                                                                                        |
+On a clean copy of commit `00a07fc`. The menu, save and D-133 work (`9079b3f`, committed later that day) was **not** part of these runs. Its own session reports `pnpm ci` (728 tests, both replays), `test:coverage`, `test:browser` and `test:pseudo` passing before the commit; no .exe was built from it.
+
+| Check                     | Command                                       | Result                                                                                        |
+| ------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `format:check` | clean                                                                                         |
+| Content                   | `pnpm content:lint`                           | 0 errors, 0 warnings; every v1 count met except portrait parts                                |
+| Gate tier                 | `pnpm test:gates`                             | 78 files, 701 tests passed, 344 s                                                             |
+| Golden replays            | `pnpm replay:verify`                          | 2 of 2 ok                                                                                     |
+| Performance               | `pnpm bench --seeds 2 --cycles 200`           | pass: mean 19.3 ms, p95 38.2 ms (budget 50), worst 109.3 ms, heap +4.0 MB                     |
+| Balance                   | `pnpm sim:balance --runs 40`                  | **outside the bands** (numbers in `docs/M11-PLAN.md`, section 4)                              |
+| Not run that day          |                                               | `test:browser`, `test:pseudo`, `test:coverage`, a 2,000-run soak, `desktop:build`, CI's state |
+
+A release .exe and installer were built on 2026-12-20.
 
 ## Risks and surprises
 
-- **The world is busier now.** Every Briefing draws 1 to 4 systemic events and every Aftermath runs 42 sprouts and up to 4 scenarios. Gates stay at 0 failures, but nobody has played it yet; M7 playtesting decides whether it reads as a living country or as noise.
-- **Post-mortem gaps.** A scenario started by a request (a law or a sprout asking for it) is not yet credited to the choice that asked (D-072).
-
-- **Balance is untested.** Many M5 weights are first guesses (D-058 to D-065). Parties were far too easy to please until the satisfaction span went from 100 to 40, and the gate shows a bot that only takes counters and hands out favors can still rebuild a majority. M9 balancing should look hard at negotiation.
-- **One slip does not end a coalition; patterns do.** A single broken policy promise peaks at a public warning and cools off. Intended, but worth a playtest check in M7.
-- **Law effects lean on fidelity normalization** (D-062). The spec formula taken raw makes laws about 15% effective; the reference levels are a design call to confirm.
-- **Speed.** The full suite takes about 130 s locally; the gate shards dominate.
-- **CI still unobserved** (private repo).
+- **Three setups cannot be won** (D-134): Ardesh, Sarvenia and Fragile Republic. All three can be chosen on the new-game screen.
+- **Balance is outside its bands** on Valdoria too: Competent survives too often on every tier, and the force habit never survives.
+- **Saves break with every content change** in release builds until the rules hash (D-121) is built.
+- **No crash handling and no log file:** if the .exe fails, there is nothing to send. Note what you did and the world seed.
+- **Performance varies between runs.** Seed 2 alone reached a p95 of 63.5 ms in the bench above, on a machine that may have been busy. D-124 measured 17.1 ms.
+- **Post-mortem gap.** A scenario started by a request (a law or a sprout asking for it) is not credited to the choice that asked (D-072).
 
 ## Next three tasks
 
-1. David's M7 playtest: a full term in the browser client, then feedback in `docs/DECISIONS.md` (the M7 gate).
-2. A balance pass from that feedback (negotiation weights, sprout odds, generator weights such as the frequent border incidents).
-3. M8 Information Warfare (section 14) once the feedback is in.
+1. Your alpha playtest: a full term in the release .exe (rebuilt 2026-12-23), on Valdoria.
+2. Slice 6a of `docs/M11-PLAN.md` (balance measurement and diagnosis).
+3. Slice 7a (the rules hash).
 
 ## Questions for David
+
+New: Q1 to Q8 in section 8 of `docs/M11-PLAN.md`. The five below date from M4 and M5; delete any you have already answered.
 
 1. NPCs currently act about four times per cycle. Is that the right amount of off-screen noise, or should the world be quieter?
 2. Should the honeymoon (learning budget) line show in the Briefing at every difficulty, or only on Observer and Statesman?

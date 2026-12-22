@@ -184,3 +184,9 @@ The inherited majority is the luck of the draw: "if luck is on your side it is, 
 - **Statesman and Observer are too easy for the Competent bot (88-90%, targets 55-70 and 30-45).** The two levers left are a thinner Statesman start (founding swing, with tests rebased and a guard so a founding always has a majority) or a stronger pull of approval at the polls. The Competent bot's approval barely moves (+1.5), so the second hits Random much harder than Competent.
 - **Random is still above every band.** Random play loses about 10 approval points, which is real harm but not ruin over 3 terms.
 - **Habitual is below its bands on Observer to Realpolitik.** The resource-income lever (military and donor capital) is the natural next step, so a force style can be played as a style.
+
+## Baseline before balance pass 2 (2026-12-23)
+
+The tables for all four nations, both packs and the presidential republic are in [M11-PLAN.md](M11-PLAN.md), section 4. In short, on Valdoria (40 runs per cell, Observer / Statesman / Realpolitik / Day 50): Competent 83 / 78 / 48 / 43%, Random 13 / 10 / 10 / 3%, Habitual 0 on every tier, Oracle 93 / 88 / 68 / 63%. D-120 measured 85 / 75 / 48 / 38, 20 / 13 / 8 / 3, 0, and 95 / 90 / 70 / 65 before the M11 content.
+
+Ardesh, Sarvenia and Fragile Republic: no bot survives, the Oracle included (D-134). Slice 6 of the plan sets the order of work and which levers are allowed.

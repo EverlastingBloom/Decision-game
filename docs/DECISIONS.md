@@ -2095,3 +2095,17 @@ The user asked for a review of the whole repo, then for its bugs to be fixed. No
 **Client.** The Build panel's engine hash (a ten-cycle run) is worked out when the panel is first opened, not every time a game starts. The scrollbars ignore their own class changes, which made every scroll step rescan the page.
 
 **Left alone.** Copying the world is still the largest cost of a dispatch (about 1 ms late in a run). Other plain-JavaScript copies measured no faster; cutting it needs structural sharing across the engine.
+
+## D-134 · Chaos Mode postponed until after M12; the detailed plan for M11 slices 6 to 8
+
+**Decided by the user (2026-12-23):** Chaos Mode and its Consequence Speed dial (section 1A rule 10, a MUST placed in M9) are postponed until after M12. M9 closed without them and no entry said so; this one does.
+
+- **Why:** scope froze at alpha, and Chaos Mode is a new rule set (no quotas, no ladder, extreme verbs unlocked), not content or tuning.
+- **What stays:** `difficulty.chaosMode` and `difficulty.consequenceSpeed` remain in the state as SPEC fields. The client always sends `false` and `1`, and the engine does not read them. The new-game screen shows no switch for them.
+- **Time-lapse fast-forward** (the last sentence of the same rule) is covered only in part, by skipping quiet phases (D-109).
+
+**The plan.** `docs/M11-PLAN.md` breaks slices 6 (balance), 7 (storage, crashes, Run Report) and 8 (accessibility, audio, art, baselines) into sub-slices with files, steps, tests and pass conditions. D-121 gets a place in it (7a, first in slice 7). The plan is a proposal wherever it says so, and its section 8 lists eight questions for the user. None of those is decided here.
+
+**Found while planning: two nations and one pack cannot be won.** Measured on a clean copy of `00a07fc`, 20 runs per cell. Ardesh and Sarvenia: Competent, Random and Oracle all survive 0% on every tier. The Fragile Republic pack (built on Sarvenia): the same on Statesman, the only tier measured. Section 17 asks the Oracle for 70% on Statesman. The presidential republic is part of the cause: on Valdoria it takes the Oracle from 88% to 35%. Nothing was changed; the repair is slice 6e. D-131 and D-132 checked these with soaks, which look for errors, not for survival.
+
+**Gaps now written down, not decided:** the Relationship Web, Court Chamber and Dark Alley screens (section 18) were never built; most of section 19's developer tools are missing; the game generates 4 foreign nations against section 22's 8 to 20.
