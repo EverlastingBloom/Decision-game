@@ -20,7 +20,8 @@
 - **Problem found (D-134):** Ardesh, Sarvenia and the Fragile Republic pack cannot be won by any bot, not even the Oracle. Use Valdoria for your playtest.
 - **P0 done (2026-12-23):** CI is green for `9079b3f` (run #111). A release .exe built from it was driven through new game, seven phases, save to a slot, quit, restart, Continue (same status bar, and it plays on), and deleting a save, with no console errors.
 - **Slice 7a done (2026-12-23):** saves and replays check a rules hash that leaves strings out. A save from an earlier version loads with a notice, `deprecated: true` retires an id, and `ids.lock.json` records every id a save can hold (D-135).
-- **Next:** slice 6a (balance measurement), then 6b to 6e.
+- **Slice 6b done:** Valdoria's debt stays under 110% on 100 seeds of neutral policy, with or without shocks (D-136).
+- **Next:** slice 6a (balance baseline write-up), then 6c to 6e.
 
 ## M10: Military and Foreign Policy (plan: D-104)
 

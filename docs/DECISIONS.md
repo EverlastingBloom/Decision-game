@@ -2125,3 +2125,11 @@ Builds what D-121 decided. It comes before the balance slices so that tuning sto
 **Section 19 of the spec** says a release build refuses a save from another content build unless a migration exists. This entry and D-121 replace that rule.
 
 **Tests.** `content-id.test.ts`; both replays and the determinism golden were recorded again, once.
+
+## D-136 · M11 slice 6b: Valdoria's debt no longer runs away on its own
+
+- **The fault.** With neutral policy and no shocks, two of 100 seeds ended above 110% of GDP after 100 cycles (62 at 135%, 8 at 133%); with shocks a third did (53 at 166%). All three start with growth under 1% and a deficit of 2.4 or more, so the interest bill grows faster than the economy, the yield follows the debt, and nothing the player did caused it.
+- **Levers tried, one at a time** (worst seed without / with shocks): `bondYield` top 5.5 to 4.8 gives 130 / 159%, `debtToGdp` top 70 to 62 gives 129 / 157%, `gdpGrowth` bottom 0.8 to 1.2 gives 114 / 130%, `deficit` top 3.0 to 2.5 gives 105 / 121%. The yield is a result of the drift, not its start.
+- **Kept:** `deficit` [1.0, 2.5], which alone passes the plan's test, and `gdpGrowth` [1.0, 2.6], so it also holds when shocks are on: worst seed 97% / 108%.
+- **The test** plays 100 seeds per nation in the gate tier. The fast tier's five now include 8 and 62. `packages/testkit/scripts/debt-sweep.ts` prints the sweep for any nation.
+- Every default world changed, so the determinism golden and both replays were recorded again. No seed in any test had to change.

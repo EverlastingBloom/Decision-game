@@ -190,3 +190,7 @@ The inherited majority is the luck of the draw: "if luck is on your side it is, 
 The tables for all four nations, both packs and the presidential republic are in [M11-PLAN.md](M11-PLAN.md), section 4. In short, on Valdoria (40 runs per cell, Observer / Statesman / Realpolitik / Day 50): Competent 83 / 78 / 48 / 43%, Random 13 / 10 / 10 / 3%, Habitual 0 on every tier, Oracle 93 / 88 / 68 / 63%. D-120 measured 85 / 75 / 48 / 38, 20 / 13 / 8 / 3, 0, and 95 / 90 / 70 / 65 before the M11 content.
 
 Ardesh, Sarvenia and Fragile Republic: no bot survives, the Oracle included (D-134). Slice 6 of the plan sets the order of work and which levers are allowed.
+
+## Valdoria's debt (2026-12-23, D-136)
+
+`deficit` 1.0 to 3.0 became 1.0 to 2.5 and `gdpGrowth` 0.8 to 2.6 became 1.0 to 2.6. Debt after 100 cycles of neutral policy on 100 seeds: 10 to 97% (was 12 to 135%); with shocks 10 to 108% (was 12 to 166%). Ardesh ends at 0 to 81%, Lunmark 9 to 82%, Sarvenia 0 to 100%.

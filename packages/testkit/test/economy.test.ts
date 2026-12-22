@@ -19,6 +19,7 @@ import {
   type WorldState,
 } from '@mandate/core';
 import { buildWorld, defaultSetup, loadContent } from '../src';
+import { gateSize } from './tier';
 
 const content = loadContent();
 
@@ -68,9 +69,14 @@ function withPolicy(s: WorldState, p: Partial<EconPolicy>): WorldState {
 }
 
 describe('economy v1 (section 11)', () => {
+  // Five seeds missed Valdoria's seeds 8 and 62, which drifted past 130% debt (D-136).
+  const seeds = gateSize(
+    Array.from({ length: 100 }, (_, i) => i + 1),
+    [1, 2, 8, 42, 62],
+  );
   it('neutral-policy steady state: 100 cycles keep every metric inside its documented range', () => {
     for (const template of content.nations) {
-      for (const seed of [1, 2, 3, 42, 99]) {
+      for (const seed of seeds) {
         const engine = createEngine(content, { validate: false });
         const s = engine.init({ ...defaultSetup(seed), templateId: template.id });
         runCycles(s, 100);
