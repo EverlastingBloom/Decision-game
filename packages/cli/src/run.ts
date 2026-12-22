@@ -12,6 +12,7 @@ import {
   type Violation,
   type WorldState,
 } from '@mandate/core';
+import type { ContentBundle } from '@mandate/content/schema';
 import { defaultSetup, loadContent, makeBot } from '@mandate/testkit';
 
 /** Safety cap on commands per cycle (a stuck phase machine fails loudly instead of looping). */
@@ -59,6 +60,23 @@ export interface RunOptions {
   nation?: string | null;
   /** M11 slice 5 (D-132): a scenario pack (it picks the nation and constitution). */
   pack?: string | null;
+  /** M11 slice 6a: called with the world after each full cycle, the last one included. */
+  onCycle?: (state: WorldState) => void;
+}
+
+/** Fail early, with the list of valid ids, when a setup flag names something content lacks. */
+export function checkSetupIds(
+  content: ContentBundle,
+  ids: { nation?: string | null; pack?: string | null; constitution?: string | null },
+): void {
+  const known: [string, string | null | undefined, string[]][] = [
+    ['nation', ids.nation, content.nations.map((n) => n.id)],
+    ['pack', ids.pack, content.packs.map((p) => p.id)],
+    ['constitution', ids.constitution, content.constitutions.map((c) => c.id)],
+  ];
+  for (const [flag, id, valid] of known)
+    if (id && !valid.includes(id))
+      throw new Error(`--${flag} "${id}" is unknown (valid: ${[...valid].sort().join(', ')})`);
 }
 
 export function makeEngine(
@@ -130,6 +148,7 @@ export function runGame(engine: Engine, opts: RunOptions): RunResult {
         flags: Object.keys(rec.state.flags.byId).length,
         events,
       });
+      opts.onCycle?.(rec.state);
     }
   } catch (e) {
     error = e instanceof Error ? e.message : String(e);

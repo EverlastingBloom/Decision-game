@@ -32,6 +32,7 @@
     "test:pseudo": "pnpm --filter @mandate/client test:pseudo",
     "ci": "pnpm typecheck && pnpm lint && pnpm content:build && pnpm content:lint && pnpm test:gates && pnpm replay:verify",
     "sim:balance": "tsx packages/cli/src/bin/sim-balance.ts",
+    "sim:trace": "tsx packages/cli/src/bin/sim-trace.ts",
     "sim:adapt": "tsx packages/cli/src/bin/sim-adapt.ts",
     "bench": "tsx --expose-gc packages/cli/src/bin/bench.ts"
   },

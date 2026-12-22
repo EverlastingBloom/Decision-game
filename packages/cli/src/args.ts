@@ -26,3 +26,13 @@ export function str(args: Record<string, string | true>, key: string, fallback: 
   const v = args[key];
   return typeof v === 'string' ? v : fallback;
 }
+
+/** Run a check of the arguments; on a throw print only its message and exit 1 (no stack). */
+export function orExit(check: () => void): void {
+  try {
+    check();
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : e);
+    process.exit(1);
+  }
+}
