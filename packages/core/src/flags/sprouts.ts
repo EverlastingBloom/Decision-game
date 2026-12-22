@@ -136,11 +136,15 @@ export function sproutBindings(
   return cands;
 }
 
-/** Chance with a labelled breakdown (base plus each modifier that applied). */
+/**
+ * Chance with a labelled breakdown (base plus each modifier that applied). `coupling` is the
+ * difficulty tier's cascade coupling (section 17): how readily one consequence leads to the next.
+ */
 export function sproutChance(
   s: WorldState,
   def: SproutDef,
   binding: Binding,
+  coupling = 1,
 ): { p: number; breakdown: ProbabilityTerm[] } {
   const breakdown: ProbabilityTerm[] = [{ source: 'base', value: def.chance.base }];
   for (const m of def.chance.modifiers) {
@@ -161,6 +165,9 @@ export function sproutChance(
         breakdown.push({ source: `actor:${id}.${m.trait}`, value: (m.per * (v - m.pivot)) / 100 });
     }
   }
+  const sum = breakdown.reduce((n, t) => n + t.value, 0);
+  if (coupling !== 1 && sum > 0)
+    breakdown.push({ source: 'tier:cascadeCoupling', value: sum * (coupling - 1) });
   const p = clamp(
     breakdown.reduce((n, t) => n + t.value, 0),
     0,
@@ -247,6 +254,7 @@ export function sproutUpkeep(
   cause: GameEvent | null,
 ): void {
   const B = content.butterfly.sprouts;
+  const coupling = content.difficulty.tiers[s.difficulty.tier].cascadeCoupling;
   // 1. Due emissions.
   const due = s.scheduled.filter((x) => x.kind === 'sprout' && x.dueTick <= s.tick);
   if (due.length > 0)
@@ -270,7 +278,7 @@ export function sproutUpkeep(
     for (const { binding, read } of sproutBindings(s, content, def)) {
       const key = `${def.id}|${bindingKey(binding)}`;
       if ((cd[key] ?? -1) > s.tick) continue;
-      const { p, breakdown } = sproutChance(s, def, binding);
+      const { p, breakdown } = sproutChance(s, def, binding, coupling);
       const fork = rngStream(s.rng, 'sprouts').fork(`${s.tick}|${key}`);
       if (fork.next() >= p) continue;
       cd[key] = s.tick + Math.max(1, def.cooldown);

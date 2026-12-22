@@ -2,7 +2,7 @@
  * The rest of the section 17 tier table (M9): what changes at generation (advisor honesty, a
  * captured advisor, Day 50's crises), intel costs, the rumor false-rate, Habit Meter visibility,
  * and the save and curiosity policies the client enforces. Observation, odds, hidden resistance,
- * volatility, and cascade coupling were wired in M1 and M2.
+ * and volatility were wired in M1 and M2; cascade coupling scales sprout chances (D-139).
  */
 import type { ContentBundle, VerbDef } from '@mandate/content/schema';
 import type { Emitter } from '../engine/bus';

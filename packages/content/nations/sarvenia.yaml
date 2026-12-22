@@ -12,7 +12,7 @@ econ:
   inflation: [5.0, 9.0]
   unemployment: [8.0, 12.0]
   debtToGdp: [55, 75]
-  deficit: [2.5, 4.5]
+  deficit: [2.0, 3.6]
   tradeBalance: [-5, -1]
   currency: [85, 105]
   bondYield: [6.0, 8.5]
@@ -387,7 +387,7 @@ bureaucracy:
   compliance: [40, 60]
   capacity: [35, 55]
   statsQuality: [30, 60] # statistics agency: sets reporting lag
-volatility: [30, 42]
+volatility: [24, 36]
 # What people here are used to (D-137): the line at which each standing demand opens.
 demandLines:
   jobs: 'econ.unemployment > 12'

@@ -176,9 +176,9 @@
   "logisticTableHash": "6b41ee9cefd10b57",
   "probeHash": "4427f4ffded9ce85",
   "engine": {
-    "rulesHash": "1e860464795e0bb0",
+    "rulesHash": "db6ffd309b7051f8",
     "seed": 42,
     "cycles": 10,
-    "hash": "cf21efd7460b3df1"
+    "hash": "dcac3e7d21529045"
   }
 }

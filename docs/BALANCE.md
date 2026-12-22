@@ -291,3 +291,29 @@ The kept setting, all tiers, 100 runs per cell. `low` and `unsure` as in the bas
 | Dirty    | 14% low  | 8% unsure  | 5%          | 0%        |
 | Speed    | 25%      | 19%        | 9%          | 4%        |
 | Spending | 32%      | 26% unsure | 17% unsure  | 5% unsure |
+
+### 6d: the bands (D-139)
+
+Each row is one probe on Valdoria, seeds from 1. Survival in percent on Observer / Statesman / Realpolitik / Day 50. The rows without `approvalSpeed` or a tier scale are 100 runs per cell; the last three are 60.
+
+| Probe                                                                        | Competent         | Random           | Oracle            | Kept       |
+| ---------------------------------------------------------------------------- | ----------------- | ---------------- | ----------------- | ---------- |
+| Before 6d                                                                    | 77 / 71 / 47 / 42 | 23 / 24 / 12 / 4 | 87 / 85 / 70 / 70 |            |
+| `tension.k.neglect` 8 to 10                                                  | 78 / 73 / 48 / 41 | 23 / 22 / 14 / 3 | 83 / 82 / 68 / 67 | no         |
+| `tension.k.relief` 8 to 6                                                    | 76 / 72 / 47 / 43 | 24 / 24 / 12 / 4 | 87 / 85 / 66 / 63 | no         |
+| `reservation.outsideBase` 2 to 3.5                                           | 78 / 72 / 49 / 43 | 20 / 19 / 12 / 4 | 87 / 84 / 69 / 70 | no         |
+| `incumbencyApproval` 0.06 to 0.09                                            | 72 / 66 / 40 / 32 | 11 / 9 / 5 / 1   | 86 / 84 / 65 / 65 | direction  |
+| `incumbencyApproval` 0.12                                                    | 66 / 59 / 37 / 23 | 5 / 3 / 1 / 1    | 87 / 83 / 67 / 62 | direction  |
+| 0.09 and hidden resistance 0.8 / 1.6 / 2.0 / 2.4 (was 0.8 / 1.0 / 1.2 / 1.4) | 72 / 66 / 40 / 32 | 11 / 11 / 5 / 0  | 86 / 82 / 68 / 59 | no         |
+| 0.09 and `approvalSpeed` 0.03 to 0.06                                        | 75 / 68 / 38 / 35 | 28 / 30 / 18 / 8 | 82 / 83 / 65 / 63 | speed kept |
+| 0.14 and `approvalSpeed` 0.06                                                | 70 / 67 / 32 / 22 | 18 / 13 / 8 / 2  | 80 / 82 / 63 / 55 |            |
+| 0.15 with a tier scale (0.75 / 1 / 1.3 / 1.9)                                | 70 / 65 / 27 / 7  | 25 / 15 / 2 / 0  | 80 / 82 / 62 / 50 | scale kept |
+
+At a flat 0.12 the habit styles fell to 0 to 7% on Statesman, which is why the drift was raised as well. The last step was checked on Statesman alone, 150 runs per cell:
+
+| Statesman weight | Competent | Random | Oracle | Force | Dirty | Speed | Spending |
+| ---------------- | --------- | ------ | ------ | ----- | ----- | ----- | -------- |
+| 0.15             | 59        | 16     | 81     | 7     | 9     | 14    | 23       |
+| **0.18**         | **53**    | **11** | **78** | **8** | **5** | **9** | **17**   |
+
+The Oracle's lead over Competent, which is what information is worth, went from 14 points to 25.

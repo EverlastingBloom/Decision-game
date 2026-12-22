@@ -10,6 +10,7 @@ tiers:
     hiddenResistanceScale: 0.8
     volatilityScale: 0.8
     cascadeCoupling: 0.8
+    approvalAtPollsScale: 0.6
     advisorHonestyShift: 15 # high
     capturedAdvisor: false
     baselessRumorChance: 0.1 # rumor false-rate 20%
@@ -26,6 +27,7 @@ tiers:
     hiddenResistanceScale: 1.0
     volatilityScale: 1.0
     cascadeCoupling: 1.0
+    approvalAtPollsScale: 1.0
     advisorHonestyShift: 0 # medium
     capturedAdvisor: false
     baselessRumorChance: 0.18 # 35%
@@ -42,6 +44,7 @@ tiers:
     hiddenResistanceScale: 1.2
     volatilityScale: 1.2
     cascadeCoupling: 1.2
+    approvalAtPollsScale: 1.2
     advisorHonestyShift: -15 # low
     capturedAdvisor: false
     baselessRumorChance: 0.25 # 50%
@@ -58,6 +61,7 @@ tiers:
     hiddenResistanceScale: 1.4
     volatilityScale: 1.5
     cascadeCoupling: 1.4
+    approvalAtPollsScale: 1.6
     advisorHonestyShift: -25 # very low
     capturedAdvisor: true # one captured advisor guaranteed
     baselessRumorChance: 0.3 # 60%

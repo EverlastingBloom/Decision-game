@@ -10,8 +10,8 @@ start:
   scenarios: [mass_protest_wave]
   metrics:
     - { path: econ.inflation, delta: 4 } # the money is already going soft
-    - { path: society.unrest, delta: 8 }
-    - { path: society.institutionalTrust, delta: -6 }
+    - { path: society.unrest, delta: 4 }
+    - { path: society.institutionalTrust, delta: -3 }
     - { path: society.mediaFreedom, delta: -6 } # outlets for sale
 # Street pressure, a run on the currency, a press that can be bought, officers with opinions.
 eventWeights:

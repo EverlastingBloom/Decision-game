@@ -1770,6 +1770,8 @@ const tierSchema = z
     hiddenResistanceScale: pos,
     volatilityScale: pos,
     cascadeCoupling: pos,
+    /** Times politics.election.incumbencyApproval: how hard voters judge a government (D-139). */
+    approvalAtPollsScale: pos,
     // ---- M9 (section 17), the rest of the tier table ----
     /** Added to every advisor's honesty at generation (high / medium / low / very low). */
     advisorHonestyShift: z.number(),

@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  cloneJson,
   deserializeSave,
   Emitter,
   plantFlag,
@@ -75,6 +76,29 @@ describe('sprout bindings and chance', () => {
       ),
       6,
     );
+  });
+
+  it("the tier's cascade coupling scales the chance, as a labelled term (section 17, D-139)", () => {
+    const { state: s } = buildWorld({ seed: 2 });
+    const a = someActor(s);
+    plant(s, `bad_appointment:${a}`, a, 0.8);
+    const d = def('bad_appointment_grumbling');
+    expect(sproutChance(s, d, { x: a }).p).toBeCloseTo(0.25, 6);
+    const hard = sproutChance(s, d, { x: a }, 1.4);
+    expect(hard.p).toBeCloseTo(0.35, 6);
+    expect(hard.breakdown.map((t) => t.source)).toContain('tier:cascadeCoupling');
+    // And the upkeep reads it from the tier: more consequences on Day 50 than on Observer.
+    const fired = (tier: WorldState['difficulty']['tier']): number => {
+      let n = 0;
+      for (let tick = 1; tick <= 200; tick++) {
+        const w = cloneJson(s);
+        w.difficulty.tier = tier;
+        w.tick = tick;
+        n += upkeep(w).filter((e) => e.kind === 'SproutFired').length;
+      }
+      return n;
+    };
+    expect(fired('Day50')).toBeGreaterThan(fired('Observer'));
   });
 
   it('a fresh world with no consequences planted sprouts nothing', () => {

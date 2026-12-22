@@ -74,7 +74,7 @@ trade:
   globalDemand: 0.5 # per 10 points of global demand
   gap: 0.3 # imports rise with the output gap
 society:
-  approvalSpeed: 0.03 # monthly pull toward target
+  approvalSpeed: 0.06 # monthly pull toward target: a speech or a scandal half fades in a year (D-139)
   approvalPerEhi: 0.5 # target approval shifts per EHI point vs. starting EHI
   unrestSpeed: 0.03
   unrestPerUp: 0.6

@@ -4,6 +4,8 @@
  * gives the same outcome; a different commandSeq changes it), test 3 (the quota ladder in order),
  * plus tension lines and ultimatums, successors, and the rest of the tier table.
  */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   applyTierStart,
@@ -15,6 +17,8 @@ import {
   quotaTargets,
   quotaUpkeep,
   resolveUltimatum,
+  rngStream,
+  runElection,
   serializeSave,
   successorUpkeep,
   tensionHint,
@@ -466,6 +470,48 @@ describe('the tier table', () => {
     // applyTierStart again is harmless for goals (the cap holds).
     applyTierStart(s, content);
     for (const a of Object.values(s.actors)) expect(a.goals.length).toBeLessThanOrEqual(4);
+  });
+
+  it('voters judge a fall in approval harder on harder tiers (D-139)', () => {
+    const vote = (tier: Tier, fall: number): number => {
+      const s = world(9, tier);
+      s.difficulty.tier = tier;
+      s.nation.society.approval = s.nation.econ.anchors.approval0 - fall;
+      const r = runElection(s, content, rngStream(s.rng, 'elections').fork('test'), true);
+      return Object.values(s.parties)
+        .filter((p) => p.inGovernment)
+        .reduce((n, p) => n + (r.votesPct[p.id] ?? 0), 0);
+    };
+    const tiers: Tier[] = ['Observer', 'Statesman', 'Realpolitik', 'Day50'];
+    const lost = tiers.map((t) => vote(t, 0) - vote(t, 10));
+    for (const l of lost) expect(l).toBeGreaterThan(0);
+    expect(lost[1]).toBeGreaterThan(lost[0]!);
+    expect(lost[3]).toBeGreaterThan(lost[1]!);
+  });
+
+  it('the engine reads every number in the tier table (cascadeCoupling sat unused until D-139)', () => {
+    const root = join(__dirname, '../../core/src');
+    const files = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory()
+          ? files(join(dir, e.name))
+          : e.name.endsWith('.ts')
+            ? [join(dir, e.name)]
+            : [],
+      );
+    // Comments do not count as a reader.
+    const code = files(root)
+      .map((f) =>
+        readFileSync(f, 'utf8')
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+          .replace(/\/\/.*$/gm, ''),
+      )
+      .join('\n');
+    const unread = Object.entries(content.difficulty.tiers.Statesman)
+      .filter(([, v]) => typeof v === 'number')
+      .map(([k]) => k)
+      .filter((k) => !new RegExp(`\\.${k}\\b`).test(code));
+    expect(unread).toEqual([]);
   });
 
   it('intel costs more on harder tiers, in the queue and in the verb panel', () => {

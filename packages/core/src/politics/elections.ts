@@ -123,7 +123,9 @@ export function partyUtility(
     // Voters judge change since the start of the run, so neutral play is neutral at the polls.
     const A = s.nation.econ.anchors;
     u +=
-      E.incumbencyApproval * (s.nation.society.approval - A.approval0) +
+      E.incumbencyApproval *
+        content.difficulty.tiers[s.difficulty.tier].approvalAtPollsScale *
+        (s.nation.society.approval - A.approval0) +
       E.incumbencyEhi * (s.derived.ehi - A.ehi0);
   }
   const leader = s.actors[p.leader];

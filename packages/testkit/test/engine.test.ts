@@ -38,16 +38,27 @@ describe('term cycle state machine', () => {
   });
 
   it('inserts an Election phase at the end of each 16-cycle term', () => {
-    const sc = scenario(buildWorld()).advance(15);
-    expect(sc.state.tick).toBe(16);
-    for (let i = 0; i < 4; i++) sc.do({ t: 'AdvancePhase' });
-    expect(sc.state.phase).toBe('Aftermath');
-    sc.do({ t: 'AdvancePhase' });
-    expect(sc.state.phase).toBe('Election');
-    expect(sc.events.some((e) => e.kind === 'TermEnded')).toBe(true);
-    sc.do({ t: 'AdvancePhase' });
-    expect(sc.state.phase).toBe('Briefing');
-    expect(sc.state.tick).toBe(17);
+    // A passive run can lose office before or at the first vote (about half do since D-139), so
+    // this looks at several seeds and needs some of them to come through it.
+    let through = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const sc = scenario(buildWorld({ seed })).advance(15);
+      const over = (): boolean => sc.state.phase === 'GameOver';
+      if (over()) continue;
+      expect(sc.state.tick).toBe(16);
+      for (let i = 0; i < 4; i++) sc.do({ t: 'AdvancePhase' });
+      expect(sc.state.phase).toBe('Aftermath');
+      sc.do({ t: 'AdvancePhase' });
+      if (over()) continue;
+      expect(sc.state.phase).toBe('Election');
+      expect(sc.events.some((e) => e.kind === 'TermEnded')).toBe(true);
+      sc.do({ t: 'AdvancePhase' });
+      if (over()) continue;
+      expect(sc.state.phase).toBe('Briefing');
+      expect(sc.state.tick).toBe(17);
+      through++;
+    }
+    expect(through).toBeGreaterThan(0);
   });
 
   // A passive run can also end early (a scenario's ending, losing office), so one fixed seed is
