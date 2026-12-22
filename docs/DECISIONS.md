@@ -2109,3 +2109,19 @@ The user asked for a review of the whole repo, then for its bugs to be fixed. No
 **Found while planning: two nations and one pack cannot be won.** Measured on a clean copy of `00a07fc`, 20 runs per cell. Ardesh and Sarvenia: Competent, Random and Oracle all survive 0% on every tier. The Fragile Republic pack (built on Sarvenia): the same on Statesman, the only tier measured. Section 17 asks the Oracle for 70% on Statesman. The presidential republic is part of the cause: on Valdoria it takes the Oracle from 88% to 35%. Nothing was changed; the repair is slice 6e. D-131 and D-132 checked these with soaks, which look for errors, not for survival.
 
 **Gaps now written down, not decided:** the Relationship Web, Court Chamber and Dark Alley screens (section 18) were never built; most of section 19's developer tools are missing; the game generates 4 foreign nations against section 22's 8 to 20.
+
+## D-135 · M11 slice 7a: the rules hash, and saves that survive content patches
+
+Builds what D-121 decided. It comes before the balance slices so that tuning stops orphaning saves.
+
+- **Two hashes.** `contentHashes` (core `save/content-id.ts`) returns `rulesHash` (everything but strings), `stringsHash` and `contentHash` (everything, a diagnostic). It is the one place any tool gets them. Saves and replays record both `contentHash` and `rulesHash`. The determinism golden holds the rules hash.
+- **Loading.** `strictContent` and `expectedContentHash` are gone. Given the content, `deserializeSave` compares rules hashes and adds one warning on a difference; `onContentMismatch: 'refuse'` is there for tools. The client never refuses for this reason, in dev or release. A save without a recorded rules hash counts as an earlier version.
+- **Missing ids.** After the structure check, a save whose live parts name an id the content lacks is refused, with the ids in the message. Live means what the coming cycles read: nation, pack, archetypes, queued and planned verbs, clauses of bills and laws, running scenarios, open events, scheduled sprouts. Old history does not count, because refusing for a lost headline would cost the player the run.
+- **Flags are not checked.** They are free-form keys with no table to check against, and an unknown flag does nothing.
+- **Deprecated ids.** `deprecated: true` on verbs, clauses, scenarios, events and nations: a save that holds one loads and plays on; the catalogs, the event generator, scenario triggers and the nation picker skip it. The new lint rule `deprecated-ref` refuses packs, bill templates, tier crises, tension breakpoints, and any `startScenario` that point at one.
+- **The id lock.** `packages/content/ids.lock.json` lists every id a state can hold. A removed id is a warning today and a lint error once `enforced` is true, which 8g sets at the first outside playtest. A test keeps the file complete.
+- **Text left the state.** World generation copied faction names from the strings file into the state, so renaming a faction would have staled every replay under an unchanged rules hash. The state now holds the string key, and views look it up. No version bump: the field is still a string, and a name from an older save is shown as it is. A test edits every sentence in the game and replays a golden to prove no other string gets in. Bill titles and verb labels are still English inside the rules content; they move in 8b.
+
+**Section 19 of the spec** says a release build refuses a save from another content build unless a migration exists. This entry and D-121 replace that rule.
+
+**Tests.** `content-id.test.ts`; both replays and the determinism golden were recorded again, once.

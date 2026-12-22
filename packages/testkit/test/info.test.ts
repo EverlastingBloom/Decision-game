@@ -224,8 +224,6 @@ describe('saves', () => {
   it('migrates a stored v6 fixture to v7 and keeps it valid', () => {
     const text = readFileSync(new URL('../fixtures/save-v6.json', import.meta.url), 'utf8');
     const { save } = deserializeSave(text, {
-      expectedContentHash: null,
-      strictContent: false,
       content,
     });
     expect(save.version).toBe(STATE_VERSION);

@@ -134,6 +134,52 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
     });
   }
 
+  // D-121: a deprecated id is kept for the saves that hold it; nothing new may point at it.
+  {
+    const gone = <T extends { id: string; deprecated?: boolean | undefined }>(xs: T[]) =>
+      new Set(xs.filter((x) => x.deprecated).map((x) => x.id));
+    const nations = gone(data.nations);
+    const clauses = gone(data.clauses);
+    const scenarios = gone(data.scenarios);
+    const events = gone(data.events);
+    const use = (dead: Set<string>, id: string | undefined, file: string, path: string): void => {
+      if (id !== undefined && dead.has(id))
+        err('deprecated-ref', file, path, `"${id}" is deprecated and may not be used by new runs`);
+    };
+    for (const n of data.nations) if (n.default) use(nations, n.id, `nations/${n.id}`, 'default');
+    for (const p of data.packs) {
+      use(nations, p.nation, `packs/${p.id}`, 'nation');
+      for (const id of p.start.scenarios) use(scenarios, id, `packs/${p.id}`, 'start.scenarios');
+      for (const id of Object.keys(p.eventWeights))
+        use(events, id, `packs/${p.id}`, 'eventWeights');
+    }
+    for (const b of data.billTemplates)
+      for (const c of b.clauses) use(clauses, c.def, `bills/${b.id}`, 'clauses');
+    // Every "start this scenario" in clauses, verbs, sprouts and scenarios, whatever its shape:
+    // `startScenario: id`, `startScenario: { id }`, or `{ effect: startScenario, id }`.
+    const walk = (x: unknown, file: string, path: string): void => {
+      if (typeof x !== 'object' || x === null) return;
+      const o = x as Record<string, unknown>;
+      const go = o['startScenario'];
+      const id =
+        o['effect'] === 'startScenario'
+          ? o['id']
+          : typeof go === 'object' && go !== null
+            ? (go as Record<string, unknown>)['id']
+            : go;
+      if (typeof id === 'string') use(scenarios, id, file, path);
+      for (const [k, v] of Object.entries(o)) walk(v, file, path ? `${path}.${k}` : k);
+    };
+    for (const kind of ['clauses', 'verbs', 'sprouts', 'scenarios'] as const)
+      for (const d of data[kind])
+        if (!('deprecated' in d && d.deprecated)) walk(d, `${kind}/${d.id}`, '');
+    for (const [tier, T] of Object.entries(data.difficulty.tiers))
+      for (const id of T.start.crises) use(scenarios, id, 'difficulty', `tiers.${tier}.crises`);
+    for (const [kind, k] of Object.entries(data.difficulty.tension.byKind))
+      use(scenarios, k.scenario, 'difficulty', `tension.byKind.${kind}.scenario`);
+    use(scenarios, data.difficulty.quotas.ladder.spillScenario, 'difficulty', 'quotas.ladder');
+  }
+
   const en = data.strings['en'];
   if (en === undefined)
     err('missing-strings', 'strings/', 'en', 'English strings (en.yaml) are required');

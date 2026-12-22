@@ -100,9 +100,7 @@ describe('scenario packs', () => {
     const s = cloneJson(testEngine().init(defaultSetup(2)));
     delete (s as { packId?: unknown }).packId;
     s.version = 17;
-    const { save } = deserializeSave(serializeSave(s, content.contentHash), {
-      expectedContentHash: null,
-      strictContent: false,
+    const { save } = deserializeSave(serializeSave(s, content), {
       content,
     });
     expect(save.state.packId).toBeNull();

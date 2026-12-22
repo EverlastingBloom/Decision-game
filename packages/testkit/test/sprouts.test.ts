@@ -170,8 +170,6 @@ describe('content and saves', () => {
   it('migrates a stored v5 fixture to v6 and keeps it valid', () => {
     const text = readFileSync(new URL('../fixtures/save-v5.json', import.meta.url), 'utf8');
     const { save } = deserializeSave(text, {
-      expectedContentHash: null,
-      strictContent: false,
       content,
     });
     expect(save.version).toBe(STATE_VERSION);

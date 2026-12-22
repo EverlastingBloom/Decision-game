@@ -24,7 +24,7 @@ const r = runGame(engine, {
 });
 const s0 = r.finalState;
 console.log(
-  `Mandate headless run  seed=${seed}  bot=${bot}  nation=${s0.nation.name}  content=${engine.content.contentHash}`,
+  `Mandate headless run  seed=${seed}  bot=${bot}  nation=${s0.nation.name}  rules=${engine.content.rulesHash}`,
 );
 console.log('cycle term  attn  cap(pub/elite)  approval~  flags  events');
 for (const c of r.cycles) {

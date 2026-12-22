@@ -1,5 +1,5 @@
 /**
- * pnpm content:build : compile YAML into packages/content/dist/bundle.json with its contentHash.
+ * pnpm content:build : compile YAML into packages/content/dist/bundle.json with its hashes.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,7 +13,7 @@ try {
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, 'bundle.json'), canonicalJson(bundle));
   console.log(
-    `content:build ok  hash=${bundle.contentHash}  verbs=${bundle.verbs.length} archetypes=${bundle.archetypes.length} nations=${bundle.nations.length}`,
+    `content:build ok  hash=${bundle.contentHash} rules=${bundle.rulesHash}  verbs=${bundle.verbs.length} archetypes=${bundle.archetypes.length} nations=${bundle.nations.length}`,
   );
 } catch (e) {
   console.error(e instanceof Error ? e.message : e);

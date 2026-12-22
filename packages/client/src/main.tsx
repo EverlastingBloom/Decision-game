@@ -491,6 +491,8 @@ function BuildHashes() {
       <br />
       engine <code data-testid="engine-hash">{engine}</code>
       <br />
+      rules <code data-testid="rules-hash">{content.rulesHash}</code>
+      <br />
       content <code data-testid="content-hash">{content.contentHash}</code>
     </p>
   );

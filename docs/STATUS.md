@@ -19,7 +19,8 @@
 - **Plan for slices 6 to 8:** `docs/M11-PLAN.md`, with files, steps, tests and pass conditions for each sub-slice, and eight questions for you (D-134). Chaos Mode is postponed until after M12 (D-134).
 - **Problem found (D-134):** Ardesh, Sarvenia and the Fragile Republic pack cannot be won by any bot, not even the Oracle. Use Valdoria for your playtest.
 - **P0 done (2026-12-23):** CI is green for `9079b3f` (run #111). A release .exe built from it was driven through new game, seven phases, save to a slot, quit, restart, Continue (same status bar, and it plays on), and deleting a save, with no console errors.
-- **Next:** slices 6a (balance measurement) and 7a (the rules hash, D-121).
+- **Slice 7a done (2026-12-23):** saves and replays check a rules hash that leaves strings out. A save from an earlier version loads with a notice, `deprecated: true` retires an id, and `ids.lock.json` records every id a save can hold (D-135).
+- **Next:** slice 6a (balance measurement), then 6b to 6e.
 
 ## M10: Military and Foreign Policy (plan: D-104)
 
@@ -141,7 +142,6 @@ A release .exe and installer were built on 2026-12-20.
 
 - **Three setups cannot be won** (D-134): Ardesh, Sarvenia and Fragile Republic. All three can be chosen on the new-game screen.
 - **Balance is outside its bands** on Valdoria too: Competent survives too often on every tier, and the force habit never survives.
-- **Saves break with every content change** in release builds until the rules hash (D-121) is built.
 - **No crash handling and no log file:** if the .exe fails, there is nothing to send. Note what you did and the world seed.
 - **Performance varies between runs.** Seed 2 alone reached a p95 of 63.5 ms in the bench above, on a machine that may have been busy. D-124 measured 17.1 ms.
 - **Post-mortem gap.** A scenario started by a request (a law or a sprout asking for it) is not credited to the choice that asked (D-072).

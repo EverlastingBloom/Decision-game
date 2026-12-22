@@ -396,9 +396,7 @@ describe('saves', () => {
     const mil = s.nation.military as unknown as Record<string, unknown>;
     delete mil['coup'];
     s.version = 11;
-    const { save } = deserializeSave(serializeSave(s, content.contentHash), {
-      expectedContentHash: null,
-      strictContent: false,
+    const { save } = deserializeSave(serializeSave(s, content), {
       content,
     });
     expect(save.version).toBe(STATE_VERSION);

@@ -400,9 +400,7 @@ describe('saves', () => {
       'foreignBacking',
     ]);
     s.version = 13;
-    const { save } = deserializeSave(serializeSave(s, content.contentHash), {
-      expectedContentHash: null,
-      strictContent: false,
+    const { save } = deserializeSave(serializeSave(s, content), {
       content,
     });
     expect(save.version).toBe(STATE_VERSION);

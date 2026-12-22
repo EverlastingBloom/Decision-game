@@ -281,11 +281,9 @@ describe('section 17 test 2: anti-save-scum', () => {
         decisionId: d.id,
         optionId: d.options[0]!.id,
       }).state;
-    const hash = content.contentHash;
-    const text = serializeSave(s, hash);
+    const text = serializeSave(s, content);
     const load = (): WorldState => {
-      const t = deserializeSave(text, { expectedContentHash: hash, strictContent: false }).save
-        .state;
+      const t = deserializeSave(text, { content }).save.state;
       topUp(t);
       return t;
     };

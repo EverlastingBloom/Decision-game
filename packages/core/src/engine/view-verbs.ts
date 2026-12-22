@@ -65,6 +65,7 @@ const roundCost = (x: number): number => Math.round(x * 100) / 100;
 export function buildVerbsView(s: WorldState, content: ContentBundle): VerbsView {
   return {
     catalog: content.verbs
+      .filter((v) => !v.deprecated)
       .map((v) => ({
         id: v.id,
         label: v.label,

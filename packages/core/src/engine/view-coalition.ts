@@ -63,12 +63,14 @@ export interface LawView {
 
 export function buildLawView(s: WorldState, content: ContentBundle): LawView {
   return {
-    catalog: content.clauses.map((c) => ({
-      id: c.id,
-      area: c.area,
-      label: c.label,
-      params: c.params.map((p) => ({ ...p })),
-    })),
+    catalog: content.clauses
+      .filter((c) => !c.deprecated)
+      .map((c) => ({
+        id: c.id,
+        area: c.area,
+        label: c.label,
+        params: c.params.map((p) => ({ ...p })),
+      })),
     enacted: s.laws.enacted.map((b) => ({
       id: b.id,
       title: b.title,

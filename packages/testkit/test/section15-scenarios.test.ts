@@ -148,7 +148,7 @@ describe('framework pieces', () => {
   });
 
   it('lint refuses an entity field the role kind does not have', () => {
-    const { contentHash: _h, ...rest } = loadContent();
+    const { contentHash: _h, rulesHash: _r, stringsHash: _s, ...rest } = loadContent();
     const d = JSON.parse(JSON.stringify(rest)) as ContentData;
     const sc = d.scenarios.find((x) => x.id === 'border_crisis')!;
     sc.states['Brink']!.onEnter.push({ entity: { ref: '{rival}', field: 'separatism', delta: 1 } });

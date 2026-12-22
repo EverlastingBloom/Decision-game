@@ -6,12 +6,12 @@ import { loadContent } from '../src';
 const golden = JSON.parse(
   readFileSync(new URL('../../core/test/golden/determinism.json', import.meta.url), 'utf8'),
 ) as {
-  engine: { contentHash: string; seed: number; cycles: number; hash: string };
+  engine: { rulesHash: string; seed: number; cycles: number; hash: string };
 };
 
 describe('engine determinism golden', () => {
   it('golden was generated from the current content (run `pnpm determinism:golden` after content changes)', () => {
-    expect(golden.engine.contentHash).toBe(loadContent().contentHash);
+    expect(golden.engine.rulesHash).toBe(loadContent().rulesHash);
   });
 
   it('same seed -> same final state hash, twice in a row and versus the golden', () => {

@@ -298,11 +298,9 @@ describe('saves', () => {
     delete mil['casualties'];
     delete mil['warCycles'];
     s.version = 8;
-    const text = serializeSave(s, content.contentHash);
+    const text = serializeSave(s, content);
     expect(text).toContain('"version":8');
     const { save } = deserializeSave(text, {
-      expectedContentHash: null,
-      strictContent: false,
       content,
     });
     expect(save.version).toBe(STATE_VERSION);

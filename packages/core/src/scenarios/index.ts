@@ -525,7 +525,7 @@ export function scenarioUpkeep(
   const cd = s.butterfly.sprouts.cooldowns;
   for (const def of [...content.scenarios].sort((a, b) => (a.id < b.id ? -1 : 1))) {
     const t = def.trigger;
-    if (!t || active(s).some((i) => i.def === def.id)) continue;
+    if (!t || def.deprecated || active(s).some((i) => i.def === def.id)) continue;
     const key = `scenario:${def.id}`;
     if ((cd[key] ?? -1) > s.tick) continue;
     const roles = castRoles(s, def);

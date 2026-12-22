@@ -6,8 +6,8 @@ import { compileContent, CONTENT_ROOT } from '@mandate/content/loader';
 import type { ContentBundle } from '@mandate/content/schema';
 import {
   canonicalJson,
+  contentHashes,
   createEngine,
-  hash64Hex,
   stateHash,
   type Command,
   type DifficultyConfig,
@@ -44,7 +44,7 @@ export function loadContent(): ContentBundle {
     const msg = r.errors.map((e) => `  [${e.rule}] ${e.file} ${e.path}: ${e.message}`).join('\n');
     throw new Error(`content failed to compile:\n${msg}`);
   }
-  cached = { ...r.data, contentHash: hash64Hex(canonicalJson(r.data)) };
+  cached = { ...r.data, ...contentHashes(r.data) };
   if (sourceHash) writeContentCache(CONTENT_ROOT, sourceHash, cached);
   return cached;
 }
@@ -53,7 +53,7 @@ export function loadContent(): ContentBundle {
 export function compileContentFresh(): ContentBundle {
   const r = compileContent(process.env['MANDATE_CONTENT_ROOT'] || undefined);
   if (!r.data) throw new Error('content failed to compile');
-  return { ...r.data, contentHash: hash64Hex(canonicalJson(r.data)) };
+  return { ...r.data, ...contentHashes(r.data) };
 }
 
 export const DEFAULT_DIFFICULTY: DifficultyConfig = {

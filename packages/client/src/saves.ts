@@ -1,7 +1,7 @@
 /**
  * Run saves (section 19): manual slots and rotating autosaves, kept through the StorageAdapter.
  *
- * A save is the canonical `{ version, contentHash, seed, state }` text from core, gzipped and
+ * A save is the canonical `{ version, contentHash, rulesHash, seed, state }` text from core, gzipped and
  * base64-encoded (section 19: compress for storage). An index record lists every save's metadata so
  * menus can show the list without unpacking a run. A save never touches the one it replaces: the
  * payload goes to a key the index does not use, both writes are read back, and only then is the

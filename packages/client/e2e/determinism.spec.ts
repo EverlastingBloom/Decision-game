@@ -12,7 +12,7 @@ const golden = JSON.parse(
   readFileSync(new URL('../../core/test/golden/determinism.json', import.meta.url), 'utf8'),
 ) as {
   probeHash: string;
-  engine: { contentHash: string; hash: string };
+  engine: { rulesHash: string; hash: string };
 };
 
 /** Menu (if any), the new-game screen with a fixed world, the prologue (if any): by keyboard. */
@@ -37,9 +37,9 @@ test('browser determinism matches Node goldens', async ({ page }) => {
   await page.locator('details.build').evaluate((d) => d.setAttribute('open', ''));
   const probe = await page.getByTestId('probe-hash').textContent();
   const engine = await page.getByTestId('engine-hash').textContent();
-  const contentHash = await page.getByTestId('content-hash').textContent();
+  const rulesHash = await page.getByTestId('rules-hash').textContent();
   expect(probe).toBe(golden.probeHash);
-  expect(contentHash).toBe(golden.engine.contentHash);
+  expect(rulesHash).toBe(golden.engine.rulesHash);
   expect(engine).toBe(golden.engine.hash);
 });
 

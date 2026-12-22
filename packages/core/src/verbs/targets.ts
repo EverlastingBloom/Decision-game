@@ -3,6 +3,7 @@
  * touch (the target's faction, party, or that body's leader). Every target kind is legal for
  * every verb (section 1A); what a verb authors for a kind is content's business.
  */
+import type { ContentBundle } from '@mandate/content/schema';
 import type { ActorId, FactionId, PartyId, SecretId } from '../state/ids';
 import type { ObservationLevel, TargetKind, TargetRef, WorldState } from '../state/types';
 
@@ -70,15 +71,24 @@ export function targetExists(s: WorldState, t: TargetRef): boolean {
   }
 }
 
+/**
+ * A faction's name in words. The state holds its string key (runs begun before D-135 hold the
+ * words themselves, which pass through).
+ */
+export function factionName(s: WorldState, content: ContentBundle, id: FactionId): string {
+  const name = s.factions[id]?.name;
+  return name === undefined ? String(id) : (content.strings['en']?.[name] ?? name);
+}
+
 /** Human-readable name for logs and flavor text (no judgement, just a name). */
-export function targetLabel(s: WorldState, t: TargetRef): string {
+export function targetLabel(s: WorldState, content: ContentBundle, t: TargetRef): string {
   switch (t.kind) {
     case 'actor':
       return s.actors[t.id]?.name ?? String(t.id);
     case 'party':
       return s.parties[t.id]?.name ?? String(t.id);
     case 'faction':
-      return s.factions[t.id]?.name ?? String(t.id);
+      return factionName(s, content, t.id);
     case 'nation':
       return t.id === s.nation.id ? s.nation.name : (s.world.nations[t.id]?.name ?? String(t.id));
     case 'region':

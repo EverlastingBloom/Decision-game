@@ -42,7 +42,7 @@ export function eventCandidates(s: WorldState, content: ContentBundle): Candidat
   const out: Candidate[] = [];
   for (const t of [...content.events].sort((a, b) => (a.id < b.id ? -1 : 1))) {
     const g = t.generator;
-    if (!g) continue;
+    if (!g || t.deprecated) continue;
     if (g.requires && !holds(s, g.requires)) continue;
     let w = g.weight;
     for (const m of g.multipliers) if (holds(s, m.when)) w *= m.factor;

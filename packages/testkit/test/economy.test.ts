@@ -233,8 +233,6 @@ describe('save migration v1 -> v2', () => {
   it('loads the stored v1 fixture through the migration chain and passes validateState', () => {
     const text = readFileSync(new URL('../fixtures/save-v1.json', import.meta.url), 'utf8');
     const { save } = deserializeSave(text, {
-      expectedContentHash: null,
-      strictContent: false,
       content,
     });
     expect(save.version).toBe(STATE_VERSION);
@@ -251,8 +249,6 @@ describe('save migration v1 -> v2', () => {
   it('migrates a stored v2 fixture to v3: constitution, legislators, and politics appear', () => {
     const text = readFileSync(new URL('../fixtures/save-v2.json', import.meta.url), 'utf8');
     const { save } = deserializeSave(text, {
-      expectedContentHash: null,
-      strictContent: false,
       content,
     });
     expect(save.version).toBe(STATE_VERSION);
@@ -270,8 +266,6 @@ describe('save migration v1 -> v2', () => {
   it('migrates a stored v3 fixture to v4: verbs, plans, actor system, secrets, and it keeps running', () => {
     const text = readFileSync(new URL('../fixtures/save-v3.json', import.meta.url), 'utf8');
     const { save } = deserializeSave(text, {
-      expectedContentHash: null,
-      strictContent: false,
       content,
     });
     expect(save.version).toBe(STATE_VERSION);
@@ -293,8 +287,6 @@ describe('save migration v1 -> v2', () => {
   it('migrates a stored v4 fixture to v5: salience, origin, ladder, coalition system', () => {
     const text = readFileSync(new URL('../fixtures/save-v4.json', import.meta.url), 'utf8');
     const { save } = deserializeSave(text, {
-      expectedContentHash: null,
-      strictContent: false,
       content,
     });
     expect(save.version).toBe(STATE_VERSION);
@@ -323,8 +315,6 @@ describe('save migration v1 -> v2', () => {
   it('a v3 fixture migrates through v4 into v5 and gains red lines', () => {
     const text = readFileSync(new URL('../fixtures/save-v3.json', import.meta.url), 'utf8');
     const { save } = deserializeSave(text, {
-      expectedContentHash: null,
-      strictContent: false,
       content,
     });
     expect(validateState(save.state)).toEqual([]);

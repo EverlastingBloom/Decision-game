@@ -591,6 +591,8 @@ export const NATION_STATUSES = ['stable', 'unrest', 'crisis', 'coup', 'civilWar'
 export const nationTemplateSchema = z
   .object({
     id: z.string().regex(/^[a-z_]+$/),
+    /** D-121: still loads and resolves in a save that holds it, but is never offered or started. */
+    deprecated: z.boolean().optional(),
     name: z.string(),
     /**
      * M11 slice 4e (D-131): the nation a new game starts in unless the player picks another. The
@@ -1045,6 +1047,8 @@ export type OutcomesDef = z.infer<typeof outcomesSchema>;
 export const verbSchema = z
   .object({
     id: z.string().regex(/^[a-z_]+$/),
+    /** D-121: still loads and resolves in a save that holds it, but is never offered or started. */
+    deprecated: z.boolean().optional(),
     category: z.string(),
     /** Verb class for the learning budget (section 1A rule 4); defaults to the category. */
     class: z.string().nullable().default(null),
@@ -2277,6 +2281,8 @@ export type EffectCurveDef = z.infer<typeof effectCurveSchema>;
 export const clauseDefSchema = z
   .object({
     id: z.string().regex(/^[a-z_]+$/),
+    /** D-121: still loads and resolves in a save that holds it, but is never offered or started. */
+    deprecated: z.boolean().optional(),
     area: z.enum(POLICY_AREAS),
     label: z.string(),
     params: z
@@ -2585,6 +2591,8 @@ const templateEffectSchema = z.union([
 export const eventTemplateSchema = z
   .object({
     id: z.string().regex(/^[a-z_]+$/),
+    /** D-121: still loads and resolves in a save that holds it, but is never offered or started. */
+    deprecated: z.boolean().optional(),
     domain: z.enum(EVENT_DOMAINS),
     severity: z.enum(['low', 'medium', 'high']),
     labelKey: z.string(),
@@ -2834,6 +2842,8 @@ const scenarioStateSchema = z
 export const scenarioDefSchema = z
   .object({
     id: z.string().regex(/^[a-z_]+$/),
+    /** D-121: still loads and resolves in a save that holds it, but is never offered or started. */
+    deprecated: z.boolean().optional(),
     labelKey: z.string(),
     /** Coups, bank runs, wars: the telegraph rule and the tripwire lint apply. */
     catastrophic: z.boolean(),
@@ -4481,8 +4491,11 @@ export type ContentData = z.infer<typeof bundleDataSchema>;
 
 /** Compiled content bundle consumed by core, client, and cli. */
 export interface ContentBundle extends ContentData {
-  /** Hash of the canonical JSON of `ContentData` (saves record it, section 19). */
+  /** Hash of the canonical JSON of `ContentData`: which exact build this is (a diagnostic). */
   contentHash: string;
+  /** Hash of everything but the strings: what saves and replays check (D-121). */
+  rulesHash: string;
+  stringsHash: string;
 }
 
 /** Bumped whenever content shapes change incompatibly. */

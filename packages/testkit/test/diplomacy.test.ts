@@ -594,9 +594,7 @@ describe('saves', () => {
     };
     s.laws.pipeline = s.laws.pipeline.map(({ treaty: _t, ...b }) => b) as never;
     s.version = 14;
-    const { save } = deserializeSave(serializeSave(s, content.contentHash), {
-      expectedContentHash: null,
-      strictContent: false,
+    const { save } = deserializeSave(serializeSave(s, content), {
       content,
     });
     expect(save.version).toBe(STATE_VERSION);

@@ -409,10 +409,8 @@ describe('saves', () => {
     delete cp['patronage'];
     delete cp['counterintel'];
     s.version = 9;
-    const text = serializeSave(s, content.contentHash);
+    const text = serializeSave(s, content);
     const { save } = deserializeSave(text, {
-      expectedContentHash: null,
-      strictContent: false,
       content,
     });
     expect(save.version).toBe(STATE_VERSION);

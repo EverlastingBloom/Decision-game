@@ -399,7 +399,7 @@ export function generateWorld(content: ContentBundle, setup: NewGameSetup): Worl
     factions[id] = {
       id,
       kind: f.kind as FactionKind,
-      name: content.strings['en']?.[f.nameKey] ?? f.nameKey,
+      name: f.nameKey, // a string key, looked up when shown: text stays out of the state (D-121)
       leader: null,
       strength: Math.round(sample(wg, f.strength)),
       loyaltyToPlayer: Math.round(sample(wg, f.loyaltyToPlayer)),

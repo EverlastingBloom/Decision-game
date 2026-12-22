@@ -119,11 +119,13 @@ export function NewGameScreen({
                 setConstitution('');
               }}
             >
-              {content.nations.map((n) => (
-                <option key={n.id} value={n.id}>
-                  {n.name}
-                </option>
-              ))}
+              {content.nations
+                .filter((n) => !n.deprecated)
+                .map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.name}
+                  </option>
+                ))}
             </select>
             <span class="note">{t(`nation.${nation}.blurb`)}</span>
           </label>

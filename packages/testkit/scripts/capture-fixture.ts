@@ -11,5 +11,5 @@ if (!out) throw new Error('usage: capture-fixture.ts <out.json>');
 const engine = testEngine();
 let s = engine.init(defaultSetup(5));
 for (let i = 0; i < 7; i++) s = engine.dispatch(s, { t: 'AdvancePhase' }).state;
-writeFileSync(out, serializeSave(s, engine.content.contentHash));
+writeFileSync(out, serializeSave(s, engine.content));
 console.log(`wrote ${out} (version ${s.version}, tick ${s.tick}, phase ${s.phase})`);

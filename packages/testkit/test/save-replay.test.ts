@@ -45,11 +45,11 @@ describe('save and load (section 19)', () => {
       for (let i = 3; i < run.length && states.length < SAVE_STATES; i += 7) states.push(run[i]!);
     }
     for (const s of states) {
-      const text = serializeSave(s, engine.content.contentHash);
-      expect(serializeSave(s, engine.content.contentHash)).toBe(text);
+      const text = serializeSave(s, engine.content);
+      expect(serializeSave(s, engine.content)).toBe(text);
       const back = deserializeSave(text, {
-        expectedContentHash: engine.content.contentHash,
-        strictContent: true,
+        content: engine.content,
+        onContentMismatch: 'refuse',
       });
       expect(back.save.state).toEqual(s);
       expect(stateHash(back.save.state)).toBe(stateHash(s));
@@ -59,17 +59,16 @@ describe('save and load (section 19)', () => {
   it('warns on a content hash mismatch, refuses it in strict mode, and refuses newer versions', () => {
     const engine = testEngine();
     const s = engine.init(defaultSetup(9));
-    const text = serializeSave(s, 'deadbeefdeadbeef');
+    const text = serializeSave(s, { contentHash: 'x', rulesHash: 'deadbeefdeadbeef' });
     expect(
       deserializeSave(text, {
-        expectedContentHash: engine.content.contentHash,
-        strictContent: false,
+        content: engine.content,
       }).warnings,
     ).toHaveLength(1);
     expect(() =>
       deserializeSave(text, {
-        expectedContentHash: engine.content.contentHash,
-        strictContent: true,
+        content: engine.content,
+        onContentMismatch: 'refuse',
       }),
     ).toThrow(SaveError);
     const future = canonicalJson({ version: 999, contentHash: 'x', seed: 1, state: s });
@@ -79,7 +78,7 @@ describe('save and load (section 19)', () => {
   it('loads a v1 fixture save that passes validateState', () => {
     const engine = testEngine();
     const s = engine.init(defaultSetup(77));
-    const loaded = deserializeSave(serializeSave(s, engine.content.contentHash)).save.state;
+    const loaded = deserializeSave(serializeSave(s, engine.content)).save.state;
     expect(validateState(loaded)).toEqual([]);
   });
 });
@@ -87,7 +86,7 @@ describe('save and load (section 19)', () => {
 describe('damaged saves', () => {
   const engine = testEngine();
   const state = randomStates(4, 40).at(-1)!;
-  const text = serializeSave(state, engine.content.contentHash);
+  const text = serializeSave(state, engine.content);
   /** The save's text after `edit` changed the file, its run, or the run's player. */
   type Loose = Record<string, unknown>;
   const damaged = (edit: (file: Loose, run: Loose, player: Loose) => void): string => {
@@ -105,8 +104,6 @@ describe('damaged saves', () => {
     const old = JSON.stringify({ version: 3, contentHash: 'x', seed: 1, state: {} });
     expect(() =>
       deserializeSave(old, {
-        expectedContentHash: null,
-        strictContent: false,
         content: engine.content,
       }),
     ).toThrow(SaveError);

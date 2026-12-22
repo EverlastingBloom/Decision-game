@@ -518,7 +518,7 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
     dispatch,
     view: (state) => buildView(state, content),
     odds: (state, verb, target) => previewOdds(state, content, verb, target),
-    serialize: (state) => serializeSave(state, content.contentHash),
+    serialize: (state) => serializeSave(state, content),
   };
 }
 

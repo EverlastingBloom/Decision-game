@@ -325,9 +325,7 @@ describe('saves', () => {
     const { summits: _s, crisisLatch: _c, ...w } = s.world;
     (s as unknown as { world: unknown }).world = w;
     s.version = 15;
-    const { save } = deserializeSave(serializeSave(s, content.contentHash), {
-      expectedContentHash: null,
-      strictContent: false,
+    const { save } = deserializeSave(serializeSave(s, content), {
       content,
     });
     expect(save.version).toBe(STATE_VERSION);

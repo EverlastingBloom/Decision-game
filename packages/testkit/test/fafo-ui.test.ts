@@ -14,7 +14,7 @@ const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
 function data(): ContentData {
-  const { contentHash: _h, ...rest } = loadContent();
+  const { contentHash: _h, rulesHash: _r, stringsHash: _s, ...rest } = loadContent();
   return clone(rest);
 }
 

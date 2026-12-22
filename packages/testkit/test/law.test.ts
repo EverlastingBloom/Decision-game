@@ -255,9 +255,7 @@ describe('the pipeline and the statute book (D-112)', () => {
     old.laws.pipeline.push({ ...cloneJson(live), status: 'Implementation' });
     old.version = 10;
     expect(validateState(old).some((v) => v.path === `laws.pipeline.${id}`)).toBe(true);
-    const { save } = deserializeSave(serializeSave(old, content.contentHash), {
-      expectedContentHash: null,
-      strictContent: false,
+    const { save } = deserializeSave(serializeSave(old, content), {
       content,
     });
     expect(save.version).toBe(STATE_VERSION);

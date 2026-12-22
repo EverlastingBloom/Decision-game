@@ -1,17 +1,24 @@
 /**
- * pnpm content:lint : validate and lint all content; prints errors and warnings.
+ * pnpm content:lint [--lock-ids] : validate and lint all content; prints errors and warnings.
  * Also runs the FAFO UI lint over the client's source and styles (section 1A, M7).
  * Also prints the section 19 content inventory against the v1 targets (D-127).
+ * Checks ids.lock.json (D-121): a removed id is a warning until the lock is enforced, then an
+ * error. --lock-ids adds new ids to the lock (it never removes one).
  * Exit code 1 on any error (warnings do not fail until their rule is promoted).
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  CONTENT_ROOT,
   compileContent,
   contentInventory,
+  extendLock,
   formatInventory,
   lintClientSource,
+  lintIdLock,
+  unlockedIds,
+  type IdLock,
 } from '@mandate/content/loader';
 
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -28,8 +35,16 @@ function clientFiles(dir: string): { path: string; text: string }[] {
 
 const r = compileContent();
 const ui = lintClientSource(clientFiles(CLIENT_SRC));
-const errors = [...r.errors, ...ui];
-for (const w of r.warnings)
+const LOCK = join(CONTENT_ROOT, 'ids.lock.json');
+let lock = JSON.parse(readFileSync(LOCK, 'utf8')) as IdLock;
+if (r.data && process.argv.includes('--lock-ids')) {
+  lock = extendLock(r.data, lock);
+  writeFileSync(LOCK, JSON.stringify(lock, null, 2) + '\n');
+}
+const removed = r.data ? lintIdLock(r.data, lock) : [];
+const errors = [...r.errors, ...ui, ...(lock.enforced ? removed : [])];
+const warnings = [...r.warnings, ...(lock.enforced ? [] : removed)];
+for (const w of warnings)
   console.warn(
     `warn  [${w.rule}] ${w.file} ${w.path}: ${w.message}${w.suggestion ? `  (${w.suggestion})` : ''}`,
   );
@@ -42,5 +57,10 @@ if (r.data) {
   console.log('content inventory (have / v1 target):');
   for (const line of formatInventory(contentInventory(r.data))) console.log(line);
 }
-console.log(`content:lint  errors=${errors.length} warnings=${r.warnings.length}`);
+if (r.data) {
+  const fresh = unlockedIds(r.data, lock);
+  if (fresh.length > 0)
+    console.log(`id lock: ${fresh.length} new id(s) not locked yet (pnpm content:lint --lock-ids)`);
+}
+console.log(`content:lint  errors=${errors.length} warnings=${warnings.length}`);
 process.exit(errors.length > 0 ? 1 : 0);

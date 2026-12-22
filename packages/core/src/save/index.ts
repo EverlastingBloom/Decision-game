@@ -1,9 +1,10 @@
 /**
  * Save, load, replay (section 19) plus the Y1 checkpoint hook and Y11 export shapes.
  *
- * Save file: canonical JSON of `{ version, contentHash, seed, state }`. Compression (gzip) and
+ * Save file: canonical JSON of `{ version, contentHash, rulesHash, seed, state }`. Compression (gzip) and
  * storage adapters live at the edges (cli / client), keeping core free of I/O.
- * Replay file: `{ version, contentHash, setup, seed, commands[], checkpoints[], finalHash }`.
+ * Replay file: `{ version, contentHash, rulesHash, setup, seed, commands[], checkpoints[],
+ * finalHash }`.
  */
 import { emptyActorSys, emptyPlanState, emptyVerbState, seedActors } from '../actors/seed';
 import { seedRedLines } from '../coalition/redlines';
@@ -29,7 +30,10 @@ import type { ChamberId, PartyId } from '../state/ids';
 import type { WorldState } from '../state/types';
 import { computeDerived, initialDerived } from '../telemetry';
 import { canonicalJson, hashJson } from './canonical';
+import { missingContentIds, type ContentId } from './content-id';
 import { structuralFault } from './shape';
+
+export { contentHashes, missingContentIds, type ContentHashes, type ContentId } from './content-id';
 
 export {
   canonicalJson,
@@ -42,7 +46,10 @@ export {
 
 export interface SaveFile {
   version: number;
+  /** The exact content build it was made with (a diagnostic). */
   contentHash: string;
+  /** The rules it was made with (D-121), or null in a save from before that was recorded. */
+  rulesHash: string | null;
   seed: number;
   state: WorldState;
 }
@@ -52,8 +59,14 @@ export function stateHash(state: WorldState): string {
   return hashJson(state);
 }
 
-export function serializeSave(state: WorldState, contentHash: string): string {
-  const save: SaveFile = { version: state.version, contentHash, seed: state.seed, state };
+export function serializeSave(state: WorldState, content: ContentId): string {
+  const save: SaveFile = {
+    version: state.version,
+    contentHash: content.contentHash,
+    rulesHash: content.rulesHash,
+    seed: state.seed,
+    state,
+  };
   return canonicalJson(save);
 }
 
@@ -397,11 +410,13 @@ export class SaveError extends Error {
 }
 
 export interface LoadOptions {
-  /** Content hash of the running build. Mismatch warns (dev) or refuses (release). */
-  expectedContentHash: string | null;
-  strictContent: boolean;
-  /** Content bundle, required when a migration must run. */
+  /**
+   * The running build's content: migrations need it, and the save's rules hash and ids are
+   * checked against it. Without it neither check runs.
+   */
   content?: ContentBundle | null;
+  /** A save made under other rules: load it with a warning (the default, D-121), or refuse. */
+  onContentMismatch?: 'warn' | 'refuse';
 }
 
 export interface LoadResult {
@@ -410,10 +425,7 @@ export interface LoadResult {
 }
 
 /** Read a save: parse, migrate, and check it is a run. Every refusal is a `SaveError`. */
-export function deserializeSave(
-  text: string,
-  opts: LoadOptions = { expectedContentHash: null, strictContent: false },
-): LoadResult {
+export function deserializeSave(text: string, opts: LoadOptions = {}): LoadResult {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -441,15 +453,19 @@ export function deserializeSave(
     state['version'] = version;
   }
   const contentHash = String(raw['contentHash'] ?? '');
-  if (opts.expectedContentHash !== null && contentHash !== opts.expectedContentHash) {
-    const msg = `save content hash ${contentHash} differs from build ${opts.expectedContentHash}`;
-    if (opts.strictContent) throw new SaveError(msg);
+  const rulesHash = typeof raw['rulesHash'] === 'string' ? raw['rulesHash'] : null;
+  if (opts.content && rulesHash !== opts.content.rulesHash) {
+    const msg = `save is from another version of the game (rules ${rulesHash ?? 'not recorded'}, this build ${opts.content.rulesHash})`;
+    if (opts.onContentMismatch === 'refuse') throw new SaveError(msg);
     warnings.push(msg);
   }
   const fault = structuralFault(state);
   if (fault !== null) throw new SaveError(`save is damaged: ${fault}`);
   const run = state as unknown as WorldState;
-  return { save: { version, contentHash, seed: run.seed, state: run }, warnings };
+  const missing = opts.content ? missingContentIds(run, opts.content) : [];
+  if (missing.length > 0)
+    throw new SaveError(`save needs content this version no longer has: ${missing.join(', ')}`);
+  return { save: { version, contentHash, rulesHash, seed: run.seed, state: run }, warnings };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -467,6 +483,8 @@ export interface ReplayFile {
   format: 'mandate-replay';
   version: number;
   contentHash: string;
+  /** The rules it was recorded under (D-121). Replays from before that lack it. */
+  rulesHash?: string;
   setup: NewGameSetup;
   seed: number;
   commands: Command[];
@@ -482,7 +500,7 @@ export interface ReplayEngine {
     state: WorldState,
     cmd: Command,
   ): { state: WorldState; events: GameEvent[]; errors: { code: string; message: string }[] };
-  readonly content: { contentHash: string };
+  readonly content: ContentId;
 }
 
 export interface ReplayRecorder {
@@ -522,6 +540,7 @@ export function recordReplay(engine: ReplayEngine, setup: NewGameSetup): ReplayR
         format: 'mandate-replay',
         version: state.version,
         contentHash: engine.content.contentHash,
+        rulesHash: engine.content.rulesHash,
         setup,
         seed: setup.seed,
         commands: commands.slice(),
@@ -539,6 +558,15 @@ export interface ReplayResult {
   /** Index of the first checkpoint whose hash differs, or -1. */
   firstDivergentCheckpoint: number;
   rejectedCommand: number;
+}
+
+/**
+ * Why a replay cannot reproduce on this content, or null when its rules are the same (D-121):
+ * a changed sentence does not matter, any retuned number does.
+ */
+export function replayContentFault(replay: ReplayFile, content: ContentId): string | null {
+  if (replay.rulesHash === content.rulesHash) return null;
+  return `rules changed: ${replay.rulesHash ?? 'not recorded'} -> ${content.rulesHash}`;
 }
 
 /** Re-run a replay from a fresh init and compare hashes. */

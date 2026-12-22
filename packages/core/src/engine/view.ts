@@ -42,6 +42,7 @@ import type {
 } from '../state/types';
 import type { WorldState } from '../state/types';
 import { laggedValue, statsLag } from '../economy';
+import { factionName } from '../verbs/targets';
 import { foggedWhipCount, type FoggedWhipCount } from '../politics/whip';
 import { electoralCycle } from './phases';
 import { buildIntelView, type IntelView } from './view-intel';
@@ -413,7 +414,7 @@ export function buildView(s: WorldState, content: ContentBundle): FoggedView {
     const t = s.tension[id]?.value ?? 0;
     return {
       id,
-      name: f.name,
+      name: factionName(s, content, id),
       kind: f.kind,
       tension:
         lvl >= 2

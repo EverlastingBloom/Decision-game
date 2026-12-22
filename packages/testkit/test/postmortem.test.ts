@@ -18,7 +18,7 @@ import { buildWorld, loadContent, testEngine } from '../src';
 const content = loadContent();
 
 function data(): ContentData {
-  const { contentHash: _h, ...rest } = loadContent();
+  const { contentHash: _h, rulesHash: _r, stringsHash: _s, ...rest } = loadContent();
   return JSON.parse(JSON.stringify(rest)) as ContentData;
 }
 

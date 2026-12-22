@@ -89,14 +89,12 @@ export class GameSession {
   }
 
   /**
-   * Start from saved text (section 19). Older saves migrate; a save from another content build
-   * warns in dev and is refused in release (the spec's content-hash rule). Throws SaveError when
-   * the text cannot be a run.
+   * Start from saved text (section 19). Older saves migrate; one made under other rules
+   * loads with a warning (D-121). Throws SaveError when the text cannot be a run, or when the run
+   * needs content this build no longer has.
    */
   static fromSave(text: string): LoadedRun {
     const { save, warnings } = deserializeSave(text, {
-      expectedContentHash: content.contentHash,
-      strictContent: import.meta.env.PROD,
       content,
     });
     const session = new GameSession({ loaded: save.state });
@@ -109,9 +107,9 @@ export class GameSession {
     return { session, warnings };
   }
 
-  /** The run as canonical save text (core's `{ version, contentHash, seed, state }`). */
+  /** The run as canonical save text (core's `{ version, contentHash, rulesHash, seed, state }`). */
   save(): string {
-    return serializeSave(this.state, content.contentHash);
+    return serializeSave(this.state, content);
   }
 
   /** Dev only: the Dossier Inspector reads the truth (section 16 debug tools). */

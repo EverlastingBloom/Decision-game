@@ -605,9 +605,7 @@ describe('saves', () => {
     delete pol['uprising'];
     delete pol['spill'];
     s.version = 12;
-    const { save } = deserializeSave(serializeSave(s, content.contentHash), {
-      expectedContentHash: null,
-      strictContent: false,
+    const { save } = deserializeSave(serializeSave(s, content), {
       content,
     });
     expect(save.version).toBe(STATE_VERSION);
@@ -622,9 +620,7 @@ describe('saves', () => {
     uprisingRecord(s, content, u);
     const sp = startIn(s, 'leadership_spill', 'Plotting');
     pledge(s, sp, 0.2);
-    const { save } = deserializeSave(serializeSave(s, content.contentHash), {
-      expectedContentHash: null,
-      strictContent: false,
+    const { save } = deserializeSave(serializeSave(s, content), {
       content,
     });
     expect(save.state.politics).toEqual(s.politics);

@@ -1144,7 +1144,7 @@ function delegate(c: EffectContext): string {
     capitalSpent: 0,
     causedBy: c.source,
   });
-  return `${d.id} takes on ${task} -> ${tk} (${targetLabel(s, taskTarget)})`;
+  return `${d.id} takes on ${task} -> ${tk} (${targetLabel(s, c.content, taskTarget)})`;
 }
 
 /** Investigating an actor surfaces off-screen plots they run (section 7). */

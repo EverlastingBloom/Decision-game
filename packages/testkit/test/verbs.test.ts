@@ -10,14 +10,13 @@ import type { ContentBundle, VerbDef } from '@mandate/content/schema';
 import { describe, expect, it } from 'vitest';
 import {
   brand,
-  canonicalJson,
+  contentHashes,
   cloneJson,
   ConditionError,
   createEngine,
   Emitter,
   evaluate,
   explain,
-  hash64Hex,
   parseCondition,
   prepareVerb,
   queueVerb,
@@ -211,7 +210,7 @@ describe('verb content (section 6)', () => {
       rmSync(join(dir, 'verbs', 'pardon.yaml'));
       const r = compileContent(dir);
       expect(r.errors).toEqual([]);
-      const bundle: ContentBundle = { ...r.data!, contentHash: hash64Hex(canonicalJson(r.data)) };
+      const bundle: ContentBundle = { ...r.data!, ...contentHashes(r.data!) };
       const engine = createEngine(bundle, { validate: true });
       const s = engine.init(defaultSetup(3));
       const ids = engine.view(s, 'player').verbs.catalog.map((v) => v.id);

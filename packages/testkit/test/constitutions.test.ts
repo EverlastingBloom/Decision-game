@@ -348,9 +348,7 @@ describe('state', () => {
     delete (s.politics as { presidency?: unknown }).presidency;
     delete (s.constitution as { fragmentation?: unknown }).fragmentation;
     s.version = 16;
-    const { save } = deserializeSave(serializeSave(s, content.contentHash), {
-      expectedContentHash: null,
-      strictContent: false,
+    const { save } = deserializeSave(serializeSave(s, content), {
       content,
     });
     expect(save.state.institutions.legislature.upper).toBeNull();
@@ -386,7 +384,7 @@ describe('state', () => {
 
 describe('the constitution linter', () => {
   function data(): ContentData {
-    const { contentHash: _h, ...rest } = loadContent();
+    const { contentHash: _h, rulesHash: _r, stringsHash: _s, ...rest } = loadContent();
     return JSON.parse(JSON.stringify(rest)) as ContentData;
   }
 

@@ -2,7 +2,7 @@
  * pnpm determinism:golden : (re)generate packages/core/test/golden/determinism.json.
  * The same values are recomputed by core tests in Node and by the client page in a browser
  * (Playwright); any mismatch means a platform-dependent result leaked into the simulation.
- * Re-run after any content change (the engine probe depends on the content hash).
+ * Re-run after any content change other than strings (the golden holds the rules hash, D-121).
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { computeDeterminismProbe, engineProbeHash } from '@mandate/core';
@@ -15,7 +15,7 @@ mkdirSync('packages/core/test/golden', { recursive: true });
 const probe = computeDeterminismProbe();
 const content = loadContent();
 const engine = {
-  contentHash: content.contentHash,
+  rulesHash: content.rulesHash,
   ...ENGINE_PROBE,
   hash: engineProbeHash(content, ENGINE_PROBE.seed, ENGINE_PROBE.cycles),
 };
@@ -24,5 +24,5 @@ writeFileSync(
   JSON.stringify({ ...probe, engine }, null, 2) + '\n',
 );
 console.log(
-  `determinism golden written: probeHash=${probe.probeHash} engineHash=${engine.hash} content=${engine.contentHash}`,
+  `determinism golden written: probeHash=${probe.probeHash} engineHash=${engine.hash} rules=${engine.rulesHash}`,
 );

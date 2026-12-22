@@ -16,7 +16,8 @@ import { habitMeterVisible } from '../difficulty/tiers';
 import { AXIS_IDS } from '../dossier/axes';
 import { PUBLIC_KEY } from '../dossier';
 import { characterTest } from '../dossier/rivals';
-import type { ActorId, PartyId } from '../state/ids';
+import { factionName } from '../verbs/targets';
+import type { ActorId, FactionId, PartyId } from '../state/ids';
 import type { AxisId, DossierView, WorldState } from '../state/types';
 
 export interface ReputationEntry {
@@ -69,7 +70,9 @@ function nameOf(s: WorldState, content: ContentBundle, key: string): string {
     case 'party':
       return s.parties[rest(key) as PartyId]?.name ?? key;
     case 'faction':
-      return s.factions[rest(key) as keyof typeof s.factions]?.name ?? key;
+      return s.factions[rest(key) as FactionId]
+        ? factionName(s, content, rest(key) as FactionId)
+        : key;
     case 'nation':
       return s.world.nations[rest(key) as keyof typeof s.world.nations]?.name ?? key;
     case 'actor':
