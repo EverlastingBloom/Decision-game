@@ -72,21 +72,32 @@ export function surprises(
 
 /**
  * Out of Character against your own record: you have an established habit in this situation
- * (enough acts, one class dominant) and this act is one you almost never do here.
+ * (enough acts, one class dominant) and the act is one you almost never do here. Returns the test
+ * for the current situation, or null when you have no habit in it; ask once for many acts.
  */
+export function characterTest(
+  s: WorldState,
+  content: ContentBundle,
+): ((verb: string, targetKind: string) => boolean) | null {
+  const R = content.dossier.rivals;
+  const situation = situationOf(s, content);
+  const seq = s.dossier.truthSequences;
+  const read = readSituation(seq, situation);
+  if (read.samples < R.minSamples || read.topShare < R.predictMin) return null;
+  return (verb, targetKind) => {
+    const action = actionClassOf(content, verb, targetKind);
+    return action !== read.top && predict(content, seq, situation, action) < R.outOfCharacter;
+  };
+}
+
+/** `characterTest` for one act. */
 export function outOfCharacter(
   s: WorldState,
   content: ContentBundle,
   verb: string,
   targetKind: string,
 ): boolean {
-  const R = content.dossier.rivals;
-  const situation = situationOf(s, content);
-  const seq = s.dossier.truthSequences;
-  const read = readSituation(seq, situation);
-  if (read.samples < R.minSamples || read.topShare < R.predictMin) return false;
-  const action = actionClassOf(content, verb, targetKind);
-  return action !== read.top && predict(content, seq, situation, action) < R.outOfCharacter;
+  return characterTest(s, content)?.(verb, targetKind) ?? false;
 }
 
 /** Opposition party leaders still in play: the rivals who model you (section 16). */

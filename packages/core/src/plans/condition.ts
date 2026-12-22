@@ -240,6 +240,28 @@ const ESCALATION_RANK: Record<string, number> = {
   fullWar: 4,
 };
 
+/** A path cut at its dots: `actor.x.traits.greed` has `a` = x and `rest` = traits, greed. */
+interface PathParts {
+  ns: string | undefined;
+  a: string | undefined;
+  /** Everything after the namespace, and after `a`. Shared between callers: never mutate. */
+  tail: readonly string[];
+  rest: readonly string[];
+}
+/** A pure memo of the split, bounded like the parse cache. */
+const splitPaths = new Map<string, PathParts>();
+
+function splitPath(path: string): PathParts {
+  let p = splitPaths.get(path);
+  if (p === undefined) {
+    const parts = path.split('.');
+    p = { ns: parts[0], a: parts[1], tail: parts.slice(1), rest: parts.slice(2) };
+    if (splitPaths.size >= PARSE_CACHE_LIMIT) splitPaths.clear();
+    splitPaths.set(path, p);
+  }
+  return p;
+}
+
 /** Resolve a path to a value (null when it does not exist). Pure. */
 export function resolvePath(env: CondEnv, path: string): CondValue {
   const s = env.state;
@@ -247,23 +269,22 @@ export function resolvePath(env: CondEnv, path: string): CondValue {
     const id = s.flags.byKey[path.slice(5)];
     return id === undefined ? 0 : (s.flags.byId[id]?.strength ?? 0);
   }
-  const parts = path.split('.');
-  const [ns, a, ...rest] = parts;
+  const { ns, a, tail, rest } = splitPath(path);
   switch (ns) {
     case 'tick':
       return s.tick;
     case 'phase':
       return s.phase;
     case 'econ':
-      return walk(s.nation.econ, parts.slice(1));
+      return walk(s.nation.econ, tail);
     case 'society':
-      return walk(s.nation.society, parts.slice(1));
+      return walk(s.nation.society, tail);
     case 'security':
-      return walk(s.nation.security, parts.slice(1));
+      return walk(s.nation.security, tail);
     case 'derived':
-      return walk(s.derived, parts.slice(1));
+      return walk(s.derived, tail);
     case 'player':
-      return walk(s.player, parts.slice(1));
+      return walk(s.player, tail);
     case 'actor': {
       const x = a === undefined ? undefined : findId(s.actors, 'act', a);
       return x ? walk(x, rest) : null;
@@ -280,9 +301,8 @@ export function resolvePath(env: CondEnv, path: string): CondValue {
     }
     case 'bill': {
       if (a === undefined) return null;
-      const b = [...s.laws.pipeline, ...s.laws.enacted].find(
-        (x) => x.id === a || x.id === `bill:${a}`,
-      );
+      const named = (x: { id: string }): boolean => x.id === a || x.id === `bill:${a}`;
+      const b = s.laws.pipeline.find(named) ?? s.laws.enacted.find(named);
       return b ? walk(b, rest) : null;
     }
     case 'vote': {
@@ -335,7 +355,7 @@ export function resolvePath(env: CondEnv, path: string): CondValue {
     }
     case 'courts':
       // M10 slice 6c: courts.independence, courts.packed, courts.judicialReview.
-      return walk(s.institutions.courts, parts.slice(1));
+      return walk(s.institutions.courts, tail);
     case 'coup': {
       // M10: coup.rebelShare, coup.evidence, coup.detected (the coup's code-hook record).
       const c = s.nation.military.coup;

@@ -15,7 +15,7 @@ import type { ContentBundle } from '@mandate/content/schema';
 import { habitMeterVisible } from '../difficulty/tiers';
 import { AXIS_IDS } from '../dossier/axes';
 import { PUBLIC_KEY } from '../dossier';
-import { outOfCharacter } from '../dossier/rivals';
+import { characterTest } from '../dossier/rivals';
 import type { ActorId, PartyId } from '../state/ids';
 import type { AxisId, DossierView, WorldState } from '../state/types';
 
@@ -148,9 +148,10 @@ export function buildReputation(s: WorldState, content: ContentBundle): Reputati
     }
   }
   const ooc: string[] = [];
-  if (readable)
+  const breaksHabit = readable ? characterTest(s, content) : null;
+  if (breaksHabit)
     for (const v of content.verbs)
       for (const kind of v.targets)
-        if (kind !== 'any' && outOfCharacter(s, content, v.id, kind)) ooc.push(`${v.id}:${kind}`);
+        if (kind !== 'any' && breaksHabit(v.id, kind)) ooc.push(`${v.id}:${kind}`);
   return { readable, entries, outOfCharacter: ooc.sort() };
 }

@@ -189,7 +189,11 @@ export function installGameScrollbars(root: HTMLElement = document.body): () => 
 
   document.addEventListener('scroll', onScroll, { capture: true, passive: true });
   window.addEventListener('resize', schedule);
-  const mo = new MutationObserver(schedule);
+  // The tracks' own class changes (bright while scrolling) are not a reason to look at the page
+  // again; without this, every scroll step would rescan it.
+  const mo = new MutationObserver((changes) => {
+    if (changes.some((m) => !(m.target as Element).classList.contains('gs-track'))) schedule();
+  });
   mo.observe(root, {
     childList: true,
     subtree: true,

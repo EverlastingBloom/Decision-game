@@ -192,9 +192,10 @@ export function collectModifiers(
   });
   // F_flags
   const tid = targetId(spec.target);
+  const flagIds = Object.keys(s.flags.byId).sort();
   for (const fm of C.flagModifiers) {
     if (!fm.tags.some((t) => spec.tags.includes(t))) continue;
-    for (const fid of Object.keys(s.flags.byId).sort()) {
+    for (const fid of flagIds) {
       const f = s.flags.byId[fid as keyof typeof s.flags.byId];
       if (!f || !flagMatches(fm.flag, f.key)) continue;
       if (fm.requireTargetSubject && (tid === null || !f.subjects.some((x) => x === tid))) continue;

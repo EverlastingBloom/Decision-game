@@ -137,8 +137,16 @@ export interface Intent {
   counters?: CounterTerm[];
 }
 
-/** Score an actor's options for its top live goal. Pure except for fork draws. */
-export function chooseIntent(s: WorldState, content: ContentBundle, a: Actor): Intent | null {
+/**
+ * Score an actor's options for its top live goal. Pure except for fork draws. The caller may pass
+ * a `floor`: an intent below it is of no use, so it may come back as null.
+ */
+export function chooseIntent(
+  s: WorldState,
+  content: ContentBundle,
+  a: Actor,
+  floor = -Infinity,
+): Intent | null {
   const A = content.actorEngine;
   const allowed = A.roles[a.role as string];
   if (!allowed || allowed.length === 0) return null;
@@ -178,9 +186,15 @@ export function chooseIntent(s: WorldState, content: ContentBundle, a: Actor): I
       const noise =
         (fork.next() * 2 - 1) *
         (a.traits.ambition * L.noise.ambition + a.traits.courage * L.noise.courage);
-      if (best.length >= k) {
+      // With k = 1 the actor's pick is its best option, so the floor prunes the same way. (With
+      // k > 1 it picks at random among several, so dropping one could change the pick.)
+      const need = Math.max(
+        best.length >= k ? (best[k - 1] as number) : -Infinity,
+        k === 1 ? floor : -Infinity,
+      );
+      if (need > -Infinity) {
         const bound = Math.max(gain * pMax, gain * pMin) - cost - risk + noise + bonusBound;
-        if (round2(bound + 1e-9) < (best[k - 1] as number)) continue;
+        if (round2(bound + 1e-9) < need) continue;
       }
       const probe: QueuedVerb = {
         seq: -1,
@@ -317,6 +331,9 @@ export function refreshGoals(
 export function runActorLoop(ctx: VerbCtx, parent: GameEvent): void {
   const { state: s, content } = ctx;
   const intents: Intent[] = [];
+  // Only the best `maxActs` intents act; once that many are in, the weakest of them is the floor.
+  const maxActs = content.actorEngine.loop.maxActionsPerCycle;
+  const leading: number[] = [];
   for (const id of Object.keys(s.actors).sort() as ActorId[]) {
     const a = s.actors[id];
     if (!a || id === s.player.actorId || !a.alive || a.status !== 'active') continue;
@@ -331,11 +348,15 @@ export function runActorLoop(ctx: VerbCtx, parent: GameEvent): void {
     );
     const gate = rngStream(s.rng, 'actors').fork(`t${s.tick}|gate|${a.id}`).next();
     if (gate >= activityChance(a)) continue;
-    const intent = chooseIntent(s, content, a);
-    if (intent) intents.push(intent);
+    const intent = chooseIntent(s, content, a, leading[maxActs - 1]);
+    if (!intent) continue;
+    intents.push(intent);
+    leading.push(intent.utility);
+    leading.sort((x, y) => y - x);
+    if (leading.length > maxActs) leading.pop();
   }
   intents.sort((x, y) => y.utility - x.utility || (x.actor < y.actor ? -1 : 1));
-  for (const it of intents.slice(0, content.actorEngine.loop.maxActionsPerCycle)) {
+  for (const it of intents.slice(0, maxActs)) {
     const r = queueVerb(ctx, {
       verb: it.verb,
       actor: it.actor,

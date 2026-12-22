@@ -3,6 +3,7 @@
  * Commands. A top bar (where you are, the phase, your resources, advance), a rail of scenes
  * (Desk, Briefing, Parliament, Negotiation, Law workshop, Actions), the active scene, and an
  * inbox (decisions, the papers). The post-mortem takes over the screen when the run ends.
+ * Before a run: the main menu, the new-game screen, and the prologue (D-119).
  */
 import { render, type ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -10,6 +11,7 @@ import {
   computeDeterminismProbe,
   engineProbeHash,
   GAME_TITLE,
+  STATE_VERSION,
   type Command,
   type CommandError,
   type TargetRef,
@@ -29,13 +31,24 @@ import { CabinetScene, FactionMoods } from './people';
 import { IntelScene } from './intel';
 import { NotebookScene } from './notebook';
 import { PressRoom } from './press';
-import { content, GameSession, t, type SessionSnapshot } from './session';
-import { SettingsDialog, useSettings } from './settings';
+import { content, GameSession, t, type LoadedRun, type SessionSnapshot } from './session';
+import { SettingsDialog, useSettings, type Settings } from './settings';
 import { DecisionsPanel, NewsPanel, PlanBoard } from './slice';
 import { InspectorPanel } from './inspector';
 import { NewGameScreen, type RunChoice } from './newgame';
 import { PostMortemScreen } from './postmortem';
 import { forgetKnowledge, loadKnowledge, saveKnowledge } from './storage';
+import { fill, HowToPlay, MainMenu, PauseMenu, Prologue, SavesDialog } from './menu';
+import {
+  canManualSave,
+  deleteRun,
+  newRunId,
+  readSave,
+  shouldAutosave,
+  writeSave,
+  type SaveMeta,
+  type SaveSummary,
+} from './saves';
 import { tf } from './ui';
 import { VerbLog, VerbPanel } from './verbs';
 import { installDesktopFeel } from './desktop';
@@ -43,8 +56,9 @@ import { installGameScrollbars } from './scrollbars';
 import { ActionWheel, wheelHasActions } from './wheel';
 import { clampCentre } from './wheel-geom';
 import './style.css';
+// After style.css: the front-of-game screens override a few shared rules (D-119).
+import './menu.css';
 
-const GUIDE_KEY = 'mandate.guideDismissed';
 const PHASES = ['Briefing', 'Agenda', 'Negotiation', 'Resolution', 'Aftermath'] as const;
 const SCENES = [
   'desk',
@@ -116,20 +130,23 @@ function errorText(cmd: Command, e: CommandError): string {
   return tf(`error.${e.code}`, e.message);
 }
 
-function readFlag(key: string): boolean {
-  try {
-    return localStorage.getItem(key) === '1';
-  } catch {
-    return false;
-  }
+/** What a save records about where the run stands (from the view; the state stays opaque). */
+function summaryOf(snap: SessionSnapshot, runId: string): SaveSummary {
+  const v = snap.view;
+  return {
+    runId,
+    nation: v.nation.name,
+    term: v.term,
+    cycle: v.cycleInTerm,
+    phase: v.phase,
+    tier: v.difficulty.tier,
+    policy: v.difficulty.savePolicy,
+    version: STATE_VERSION,
+    contentHash: content.contentHash,
+  };
 }
-function writeFlag(key: string, on: boolean): void {
-  try {
-    localStorage.setItem(key, on ? '1' : '0');
-  } catch {
-    /* storage unavailable: the setting lasts for this session only */
-  }
-}
+
+const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 // ---------------------------------------------------------------------------------------------
 // The HUD shell (D-092): a stage that is always there (the chamber), a ribbon on top, a dock at
@@ -142,12 +159,14 @@ function HudTop({
   onFeed,
   onGuide,
   onSettings,
+  onMenu,
 }: {
   snap: SessionSnapshot;
   feedCount: number;
   onFeed: () => void;
   onGuide: () => void;
   onSettings: () => void;
+  onMenu: () => void;
 }) {
   const v = snap.view;
   const p = v.player;
@@ -217,6 +236,9 @@ function HudTop({
         <button onClick={onGuide}>{t('ui.guide')}</button>
         <button onClick={onSettings} title={t('ui.settings')} aria-label={t('ui.settings')}>
           ⚙
+        </button>
+        <button class="menu-btn" onClick={onMenu} title={`${t('ui.pause.open')} (Esc)`}>
+          ☰ {t('ui.pause.open')}
         </button>
       </div>
     </header>
@@ -445,41 +467,67 @@ function SceneView({
 // ---------------------------------------------------------------------------------------------
 
 function Build() {
-  const probe = useMemo(() => computeDeterminismProbe().probeHash, []);
-  const engine = useMemo(() => engineProbeHash(content, 42, 10), []);
+  // The engine hash plays a ten-cycle run, so nothing is computed until the panel is opened.
+  const [opened, setOpened] = useState(false);
   return (
-    <details class="build">
+    <details
+      class="build"
+      onToggle={(e) => {
+        if (e.currentTarget.open) setOpened(true);
+      }}
+    >
       <summary>{t('ui.about')}</summary>
-      <p class="note">
-        probe <code data-testid="probe-hash">{probe}</code>
-        <br />
-        engine <code data-testid="engine-hash">{engine}</code>
-        <br />
-        content <code data-testid="content-hash">{content.contentHash}</code>
-      </p>
+      {opened && <BuildHashes />}
     </details>
   );
 }
 
-function BriefGuide({ onClose }: { onClose: () => void }) {
+function BuildHashes() {
+  const probe = useMemo(() => computeDeterminismProbe().probeHash, []);
+  const engine = useMemo(() => engineProbeHash(content, 42, 10), []);
   return (
-    <div class="guide" role="dialog" aria-modal="true" aria-labelledby="guide-title">
-      <div class="guide-card">
-        <h2 id="guide-title">{t('game.title')}</h2>
-        <p>{t('guide.brief')}</p>
-        <button class="primary" onClick={onClose} autoFocus>
-          OK
-        </button>
-      </div>
-    </div>
+    <p class="note">
+      probe <code data-testid="probe-hash">{probe}</code>
+      <br />
+      engine <code data-testid="engine-hash">{engine}</code>
+      <br />
+      content <code data-testid="content-hash">{content.contentHash}</code>
+    </p>
   );
 }
 
-function Game({ session, onNewRun }: { session: GameSession; onNewRun: () => void }) {
+interface GameProps {
+  session: GameSession;
+  runId: string;
+  /** A run that has just begun (writes the opening checkpoint) rather than one loaded. */
+  fresh: boolean;
+  /** A note to show once on entry (for example a content-version warning on load). */
+  notice: string | null;
+  settings: Settings;
+  setSettings: (s: Settings) => void;
+  onNewRun: () => void;
+  onExit: () => void;
+  onLoad: (m: SaveMeta) => Promise<string | null>;
+}
+
+function Game({
+  session,
+  runId,
+  fresh,
+  notice,
+  settings,
+  setSettings,
+  onNewRun,
+  onExit,
+  onLoad,
+}: GameProps) {
   const [snap, setSnap] = useState<SessionSnapshot>(() => session.snapshot());
   const [scene, setScene] = useState<Scene>('desk');
-  const [guide, setGuide] = useState(() => !readFlag(GUIDE_KEY));
-  const [settings, setSettings] = useSettings();
+  const [guide, setGuide] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [savesMode, setSavesMode] = useState<'save' | 'load' | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [chip, setChip] = useState<{ text: string; n: number } | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [target, setTarget] = useState<TargetRef | null>(null);
   const [feedOpen, setFeedOpen] = useState(false);
@@ -496,8 +544,48 @@ function Game({ session, onNewRun }: { session: GameSession; onNewRun: () => voi
   const [inspector, setInspector] = useState(false);
   const toastN = useRef(0);
 
+  const snapRef = useRef(snap);
+  snapRef.current = snap;
+  const chipN = useRef(0);
+  const showChip = (text: string): void => {
+    chipN.current += 1;
+    setChip({ text, n: chipN.current });
+  };
+  const showToast = (text: string): void => {
+    toastN.current += 1;
+    setToast({ text, n: toastN.current });
+  };
+  /** Write a save of the run as it stands now. */
+  const persist = async (kind: 'manual' | 'auto', slot: number, at: SessionSnapshot) => {
+    const meta = await writeSave(kind, slot, summaryOf(at, runId), session.save());
+    showChip(
+      kind === 'manual' ? fill(t('ui.saves.saved'), { n: meta.slot }) : t('ui.saves.autosaved'),
+    );
+    return meta;
+  };
+  const autosave = (at: SessionSnapshot): void => {
+    persist('auto', 0, at).catch((e: unknown) =>
+      showToast(fill(t('ui.saves.error.write'), { reason: errText(e) })),
+    );
+  };
+
   const take = (cmd: Command, next: SessionSnapshot): void => {
+    // A ref, not the render's snap: the key handler holds the first render's closures.
+    const before = snapRef.current.view;
+    snapRef.current = next;
     setSnap(next);
+    const after = next.view;
+    if (
+      shouldAutosave(
+        after.difficulty.savePolicy,
+        { term: before.term, phase: before.phase, tick: before.tick },
+        { term: after.term, phase: after.phase, tick: after.tick },
+      )
+    )
+      autosave(next);
+    // Day 50: one life. A lost run's autosave goes with it.
+    if (after.phase === 'GameOver' && after.difficulty.savePolicy === 'singleAutosave')
+      void deleteRun(runId);
     if (next.lastErrors.length > 0) {
       toastN.current += 1;
       setToast({
@@ -508,6 +596,17 @@ function Game({ session, onNewRun }: { session: GameSession; onNewRun: () => voi
   };
   const send = (c: Command): void => take(c, session.send(c));
   const advance = (): void => take({ t: 'AdvancePhase' }, session.advance(settings.skipQuiet));
+
+  useEffect(() => {
+    if (fresh) autosave(snap);
+    if (notice) showToast(notice);
+  }, []);
+
+  useEffect(() => {
+    if (!chip) return;
+    const id = setTimeout(() => setChip((cur) => (cur?.n === chip.n ? null : cur)), FLOAT_MS * 2);
+    return () => clearTimeout(id);
+  }, [chip]);
 
   useEffect(() => {
     if (!floater) return;
@@ -548,7 +647,9 @@ function Game({ session, onNewRun }: { session: GameSession; onNewRun: () => voi
 
   // Refs (not effect deps) so key presses right after closing a dialog are never dropped.
   const modal = useRef(false);
-  modal.current = guide || showSettings;
+  modal.current = guide || showSettings || paused || savesMode !== null;
+  const bare = useRef(true);
+  bare.current = scene === 'desk' && !feedOpen;
   const drawerOpen = useRef(false);
   drawerOpen.current = target !== null;
   const wheelOpen = useRef(false);
@@ -565,6 +666,7 @@ function Game({ session, onNewRun }: { session: GameSession; onNewRun: () => voi
         else if (drawerOpen.current) setTarget(null);
         else if (settingsOpen.current) setShowSettings(false);
         else if (!modal.current) {
+          if (bare.current) setPaused(true);
           setScene('desk');
           setFeedOpen(false);
         }
@@ -618,11 +720,7 @@ function Game({ session, onNewRun }: { session: GameSession; onNewRun: () => voi
     };
   }, []);
 
-  const closeGuide = (): void => {
-    writeFlag(GUIDE_KEY, true);
-    modal.current = showSettings;
-    setGuide(false);
-  };
+  const closeGuide = (): void => setGuide(false);
 
   const v = snap.view;
   return (
@@ -681,6 +779,7 @@ function Game({ session, onNewRun }: { session: GameSession; onNewRun: () => voi
           onFeed={() => setFeedOpen((o) => !o)}
           onGuide={() => setGuide(true)}
           onSettings={() => setShowSettings(true)}
+          onMenu={() => setPaused(true)}
         />
         <Dock
           snap={snap}
@@ -764,7 +863,50 @@ function Game({ session, onNewRun }: { session: GameSession; onNewRun: () => voi
         {inspector && import.meta.env.DEV && (
           <DevInspector session={session} onClose={() => setInspector(false)} />
         )}
-        {guide && <BriefGuide onClose={closeGuide} />}
+        {chip && (
+          <div key={chip.n} class="save-chip" aria-live="polite">
+            {chip.text}
+          </div>
+        )}
+        {paused && !savesMode && !guide && !showSettings && (
+          <PauseMenu
+            policy={v.difficulty.savePolicy}
+            onResume={() => setPaused(false)}
+            onSave={() => setSavesMode('save')}
+            onLoad={() => setSavesMode('load')}
+            onHowTo={() => setGuide(true)}
+            onSettings={() => setShowSettings(true)}
+            onExit={onExit}
+          />
+        )}
+        {savesMode && (
+          <SavesDialog
+            mode={savesMode}
+            busy={saving}
+            onClose={() => setSavesMode(null)}
+            onSave={(slot) => {
+              if (!canManualSave(v.difficulty.savePolicy)) return;
+              setSaving(true);
+              persist('manual', slot, snap)
+                .then(() => {
+                  setSavesMode(null);
+                  setPaused(false);
+                })
+                .catch((e: unknown) =>
+                  showToast(fill(t('ui.saves.error.write'), { reason: errText(e) })),
+                )
+                .finally(() => setSaving(false));
+            }}
+            onLoad={(m) => {
+              setSaving(true);
+              void onLoad(m).then((err) => {
+                setSaving(false);
+                if (err) showToast(err);
+              });
+            }}
+          />
+        )}
+        {guide && <HowToPlay onClose={closeGuide} />}
       </div>
     </UiCtx.Provider>
   );
@@ -776,13 +918,36 @@ function DevInspector({ session, onClose }: { session: GameSession; onClose: () 
   return data ? <InspectorPanel data={data} onClose={onClose} /> : null;
 }
 
+interface Run {
+  session: GameSession;
+  runId: string;
+  n: number;
+  fresh: boolean;
+  notice: string | null;
+}
+
 /**
- * The root: the new-game screen (choose a tier), then a run. When a run ends the Post-Mortem
- * keeps its knowledge (StorageAdapter) and the player is back at the new-game screen.
+ * The root (D-119): the main menu, then the new-game screen (choose a tier) and the prologue, or a
+ * loaded save; then a run. When a run ends the Post-Mortem keeps its knowledge (StorageAdapter)
+ * and the player is back at the new-game screen.
  */
 function App() {
-  const [run, setRun] = useState<{ session: GameSession; n: number } | null>(null);
+  const [screen, setScreen] = useState<'menu' | 'newgame' | 'prologue' | 'game'>('menu');
+  const [menuOverlay, setMenuOverlay] = useState<'howto' | 'load' | 'settings' | 'prologue' | null>(
+    null,
+  );
+  const [run, setRun] = useState<Run | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [alert, setAlert] = useState<string | null>(null);
+  const [settings, setSettings] = useSettings();
   const [knowledge, setKnowledge] = useState(() => loadKnowledge());
+  const runN = useRef(0);
+
+  const begin = (session: GameSession, runId: string, fresh: boolean, notice: string | null) => {
+    runN.current += 1;
+    setRun({ session, runId, n: runN.current, fresh, notice });
+  };
+
   const start = (c: RunChoice): void => {
     if (c.cleanSlate) forgetKnowledge();
     const kb = c.cleanSlate ? null : knowledge;
@@ -795,18 +960,120 @@ function App() {
       templateId: c.nation,
       packId: c.pack,
     });
-    setRun((cur) => ({ session, n: (cur?.n ?? 0) + 1 }));
+    begin(session, newRunId(), true, null);
+    setScreen('prologue');
   };
-  if (!run) return <NewGameScreen knowledge={knowledge} onStart={start} />;
+
+  /** Load a save into a new run. Returns an error sentence, or null when the run started. */
+  const load = async (m: SaveMeta): Promise<string | null> => {
+    setBusy(true);
+    try {
+      const text = await readSave(m.id);
+      if (!text) return t('ui.saves.error.read');
+      let loaded: LoadedRun;
+      try {
+        loaded = GameSession.fromSave(text);
+      } catch (e) {
+        return fill(t('ui.saves.error.load'), { reason: errText(e) });
+      }
+      begin(
+        loaded.session,
+        m.runId,
+        false,
+        loaded.warnings.length > 0 ? t('ui.saves.warn.content') : null,
+      );
+      setMenuOverlay(null);
+      setScreen('game');
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const loadFromMenu = (m: SaveMeta): void => {
+    void load(m).then((err) => setAlert(err));
+  };
+
+  let body;
+  if (screen === 'game' && run) {
+    body = (
+      <Game
+        key={run.n}
+        session={run.session}
+        runId={run.runId}
+        fresh={run.fresh}
+        notice={run.notice}
+        settings={settings}
+        setSettings={setSettings}
+        onNewRun={() => {
+          setKnowledge(loadKnowledge());
+          setRun(null);
+          setScreen('newgame');
+        }}
+        onExit={() => {
+          setRun(null);
+          setScreen('menu');
+        }}
+        onLoad={load}
+      />
+    );
+  } else if (screen === 'prologue' && run) {
+    const v = run.session.snapshot().view;
+    body = (
+      <Prologue nation={v.nation.name} tier={v.difficulty.tier} onDone={() => setScreen('game')} />
+    );
+  } else if (screen === 'newgame') {
+    body = <NewGameScreen knowledge={knowledge} onStart={start} onBack={() => setScreen('menu')} />;
+  } else {
+    body = (
+      <>
+        <MainMenu
+          busy={busy}
+          onContinue={loadFromMenu}
+          onNew={() => setScreen('newgame')}
+          onLoad={() => setMenuOverlay('load')}
+          onHowTo={() => setMenuOverlay('howto')}
+          onPrologue={() => setMenuOverlay('prologue')}
+          onSettings={() => setMenuOverlay('settings')}
+        />
+        {menuOverlay === 'howto' && <HowToPlay onClose={() => setMenuOverlay(null)} />}
+        {menuOverlay === 'load' && (
+          <SavesDialog
+            mode="load"
+            busy={busy}
+            onLoad={loadFromMenu}
+            onClose={() => setMenuOverlay(null)}
+          />
+        )}
+        {menuOverlay === 'settings' && (
+          <SettingsDialog
+            settings={settings}
+            onChange={setSettings}
+            onClose={() => setMenuOverlay(null)}
+          />
+        )}
+        {menuOverlay === 'prologue' && (
+          <Prologue
+            nation={content.nations[0]?.name ?? GAME_TITLE}
+            tier="Statesman"
+            doneLabel={t('ui.newgame.back')}
+            onDone={() => setMenuOverlay(null)}
+          />
+        )}
+      </>
+    );
+  }
   return (
-    <Game
-      key={run.n}
-      session={run.session}
-      onNewRun={() => {
-        setKnowledge(loadKnowledge());
-        setRun(null);
-      }}
-    />
+    <>
+      {body}
+      {alert && screen !== 'game' && (
+        <div class="toast" role="alert">
+          <span>{alert}</span>
+          <button class="close" onClick={() => setAlert(null)} aria-label={t('ui.close')}>
+            ✕
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 

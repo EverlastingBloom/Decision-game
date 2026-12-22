@@ -65,11 +65,19 @@ export function actionClassOf(content: ContentBundle, verb: string, targetKind: 
   return `${def?.category ?? 'other'}:${group}`;
 }
 
+/** A pure memo: the count depends only on the content, which never changes once compiled. */
+const classCounts = new WeakMap<ContentBundle, number>();
+
 /** Number of distinct action classes (K in the smoothing and the entropy bound). */
 export function actionClassCount(content: ContentBundle): number {
-  const cats = new Set(content.verbs.map((v) => v.category));
-  const groups = new Set(Object.values(content.dossier.sequence.targetGroups));
-  return Math.max(2, cats.size * groups.size);
+  let n = classCounts.get(content);
+  if (n === undefined) {
+    const cats = new Set(content.verbs.map((v) => v.category));
+    const groups = new Set(Object.values(content.dossier.sequence.targetGroups));
+    n = Math.max(2, cats.size * groups.size);
+    classCounts.set(content, n);
+  }
+  return n;
 }
 
 /** P(a | c) with Laplace smoothing (section 16). */

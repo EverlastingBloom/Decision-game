@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addMemory,
   brand,
+  chooseIntent,
   collectModifiers,
   createEngine,
   distortChance,
@@ -347,5 +348,33 @@ describe('off-screen drama and the favor ledger (section 7)', () => {
         (m) => m.kind === 'promiseBroken' && m.other === s.player.actorId,
       ),
     ).toBe(true);
+  });
+});
+
+describe('the actor loop floor (D-133)', () => {
+  it('only ever drops an intent that is below the floor', () => {
+    let kept = 0;
+    let dropped = 0;
+    for (const seed of [2, 5, 8]) {
+      const { engine, s: s0 } = sandbox(seed);
+      const s = runCycles(engine, s0, 8).s;
+      for (const id of Object.keys(s.actors).sort() as ActorId[]) {
+        const free = chooseIntent(s, content, s.actors[id]!);
+        if (!free) continue;
+        // At or under its utility the floor changes nothing; above it, nothing useful comes back.
+        for (const floor of [-Infinity, free.utility - 5, free.utility])
+          expect(chooseIntent(s, content, s.actors[id]!, floor)).toEqual(free);
+        kept++;
+        // Options are pruned on their best possible utility, so just over the floor may still
+        // come back; far over it, only an actor who picks at random among several does.
+        for (const floor of [free.utility + 0.01, free.utility + 1000]) {
+          const over = chooseIntent(s, content, s.actors[id]!, floor);
+          if (over === null) dropped++;
+          else expect(over.utility).toBeLessThan(floor);
+        }
+      }
+    }
+    expect(kept).toBeGreaterThan(20);
+    expect(dropped).toBeGreaterThan(0);
   });
 });

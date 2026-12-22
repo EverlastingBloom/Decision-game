@@ -1664,6 +1664,20 @@ The view shows the upper seats, the presidency (with cohabitation and a pending 
   - Competent survival: Levant 10 of 12, Presidential 8, Semi-presidential 7.
   - Presidential losses come from run-offs and one impeachment. Semi-presidential losses come from FPTP swings and a cohabiting president's dissolution.
 
+## D-119 · Main menu, prologue, How to Play, and run saves
+
+The user asked for a main menu before the game, a prologue, a guide to how to play, and save and load. Built in the client only; core and the engine hash are untouched (the new strings change the content hash).
+
+- **Flow:** the game opens on a main menu (Continue, New game, Load game, How to play, Prologue, Settings, Quit to desktop). New game goes to the tier screen (now with Back), then the prologue (skippable, arrow keys and Esc work), then the run. Esc on the bare map, or the new Menu button in the ribbon, opens a pause menu (Resume, Save, Load, How to play, Settings, Exit to main menu with a confirm). After a Post-Mortem the player returns to the tier screen as before.
+- **Prologue:** six short pages of mood, no mechanics and no numbers (section 1A). Day 50 gets its own first page, since that run starts in term 3. It shows on every new run and can be skipped; the menu can replay it.
+- **How to Play explains the interface, never the hidden systems** (section 1A outranks other guidance on what to tell the player). Ten pages: the Brief Guide text as page one (it no longer pops up on first launch), the turn (reusing the `phase.*.now` lines), the map and action wheel, the hand of cards, what you spend ("how you earn them back is yours to find out"), the rooms, what you know, when it ends, saving, and keys.
+- **Saves (`saves.ts`):** six manual slots and rotating autosaves through the `StorageAdapter`. The payload is core's canonical `serializeSave` text, gzipped with the platform `CompressionStream` and base64-encoded (about 33 KB at the start of a run; 283 KB raw, 40 KB gzipped at tick 40). The payload is written and read back before the index is updated, so a full store fails loudly and never leaves a dangling entry (the key-value stand-in for section 19's temp-file-and-rename). New versioned keys: `mandate.saves.index.v1`, `mandate.saves.data.<id>`.
+- **Tier policy (section 17), read from `view.difficulty.savePolicy`:** Observer and Statesman may save manually at any time, and keep an autosave checkpoint at the start of every term plus one when the run begins. Realpolitik autosaves every phase, with no manual saves. Day 50 keeps one autosave, no manual saves, and its saves are deleted when the run ends, so a lost run cannot be reloaded. At most three autosaves are kept overall (section 19). Reading "checkpoint each term" as "manual saves allowed plus a term checkpoint" follows section 17's anti-save-scum note, which disables manual saves only on Realpolitik and Day 50.
+- **Loading:** `GameSession.fromSave` runs `deserializeSave` with the content bundle, so old saves migrate. A save from a different content build warns in dev and is refused in release, as section 19 says; the menu shows a plain sentence instead of the raw error. The client may not import `validateState` (lint rule, section 3), so a load is checked by building the fogged view once.
+- **Quit to desktop** needs `core:window:allow-close`, added to the capability beside `core:default` (the only new permission). The button shows only inside the Tauri shell.
+- **Layout:** the new screens live in `menu.tsx` and `menu.css` (loaded after `style.css`, so other sessions' edits there never collide). They size from the window, not `vh`, because the interface-size setting zooms the root and zoomed `vh` overshoots. The old new-game screen had the same bug at 200% and shares the fix. Checked in Edge at 100% and 200%: menu, guide, new game, prologue, game, pause, save, exit, Continue, and load back to the saved phase.
+- **Tests:** `packages/client/test/saves.test.ts` (10): tier policy, slots, overwrite, autosave rotation and the Day 50 single save, a dropped write, an unreadable index, gzip round trip, and a save, load, and play-on that matches the original run byte for byte.
+
 ## D-120 · M10 slice 6c: the remaining section 15 scenarios
 
 D-119 is the Design session's (main menu and saves). This slice adds the six section 15 scenarios D-104 left: shadow cabinet, foreign asset, oligarch media capture, regional separatism, border crisis, and constitutional crisis. All twelve section 15 rows now exist as content. Each new scenario is content on the M6 framework (no code hook of its own). The framework gains three generic pieces.
@@ -1775,6 +1789,40 @@ D-119 is the Design session's (main menu and saves). This slice adds the six sec
   | Oracle    | 98 / 95 / 73 / 63% | 95 / 90 / 70 / 65% |
 
   Every move is toward the section 17 bands. The new cause `usurped` ends 1 of 160 Competent runs, 11 of 160 Random, and 18 of 160 Habitual: a deputy fills the gap a weak leader leaves. Bots never take the outs on purpose, so it is a cost of weakness the player can answer.
+
+## D-121 · Save compatibility across content patches: strings leave the save hash, release warns instead of refusing
+
+**Decided by the user (2026-12-17), after a council review of `CLAUDE.md` and `docs/PRODUCTION.md`. Not built yet.** This changes section 19's rule that a release build refuses a save from a different content build "unless a migration exists".
+
+**Problem.**
+
+- `session.ts` sets `strictContent: import.meta.env.PROD`, and `core/src/save` throws on a content-hash mismatch. Dev builds only warn, so agents never see it.
+- The hash covers the whole compiled bundle (`hash64Hex(canonicalJson(bundle))`), `strings/en.yaml` included.
+- M11 is mostly YAML tuning, typo fixes, and later translations. Under the current rule, each of those builds would refuse every save from the build before it, testers' saves included.
+
+**Decision.**
+
+1. **Two hashes.**
+   - The **rules hash** covers everything in the bundle except strings. It is the content identity for saves and replays.
+   - Strings and locale files get their own hash. It is recorded for diagnostics only and never blocks a load.
+2. **Release warns on a rules-hash mismatch instead of refusing.**
+   - The load runs the state migration chain as today, then the same fogged-view check D-119 uses.
+   - If the save passes, it loads and the menu says once, in plain words, that it came from an earlier version.
+   - If it fails, the save is refused with the plain sentence D-119 already shows. It is never a crash, and the save is never deleted.
+   - A save from a newer state version is still refused.
+3. **No removals after the first outside playtest.** Content patches may add and retune, but must not remove or rename an id that a state can hold (verbs, flags, clauses, scenarios, actors, nations). Deprecate the id instead: keep it loadable and stop it spawning. Removing one needs a content migration in `core/src/save`, tested with a fixture save that holds it.
+4. **Replays stay exact.** A replay checks the rules hash, so string-only edits no longer stale the goldens. A replay from an older rules hash cannot reproduce. Tester repros therefore need the content archived per build ID (`docs/PRODUCTION.md`, "Reproducible tester bugs").
+
+**When it is built (before any outside playtest, at the latest as M11's first slice with the TauriFs storage work):**
+
+- Update section 19's wording in a note here, not in `DESIGN.md`.
+- Drop "UI strings too" from the goldens line in `CLAUDE.md`.
+- Mark the "Save compatibility policy" row in `docs/PRODUCTION.md` as Done.
+- Test each part:
+  - a string edit leaves the rules hash unchanged;
+  - a retuned number loads with the warning;
+  - a save holding a deprecated id still loads;
+  - a newer state version is refused.
 
 ## D-122 · M10 slice 7: the World room, senate and presidency panels, Resign, scenario coverage
 
@@ -2026,3 +2074,24 @@ The spec's sketch also lists mutators, a Chronicle voice, per-pack endings, warn
 **Sims and checks:** `--pack <id>` on `sim:run` and `sim:soak`. `packs.test.ts` covers the start for each pack (nation, constitution, crises, flags, numbers), that its event weights apply exactly and only where named, a 12-tick bot run, the v17 to v18 migration, the pack lint, and the fictionality lint against a fixture (hits in text, keys and ids; whole words only), plus the shipped content against the shipped list. Spec acceptance is a 500-seed soak per pack; the results are below.
 
 **Soak:** 500 runs of 40 cycles per pack, with invariants checked after every dispatch: 0 failures and 0 replay mismatches for both packs.
+
+## D-133 · Code review fixes: save safety, load checks, and repeated work in the engine
+
+The user asked for a review of the whole repo, then for its bugs to be fixed. No game rule, content or state shape changes.
+
+**Saves (`client/src/saves.ts`).** Four faults, each with a regression test:
+
+- Overwriting a slot in a full store deleted the old save. A new payload now goes to a second key (`<id>` or `<id>.b`, whichever the index does not use, recorded as the optional `dataKey`), and the old one is removed only after the index is written and read back. Entries without `dataKey` read from the id's own key, so older saves still load. Overwriting briefly needs room for both copies.
+- A dropped index write was reported as saved, after pruned autosaves had already been deleted.
+- Two autosaves in flight could finish out of order and prune the newer one. Save work now runs one job at a time.
+- A Day 50 run deleted while its last autosave was still packing came back.
+
+**Loading (`core/src/save/shape.ts`).** Release builds skip per-dispatch validation, so a save missing a part could load and break turns later. `deserializeSave` now refuses anything that is not structurally a run, always with a `SaveError`: the root's parts and their kinds (the list is typed, so a new root field must be added), then a walk by `validateState`. A run that only breaks an invariant still loads, because refusing it would cost the player the run (D-121).
+
+**Settings** go through the `StorageAdapter` under the same key, and each field is checked, so a bad value takes its default.
+
+**Repeated work, same results.** A command the phase forbids is refused before the world is copied. The Out of Character tags work out the player's habit once per view instead of once per verb and target. Flag ids are sorted once per check, condition paths are split once, and an actor's options are skipped when they cannot reach this cycle's top intents. In an interleaved comparison with the old engine, views took 37 to 46% less time, odds previews 11 to 21% less, and dispatch 5 to 9% less. States, events, errors, views and odds previews were compared by hash over 27 runs (every tier, nation, pack and constitution; 5,097 steps) and are identical, so no golden moves.
+
+**Client.** The Build panel's engine hash (a ten-cycle run) is worked out when the panel is first opened, not every time a game starts. The scrollbars ignore their own class changes, which made every scroll step rescan the page.
+
+**Left alone.** Copying the world is still the largest cost of a dispatch (about 1 ms late in a run). Other plain-JavaScript copies measured no faster; cutting it needs structural sharing across the engine.

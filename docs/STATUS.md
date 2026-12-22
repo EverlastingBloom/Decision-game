@@ -14,6 +14,8 @@
 - **Slice 4d done:** 26 more clauses; the library is at its v1 size, 71 of 70 (D-130).
 - **Slice 4e done:** Ardesh, Lunmark and Sarvenia join Valdoria (4 of 4) and are chosen on the new-game screen; Valdoria stays the default. Debt now has a floor of zero (D-131). Section 19 content meets every v1 count except portrait parts (art session).
 - **Slice 5 done:** the ScenarioPack type, with Fragile Republic and Brinkmanship (a Scenario select on the new-game screen, --pack on the sims, state v18), and the fictionality lint against content/blocklist.txt (D-132).
+- **Main menu and saves (D-119):** a main menu, prologue, How to Play, a pause menu, and run saves (six slots, rotating autosaves, the tier's save policy).
+- **Code review fixes (D-133):** four save-loss bugs, a load check that refuses damaged saves, checked settings, and repeated work removed from the engine and client. No game result changed.
 - **Next:** slice 6, balance sign-off per tier (and per nation; D-131 found Valdoria seeds over the 110% debt line).
 
 ## M10: Military and Foreign Policy (plan: D-104)

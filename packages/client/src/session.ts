@@ -6,7 +6,10 @@ import bundleJson from '@mandate/content/bundle.json';
 import type { ContentBundle } from '@mandate/content/schema';
 import {
   createEngine,
+  deserializeSave,
+  SaveError,
   dossierInspector,
+  serializeSave,
   type Command,
   type CommandError,
   type Engine,
@@ -39,6 +42,12 @@ export interface RunOptions {
   packId?: string | null;
 }
 
+/** A run started from a save, with anything the loader wants the player to know. */
+export interface LoadedRun {
+  session: GameSession;
+  warnings: string[];
+}
+
 export interface SessionSnapshot {
   view: FoggedView;
   lastEvents: GameEvent[];
@@ -53,12 +62,16 @@ export class GameSession {
   /** Odds previews for the current state, shared by the map, wheel and drawer (D-109). */
   private oddsCache = new Map<string, OddsPreview | null>();
 
-  constructor(opts: RunOptions) {
+  constructor(opts: RunOptions | { loaded: OpaqueState }) {
     // Dev builds allow debug commands (the dev-only run-end key); release builds never do.
     this.engine = createEngine(content, {
       validate: import.meta.env.DEV,
       allowDebug: import.meta.env.DEV,
     });
+    if ('loaded' in opts) {
+      this.state = opts.loaded;
+      return;
+    }
     this.state = this.engine.init({
       seed: opts.seed,
       templateId: opts.templateId ?? content.nations[0]?.id ?? 'valdoria',
@@ -73,6 +86,32 @@ export class GameSession {
       // M9: what earlier runs taught you, and the legend they left (section 17).
       ...(opts.knowledge ? { knowledge: opts.knowledge } : {}),
     });
+  }
+
+  /**
+   * Start from saved text (section 19). Older saves migrate; a save from another content build
+   * warns in dev and is refused in release (the spec's content-hash rule). Throws SaveError when
+   * the text cannot be a run.
+   */
+  static fromSave(text: string): LoadedRun {
+    const { save, warnings } = deserializeSave(text, {
+      expectedContentHash: content.contentHash,
+      strictContent: import.meta.env.PROD,
+      content,
+    });
+    const session = new GameSession({ loaded: save.state });
+    // Building the view reads what the screens will: a damaged save fails here, not mid-game.
+    try {
+      session.snapshot();
+    } catch {
+      throw new SaveError('save is damaged: the run cannot be shown');
+    }
+    return { session, warnings };
+  }
+
+  /** The run as canonical save text (core's `{ version, contentHash, seed, state }`). */
+  save(): string {
+    return serializeSave(this.state, content.contentHash);
   }
 
   /** Dev only: the Dossier Inspector reads the truth (section 16 debug tools). */

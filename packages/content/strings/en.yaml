@@ -1220,6 +1220,139 @@ ui.newgame.tier.Day50.desc: Two crises already running, a slim majority, a captu
 ui.newgame.legend: You have played {n} run(s). The world remembers your last leader, faintly.
 ui.newgame.cleanSlate: Start with a clean slate (forget earlier runs)
 ui.newgame.start: Begin
+ui.newgame.back: 'Back'
+# Main menu, prologue, how to play, and saves (D-119). The guide explains the interface and the
+# turn, never how the hidden systems work (section 1A).
+ui.menu.tagline: 'Power is borrowed. Every lender keeps a ledger.'
+ui.menu.continue: 'Continue'
+ui.menu.continue.hint: '{nation} · term {term}, cycle {cycle} · {phase} · {tier}'
+ui.menu.new: 'New game'
+ui.menu.load: 'Load game'
+ui.menu.howto: 'How to play'
+ui.menu.prologue: 'Prologue'
+ui.menu.settings: 'Settings'
+ui.menu.quit: 'Quit to desktop'
+ui.menu.version: 'Version {version}'
+ui.menu.loading: 'Opening the file…'
+ui.pause.title: 'Paused'
+ui.pause.open: 'Menu'
+ui.pause.resume: 'Resume'
+ui.pause.save: 'Save game'
+ui.pause.save.off: 'Saving is automatic at this difficulty.'
+ui.pause.exit: 'Exit to main menu'
+ui.pause.exit.confirm: 'Leave this run? Anything since your last save is lost.'
+ui.pause.exit.confirmAuto: 'Leave this run? The autosave from the start of this phase is kept.'
+ui.pause.exit.yes: 'Leave'
+ui.pause.exit.no: 'Stay'
+ui.pause.policy.free: 'Observer: save whenever you like. A checkpoint is kept at the start of each term.'
+ui.pause.policy.termCheckpoint: 'Statesman: save whenever you like. A checkpoint is kept at the start of each term.'
+ui.pause.policy.autosavePhase: 'Realpolitik: the game saves itself every phase. There are no manual saves.'
+ui.pause.policy.singleAutosave: 'Day 50: one autosave, no manual saves. A lost run is gone.'
+ui.saves.title.save: 'Save game'
+ui.saves.title.load: 'Load game'
+ui.saves.manual: 'Saves'
+ui.saves.auto: 'Autosaves'
+ui.saves.slot: 'Slot {n}'
+ui.saves.empty: 'Empty'
+ui.saves.none: 'No saved runs yet.'
+ui.saves.saveHere: 'Save here'
+ui.saves.overwrite: 'Overwrite'
+ui.saves.overwrite.confirm: 'Overwrite slot {n}?'
+ui.saves.loadThis: 'Load'
+ui.saves.delete: 'Delete'
+ui.saves.delete.confirm: 'Delete this save for good?'
+ui.saves.saved: 'Saved to slot {n}.'
+ui.saves.autosaved: 'Autosaved'
+ui.saves.where: '{nation} · term {term}, cycle {cycle} · {phase}'
+ui.saves.when: '{tier} · {date}'
+ui.saves.error.write: 'The game could not be saved: {reason}'
+ui.saves.error.read: 'That save could not be read. It may be damaged.'
+ui.saves.error.load: 'That save could not be loaded: {reason}'
+ui.saves.warn.content: 'This save was made with a different version of the game. Things may not line up.'
+ui.prologue.skip: 'Skip'
+ui.prologue.next: 'Next'
+ui.prologue.begin: 'Take office'
+ui.prologue.title: '{nation}, after midnight'
+prologue.1: >-
+  The count finished a little after two in the morning. By dawn the chamber had a majority that
+  nobody quite trusted, and a name to put at the head of it. Yours.
+prologue.1.Day50: >-
+  You have held this office long enough to know where the bodies are buried, and not long enough
+  to have buried your own. Tonight two fires are burning, and the people who carried you in have
+  started counting what you owe them.
+prologue.2: >-
+  {nation} is a middling country with a long memory. An economy that grows when the world lets
+  it, a press that never sleeps, and a parliament that never agrees. The parties hold the seats.
+  None of them holds them for you.
+prologue.3: >-
+  Power here is borrowed. The parties lend it, the generals tolerate it, the donors invoice it,
+  the courts audit it, and the papers decide each morning whether you still have it. Every lender
+  keeps a ledger.
+prologue.4: >-
+  Your advisers will brief you every morning. Some of what they say will be true. Some will be
+  what they want you to believe. Some will be what someone paid them to say. You will rarely know
+  which until afterwards.
+prologue.5: >-
+  Nobody will tell you how to govern. You may persuade, bargain, threaten, leak, legislate, or
+  worse. The country will remember all of it, and it will learn who you are faster than you think.
+prologue.6: 'The car is waiting. The office lights are on. The first briefing is on the desk.'
+howto.title: 'How to play'
+howto.prev: 'Previous'
+howto.next: 'Next'
+howto.done: 'Done'
+howto.page: '{n} of {total}'
+howto.brief.title: 'In short'
+howto.turn.title: 'The turn'
+howto.turn.body: >-
+  The game moves in cycles. Each cycle has five phases, shown on the track at the top of the
+  screen. Press End Phase (or Space) when you are ready to move on.
+howto.map.title: 'The map'
+howto.map.body: >-
+  The Power Map is home. Everyone who matters is on it: parties, factions, institutions, the
+  people around you. Left-click anyone to open the action wheel. Pick a group in the ring, then
+  an action; its cost and your read of the odds show beside it. The centre of the wheel opens
+  their file. Right-click opens the file directly. The lenses above the map change what the
+  lines and rings show.
+howto.hand.title: 'Your hand'
+howto.hand.body: >-
+  The cards at the bottom are actions you can take. Click a card to arm it, then click a target
+  on the map to queue it. Esc puts the card back. Queued actions resolve when the Resolution
+  phase ends.
+howto.res.title: 'What you spend'
+howto.res.body: >-
+  Attention is the row of pips at the top: how many things you can deal with in a cycle. Public
+  and elite capital are the bars beside it: what acting costs you. How you earn them back is
+  yours to find out.
+howto.rooms.title: 'The rooms'
+howto.rooms.body: >-
+  The dock at the bottom opens five rooms, also on keys 1 to 5. Map is home. Country holds the
+  numbers, the papers, and your sources. People is everyone you deal with. Parliament holds the
+  chamber, talks with the parties, and the laws. Notebook keeps what you tried, what you saw,
+  and the full list of actions. The Inbox on the right holds decisions waiting for you.
+howto.info.title: 'What you know'
+howto.info.body: >-
+  You see the country through reports, polls, and people. All of them can be wrong, late, or
+  bent. A reading shown as a range is a guess. Write down what you suspect in the Notebook and
+  check it later.
+howto.end.title: 'When it ends'
+howto.end.body: >-
+  The run ends when you lose office. The Post-Mortem then traces the chain of causes that got
+  you there. What you learned carries into the next run, and the world remembers your last
+  leader, faintly.
+howto.saves.title: 'Saving'
+howto.saves.body: >-
+  How you save depends on the difficulty. Observer and Statesman let you save whenever you like
+  from the menu (Esc), and keep a checkpoint at the start of each term. Realpolitik saves by
+  itself every phase, with no manual saves. Day 50 keeps a single autosave, and a lost run is
+  gone.
+howto.keys.title: 'Keys'
+howto.keys.space: 'End Phase'
+howto.keys.rooms: 'Open a room'
+howto.keys.esc: 'Close, go back, or open the menu'
+howto.keys.click: 'Action wheel on anyone'
+howto.keys.right: 'Their file'
+howto.keys.leftClick: 'Left-click'
+howto.keys.rightClick: 'Right-click'
 postmortem.noPivotal: No single choice tipped this run.
 postmortem.trueOdds: The true chance was
 postmortem.stuck: nothing could move it that cycle

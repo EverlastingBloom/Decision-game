@@ -29,6 +29,7 @@ import type { ChamberId, PartyId } from '../state/ids';
 import type { WorldState } from '../state/types';
 import { computeDerived, initialDerived } from '../telemetry';
 import { canonicalJson, hashJson } from './canonical';
+import { structuralFault } from './shape';
 
 export {
   canonicalJson,
@@ -408,11 +409,18 @@ export interface LoadResult {
   warnings: string[];
 }
 
+/** Read a save: parse, migrate, and check it is a run. Every refusal is a `SaveError`. */
 export function deserializeSave(
   text: string,
   opts: LoadOptions = { expectedContentHash: null, strictContent: false },
 ): LoadResult {
-  const raw = JSON.parse(text) as Record<string, unknown>;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new SaveError('save is not readable');
+  }
+  const raw = (parsed ?? {}) as Record<string, unknown>;
   const warnings: string[] = [];
   let version = typeof raw['version'] === 'number' ? raw['version'] : NaN;
   if (!Number.isInteger(version)) throw new SaveError('save has no integer version');
@@ -424,7 +432,11 @@ export function deserializeSave(
     if (!m) throw new SaveError(`no migration from version ${version}`);
     if (!opts.content)
       throw new SaveError(`migration from version ${version} needs the content bundle`);
-    state = m(state, opts.content);
+    try {
+      state = m(state, opts.content);
+    } catch {
+      throw new SaveError(`save is damaged: it could not be migrated from version ${version}`);
+    }
     version += 1;
     state['version'] = version;
   }
@@ -434,15 +446,10 @@ export function deserializeSave(
     if (opts.strictContent) throw new SaveError(msg);
     warnings.push(msg);
   }
-  return {
-    save: {
-      version,
-      contentHash,
-      seed: Number(raw['seed']),
-      state: state as unknown as WorldState,
-    },
-    warnings,
-  };
+  const fault = structuralFault(state);
+  if (fault !== null) throw new SaveError(`save is damaged: ${fault}`);
+  const run = state as unknown as WorldState;
+  return { save: { version, contentHash, seed: run.seed, state: run }, warnings };
 }
 
 // ---------------------------------------------------------------------------------------------

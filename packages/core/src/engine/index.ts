@@ -101,6 +101,65 @@ const err = (code: CommandError['code'], message: string): CommandError[] => [{ 
 const QUEUE_PHASES = new Set(['Briefing', 'Agenda', 'Negotiation']);
 
 /**
+ * Refusals that need only the phase and the options. `dispatch` asks before it copies the world,
+ * so a command that is not legal now costs nothing.
+ */
+function refusal(s: WorldState, cmd: Command, allowDebug: boolean): CommandError[] | null {
+  const now = `(now ${s.phase})`;
+  const early = QUEUE_PHASES.has(s.phase);
+  const talks = s.phase === 'Agenda' || s.phase === 'Negotiation';
+  const only = (ok: boolean, what: string): CommandError[] | null =>
+    ok ? null : err('WrongPhase', `${what} ${now}`);
+  switch (cmd.t) {
+    case 'AdvancePhase':
+      return s.phase === 'Resolution' && s.pendingDecisions.length > 0
+        ? err('DecisionPending', 'resolve pending decisions before leaving Resolution')
+        : null;
+    case 'ApplyVerb':
+      return only(
+        early || s.phase === 'Resolution',
+        'verbs are applied from Briefing to Resolution',
+      );
+    case 'SetAgenda':
+      return only(s.phase === 'Agenda', 'SetAgenda is only legal in Agenda');
+    case 'HandleSecret':
+      return only(early, 'secrets are handled before Resolution');
+    case 'PressAction':
+      return only(early, 'the press is handled before Resolution');
+    case 'RespondRumor':
+      return only(early, 'rumors are answered before Resolution');
+    case 'VerifyReport':
+      return only(early, 'reports are checked before Resolution');
+    case 'Propose':
+      return only(early, 'bills are proposed before Resolution');
+    case 'CommitPlan':
+      return only(early, 'plans are committed before Resolution');
+    case 'DraftBill':
+      return only(early, 'bills are drafted before Resolution');
+    case 'Amend':
+      return only(early, 'amendments are settled before Resolution');
+    case 'SetBudget':
+    case 'Decree':
+    case 'Repeal':
+      return only(early, `${cmd.t} happens before Resolution`);
+    case 'OpenNegotiation':
+      return only(talks, 'talks open in Agenda or Negotiation');
+    case 'Expel':
+      return only(talks, 'members are expelled in Agenda or Negotiation');
+    case 'Speech':
+      return only(s.phase === 'Negotiation', 'speeches are given in Negotiation');
+    case 'SummitMove':
+      return only(s.phase === 'Negotiation', 'summit moves happen in Negotiation');
+    case 'Negotiate':
+      return only(s.phase === 'Negotiation', 'negotiation moves happen in Negotiation');
+    case 'Debug':
+      return allowDebug ? null : err('DebugDisabled', 'debug commands are disabled');
+    default:
+      return null;
+  }
+}
+
+/**
  * ApplyVerb (section 6). Before Resolution the verb is queued (costs paid now); during
  * Resolution it resolves at once, as a live response (+3 improvisation with spare Attention
  * while a Decision is pending). The player acts as the leader; others act through Delegate.
@@ -110,8 +169,6 @@ function handleApplyVerb(
   cmd: { verb: VerbId; actor: ActorRef; target: TargetRef; params: VerbParams },
 ): CommandError[] {
   const { state: s, content } = ctx;
-  if (!QUEUE_PHASES.has(s.phase) && s.phase !== 'Resolution')
-    return err('WrongPhase', `verbs are applied from Briefing to Resolution (now ${s.phase})`);
   if (cmd.actor.kind !== 'player' && cmd.actor.id !== s.player.actorId)
     return err('InvalidPayload', 'you act as the leader; hand tasks to others with Delegate');
   const improvised = s.phase === 'Resolution' && s.pendingDecisions.length > 0;
@@ -154,8 +211,6 @@ function handleApplyVerb(
 
 function handleSetAgenda(ctx: PhaseContext, items: AgendaItem[]): CommandError[] {
   const { state: s, content } = ctx;
-  if (s.phase !== 'Agenda')
-    return err('WrongPhase', `SetAgenda is only legal in Agenda (now ${s.phase})`);
   const cost = items.length * content.tunables.player.agendaAttentionCost;
   const refund = s.player.agenda.length * content.tunables.player.agendaAttentionCost;
   if (cost > s.player.attention + refund)
@@ -215,6 +270,8 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
   function dispatch(state: WorldState, cmd: Command): DispatchResult {
     if (state.phase === 'GameOver' && cmd.t !== 'Debug')
       return { state, events: [], errors: err('GameOver', 'the run has ended') };
+    const refused = refusal(state, cmd, options.allowDebug === true);
+    if (refused) return { state, events: [], errors: refused };
     const draft = fastClone(state); // JSON-exact copy, ~4x faster than a round-trip (D-108)
     const emitter = new Emitter(draft, content.tunables.engine.eventBusMaxDepth);
     const ctx: PhaseContext = {
@@ -228,12 +285,8 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
 
     switch (cmd.t) {
       case 'AdvancePhase':
-        if (draft.phase === 'Resolution' && draft.pendingDecisions.length > 0) {
-          errors = err('DecisionPending', 'resolve pending decisions before leaving Resolution');
-        } else {
-          advancePhase(ctx);
-          errors = [];
-        }
+        advancePhase(ctx);
+        errors = [];
         break;
       case 'SetAgenda':
         errors = handleSetAgenda(ctx, cmd.items);
@@ -257,10 +310,6 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
         break;
       }
       case 'HandleSecret': {
-        if (!QUEUE_PHASES.has(draft.phase)) {
-          errors = err('WrongPhase', `secrets are handled before Resolution (now ${draft.phase})`);
-          break;
-        }
         const msg = handleSecret(draft, content, cmd.secretId, cmd.action, emitter);
         errors =
           msg === null
@@ -273,10 +322,6 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
         break;
       }
       case 'PressAction': {
-        if (!QUEUE_PHASES.has(draft.phase)) {
-          errors = err('WrongPhase', `the press is handled before Resolution (now ${draft.phase})`);
-          break;
-        }
         const msg = pressAction(draft, content, cmd.outletId, cmd.action, emitter, (id) => {
           emitTemplate(draft, content, emitter, null, id, null, 'press');
         });
@@ -291,10 +336,6 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
         break;
       }
       case 'RespondRumor': {
-        if (!QUEUE_PHASES.has(draft.phase)) {
-          errors = err('WrongPhase', `rumors are answered before Resolution (now ${draft.phase})`);
-          break;
-        }
         const msg = respondToRumor(draft, content, cmd.rumorId, cmd.action, emitter);
         errors =
           msg === null
@@ -308,10 +349,6 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
       }
       case 'VerifyReport': {
         const cost = content.info.verification.attention;
-        if (!QUEUE_PHASES.has(draft.phase)) {
-          errors = err('WrongPhase', `reports are checked before Resolution (now ${draft.phase})`);
-          break;
-        }
         if (draft.player.attention < cost) {
           errors = err('InsufficientAttention', `a cross-check needs ${cost} Attention`);
           break;
@@ -325,15 +362,9 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
         break;
       }
       case 'Debug':
-        errors = options.allowDebug
-          ? handleDebug(ctx, cmd.payload)
-          : err('DebugDisabled', 'debug commands are disabled');
+        errors = handleDebug(ctx, cmd.payload);
         break;
       case 'Propose': {
-        if (!['Briefing', 'Agenda', 'Negotiation'].includes(draft.phase)) {
-          errors = err('WrongPhase', `bills are proposed before Resolution (now ${draft.phase})`);
-          break;
-        }
         const msg = proposeBill(draft, cmd.billId, cmd.action);
         if (msg !== null) errors = err('InvalidPayload', msg);
         else {
@@ -355,25 +386,15 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
         enterGameOver(ctx, 'resigned', null);
         break;
       case 'CommitPlan':
-        errors = QUEUE_PHASES.has(draft.phase)
-          ? commitPlan(ctx, cmd.plan, null)
-          : err('WrongPhase', `plans are committed before Resolution (now ${draft.phase})`);
+        errors = commitPlan(ctx, cmd.plan, null);
         break;
       case 'OpenNegotiation': {
-        if (draft.phase !== 'Agenda' && draft.phase !== 'Negotiation') {
-          errors = err('WrongPhase', `talks open in Agenda or Negotiation (now ${draft.phase})`);
-          break;
-        }
         const { t: _t, ...args } = cmd;
         const r = openSession(draft, content, emitter, args);
         errors = r.ok ? [] : err(r.error.code, r.error.message);
         break;
       }
       case 'DraftBill': {
-        if (!['Briefing', 'Agenda', 'Negotiation'].includes(draft.phase)) {
-          errors = err('WrongPhase', `bills are drafted before Resolution (now ${draft.phase})`);
-          break;
-        }
         const r = draftFromClauses(draft, content, {
           clauses: cmd.clauses,
           ...(cmd.title !== undefined ? { title: cmd.title } : {}),
@@ -391,13 +412,6 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
         break;
       }
       case 'Amend': {
-        if (!['Briefing', 'Agenda', 'Negotiation'].includes(draft.phase)) {
-          errors = err(
-            'WrongPhase',
-            `amendments are settled before Resolution (now ${draft.phase})`,
-          );
-          break;
-        }
         const bill = draft.laws.pipeline.find((x) => x.id === cmd.billId);
         const msg = bill
           ? resolveAmendment(draft, content, bill, cmd.amendmentId, cmd.accept, null)
@@ -414,10 +428,6 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
         break;
       }
       case 'Speech': {
-        if (draft.phase !== 'Negotiation') {
-          errors = err('WrongPhase', `speeches are given in Negotiation (now ${draft.phase})`);
-          break;
-        }
         const bill = draft.laws.pipeline.find((x) => x.id === cmd.billId);
         const cost = content.law.speeches.attention;
         if (!bill || bill.status !== 'Debate')
@@ -445,10 +455,6 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
       case 'SetBudget':
       case 'Decree':
       case 'Repeal': {
-        if (!['Briefing', 'Agenda', 'Negotiation'].includes(draft.phase)) {
-          errors = err('WrongPhase', `${cmd.t} happens before Resolution (now ${draft.phase})`);
-          break;
-        }
         if (cmd.t === 'SetBudget') {
           const msg = setBudgetLines(draft, content, cmd.billId, cmd.lines);
           errors = msg ? err('InvalidPayload', msg) : [];
@@ -478,35 +484,17 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
         break;
       }
       case 'Expel': {
-        if (draft.phase !== 'Agenda' && draft.phase !== 'Negotiation') {
-          errors = err(
-            'WrongPhase',
-            `members are expelled in Agenda or Negotiation (now ${draft.phase})`,
-          );
-          break;
-        }
         const e = expelMember(draft, content, emitter, null, cmd.actor);
         errors = e ? err(e.code, e.message) : [];
         break;
       }
       case 'SummitMove': {
         // M10 slice 6a: summit moves, like negotiation moves, happen in Negotiation.
-        if (draft.phase !== 'Negotiation') {
-          errors = err('WrongPhase', `summit moves happen in Negotiation (now ${draft.phase})`);
-          break;
-        }
         const e = summitMove(draft, content, emitter, cmd.summit, cmd.move);
         errors = e ? err(e.code, e.message) : [];
         break;
       }
       case 'Negotiate': {
-        if (draft.phase !== 'Negotiation') {
-          errors = err(
-            'WrongPhase',
-            `negotiation moves happen in Negotiation (now ${draft.phase})`,
-          );
-          break;
-        }
         const e = playerNegotiate(draft, content, emitter, cmd.session, cmd.offer);
         errors = e ? err(e.code, e.message) : [];
         break;

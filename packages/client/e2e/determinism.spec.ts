@@ -33,6 +33,8 @@ async function startRun(page: Page): Promise<void> {
 
 test('browser determinism matches Node goldens', async ({ page }) => {
   await startRun(page);
+  // The build panel works its hashes out when it is first opened.
+  await page.locator('details.build').evaluate((d) => d.setAttribute('open', ''));
   const probe = await page.getByTestId('probe-hash').textContent();
   const engine = await page.getByTestId('engine-hash').textContent();
   const contentHash = await page.getByTestId('content-hash').textContent();

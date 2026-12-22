@@ -46,9 +46,12 @@ function parseSeed(raw: string): number | null {
 export function NewGameScreen({
   knowledge,
   onStart,
+  onBack,
 }: {
   knowledge: KnowledgeBase | null;
   onStart: (c: RunChoice) => void;
+  /** Back to the main menu (D-119). */
+  onBack?: () => void;
 }) {
   const [tier, setTier] = useState<Tier>('Statesman');
   const [cleanSlate, setCleanSlate] = useState(false);
@@ -171,24 +174,27 @@ export function NewGameScreen({
             </label>
           </div>
         )}
-        <button
-          class="primary newgame-start"
-          disabled={seedBad}
-          onClick={() =>
-            onStart({
-              tier,
-              adaptation: ADAPTATION[tier],
-              cleanSlate,
-              constitution: constitution || null,
-              nation: nation || null,
-              pack: pack || null,
-              seed: parseSeed(seedText),
-            })
-          }
-          autoFocus
-        >
-          {t('ui.newgame.start')}
-        </button>
+        <div class="newgame-foot">
+          {onBack && <button onClick={onBack}>{t('ui.newgame.back')}</button>}
+          <button
+            class="primary newgame-start"
+            disabled={seedBad}
+            onClick={() =>
+              onStart({
+                tier,
+                adaptation: ADAPTATION[tier],
+                cleanSlate,
+                constitution: constitution || null,
+                nation: nation || null,
+                pack: pack || null,
+                seed: parseSeed(seedText),
+              })
+            }
+            autoFocus
+          >
+            {t('ui.newgame.start')}
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -84,6 +84,59 @@ describe('save and load (section 19)', () => {
   });
 });
 
+describe('damaged saves', () => {
+  const engine = testEngine();
+  const state = randomStates(4, 40).at(-1)!;
+  const text = serializeSave(state, engine.content.contentHash);
+  /** The save's text after `edit` changed the file, its run, or the run's player. */
+  type Loose = Record<string, unknown>;
+  const damaged = (edit: (file: Loose, run: Loose, player: Loose) => void): string => {
+    const file = JSON.parse(text) as Loose;
+    const run = file['state'] as Loose;
+    edit(file, run, run['player'] as Loose);
+    return JSON.stringify(file); // a key set to undefined is left out
+  };
+
+  it('refuses text that is not a save, always with a SaveError', () => {
+    for (const bad of ['', 'null', '[]', '5', '"x"', '{}', text.slice(0, text.length / 2)])
+      expect(() => deserializeSave(bad), bad.slice(0, 20)).toThrow(SaveError);
+    expect(() => deserializeSave(damaged((f) => (f['state'] = undefined)))).toThrow(SaveError);
+    expect(() => deserializeSave(damaged((f) => (f['state'] = null)))).toThrow(SaveError);
+    const old = JSON.stringify({ version: 3, contentHash: 'x', seed: 1, state: {} });
+    expect(() =>
+      deserializeSave(old, {
+        expectedContentHash: null,
+        strictContent: false,
+        content: engine.content,
+      }),
+    ).toThrow(SaveError);
+  });
+
+  it('refuses a run with any part missing or of the wrong kind', () => {
+    for (const key of Object.keys(state)) {
+      expect(() => deserializeSave(damaged((_f, r) => (r[key] = undefined))), key).toThrow(
+        SaveError,
+      );
+      const wrong = typeof state[key as keyof WorldState] === 'object' ? 7 : { x: 1 };
+      expect(() => deserializeSave(damaged((_f, r) => (r[key] = wrong))), key).toThrow(SaveError);
+    }
+    expect(() => deserializeSave(damaged((_f, r) => (r['phase'] = 'Lunch')))).toThrow(SaveError);
+    expect(() => deserializeSave(damaged((_f, _r, p) => (p['actorId'] = 'act:nobody')))).toThrow(
+      SaveError,
+    );
+  });
+
+  it('still loads a run that only breaks an invariant (D-121: a save is never orphaned)', () => {
+    const odd = damaged((_f, _r, p) => (p['attention'] = state.player.attentionMax + 1));
+    const loaded = deserializeSave(odd).save.state;
+    expect(validateState(loaded)).toHaveLength(1);
+  });
+
+  it('takes the seed from the run when the header lost it', () => {
+    expect(deserializeSave(damaged((f) => (f['seed'] = undefined))).save.seed).toBe(state.seed);
+  });
+});
+
 describe('replay (section 19, Y1 checkpoints)', () => {
   function record(seed: number, maxCommands: number): ReplayFile {
     const engine = testEngine();

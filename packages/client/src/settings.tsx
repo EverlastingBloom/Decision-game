@@ -1,10 +1,11 @@
 /**
  * Display settings (section 18 accessibility): UI scale (100 to 200%), high contrast, reduced
- * motion, and the CRT overlay. These are viewer preferences, not saves, so they live in WebView
- * storage (wrapped: the game runs without it).
+ * motion, and the CRT overlay. These are viewer preferences, not saves; they go through the
+ * StorageAdapter like everything else the game keeps.
  */
 import { useEffect, useState } from 'preact/hooks';
 import { t } from './session';
+import { webStorage, type StorageAdapter } from './storage';
 
 export interface Settings {
   scale: number;
@@ -25,7 +26,8 @@ function systemCalm(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function load(): Settings {
+/** The stored settings; anything missing, unreadable or out of range takes its default. */
+export function loadSettings(store: StorageAdapter = webStorage): Settings {
   const base: Settings = {
     scale: SCALE_MIN,
     contrast: false,
@@ -33,25 +35,37 @@ function load(): Settings {
     crt: false,
     skipQuiet: true,
   };
+  const raw = store.load(KEY);
+  if (!raw) return { ...base, crt: store.load(OLD_CRT_KEY) === '1' };
+  let kept: Partial<Record<keyof Settings, unknown>>;
   try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return { ...base, ...(JSON.parse(raw) as Partial<Settings>) };
-    return { ...base, crt: localStorage.getItem(OLD_CRT_KEY) === '1' };
+    kept = (JSON.parse(raw) ?? {}) as typeof kept;
   } catch {
     return base;
   }
+  const flag = (k: 'contrast' | 'calm' | 'crt' | 'skipQuiet'): boolean => {
+    const v = kept[k];
+    return typeof v === 'boolean' ? v : base[k];
+  };
+  const { scale } = kept;
+  return {
+    scale:
+      typeof scale === 'number' && Number.isFinite(scale)
+        ? Math.min(SCALE_MAX, Math.max(SCALE_MIN, scale))
+        : base.scale,
+    contrast: flag('contrast'),
+    calm: flag('calm'),
+    crt: flag('crt'),
+    skipQuiet: flag('skipQuiet'),
+  };
 }
 
-function save(s: Settings): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(s));
-  } catch {
-    /* storage unavailable: settings last for this session only */
-  }
+export function saveSettings(s: Settings, store: StorageAdapter = webStorage): void {
+  store.save(KEY, JSON.stringify(s));
 }
 
 export function useSettings(): [Settings, (s: Settings) => void] {
-  const [s, set] = useState<Settings>(load);
+  const [s, set] = useState<Settings>(() => loadSettings());
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('crt', s.crt);
@@ -62,7 +76,7 @@ export function useSettings(): [Settings, (s: Settings) => void] {
   return [
     s,
     (next: Settings) => {
-      save(next);
+      saveSettings(next);
       set(next);
     },
   ];

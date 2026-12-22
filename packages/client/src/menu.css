@@ -1,0 +1,505 @@
+/*
+ * The front of the game (D-119): main menu, prologue, How to Play, saves, pause. Kept apart from
+ * style.css so other sessions' edits there never collide. Same tokens as the HUD: the pixel font
+ * for titles and menu items, Plex for reading, the serif for the prologue's story text.
+ */
+
+/* ---------- main menu ---------- */
+.menu-screen {
+  /* Fixed to the window, not 100vh: the interface-size setting zooms the root, and zoomed vh
+     units overshoot the window. */
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  padding: 32px clamp(20px, 7vw, 96px);
+  overflow: hidden auto;
+  background: radial-gradient(
+      ellipse 80% 60% at 75% 110%,
+      color-mix(in srgb, var(--amber) 16%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(ellipse at top left, var(--panel-3), var(--void) 65%);
+}
+.menu-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(to bottom, black, transparent 85%);
+}
+.menu-col {
+  position: relative;
+  display: grid;
+  gap: 28px;
+  max-width: 460px;
+}
+.menu-brand {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 18px;
+}
+.menu-logo {
+  width: 88px;
+  height: 88px;
+  image-rendering: pixelated;
+  grid-row: span 2;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.6));
+}
+.menu-brand h1 {
+  font-family: var(--pixel);
+  font-weight: 400;
+  font-size: 52px;
+  line-height: 1;
+  margin: 0;
+  color: var(--amber);
+  letter-spacing: 2px;
+  text-shadow: 0 4px 0 var(--red-deep);
+}
+.menu-tagline {
+  margin: 6px 0 0;
+  color: var(--ink-2);
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 16px;
+}
+.menu-list {
+  display: grid;
+  gap: 8px;
+}
+.menu-item {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  padding: 11px 18px 11px 30px;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+}
+.menu-item::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  background: var(--line-2);
+  transition: background 0.12s;
+}
+.menu-item:hover:not(:disabled)::before,
+.menu-item:focus-visible::before {
+  background: var(--amber);
+}
+.menu-item:hover:not(:disabled),
+.menu-item:focus-visible {
+  border-color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 10%, var(--panel-2));
+}
+.menu-item.primary {
+  background: color-mix(in srgb, var(--amber) 18%, var(--panel-2));
+  border-color: var(--amber);
+  color: var(--ink);
+}
+.menu-item.primary::before {
+  background: var(--amber);
+}
+.mi-main {
+  font-family: var(--pixel);
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+.mi-sub {
+  font-size: 13px;
+  color: var(--dim);
+  font-weight: 400;
+}
+.menu-list.compact .menu-item {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+.menu-busy {
+  margin: 0;
+  color: var(--dim);
+  font-style: italic;
+}
+
+/* ---------- prologue ---------- */
+.prologue {
+  display: grid;
+  place-items: safe center;
+  padding: 32px 20px;
+  background: radial-gradient(ellipse at center, #17131f, #050407 75%);
+  cursor: pointer;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: auto;
+}
+.prologue-frame {
+  width: 100%;
+  max-width: 680px;
+  display: grid;
+  gap: 28px;
+  cursor: default;
+}
+.prologue-head {
+  margin: 0;
+  font-family: var(--pixel);
+  color: var(--amber);
+  font-size: 14px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.prologue-text {
+  margin: 0;
+  min-height: 7.5em;
+  font-family: var(--serif);
+  font-size: 22px;
+  line-height: 1.65;
+  color: var(--ink);
+  animation: prologue-in 0.9s ease-out both;
+}
+@keyframes prologue-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.prologue-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.prologue-dots {
+  display: flex;
+  gap: 6px;
+  margin-right: auto;
+}
+.prologue-dots span {
+  width: 8px;
+  height: 8px;
+  background: var(--line-2);
+}
+.prologue-dots span.on {
+  background: var(--amber);
+}
+button.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--dim);
+}
+button.ghost:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+/* ---------- shared dialog frame ---------- */
+.menu-overlay {
+  z-index: 40;
+  place-items: safe center;
+}
+.menu-overlay .overlay-card {
+  max-height: 94%;
+}
+/* The new-game screen shares the fix for zoomed vh units. */
+.newgame {
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+  overflow: auto;
+  place-items: safe center;
+}
+.howto-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.howto-top h2 {
+  margin: 0 auto 0 0;
+  font-family: var(--pixel);
+  font-weight: 400;
+}
+
+/* ---------- how to play ---------- */
+.overlay-card.howto-card {
+  max-width: 900px;
+  display: flex;
+  flex-direction: column;
+}
+.howto-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: flex-start;
+  min-height: 300px;
+}
+.howto-toc {
+  flex: 1 1 170px;
+  max-width: 220px;
+  display: grid;
+  gap: 4px;
+}
+.howto-toc button {
+  text-align: left;
+  font-weight: 400;
+  padding: 6px 10px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--dim);
+}
+.howto-toc button[aria-current='page'] {
+  color: var(--ink);
+  background: var(--panel-2);
+  border-color: var(--line-2);
+  box-shadow: inset 3px 0 0 var(--amber);
+}
+.howto-page {
+  flex: 3 1 300px;
+  min-width: 0;
+}
+.howto-page h3 {
+  margin: 0 0 10px;
+  color: var(--amber);
+  font-size: 18px;
+}
+.howto-page p {
+  margin: 0 0 12px;
+  color: var(--ink-2);
+}
+.howto-lede {
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.7;
+  color: var(--ink) !important;
+}
+.howto-phases {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  counter-reset: ph;
+}
+.howto-phases li {
+  display: grid;
+  grid-template-columns: 26px minmax(100px, auto) 1fr;
+  gap: 10px;
+  align-items: baseline;
+  padding: 8px 10px;
+  background: var(--panel-2);
+  border-radius: var(--radius);
+  counter-increment: ph;
+}
+.howto-phases li::before {
+  content: counter(ph);
+  font-family: var(--mono);
+  color: var(--amber);
+}
+.howto-phases span {
+  color: var(--dim);
+  font-size: 14px;
+}
+.howto-keys {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.howto-keys div {
+  display: grid;
+  grid-template-columns: minmax(110px, auto) 1fr;
+  gap: 12px;
+  align-items: center;
+}
+.howto-keys dt,
+.howto-keys dd {
+  margin: 0;
+}
+.howto-keys kbd,
+.pause-card kbd {
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 2px 8px;
+  border: 1px solid var(--line-2);
+  border-bottom-width: 3px;
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  color: var(--ink);
+}
+.howto-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.howto-foot .note {
+  margin-right: auto;
+  color: var(--faint);
+}
+
+/* ---------- saves ---------- */
+.overlay-card.saves-card {
+  max-width: 680px;
+}
+.saves-sub {
+  margin: 14px 0 8px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--dim);
+}
+.save-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.save-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 10px 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.save-row.empty {
+  background: transparent;
+  border-style: dashed;
+}
+.save-info {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: grid;
+}
+.save-title {
+  font-family: var(--pixel);
+  font-size: 13px;
+  color: var(--amber);
+}
+.save-where {
+  color: var(--ink);
+}
+.save-row.empty .save-where {
+  color: var(--faint);
+}
+.save-when {
+  font-size: 13px;
+  color: var(--dim);
+}
+.save-actions,
+.save-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.save-confirm span {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+/* ---------- pause ---------- */
+.overlay-card.pause-card {
+  max-width: 400px;
+}
+.pause-card h2 {
+  font-family: var(--pixel);
+  font-weight: 400;
+}
+.pause-policy {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--dim);
+}
+.pause-confirm p {
+  margin: 0 0 12px;
+}
+.pause-row {
+  display: flex;
+  gap: 8px;
+}
+.menu-btn {
+  font-family: var(--pixel);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.save-chip {
+  position: fixed;
+  left: 16px;
+  bottom: 96px;
+  z-index: 35;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--panel-2);
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--teal);
+  border-radius: var(--radius);
+  pointer-events: none;
+  animation: chip-in 2.2s ease-out both;
+}
+@keyframes chip-in {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  12%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.newgame-foot {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+/* Reduce motion and high contrast (section 18 accessibility floor). */
+.calm .prologue-text,
+.calm .save-chip {
+  animation: none;
+}
+.contrast .menu-item,
+.contrast .save-row {
+  border-color: var(--ink-2);
+}
+.contrast .menu-sky {
+  display: none;
+}
+
+/* The chamber backdrop on the main menu (decorative). */
+.menu-chamber {
+  position: absolute;
+  right: -4%;
+  bottom: -2%;
+  width: min(62%, 900px);
+  opacity: 0.24;
+  pointer-events: none;
+  mask-image: linear-gradient(to top, transparent, black 45%);
+}
+.contrast .menu-chamber {
+  display: none;
+}
+.menu-btn {
+  white-space: nowrap;
+}
