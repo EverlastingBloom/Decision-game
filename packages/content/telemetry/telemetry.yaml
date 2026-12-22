@@ -37,6 +37,9 @@ indices:
     coupProofing: 0.3
     counterintel: 0.2
     militaryRespect: 0.15
+    # Respect (military capital, % of its cap) counts up to here. Income only refills what was
+    # spent: standing idle at a full purse does not buy the officers (D-138).
+    militaryRespectMax: 50
     # M10: officers drawn into politics (internal-security doctrine) above the neutral level.
     politicization: 0.15
     opportunityPerUp: 0.6

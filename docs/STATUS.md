@@ -23,7 +23,8 @@
 - **Slice 6b done:** Valdoria's debt stays under 110% on 100 seeds of neutral policy, with or without shocks (D-136).
 - **Slice 6a done:** `sim:balance` takes a nation, pack or constitution, prints intervals, and says why runs were lost; `sim:trace` and `sim:soak --anomalies` are new; the baseline for every nation and pack is in `docs/BALANCE.md`.
 - **Slice 6e, part 1 done:** Ardesh, Sarvenia and Fragile Republic can be won. Three of the four causes were shared faults: demands that were always open, an unpaid army that was paid, and foreign money that never ran out (D-137).
-- **Next:** 6c (military and donor income), 6d (the bands), then the second half of 6e.
+- **Slice 6c done:** donor and military capital have income, so a force or dirty style can be played for a whole run. Speed and spending are in or near their bands; force and dirty are still low on Observer (D-138). Random got stronger and is further over its band.
+- **Next:** 6d (the bands), then the second half of 6e.
 
 ## M10: Military and Foreign Policy (plan: D-104)
 

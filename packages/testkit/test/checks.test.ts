@@ -7,6 +7,7 @@ import {
   brand,
   cloneJson,
   collectModifiers,
+  computeCri,
   computeDerived,
   computeEhi,
   computeOdds,
@@ -319,6 +320,17 @@ describe('derived indices (section 5)', () => {
     const calm = computeUp(s, content, 80);
     s.nation.society.approval = 20;
     expect(computeUp(s, content, 30)).toBeGreaterThan(calm + 20);
+  });
+
+  it('idle military income does not lower the CRI, and spending the capital raises it (D-138)', () => {
+    const s = buildWorld({ seed: 3 }).state;
+    const criAt = (military: number): number => {
+      s.player.capitals.military = military;
+      return computeCri(s, content, 50, 50).cri;
+    };
+    const start = content.tunables.player.startingCapitals.military;
+    expect(criAt(s.player.capitalCaps.military)).toBe(criAt(start));
+    expect(criAt(0)).toBeGreaterThan(criAt(start));
   });
 
   it('CRI crosses 60 with discontent 80 and no coup-proofing on every seed, stays under 40 at baseline, and coup-proofing lowers it', () => {

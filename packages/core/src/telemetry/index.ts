@@ -201,7 +201,8 @@ export function computeCri(
     mil.officerCorps.politicization - content.military.institution.doctrine.politicizationNeutral,
   );
   const caps = s.player.capitalCaps.military;
-  const militaryRespect = caps > 0 ? (s.player.capitals.military / caps) * 100 : 0;
+  const militaryRespect =
+    caps > 0 ? Math.min(w.militaryRespectMax, (s.player.capitals.military / caps) * 100) : 0;
   const cri = clamp(
     w.discontent * mil.officerCorps.discontent +
       w.legitimacy * (100 - legitimacy) +

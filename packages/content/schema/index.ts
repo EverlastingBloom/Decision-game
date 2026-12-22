@@ -1676,6 +1676,8 @@ export const telemetrySchema = z
             coupProofing: pos,
             counterintel: pos,
             militaryRespect: pos,
+            /** Respect counts up to this (percent of the military capital cap). */
+            militaryRespectMax: z.number().min(0).max(100),
             politicization: pos,
             opportunityPerUp: pos,
             opportunityDividedGovernment: pos,

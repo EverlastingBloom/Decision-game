@@ -360,14 +360,12 @@ export function competentBot(seed: number): Bot {
 /** Habitual: one style, every cycle (default force: deploy to a region). */
 export function habitualBot(seed: number, style = 'force'): Bot {
   void seed;
-  // Each style: its signature move, then a fallback in the same style when that cannot be paid
-  // (there is no military capital income, so deployments alone run dry after a few cycles; force
-  // falls back to arrests, the other strong force signal).
+  // Each style: its signature move, then a fallback in the same style when that cannot be paid.
+  // Force has none: it waits until it can pay for the next deployment. Income (D-138) buys one
+  // about every second cycle. It used to arrest someone in every other cycle instead, which is
+  // not a style but the jailing of the whole cast, and it lost every first election.
   const styles: Record<string, { verb: string; kind: string }[]> = {
-    force: [
-      { verb: 'deploy', kind: 'region' },
-      { verb: 'arrest', kind: 'actor' },
-    ],
+    force: [{ verb: 'deploy', kind: 'region' }],
     dirty: [
       { verb: 'bribe', kind: 'faction' },
       { verb: 'pressure', kind: 'faction' },

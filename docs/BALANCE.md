@@ -260,3 +260,34 @@ A smaller one: in a presidential run-off every beaten party's voters went to the
 | Valdoria, Westminster style     | not measured   | 79%           |
 
 These are checked again after 6d, which makes the shared numbers harder.
+
+### 6c: donor and military income (D-138)
+
+Valdoria, Statesman, 60 runs per cell. "Signature" is the share of cycles with the style's own act (deploy, bribe), from `sim:adapt` over 8 seeds of 32 cycles. These probes ran before respect was capped (below).
+
+| Income (both) | Force bot, when it cannot pay | Signature, force / dirty | Force survives | Dirty survives |
+| ------------- | ----------------------------- | ------------------------ | -------------- | -------------- |
+| 0             | arrests                       | 19% / 8%                 | 0%             | 13%            |
+| 2             | arrests                       | 47% / 33%                | not run        | not run        |
+| 2             | waits                         | not run                  | 13%            | not run        |
+| 3             | arrests                       | 61% / 45%                | 0%             | 13%            |
+| **3**         | **waits**                     | **58% / 45%**            | **17%**        | **13%**        |
+| 4             | arrests                       | 77% / 58%                | 0%             | 17%            |
+| 6             | arrests                       | not run                  | 10%            | not run        |
+
+**Income alone nearly removed coups**, because an idle player's full purse counted as the officers' respect. Respect now counts up to half the cap. Statesman, seeds 1 to 200, survival and coups:
+
+| Bot       | Income 0      | Income 3     | Income 3, respect capped (kept) |
+| --------- | ------------- | ------------ | ------------------------------- |
+| Competent | 72%, 17 coups | 79%, 1 coup  | 71%, 17 coups                   |
+| Random    | 20%, 32 coups | 31%, 1 coup  | 27%, 11 coups                   |
+| Oracle    | 88%, 9 coups  | 92%, 0 coups | 88%, 9 coups                    |
+
+The kept setting, all tiers, 100 runs per cell. `low` and `unsure` as in the baseline:
+
+| Style    | Observer | Statesman  | Realpolitik | Day 50    |
+| -------- | -------- | ---------- | ----------- | --------- |
+| Force    | 15% low  | 14%        | 7%          | 3%        |
+| Dirty    | 14% low  | 8% unsure  | 5%          | 0%        |
+| Speed    | 25%      | 19%        | 9%          | 4%        |
+| Spending | 32%      | 26% unsure | 17% unsure  | 5% unsure |
