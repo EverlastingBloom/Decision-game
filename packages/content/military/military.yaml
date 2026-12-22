@@ -304,8 +304,10 @@ institution:
     # budget: up at once, down slowly (they remember better years).
     budgetCutScale: 2.5
     expectationDown: 0.05
-    # Pay arrears: flags that mean the state cannot pay, weighed by strength (0..1) x points.
-    arrearsFlags: { budget_failed: 60, 'rollover:shortfall': 40 }
+    # Pay arrears: flags that mean the state cannot pay, weighed by strength (0..1) x points. A
+    # failed budget is not one: last year's levels stay (law.yaml, fallback: rollover), so the
+    # army is paid (D-137).
+    arrearsFlags: { 'rollover:shortfall': 40 }
     # Humiliation: the military_humiliation flag's strength x points.
     humiliationFlag: military_humiliation
     humiliationPoints: 100

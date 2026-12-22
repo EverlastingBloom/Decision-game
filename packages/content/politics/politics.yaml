@@ -117,6 +117,7 @@ election:
   appealWeight: 1.0 # utility += appealWeight * ln(party appeal / mean appeal)
   incumbencyApproval: 0.06 # governing parties: per approval point above or below the start of the run
   incumbencyEhi: 0.01 # governing parties: per EHI point above or below the start of the run
+  foreignMoney: 0.25 # a party fully funded from abroad: about a quarter more votes, while it lasts
   leaderOratory: 0.008 # per oratory point of the party leader above or below 50
   noise: 0.3 # per-party utility noise per election at volatility 50, times the tier's volatilityScale
   regionalLean: 0.3 # stable per (region, party) utility offset: geography
@@ -176,9 +177,10 @@ impeachment:
   crossBase: 0.05
   approvalPull: 0.4
   court: { base: 0.2, scandalWeight: 0.5 }
-# The presidential run-off: the top two by vote share; every other party's voters go to the
-# nearer finalist (`transfer` of them). The sitting president's party gets `incumbency` points.
-presidency: { transfer: 0.7, incumbency: 4 }
+# The presidential run-off: the top two by vote share; `transfer` of every other party's voters
+# turn out and split between them by closeness. The sitting president's party gets `incumbency`
+# points and, when it is in government, approvalPull x (approval - approvalPivot) more (D-137).
+presidency: { transfer: 0.7, incumbency: 6, approvalPull: 0.5, approvalPivot: 50 }
 # Cohabitation (semi-presidential, the president's party outside your government): the
 # president vetoes bills this far from its party, and with dissolution among its powers warns,
 # then dissolves the assembly when your approval is under `dissolveApprovalBelow`.

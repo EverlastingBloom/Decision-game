@@ -421,6 +421,8 @@ export const politicsSchema = z
         distanceScale: z.number().positive(),
         appealWeight: pos0,
         incumbencyApproval: pos0,
+        /** Utility a party gains while fully funded from abroad (the `foreign_money` flag at 1). */
+        foreignMoney: pos0,
         incumbencyEhi: pos0,
         leaderOratory: pos0,
         noise: pos0,
@@ -505,10 +507,13 @@ export const politicsSchema = z
       .strict(),
     presidency: z
       .object({
-        /** Run-off: a party's voters go to the nearer finalist, this share of them (the rest stay home). */
+        /** Run-off: this share of a beaten party's voters turn out, split by closeness (D-137). */
         transfer: unit0,
         /** Points added to the sitting president's party in the run-off (name, office, record). */
         incumbency: pos0,
+        /** Points for a sitting president in government per approval point above the pivot. */
+        approvalPull: pos0,
+        approvalPivot: z.number(),
       })
       .strict(),
     cohabitation: z
@@ -791,6 +796,12 @@ export const nationTemplateSchema = z
       .strict(),
     /** World volatility 0..100: scales shock rates and check variance. */
     volatility: range,
+    /**
+     * What people here count as normal (D-137): the condition that opens a standing demand, by
+     * demand id, where the shared one (difficulty.yaml, `tension.demands`) does not fit. A press
+     * that was never free does not march over it; it marches when things get worse.
+     */
+    demandLines: z.record(z.string(), z.string()).default({}),
   })
   .strict();
 export type NationTemplateDef = z.infer<typeof nationTemplateSchema>;
@@ -3975,6 +3986,7 @@ export type EscalationState = (typeof ESCALATION_STATES)[number];
 // ---------------------------------------------------------------------------------------------
 
 const goalWeights = z.record(z.enum(NATION_GOALS), z.number().min(0).max(1));
+const unitF = z.number().min(0).max(1);
 export const foreignActionSchema = z
   .object({
     id: z.string().regex(/^[a-z_]+$/),
@@ -4018,7 +4030,11 @@ export const foreignActionSchema = z
         demandDrag: z.number().optional(),
         blowback: z.number().optional(),
         penetration: z.number().optional(),
-        partyAppeal: z.number().optional(),
+        /** Money for the opposition party closest to them: a `foreign_money` flag that fades. */
+        partyFunding: z
+          .object({ strength: unitF, halfLife: z.number().positive() })
+          .strict()
+          .optional(),
         backing: z.number().optional(),
         sanction: z.boolean().optional(),
         lift: z.boolean().optional(),
@@ -4030,7 +4046,6 @@ export const foreignActionSchema = z
   .strict();
 export type ForeignActionDef = z.infer<typeof foreignActionSchema>;
 
-const unitF = z.number().min(0).max(1);
 export const foreignSchema = z
   .object({
     economy: z

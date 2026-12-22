@@ -2133,3 +2133,15 @@ Builds what D-121 decided. It comes before the balance slices so that tuning sto
 - **Kept:** `deficit` [1.0, 2.5], which alone passes the plan's test, and `gdpGrowth` [1.0, 2.6], so it also holds when shocks are on: worst seed 97% / 108%.
 - **The test** plays 100 seeds per nation in the gate tier. The fast tier's five now include 8 and 62. `packages/testkit/scripts/debt-sweep.ts` prints the sweep for any nation.
 - Every default world changed, so the determinism golden and both replays were recorded again. No seed in any test had to change.
+
+## D-137 · M11 slices 6a and 6e (part 1): why three setups could not be won, and the repairs
+
+The plan puts 6e after 6c and 6d. Its causes turned out to be shared faults, not nation numbers, so they are repaired before the bands are tuned: tuning around a fault would have to be done twice. The evidence is in `docs/BALANCE.md`, "Balance pass 2".
+
+- **Demand lines per nation.** A nation template may set `demandLines`: the condition that opens a standing demand there, where the shared line does not fit. A press that was never free does not march over it; it marches when things get worse. Ardesh and Sarvenia set all six, about as far outside their starting ranges as Valdoria's are. Lint checks the ids. The shared lines are unchanged.
+- **A failed budget is not pay arrears.** Last year's levels stay, so the army is paid. The approval cost and the `budget_failed` flag remain.
+- **Foreign money fades.** `fund_party` plants a hidden `foreign_money:<party>` flag (half-life 6 cycles) worth at most a quarter more votes, in place of 5% appeal for good. The old effect compounded without limit, could not be answered, and gave no sign, which the telegraph rule forbids. Appeal already raised in an old save stays as it is.
+- **Presidential run-off.** Beaten parties' voters split between the finalists by closeness; incumbency is worth 6 points (was 4); and a sitting president in government gains 0.5 points per point of approval over 50.
+- **Templates.** Ardesh: calmer officers, more trust, less unrest and separatism, a little less border tension. Sarvenia: the same, plus volatility 30 to 42 and unemployment 8 to 12%. Ardesh keeps the worst inequality, the largest army and a press half free; Sarvenia keeps the least trust, the most corruption and the dearest money.
+- **A guard.** `nation-balance-1` to `-3` (gate tier) play up to 40 Oracle runs per nation and pack and fail under 40%. They stop as soon as the verdict is certain.
+- **Not changed:** the replays' final hashes on Valdoria, because no golden run meets any of this.

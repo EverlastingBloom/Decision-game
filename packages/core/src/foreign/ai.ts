@@ -14,8 +14,10 @@
 import type { ContentBundle, ForeignActionDef } from '@mandate/content/schema';
 import type { Emitter } from '../engine/bus';
 import type { GameEvent } from '../engine/events';
+import { plantFlag } from '../flags';
 import { emitTemplate } from '../flags/templates';
 import { clamp } from '../math';
+import { foreignMoneyFlag } from '../politics/elections';
 import { rngStream, type RngStream } from '../rng';
 import type { NationId, PartyId } from '../state/ids';
 import type { ForeignNation, NationGoal, QueuedVerb, WorldState } from '../state/types';
@@ -358,10 +360,25 @@ function applyEffect(
           { id, strength: e.penetration, sinceTick: s.tick, exposed: false },
         ];
     }
-    if (e.partyAppeal !== undefined) {
+    if (e.partyFunding !== undefined) {
+      // Foreign money wins votes while it flows (D-137). It used to raise the party's appeal for
+      // good, so a patron next door made the opposition a little stronger for ever.
       const p = closestOpposition(s, n);
-      const party = p ? s.parties[p] : undefined;
-      if (party) party.appeal = round3(party.appeal * (1 + e.partyAppeal));
+      if (p)
+        plantFlag(
+          s.flags,
+          {
+            key: foreignMoneyFlag(p),
+            subjects: [p, n.id],
+            strength: e.partyFunding.strength,
+            visible: false,
+            ttl: null,
+            halfLife: e.partyFunding.halfLife,
+            source: null,
+          },
+          s.tick,
+          content.tunables.flags.replantGain,
+        );
     }
     if (e.backing !== undefined)
       s.world.foreignBacking = round2(clamp(s.world.foreignBacking + e.backing, 0, 100));

@@ -3,6 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  computeDrivers,
   budgetUpkeep,
   cloneJson,
   decree,
@@ -98,7 +99,12 @@ describe('the annual budget', () => {
       expect(s.flags.byKey['budget_failed']).toBeDefined();
       expect(s.nation.society.approval).toBeLessThan(approval);
       if (fallback === 'shutdown') expect(s.nation.econ.policy.spendingPct).toBeLessThan(spending);
-      else expect(s.nation.econ.policy.spendingPct).toBe(spending);
+      else {
+        expect(s.nation.econ.policy.spendingPct).toBe(spending);
+        // D-137: last year's levels stay, so the army is paid. Divided government used to put it
+        // in arrears every year, and half of the Oracle's presidential runs ended in a coup.
+        expect(computeDrivers(s, c2).payArrears).toBe(0);
+      }
     }
   });
 

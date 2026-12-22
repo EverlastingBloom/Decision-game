@@ -895,6 +895,10 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
     for (const [path, id] of eventRefs)
       if (!data.events.some((e) => e.id === id))
         err('dangling-ref', 'difficulty', path, `unknown event template "${id}"`);
+    for (const n of data.nations)
+      for (const id of Object.keys(n.demandLines ?? {}))
+        if (!T.demands.some((d) => d.id === id))
+          err('dangling-ref', `nations/${n.id}`, `demandLines.${id}`, `unknown demand "${id}"`);
     const scenarioRefs: [string, string][] = [
       ...Object.entries(T.byKind).flatMap(([k, v]): [string, string][] =>
         v.scenario ? [[`tension.byKind.${k}.scenario`, v.scenario]] : [],

@@ -7,7 +7,7 @@
 **Files.**
 
 - `tiers.ts`: generation-time tier effects (advisor honesty, the captured advisor, Day 50 crises, first quotas), intel cost scale, Habit Meter visibility, baseless rumors.
-- `tension.ts`: the dT formula, demands, grievances, lines at 40, 60, 80, 100, ultimatums with a deadline in player actions, breakpoints by faction kind.
+- `tension.ts`: the dT formula, demands, grievances, lines at 40, 60, 80, 100, ultimatums with a deadline in player actions, breakpoints by faction kind. A nation may move the line at which a demand opens (`demandLines`, D-137).
 - `quotas.ts`: targets per term, judging a term, strikes, and the ladder.
 - `successors.ts`: vacancies from permanent losses and generated successors.
 

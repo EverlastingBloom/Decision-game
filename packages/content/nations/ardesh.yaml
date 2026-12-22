@@ -29,21 +29,21 @@ econ:
     services: [22, 28]
     public: [10, 14]
 society:
-  stability: [45, 60]
-  approval: [42, 55]
-  unrest: [20, 35]
-  gini: [40, 47]
+  stability: [50, 64]
+  approval: [46, 57]
+  unrest: [15, 30]
+  gini: [38, 45]
   mediaFreedom: [35, 55]
-  institutionalTrust: [30, 45]
-  corruption: [45, 60]
+  institutionalTrust: [38, 53]
+  corruption: [40, 55]
 security:
   crime: [30, 50]
   terrorThreat: [10, 25]
 regions:
   count: [5, 6]
   ruralShare: 0.6
-  unrest: [15, 35]
-  separatism: [5, 25]
+  unrest: [10, 30]
+  separatism: [0, 18]
 parties:
   count: 5
   pool:
@@ -379,13 +379,21 @@ military:
         morale: [45, 65],
       }
   budgetShare: [2.0, 3.2]
-  discontent: [20, 40]
+  discontent: [12, 28]
   cohesion: [55, 75]
 bureaucracy:
   compliance: [45, 65]
   capacity: [40, 60]
   statsQuality: [35, 65] # statistics agency: sets reporting lag
 volatility: [30, 45]
+# What people here are used to (D-137): the line at which each standing demand opens.
+demandLines:
+  jobs: 'econ.unemployment > 10.5'
+  futures: 'econ.unemployment > 12.5'
+  prices: 'econ.inflation > 8'
+  stable_money: 'econ.bondYield > 9.5'
+  clean_hands: 'society.corruption > 65'
+  free_press: 'society.mediaFreedom < 30'
 # Foreign nations (section 13). Ardesh sits between a rival across the mountains and a richer
 # trading partner on the coast; the patron sells it arms.
 neighbors:
@@ -399,7 +407,7 @@ neighbors:
     stability: [40, 60]
     ideology: { economic: 10, social: 40, national: 55, authority: 55 }
     trust: [15, 30]
-    tension: [30, 45]
+    tension: [25, 40]
     tradeDependence: [3, 10]
     commodityExposure: [0.5, 0.7]
     leader: { soldier: 2, zealot: 1, hawk: 2 }

@@ -194,3 +194,69 @@ Ardesh, Sarvenia and Fragile Republic: no bot survives, the Oracle included (D-1
 ## Valdoria's debt (2026-12-23, D-136)
 
 `deficit` 1.0 to 3.0 became 1.0 to 2.5 and `gdpGrowth` 0.8 to 2.6 became 1.0 to 2.6. Debt after 100 cycles of neutral policy on 100 seeds: 10 to 97% (was 12 to 135%); with shocks 10 to 108% (was 12 to 166%). Ardesh ends at 0 to 81%, Lunmark 9 to 82%, Sarvenia 0 to 100%.
+
+## Balance pass 2 (M11 slices 6a to 6f)
+
+### Baseline (6a, 2026-12-23)
+
+Commit `9079b3f`, before any change of this pass. Valdoria 400 runs per cell (seeds 1 to 400), the others 100. Brackets are the 95% Wilson interval; `high` and `low` mean the interval lies wholly outside the band, `unsure` that it touches it.
+
+| Setup            | Bot       | Observer           | Statesman        | Realpolitik      | Day 50           |
+| ---------------- | --------- | ------------------ | ---------------- | ---------------- | ---------------- |
+| Valdoria         | Competent | 72% [68-76] unsure | 70% [65-74] high | 53% [48-58] high | 44% [39-48] high |
+|                  | Random    | 20% [17-24]        | 19% [15-23] high | 11% [8-14] high  | 6% [4-9] high    |
+|                  | Habitual  | 0% [0-1] low       | 0% [0-1] low     | 0% [0-1] low     | 0% [0-1]         |
+|                  | Oracle    | 84% [80-87]        | 83% [79-87]      | 77% [72-80]      | 69% [64-73]      |
+| Ardesh           | Competent | 0% [0-4] low       | 2% [1-7] low     | 2% [1-7] low     | 1% [0-5] unsure  |
+|                  | Random    | 0% [0-4] low       | 0% [0-4]         | 0% [0-4]         | 0% [0-4]         |
+|                  | Habitual  | 0% [0-4] low       | 0% [0-4] low     | 0% [0-4] unsure  | 0% [0-4]         |
+|                  | Oracle    | 1% [0-5] low       | 1% [0-5] low     | 0% [0-4]         | 0% [0-4]         |
+| Sarvenia         | Competent | 0% [0-4] low       | 1% [0-5] low     | 0% [0-4] low     | 0% [0-4] unsure  |
+|                  | Random    | 0% [0-4] low       | 0% [0-4]         | 0% [0-4]         | 0% [0-4]         |
+|                  | Habitual  | 0% [0-4] low       | 0% [0-4] low     | 0% [0-4] unsure  | 0% [0-4]         |
+|                  | Oracle    | 0% [0-4] low       | 0% [0-4] low     | 0% [0-4]         | 0% [0-4]         |
+| Lunmark          | Competent | 83% [74-89] high   | 81% [72-87] high | 61% [51-70] high | 62% [52-71] high |
+|                  | Random    | 27% [19-36] unsure | 28% [20-37] high | 23% [16-32] high | 14% [9-22] high  |
+|                  | Habitual  | 0% [0-4] low       | 0% [0-4] low     | 0% [0-4] unsure  | 0% [0-4]         |
+|                  | Oracle    | 98% [93-99]        | 96% [90-98]      | 85% [77-91]      | 77% [68-84]      |
+| Fragile Republic | Competent | 0% [0-4] low       | 1% [0-5] low     | 0% [0-4] low     | 1% [0-5] unsure  |
+|                  | Random    | 0% [0-4] low       | 0% [0-4]         | 0% [0-4]         | 0% [0-4]         |
+|                  | Habitual  | 0% [0-4] low       | 0% [0-4] low     | 0% [0-4] unsure  | 0% [0-4]         |
+|                  | Oracle    | 0% [0-4] low       | 0% [0-4] low     | 0% [0-4]         | 0% [0-4]         |
+| Brinkmanship     | Competent | 69% [59-77]        | 65% [55-74] high | 52% [42-62] high | 47% [38-57] high |
+|                  | Random    | 19% [13-28]        | 19% [13-28] high | 14% [9-22] high  | 8% [4-15] high   |
+|                  | Habitual  | 0% [0-4] low       | 0% [0-4] low     | 0% [0-4] unsure  | 0% [0-4]         |
+|                  | Oracle    | 80% [71-87]        | 80% [71-87]      | 68% [58-76]      | 52% [42-62]      |
+
+What the new columns say about Valdoria:
+
+- **Quotas are missed in half to two thirds of terms even by the Oracle (every term on Day 50), and most misses are `gdpGrowth`** (995 of its Statesman strikes, against 75 for approval). No bot can move growth much, so the quota punishes luck, not play.
+- **Random loses at the polls, not to pressure:** its approval falls 10 points and its seat margin is negative from the first election.
+- **Habitual (force) loses 90% of its runs in the first term**, with approval down 21 points.
+
+### Why Ardesh, Sarvenia and Fragile Republic could not be won (6a step 7)
+
+Found with `pnpm sim:trace` and by giving each nation Valdoria's settings one block at a time, 40 to 100 Oracle runs on Statesman each. Four causes, and only the last is the nations' own numbers:
+
+1. **Demands that were always open.** The standing demands have one line for every nation: a press below 50 is not free, unemployment over 8% is a grievance. In Ardesh and Sarvenia those are the starting conditions, so at cycle 3 an average of 2.9 factions in Ardesh and 4.7 in Sarvenia had an unmet demand (Valdoria: 0.1), and an unmet demand also switches on neglect. The most tense faction sat near 48 (Valdoria: 34), and the Oracle spent every action on it instead of on the public. With no demands at all, Ardesh under the parliamentary republic went from 10% to 40%.
+2. **An unpaid army that was paid.** A failed budget counted as 60 points of pay arrears, although `fallback: rollover` keeps last year's levels. Under the presidential republic your party rarely holds the chambers, so the budget failed every year, officers' discontent rose from 26 to 47, and half the Oracle's runs on Valdoria ended in a coup. Without it: 35% to 68%.
+3. **Foreign money that never ran out.** A patron's `fund_party` raised the opposition's appeal by 5% for good, every time, unseen. Ardesh and Sarvenia are the two nations with a patron. Without it Sarvenia doubled, 9% to 18%, and Ardesh (with cause 4 repaired) went from 69% to 77%.
+4. **Starting numbers.** Officers' discontent, stability, unrest, trust, volatility and border tension were all worse than Valdoria's at once.
+
+A smaller one: in a presidential run-off every beaten party's voters went to the nearer finalist, so one point of ideology could outweigh 25 points of vote.
+
+### The repairs (D-137), Oracle on Statesman, 100 runs
+
+| Setup                           | Before         | After         |
+| ------------------------------- | -------------- | ------------- |
+| Valdoria                        | 83% (400 runs) | 85%           |
+| Ardesh                          | 1%             | 77%           |
+| Sarvenia                        | 0%             | 70%           |
+| Fragile Republic                | 0%             | 67% (60 runs) |
+| Valdoria, presidential republic | 35% (20 runs)  | 68%           |
+| Valdoria, semi-presidential     | not measured   | 68%           |
+| Valdoria, Levant style          | not measured   | 77%           |
+| Valdoria, Rhine style           | not measured   | 84%           |
+| Valdoria, Westminster style     | not measured   | 79%           |
+
+These are checked again after 6d, which makes the shared numbers harder.

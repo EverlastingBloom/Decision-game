@@ -196,17 +196,27 @@ export function cohabitation(s: WorldState): boolean {
   return !s.parties[pres.party]?.inGovernment;
 }
 
-/** The two-round run-off from a national vote: the top two, everyone else to the nearer one. */
+/**
+ * The two-round run-off from a national vote: the top two, then everyone else's voters split
+ * between them by closeness (D-137: all of a party's voters used to go to the nearer finalist, so
+ * a point of ideology decided the presidency and the vote and your record hardly counted).
+ */
 export function runoff(
   s: WorldState,
   content: ContentBundle,
   votesPct: Readonly<Record<PartyId, number>>,
 ): { finalists: PartyId[]; shares: Record<PartyId, number>; winner: PartyId } | null {
-  // The sitting president's party carries an incumbency edge into both rounds.
+  // The sitting president's party carries an incumbency edge into both rounds, and the
+  // government's standing with the public when the president is part of it.
   const sitting = s.politics.presidency?.party ?? null;
+  const P = content.politics.presidency;
+  const record =
+    sitting && s.parties[sitting]?.inGovernment
+      ? P.approvalPull * (s.nation.society.approval - P.approvalPivot)
+      : 0;
   const first: Record<PartyId, number> = {};
   for (const p of partyIds(s))
-    first[p] = (votesPct[p] ?? 0) + (p === sitting ? content.politics.presidency.incumbency : 0);
+    first[p] = Math.max(0, (votesPct[p] ?? 0) + (p === sitting ? P.incumbency + record : 0));
   const ids = partyIds(s).filter((p) => (votesPct[p] ?? 0) > 0);
   const ranked = [...ids].sort((a, b) => (first[b] ?? 0) - (first[a] ?? 0) || (a < b ? -1 : 1));
   const [a, b] = ranked;
@@ -216,14 +226,15 @@ export function runoff(
   const pb = s.parties[b];
   let va = first[a] ?? 0;
   let vb = first[b] ?? 0;
-  const T = content.politics.presidency.transfer;
   for (const p of ranked.slice(2)) {
     const party = s.parties[p];
     if (!party || !pa || !pb) continue;
     const da = ideologyDistance(party.ideology, pa.ideology);
     const db = ideologyDistance(party.ideology, pb.ideology);
-    if (da < db) va += T * (votesPct[p] ?? 0);
-    else if (db < da) vb += T * (votesPct[p] ?? 0);
+    const turnout = P.transfer * (votesPct[p] ?? 0);
+    const toA = da + db > 0 ? db / (da + db) : 0.5;
+    va += turnout * toA;
+    vb += turnout * (1 - toA);
   }
   const total = va + vb || 1;
   const shares = {

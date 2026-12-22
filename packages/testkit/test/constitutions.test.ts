@@ -223,7 +223,7 @@ describe('impeachment', () => {
 });
 
 describe('the presidency', () => {
-  it('the run-off: the top two, everyone else to the nearer finalist, an incumbency edge', () => {
+  it('the run-off: the top two, everyone else split by closeness, an incumbency edge and a record', () => {
     const s = preset('semi_presidential');
     s.politics.presidency!.party = null;
     const [a, b, ...rest] = ids(s);
@@ -238,15 +238,26 @@ describe('the presidency', () => {
     for (const p of rest) {
       const da = ideologyDistance(s.parties[p]!.ideology, s.parties[a!]!.ideology);
       const db = ideologyDistance(s.parties[p]!.ideology, s.parties[b!]!.ideology);
-      if (da < db) va += 0.7 * (votes[p] ?? 0);
-      else if (db < da) vb += 0.7 * (votes[p] ?? 0);
+      // D-137: the nearer finalist gets the larger part, not all of it.
+      va += (0.7 * (votes[p] ?? 0) * db) / (da + db);
+      vb += (0.7 * (votes[p] ?? 0) * da) / (da + db);
     }
     expect(r.winner).toBe(va >= vb ? a : b);
+    expect(r.shares[a!]!).toBeCloseTo((va / (va + vb)) * 100, 1);
     // The incumbency edge goes to the sitting president's party.
     const loser = r.winner === a ? b! : a!;
     s.politics.presidency!.party = loser;
     const withEdge = runoff(s, content, votes)!;
     expect(withEdge.shares[loser]!).toBeGreaterThan(r.shares[loser]!);
+    // A sitting president in government runs on the public's view of it; one outside does not.
+    const share = (approval: number, inGovernment: boolean): number => {
+      s.nation.society.approval = approval;
+      s.parties[loser]!.inGovernment = inGovernment;
+      return runoff(s, content, votes)!.shares[loser]!;
+    };
+    expect(share(65, true)).toBeGreaterThan(share(50, true));
+    expect(share(35, true)).toBeLessThan(share(50, true));
+    expect(share(65, false)).toBe(share(35, false));
   });
 
   it('a presidential regime: losing the run-off ends the run', () => {

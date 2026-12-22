@@ -9,6 +9,7 @@
  */
 import { calmLadder, seatWeightedIdeology } from '../coalition/state';
 import type { ContentBundle } from '@mandate/content/schema';
+import { getFlag } from '../flags';
 import { hashToUnit } from '../hash';
 import { clamp, detExp, detLn } from '../math';
 import { rngStream, type RngStream } from '../rng';
@@ -100,6 +101,9 @@ function softmax(us: number[]): number[] {
   return ex.map((e) => e / t);
 }
 
+/** The flag that says a foreign power pays for a party's campaign. */
+export const foreignMoneyFlag = (p: PartyId): string => `foreign_money:${p}`;
+
 /** Base utility of a party for a bloc (no regional lean). */
 export function partyUtility(
   s: WorldState,
@@ -112,6 +116,9 @@ export function partyUtility(
   const E = content.politics.election;
   let u = -ideologyDistance(bloc.ideology, p.ideology) / E.distanceScale;
   u += E.appealWeight * detLn(Math.max(1e-6, p.appeal) / Math.max(1e-6, meanAppeal));
+  // The founding vote has no flags yet, and no campaign money.
+  if (ctx.incumbency)
+    u += E.foreignMoney * (getFlag(s.flags, foreignMoneyFlag(p.id))?.strength ?? 0);
   if (ctx.incumbency && p.inGovernment) {
     // Voters judge change since the start of the run, so neutral play is neutral at the polls.
     const A = s.nation.econ.anchors;

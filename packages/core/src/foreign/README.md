@@ -18,6 +18,7 @@
 - Sorted by NationId; every draw is a fork of the `world` stream keyed by tick and nation.
 - At most one action per nation per cycle. Covert acts are logged with `seen`; the view shows only seen ones.
 - GDP stays positive; relations, beliefs, stability, and foreign backing stay in 0..100 (`validateState`).
+- What a foreign act does to you fades or can be answered: party funding is a `foreign_money:<party>` flag with a half-life, never lasting appeal (D-137).
 - Foreign leaders have the `foreign_leader` role and no domestic verbs.
 - A defense trigger fires once per incident (an aggressor outside the treaty against one party); the incident ends when the attack does.
 - A treaty awaiting ratification has its bill in the pipeline; killed or withdrawn, the treaty is rejected and the bill leaves.

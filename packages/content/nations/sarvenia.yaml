@@ -10,7 +10,7 @@ econ:
   gdp: [90, 150] # billions, local currency
   gdpGrowth: [0.5, 3.0]
   inflation: [5.0, 9.0]
-  unemployment: [9.0, 14.0]
+  unemployment: [8.0, 12.0]
   debtToGdp: [55, 75]
   deficit: [2.5, 4.5]
   tradeBalance: [-5, -1]
@@ -30,13 +30,13 @@ econ:
     services: [22, 28]
     public: [14, 18]
 society:
-  stability: [40, 52]
+  stability: [48, 60]
   approval: [40, 52]
-  unrest: [25, 38]
-  gini: [36, 43]
+  unrest: [18, 30]
+  gini: [34, 41]
   mediaFreedom: [30, 50]
-  institutionalTrust: [20, 35]
-  corruption: [55, 72]
+  institutionalTrust: [28, 42]
+  corruption: [50, 66]
 security:
   crime: [35, 50]
   terrorThreat: [10, 25]
@@ -381,13 +381,21 @@ military:
         morale: [40, 60],
       }
   budgetShare: [1.6, 2.6]
-  discontent: [25, 40]
+  discontent: [14, 28]
   cohesion: [45, 65]
 bureaucracy:
   compliance: [40, 60]
   capacity: [35, 55]
   statsQuality: [30, 60] # statistics agency: sets reporting lag
-volatility: [35, 48]
+volatility: [30, 42]
+# What people here are used to (D-137): the line at which each standing demand opens.
+demandLines:
+  jobs: 'econ.unemployment > 12'
+  futures: 'econ.unemployment > 14'
+  prices: 'econ.inflation > 10'
+  stable_money: 'econ.bondYield > 10'
+  clean_hands: 'society.corruption > 71'
+  free_press: 'society.mediaFreedom < 25'
 # Foreign nations (section 13). Its old patron to the east wants it back; the western bloc would
 # like it as a member but not at any price.
 neighbors:
@@ -400,8 +408,8 @@ neighbors:
     gdp: [700, 1000]
     stability: [55, 70]
     ideology: { economic: -10, social: 40, national: 55, authority: 65 }
-    trust: [25, 40]
-    tension: [20, 35]
+    trust: [32, 47]
+    tension: [12, 25]
     tradeDependence: [20, 35]
     commodityExposure: [0.55, 0.75]
     leader: { spymaster: 2, soldier: 1, dynast: 1 }
@@ -428,7 +436,7 @@ neighbors:
     stability: [40, 55]
     ideology: { economic: 0, social: 30, national: 60, authority: 35 }
     trust: [20, 35]
-    tension: [25, 40]
+    tension: [18, 30]
     tradeDependence: [3, 8]
     leader: { populist: 2, zealot: 1, hawk: 1 }
   - id: aurelian_concord

@@ -9,7 +9,8 @@
  *   has an unmet demand.
  * - Provocations (hostile or coercive acts aimed at it or its people) also leave grievances,
  *   which fade. Reliefs are rewards, concessions, and meetings that did not go badly.
- * - Standing demands open while their content condition holds and are met when it stops.
+ * - Standing demands open while their content condition holds and are met when it stops. A nation
+ *   may move the line at which one opens (`demandLines`, D-137).
  * - Lines fire once per crossing (with hysteresis): 40 a hint (check penalties against them, and
  *   the mood icon the view already shows from observation 2), 60 a warning story, 80 an
  *   ultimatum (a decision with a deadline in player actions; refusing is the default, also when
@@ -241,6 +242,7 @@ export function tensionUpkeep(
   cause: GameEvent | null,
 ): void {
   const T = content.difficulty.tension;
+  const lines = content.nations.find((n) => n.id === s.templateId)?.demandLines ?? {};
   const focused = new Set(
     s.player.agenda.filter((a) => a.target.kind === 'faction').map((a) => String(a.target.id)),
   );
@@ -257,7 +259,7 @@ export function tensionUpkeep(
     for (const d of T.demands) {
       if (d.factionKind !== f.kind) continue;
       const open = m.demands.some((x) => x.id === d.id);
-      const now = holds(s, d.when);
+      const now = holds(s, lines[d.id] ?? d.when);
       if (now && !open) m.demands.push({ id: d.id, sinceTick: s.tick, ultimatum: false });
       if (!now && open) {
         m.demands = m.demands.filter((x) => x.id !== d.id);

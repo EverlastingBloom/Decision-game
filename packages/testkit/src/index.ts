@@ -21,6 +21,7 @@ import { contentSourceHash, readContentCache, writeContentCache } from './conten
 
 export * from './bots';
 export * from './m5gate';
+export * from './nation-balance';
 
 let cached: ContentBundle | null = null;
 

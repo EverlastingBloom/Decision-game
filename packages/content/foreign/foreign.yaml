@@ -262,7 +262,8 @@ actions:
     cost: 0.1
     success: 0.8
     serves: { capture: 1, spreadModel: 0.4 }
-    effect: { partyAppeal: 0.05 }
+    # The money fades (D-137): the party gains politics.yaml `foreignMoney` x the flag's strength.
+    effect: { partyFunding: { strength: 0.4, halfLife: 6 } }
   - id: back_plotter
     labelKey: world.action.back_plotter
     target: [player]

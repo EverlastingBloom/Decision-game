@@ -11,7 +11,12 @@ import {
   deserializeSave,
   Emitter,
   FOREIGN_LEADER_ROLE,
+  getFlag,
+  plantFlag,
+  rngStream,
+  runElection,
   foreignAfterVerb,
+  foreignMoneyFlag,
   foreignUpkeep,
   nationIds,
   sanctionersOf,
@@ -21,6 +26,7 @@ import {
   validateState,
   type GameEvent,
   type NationId,
+  type PartyId,
   type QueuedVerb,
   type WorldState,
 } from '@mandate/core';
@@ -316,6 +322,54 @@ describe('contagion', () => {
       expect(validateState(s)).toEqual([]);
     }
     expect(found).toBe(true);
+  });
+});
+
+describe('foreign money (D-137)', () => {
+  it('pays for the opposition as a flag that fades, never as lasting appeal', () => {
+    const s = cloneJson(buildWorld({ seed: 3, templateId: 'sarvenia' }).state);
+    const appeal = (): number[] =>
+      Object.keys(s.parties)
+        .sort()
+        .map((p) => s.parties[p as PartyId]!.appeal);
+    const before = appeal();
+    let funded: PartyId | null = null;
+    for (let i = 0; i < 60; i++) {
+      cycle(s);
+      funded ??=
+        (Object.keys(s.parties) as PartyId[]).find((p) => getFlag(s.flags, foreignMoneyFlag(p))) ??
+        null;
+    }
+    expect(s.world.log.some((a) => a.action === 'fund_party')).toBe(true);
+    expect(funded).not.toBeNull();
+    // It used to compound: +5% appeal for good, every time, with nothing the player could do.
+    expect(appeal()).toEqual(before);
+  });
+
+  it('wins the funded party votes while it lasts', () => {
+    const s = cloneJson(buildWorld({ seed: 3, templateId: 'sarvenia' }).state);
+    const p = (Object.keys(s.parties) as PartyId[])
+      .sort()
+      .find((x) => !s.parties[x]!.inGovernment)!;
+    const share = (): number =>
+      runElection(s, content, rngStream(s.rng, 'elections').fork('test'), true).votesPct[p]!;
+    const base = share();
+    plantFlag(
+      s.flags,
+      {
+        key: foreignMoneyFlag(p),
+        subjects: [p],
+        strength: 1,
+        visible: false,
+        ttl: null,
+        halfLife: 6,
+        source: null,
+      },
+      s.tick,
+      0.5,
+    );
+    expect(share()).toBeGreaterThan(base);
+    expect(share()).toBeLessThan(base * 1.35);
   });
 });
 

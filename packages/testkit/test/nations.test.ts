@@ -7,7 +7,14 @@
 import { describe, expect, it } from 'vitest';
 import { lintContent } from '@mandate/content/loader';
 import type { ContentData } from '@mandate/content/schema';
-import { cloneJson, validateState, type GameEvent } from '@mandate/core';
+import {
+  cloneJson,
+  evaluate,
+  parseCondition,
+  tensionUpkeep,
+  validateState,
+  type GameEvent,
+} from '@mandate/core';
 import { defaultSetup, loadContent, randomBot, testEngine } from '../src';
 
 const content = loadContent();
@@ -30,6 +37,29 @@ describe('nation templates', () => {
     expect(lintContent(d).errors.map((e) => e.rule)).toContain('nation-default');
     for (const n of d.nations) delete n.default;
     expect(lintContent(d).errors.map((e) => e.rule)).toContain('nation-default');
+  });
+
+  it('demand lines (D-137): known demands, conditions that parse, and they replace the shared line', () => {
+    const d = cloneJson(content) as unknown as ContentData;
+    d.nations[0]!.demandLines = { no_such_demand: 'society.unrest > 1' };
+    expect(lintContent(d).errors.map((e) => e.rule)).toContain('dangling-ref');
+    const engine = testEngine();
+    for (const n of content.nations) {
+      const s = engine.init(defaultSetup(1, { templateId: n.id }));
+      for (const when of Object.values(n.demandLines))
+        expect(typeof evaluate(parseCondition(when), { state: s, events: [], plan: null })).toBe(
+          'boolean',
+        );
+    }
+    // Ardesh's press has never been free: 45 of 100 is normal there and a scandal in Valdoria.
+    const demands = (templateId: string): string[] => {
+      const s = engine.init(defaultSetup(1, { templateId }));
+      s.nation.society.mediaFreedom = 45;
+      tensionUpkeep(s, engine.content, null, null);
+      return Object.values(s.tension).flatMap((m) => m.demands.map((x) => x.id));
+    };
+    expect(demands('valdoria')).toContain('free_press');
+    expect(demands('ardesh')).not.toContain('free_press');
   });
 
   for (const template of content.nations) {

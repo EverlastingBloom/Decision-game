@@ -17,11 +17,13 @@
 - **Main menu and saves (D-119):** a main menu, prologue, How to Play, a pause menu, and run saves (six slots, rotating autosaves, the tier's save policy).
 - **Code review fixes (D-133):** four save-loss bugs, a load check that refuses damaged saves, checked settings, and repeated work removed from the engine and client. No game result changed.
 - **Plan for slices 6 to 8:** `docs/M11-PLAN.md`, with files, steps, tests and pass conditions for each sub-slice, and eight questions for you (D-134). Chaos Mode is postponed until after M12 (D-134).
-- **Problem found (D-134):** Ardesh, Sarvenia and the Fragile Republic pack cannot be won by any bot, not even the Oracle. Use Valdoria for your playtest.
+- **Problem found (D-134), repaired in D-137:** Ardesh, Sarvenia and the Fragile Republic pack could not be won by any bot, not even the Oracle.
 - **P0 done (2026-12-23):** CI is green for `9079b3f` (run #111). A release .exe built from it was driven through new game, seven phases, save to a slot, quit, restart, Continue (same status bar, and it plays on), and deleting a save, with no console errors.
 - **Slice 7a done (2026-12-23):** saves and replays check a rules hash that leaves strings out. A save from an earlier version loads with a notice, `deprecated: true` retires an id, and `ids.lock.json` records every id a save can hold (D-135).
 - **Slice 6b done:** Valdoria's debt stays under 110% on 100 seeds of neutral policy, with or without shocks (D-136).
-- **Next:** slice 6a (balance baseline write-up), then 6c to 6e.
+- **Slice 6a done:** `sim:balance` takes a nation, pack or constitution, prints intervals, and says why runs were lost; `sim:trace` and `sim:soak --anomalies` are new; the baseline for every nation and pack is in `docs/BALANCE.md`.
+- **Slice 6e, part 1 done:** Ardesh, Sarvenia and Fragile Republic can be won. Three of the four causes were shared faults: demands that were always open, an unpaid army that was paid, and foreign money that never ran out (D-137).
+- **Next:** 6c (military and donor income), 6d (the bands), then the second half of 6e.
 
 ## M10: Military and Foreign Policy (plan: D-104)
 
