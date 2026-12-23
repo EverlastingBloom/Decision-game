@@ -8,7 +8,8 @@
     "./schema": "./schema/index.ts",
     "./loader": "./src/loader.ts",
     "./bundle.json": "./dist/bundle.json",
-    "./art/palette.json": "./art/palette.json"
+    "./art/palette.json": "./art/palette.json",
+    "./art/manifest.json": "./art/manifest.json"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."

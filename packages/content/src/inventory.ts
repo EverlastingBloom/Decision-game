@@ -31,7 +31,14 @@ const TARGETS: { type: string; mvp: number; v1: number; section: string }[] = [
   { type: 'Portrait parts', mvp: 0, v1: 150, section: '18' },
 ];
 
-export function contentInventory(d: ContentData): InventoryRow[] {
+/**
+ * Portraits are drawn in code (D-151), so whoever can load the client passes the number of shapes
+ * its generator has; recolours do not count.
+ */
+export function contentInventory(
+  d: ContentData,
+  portraitShapes: number | null = null,
+): InventoryRow[] {
   const have: Record<string, { n: number | null; note?: string }> = {
     Verbs: { n: d.verbs.length },
     Clauses: { n: d.clauses.length },
@@ -45,8 +52,8 @@ export function contentInventory(d: ContentData): InventoryRow[] {
     Constitutions: { n: d.constitutions.length },
     'Nation templates': { n: d.nations.length },
     'Portrait parts': {
-      n: null,
-      note: 'procedural in the client until the art session ships parts',
+      n: portraitShapes,
+      note: 'shapes drawn by packages/client/src/portrait.ts',
     },
   };
   return TARGETS.map((t) => {

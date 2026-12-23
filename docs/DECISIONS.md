@@ -2284,5 +2284,17 @@ The plan puts 6e after 6c and 6d. Its causes turned out to be shared faults, not
 - **Everything is synthesized** (`synth.ts`): oscillators and noise, nothing recorded, nothing licensed.
 - **Buses:** Overall, Music, Effects, Buttons, with a limiter last. A bus at 0 makes nothing at all, and with all of them down the sound card is let go. Quiet when another window is in front, unless switched off. Sound starts with the first click or key.
 - **Captions** are off until asked for. They have the same source as the sound.
-- **Measured, not heard.** The tests render every sound and check that it is loud enough, ends, and does not clip: the loudest mix peaks at 0.67 of full. `SOUND_OUT=<folder>` writes them as files. Whether it sounds good needs your ear, which is the slice's pass condition.
+- **Measured, not heard.** The tests render every sound and check that it is loud enough, ends, and does not clip: the loudest mix peaks at 0.67 of full. `SOUND_OUT=<folder>` writes them as files. Whether it sounds good needed your ear; you approved it on 2026-12-23.
 - **Dev:** F8 opens a board that plays each effect and layer.
+
+## D-151 · M11 slice 8f, part 1: the asset manifest, faces from 151 shapes, and no PixiJS
+
+- **Manifest.** `packages/content/art/manifest.json` lists every image: id, file, size of one frame, frames, palette subset, source, licence. `content:lint` fails on an image nobody listed, an entry without a file, a wrong size, a colour outside the named palette subset, a half-transparent pixel, or an asset with no row in `docs/ASSETS.md`. JSON and PNG are not part of the content hash.
+- **Loader** (`client/src/art.ts`): `art(id)` is null when the image is missing, and the caller draws what it drew before (section 18, test 2).
+- **Portrait parts (Q4, your go-ahead 2026-12-23):** counted in the generator, not as files. The count is of shapes only: 151, against the spec's 150. The 32 recolours are listed apart and do not count. Tests hold that every part turns up in real portraits and that no two shapes of a layer look the same.
+- **Everyone has a new face**, because the seed now picks from more parts. A face still comes from the name alone, and outfit and expression still wait for observation 3.
+- **Hawk and Apparatchik had no look.** They came with D-127, after the portraits; at observation 3 they looked like someone you do not know, which told an attentive player which two they could be. A test now holds one look for each archetype in the content.
+- **One generator.** `art/scripts/busts.cjs` had its own copy; it now draws its sheets with `portrait.ts` itself.
+- **PixiJS removed**, with `desk.ts`. Section 2's "Scene rendering: PixiJS" is replaced by SVG and DOM since D-106; nothing imported it.
+- **The screenshot test was too loose.** Ten new faces on the desk changed 8,911 pixels, and section 18's 0.5% (10,368 pixels at 1920x1080) let them pass. The limit is now 0.05%, about half a face on the map.
+- **Newspaper art:** three printing styles of the same pictures and emblems (press photograph, engraving, colour plate) are in `art/src/press/concepts/`, from `art/scripts/press-concepts.cjs`. They wait for your pick; nothing of them ships yet.

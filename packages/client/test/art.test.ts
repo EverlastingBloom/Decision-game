@@ -1,0 +1,28 @@
+/** The art loader (section 18, D-151): a missing image is null, never an error. */
+import { describe, expect, it } from 'vitest';
+import manifest from '@mandate/content/art/manifest.json';
+import { art, find } from '../src/art';
+
+const entry = { id: 'press.demo', file: 'press/demo.png', w: 32, h: 16 };
+
+describe('art', () => {
+  it('is null for an unknown id, and for an entry whose file is not there', () => {
+    expect(art('no.such.picture')).toBeNull();
+    expect(find('press.demo', [entry], {})).toBeNull();
+  });
+
+  it('gives the address and the size of one frame', () => {
+    const files = { '../../content/art/press/demo.png': '/demo.png' };
+    expect(find('press.demo', [entry], files)).toEqual({
+      src: '/demo.png',
+      w: 32,
+      h: 16,
+      frames: 1,
+    });
+    expect(find('press.demo', [{ ...entry, frames: 4 }], files)?.frames).toBe(4);
+  });
+
+  it('finds every image in the manifest', () => {
+    for (const a of manifest.assets as { id: string }[]) expect(art(a.id), a.id).not.toBeNull();
+  });
+});

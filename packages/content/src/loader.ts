@@ -279,6 +279,7 @@ export function compileContent(root: string = CONTENT_ROOT): CompileResult {
 
 export type { LintIssue } from './lint';
 export { lintContent } from './lint';
+export { ArtManifestSchema, decodePng, lintArt, type ArtAsset } from './art';
 export { lintFictionality, parseBlocklist } from './fictionality';
 export { extendLock, lintIdLock, saveableIds, unlockedIds, type IdLock } from './id-lock';
 export { contentInventory, formatInventory, type InventoryRow } from './inventory';

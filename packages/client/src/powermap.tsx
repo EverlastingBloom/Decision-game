@@ -137,7 +137,7 @@ function Face({ a, x, y, r }: { a: FoggedActor; x: number; y: number; r: number 
       </clipPath>
       <circle class="tok-bg" cx={x} cy={y} r={r - 2} />
       <g clip-path={`url(#${id})`}>
-        <svg x={x - r} y={y - r} width={r * 2} height={r * 2} viewBox="12 6 38 38">
+        <svg x={x - r} y={y - r} width={r * 2} height={r * 2} viewBox="10 4 42 42">
           <image href={url} width={SIZE} height={SIZE} class="px-img" />
         </svg>
       </g>

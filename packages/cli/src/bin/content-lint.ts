@@ -2,19 +2,21 @@
  * pnpm content:lint [--lock-ids] : validate and lint all content; prints errors and warnings.
  * Also runs the FAFO UI lint over the client's source and styles (section 1A, M7).
  * Also prints the section 19 content inventory against the v1 targets (D-127).
+ * Checks the asset manifest against the files, the palette and docs/ASSETS.md (D-151).
  * Checks ids.lock.json (D-121): a removed id is a warning until the lock is enforced, then an
  * error. --lock-ids adds new ids to the lock (it never removes one).
  * Exit code 1 on any error (warnings do not fail until their rule is promoted).
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   CONTENT_ROOT,
   compileContent,
   contentInventory,
   extendLock,
   formatInventory,
+  lintArt,
   lintClientSource,
   lintIdLock,
   unlockedIds,
@@ -42,7 +44,15 @@ if (r.data && process.argv.includes('--lock-ids')) {
   writeFileSync(LOCK, JSON.stringify(lock, null, 2) + '\n');
 }
 const removed = r.data ? lintIdLock(r.data, lock) : [];
-const errors = [...r.errors, ...ui, ...(lock.enforced ? removed : [])];
+const art = lintArt(
+  join(CONTENT_ROOT, 'art'),
+  readFileSync(join(ROOT, 'docs', 'ASSETS.md'), 'utf8'),
+);
+// The generator is client code, but pure: it runs here as it does in the game.
+const portrait = (await import(pathToFileURL(join(CLIENT_SRC, 'portrait.ts')).href)) as {
+  PARTS: { shapes: string[] };
+};
+const errors = [...r.errors, ...ui, ...art, ...(lock.enforced ? removed : [])];
 const warnings = [...r.warnings, ...(lock.enforced ? [] : removed)];
 for (const w of warnings)
   console.warn(
@@ -55,7 +65,8 @@ for (const e of errors)
 // Section 19 inventory (D-127): a report, not a lint rule; the M11 gate asks for v1.
 if (r.data) {
   console.log('content inventory (have / v1 target):');
-  for (const line of formatInventory(contentInventory(r.data))) console.log(line);
+  for (const line of formatInventory(contentInventory(r.data, portrait.PARTS.shapes.length)))
+    console.log(line);
 }
 if (r.data) {
   const fresh = unlockedIds(r.data, lock);

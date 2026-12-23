@@ -101,10 +101,13 @@ export function Avatar({
   // knowledge pips and their file, not as a blurred or hidden portrait.
   const [known, lvl] = faceOf(level, archetype ?? null);
   const url = sheetUrl(name, known, lvl, tell);
-  // inner box (2 px border, 3 px padding); centre the crop on the face, a little low for the collar
-  const inner = Math.max(16, size - 10);
-  const px = -Math.round(31 - inner / 2);
-  const py = -Math.round(27 - inner / 2);
+  // the box inside its 2 px border; the crop has room for tall hair, and a frame larger than the
+  // bust stands it on the lower edge
+  const inner = Math.max(16, size - 4);
+  const from = (centre: number): number =>
+    Math.max(Math.min(0, SIZE - inner), Math.round(centre - inner / 2));
+  const px = -from(31);
+  const py = -from(25);
   const style = {
     width: `${size}px`,
     height: `${size}px`,

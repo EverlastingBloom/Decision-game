@@ -1,7 +1,8 @@
 import { defineConfig } from '@playwright/test';
 
 /**
- * Screenshots against stored ones (D-149, section 18: under 0.5% may differ). `pnpm test:visual`;
+ * Screenshots against stored ones (D-149). Section 18 allows 0.5% to differ, but on this screen
+ * that is ten faces, so the limit is a tenth of it: less than one face on the map. `pnpm test:visual`;
  * `pnpm test:visual --update-snapshots` is the only way to change them, in a commit that says why.
  * Always Edge on Windows, which is what players have: text draws differently elsewhere.
  */
@@ -10,7 +11,7 @@ export default defineConfig({
   testMatch: 'visual.spec.ts',
   timeout: 60_000,
   snapshotPathTemplate: 'e2e/baselines/{arg}{ext}',
-  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.005, animations: 'disabled' } },
+  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.0005, animations: 'disabled' } },
   use: {
     baseURL: 'http://localhost:4176',
     channel: 'msedge',

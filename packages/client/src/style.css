@@ -1569,7 +1569,6 @@ dl.kv dd {
   position: relative;
   flex: none;
   display: block;
-  padding: 3px;
   border-radius: 6px;
   border: 2px solid var(--line-2);
   background: var(--bg);
