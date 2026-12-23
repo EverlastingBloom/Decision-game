@@ -405,7 +405,10 @@ function SceneWindow({
           ✕
         </button>
       </header>
-      <div class="window-body scene">{children}</div>
+      {/* a body of its own for each tab, so a tab opens at its top and not where the last one was */}
+      <div class="window-body scene" key={scene}>
+        {children}
+      </div>
     </section>
   );
 }

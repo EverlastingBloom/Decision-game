@@ -37,7 +37,8 @@
 - **Slice 8d done:** a screenshot harness with two baselines, and a timing test in a late run (D-149). In the release .exe every input answers within 50 ms, except for a rare stall of about 340 ms that comes from the graphics process and has no known cause.
 - **Slice 8e done:** music in four layers, eleven effects, four volumes and captions, all synthesized, following only what the player can see (D-150). You approved the sound on 2026-12-23.
 - **Slice 8f, part 1 done:** asset manifest with its lint and loader, portraits from 151 shapes with a look for all 14 archetypes, PixiJS removed (D-151).
-- **Next:** 8f, the newspaper art (concepts for you to pick from), then rooms, menu, event cards and emblems; then 8g.
+- **Slice 8f, part 2 done:** colour-plate pictures and emblems in the papers (D-152).
+- **Next:** 8f, room backdrops, menu and prologue, event card pictures, faction and nation emblems; then 8g.
 
 ## M10: Military and Foreign Policy (plan: D-104)
 
@@ -169,7 +170,6 @@ A release .exe and installer were built on 2026-12-20.
 1. Your alpha playtest: a full term in the release .exe (rebuilt 2026-12-23), on Valdoria.
 2. Your decision on the balance bands (Q2, D-144).
 3. One cycle with Windows Narrator in the release .exe (Ctrl + Windows + Enter starts and stops it).
-4. Pick one of the newspaper concepts (slice 8f).
 
 ## Questions for David
 

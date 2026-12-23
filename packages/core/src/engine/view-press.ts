@@ -27,7 +27,14 @@ export interface PressView {
     crowding: number;
     pages: {
       outlet: string;
-      stories: { template: string; labelKey: string; tone: -1 | 0 | 1; spinHint: boolean }[];
+      stories: {
+        template: string;
+        labelKey: string;
+        /** The event's domain, as the news feed prints it. */
+        domain: string;
+        tone: -1 | 0 | 1;
+        spinHint: boolean;
+      }[];
     }[];
   } | null;
   /** -1 souring, 0 steady, 1 warming, by bloc. */
@@ -67,6 +74,7 @@ export function buildPressView(s: WorldState, content: ContentBundle): PressView
               return {
                 template: st.template,
                 labelKey: def?.labelKey ?? `event.${st.template}`,
+                domain: def?.domain ?? 'politics',
                 tone: (st.tone < -TONE_BAND ? -1 : st.tone > TONE_BAND ? 1 : 0) as -1 | 0 | 1,
                 spinHint: st.spun && hintAllowed,
               };

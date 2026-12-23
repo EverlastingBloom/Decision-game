@@ -2993,6 +2993,28 @@ button.end-phase:hover:not(:disabled) {
   letter-spacing: 0.6px;
   text-transform: uppercase;
 }
+/* art from the manifest, at whole multiples of its own pixels (picture.tsx) */
+.pic {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  image-rendering: pixelated;
+}
+.sheet-mark {
+  margin: 0 auto 4px;
+}
+.sheet-photo {
+  margin: 10px auto 8px;
+}
+.lead-photo {
+  float: left;
+  margin: 4px 18px 6px 0;
+}
+.paper .lead::after {
+  content: '';
+  display: block;
+  clear: both;
+}
 h4.sheet-headline {
   font-family: var(--serif);
   font-size: calc(19px * var(--text));

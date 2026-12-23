@@ -7,6 +7,7 @@
  * flagged only when you have earned the hint.
  */
 import type { Command, FoggedView } from '@mandate/core';
+import { newsPicture, paperMark, Picture } from './picture';
 import { t, type SessionSnapshot } from './session';
 import { humanize, tf } from './ui';
 
@@ -58,6 +59,7 @@ export function PressRoom({ snap, send }: { snap: SessionSnapshot; send: (c: Com
               <figure class="rack-slot" key={o.id}>
                 <article class={`sheet tilt-${i % 3}`} aria-label={t(o.labelKey)}>
                   <header class="sheet-mast">
+                    <Picture id={paperMark(o.id)} class="sheet-mark" />
                     <span class="sheet-name">{t(o.labelKey)}</span>
                     <span class="sheet-rule" aria-hidden="true" />
                   </header>
@@ -65,6 +67,7 @@ export function PressRoom({ snap, send }: { snap: SessionSnapshot; send: (c: Com
                     <p class="sheet-empty">{fp ? t('news.empty') : t('ui.press.noPaper')}</p>
                   ) : (
                     <>
+                      <Picture id={newsPicture(lead.domain, i)} class="sheet-photo" />
                       <h4 class="sheet-headline">{t(lead.labelKey)}</h4>
                       <p class="sheet-kicker">{t(kickerKey(leadTone))}</p>
                       <span class={`stamp tone-${leadTone}`}>{t(`ui.press.tone.${leadTone}`)}</span>

@@ -2298,3 +2298,12 @@ The plan puts 6e after 6c and 6d. Its causes turned out to be shared faults, not
 - **PixiJS removed**, with `desk.ts`. Section 2's "Scene rendering: PixiJS" is replaced by SVG and DOM since D-106; nothing imported it.
 - **The screenshot test was too loose.** Ten new faces on the desk changed 8,911 pixels, and section 18's 0.5% (10,368 pixels at 1920x1080) let them pass. The limit is now 0.05%, about half a face on the map.
 - **Newspaper art:** three printing styles of the same pictures and emblems (press photograph, engraving, colour plate) are in `art/src/press/concepts/`, from `art/scripts/press-concepts.cjs`. They wait for your pick; nothing of them ships yet.
+
+## D-152 · M11 slice 8f, part 2: pictures in the papers
+
+- **Your pick (2026-12-23): the colour plate.** The photograph and the engraving stay in `art/src/press/concepts/` for reference.
+- **Twelve pictures, two for each event domain**, and an emblem for each of the four papers, from `art/scripts/press.cjs`. All four papers often lead with the same story, so neighbours on the newsstand take different pictures.
+- **A picture shows the subject only**, never the event, its severity, or the paper's slant: the domain is already printed under every headline in the Country room. `PressView` stories carry `domain` for this; the state, the rules and the replays do not change.
+- **No writing in any picture** (they serve every language), and no cross on any flag or banner: at this size a small charge turned into the emblem of a real country or a real relief organisation.
+- **Decoration only:** the pictures have empty alternative text, and the game plays without them. `e2e/noart.spec.ts` builds the game as if there were no image and reads the papers.
+- **A tab opens at its top.** A room kept its scroll position when you changed tabs, so the Press room could open at its end.

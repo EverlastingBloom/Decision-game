@@ -7,6 +7,7 @@ import { useContext } from 'preact/hooks';
 import type { FoggedMetric, FoggedView } from '@mandate/core';
 import { UiCtx } from './context';
 import { Avatar } from './people';
+import { newsPicture, Picture } from './picture';
 import { t, type SessionSnapshot } from './session';
 import {
   Delta,
@@ -110,6 +111,7 @@ export function FrontPage({ snap, compact }: { snap: SessionSnapshot; compact?: 
         <>
           <article class="lead">
             {lead.warning && <span class="tag unconfirmed">{t('news.warning')}</span>}
+            <Picture id={newsPicture(lead.domain, lead.tick)} class="lead-photo" />
             <h4 class="headline">{t(lead.labelKey)}</h4>
             <p class="byline">
               {tf(`domain.${lead.domain}`, lead.domain)} · {t('ui.cycle')} {lead.tick}

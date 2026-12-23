@@ -48,6 +48,38 @@ function encodePNG(img) {
   ]);
 }
 
+/** A palette-indexed PNG (colour 0 is transparent), for files the game ships. */
+function encodeIndexed(img) {
+  const { w, h } = img;
+  const colours = [[0, 0, 0]];
+  const seen = new Map();
+  const raw = Buffer.alloc((w + 1) * h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const c = img.get(x, y);
+      if (!c) continue;
+      const key = c.join();
+      if (!seen.has(key)) {
+        seen.set(key, colours.length);
+        colours.push(c.slice(0, 3));
+      }
+      raw[y * (w + 1) + 1 + x] = seen.get(key);
+    }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 3;
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', ihdr),
+    chunk('PLTE', Buffer.from(colours.flat())),
+    chunk('tRNS', Buffer.from([0])),
+    chunk('IDAT', zlib.deflateSync(raw, { level: 9 })),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
 // ---------- image ----------
 const hex = (h) => [
   parseInt(h.slice(1, 3), 16),
@@ -399,6 +431,7 @@ const iso = (T, L, R, hi, ao) => ({ T, L, R, hi, ao });
 
 module.exports = {
   encodePNG,
+  encodeIndexed,
   hex,
   Img,
   maskFromRows,

@@ -1,7 +1,10 @@
 /** The art loader (section 18, D-151): a missing image is null, never an error. */
 import { describe, expect, it } from 'vitest';
 import manifest from '@mandate/content/art/manifest.json';
+import { EVENT_DOMAINS } from '@mandate/content/schema';
+import bundle from '@mandate/content/bundle.json';
 import { art, find } from '../src/art';
+import { newsPicture, paperMark } from '../src/picture';
 
 const entry = { id: 'press.demo', file: 'press/demo.png', w: 32, h: 16 };
 
@@ -24,5 +27,14 @@ describe('art', () => {
 
   it('finds every image in the manifest', () => {
     for (const a of manifest.assets as { id: string }[]) expect(art(a.id), a.id).not.toBeNull();
+  });
+
+  it('has two pictures for every subject a story can have, and an emblem for every paper', () => {
+    for (const d of EVENT_DOMAINS) {
+      expect(newsPicture(d, 0)).not.toBe(newsPicture(d, 1));
+      for (const n of [0, 1, 2, 7]) expect(art(newsPicture(d, n)), d).not.toBeNull();
+    }
+    for (const o of bundle.press.outlets)
+      expect(art(paperMark(`outlet:${o.id}`)), o.id).not.toBeNull();
   });
 });
