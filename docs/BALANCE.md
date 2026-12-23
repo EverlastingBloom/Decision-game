@@ -317,3 +317,59 @@ At a flat 0.12 the habit styles fell to 0 to 7% on Statesman, which is why the d
 | **0.18**         | **53**    | **11** | **78** | **8** | **5** | **9** | **17**   |
 
 The Oracle's lead over Competent, which is what information is worth, went from 14 points to 25.
+
+### Final measurement (6f, 2026-12-23)
+
+The numbers of D-139. Valdoria, 800 runs per cell. Each cell shows seeds 1 to 400, then seeds 1001 to 1400, then **both together** with the 95% interval. The first range includes the seeds the numbers were tuned on; the second had never been played.
+
+| Bot       | Observer                        | Statesman                     | Realpolitik                   | Day 50                         |
+| --------- | ------------------------------- | ----------------------------- | ----------------------------- | ------------------------------ |
+| Competent | 70 / 71: **70%** [67-73] unsure | 52 / 59: **55%** [52-59] high | 32 / 38: **35%** [32-39] high | 10 / 12: **12%** [9-14] unsure |
+| Random    | 26 / 35: **31%** [28-34] high   | 10 / 13: **11%** [9-14] high  | 4 / 4: **4%** [3-6] high      | 0 / 0: **0%** [0-1]            |
+| Oracle    | 81 / 82: **81%** [79-84]        | 76 / 78: **77%** [74-80]      | 67 / 67: **67%** [64-70]      | 49 / 56: **53%** [49-56]       |
+| Force     | 18 / 20: **19%** [16-22] low    | 7 / 8: **8%** [6-10] low      | 2 / 2: **2%** [1-3] unsure    | 0 / 0: **0%** [0-0]            |
+| Dirty     | 20 / 21: **20%** [18-23] low    | 4 / 8: **6%** [5-8] low       | 2 / 2: **2%** [1-3] unsure    | 0 / 0: **0%** [0-0]            |
+| Speed     | 29 / 32: **31%** [28-34]        | 10 / 15: **12%** [10-15]      | 5 / 4: **5%** [3-6]           | 0 / 0: **0%** [0-0]            |
+| Spending  | 38 / 40: **39%** [36-43]        | 15 / 20: **18%** [15-20]      | 6 / 6: **6%** [5-8]           | 0 / 0: **0%** [0-1]            |
+
+**The tuned seeds flatter the result.** On the unseen ones Competent wins 7 points more on Statesman and Random 9 more on Observer. Use the combined figures.
+
+Outside the section 17 bands, on both ranges together:
+
+- **Competent is too strong** on Statesman (55%, band 30 to 45) and Realpolitik (35%, band 10 to 25).
+- **Random is too strong** on Observer (31%, band 10 to 25), Statesman (11%, band under 8) and Realpolitik (4%, band under 2).
+- **Force and dirty are too weak** on Observer (19% and 20%, band 25 to 45) and Statesman (8% and 6%, band 10 to 25).
+
+These pull against each other. What costs Competent and Random (approval counting for more at the polls) costs the force and dirty styles more, because they live with low approval.
+
+The other setups, 100 runs per cell, seeds 1 to 100:
+
+| Setup                       | Bot       | Observer           | Statesman          | Realpolitik        | Day 50           |
+| --------------------------- | --------- | ------------------ | ------------------ | ------------------ | ---------------- |
+| Ardesh                      | Competent | 50% [40-60] unsure | 29% [21-39] unsure | 12% [7-20]         | 8% [4-15]        |
+|                             | Random    | 7% [3-14] unsure   | 1% [0-5]           | 1% [0-5]           | 0% [0-4]         |
+|                             | Oracle    | 77% [68-84]        | 72% [63-80]        | 68% [58-76]        | 48% [38-58]      |
+| Sarvenia                    | Competent | 42% [33-52] low    | 34% [25-44]        | 27% [19-36] unsure | 10% [6-17]       |
+|                             | Random    | 8% [4-15] unsure   | 3% [1-8]           | 0% [0-4]           | 0% [0-4]         |
+|                             | Oracle    | 79% [70-86]        | 73% [64-81]        | 62% [52-71]        | 55% [45-64]      |
+| Lunmark                     | Competent | 80% [71-87] high   | 64% [54-73] high   | 31% [23-41] unsure | 6% [3-12]        |
+|                             | Random    | 25% [18-34]        | 7% [3-14]          | 5% [2-11] high     | 0% [0-4]         |
+|                             | Oracle    | 94% [88-97]        | 91% [84-95]        | 86% [78-91]        | 75% [66-82]      |
+| Fragile Republic            | Competent | 56% [46-65]        | 34% [25-44]        | 36% [27-46] high   | 21% [14-30] high |
+|                             | Random    | 11% [6-19]         | 5% [2-11]          | 1% [0-5]           | 0% [0-4]         |
+|                             | Oracle    | 62% [52-71] unsure | 58% [48-67] low    | 56% [46-65]        | 44% [35-54]      |
+| Brinkmanship                | Competent | 61% [51-70]        | 45% [36-55]        | 27% [19-36] unsure | 5% [2-11]        |
+|                             | Random    | 19% [13-28]        | 8% [4-15]          | 0% [0-4]           | 0% [0-4]         |
+|                             | Oracle    | 76% [67-83]        | 71% [61-79]        | 62% [52-71]        | 44% [35-54]      |
+| Valdoria, presidential      | Competent | 36% [27-46] low    | 24% [17-33] unsure | 14% [9-22]         | 2% [1-7] unsure  |
+|                             | Random    | 6% [3-12] unsure   | 0% [0-4]           | 1% [0-5]           | 0% [0-4]         |
+|                             | Oracle    | 68% [58-76] unsure | 59% [49-68] low    | 48% [38-58]        | 29% [21-39]      |
+| Valdoria, semi-presidential | Competent | 30% [22-40] low    | 20% [13-29] low    | 8% [4-15] unsure   | 1% [0-5] unsure  |
+|                             | Random    | 2% [1-7] low       | 0% [0-4]           | 0% [0-4]           | 0% [0-4]         |
+|                             | Oracle    | 63% [53-72] unsure | 54% [44-63] low    | 42% [33-52]        | 27% [19-36]      |
+
+- **Every setup can be won.** The Oracle wins 54% or more on Statesman everywhere.
+- **Three are under the proposed 70%:** Fragile Republic 58%, the presidential republic on Valdoria 59%, the semi-presidential one 54%.
+- **Lunmark is the easy one:** Competent 64% and the Oracle 91% on Statesman.
+
+**Soak:** 2,000 random runs of 40 cycles on Valdoria: 0 failures, 0 replay mismatches, all 13 scenarios fired (the rarest, `leadership_spill`, in 3 runs), and no metric stuck at its clamp.

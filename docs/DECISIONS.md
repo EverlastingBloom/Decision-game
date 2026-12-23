@@ -2215,3 +2215,12 @@ The plan puts 6e after 6c and 6d. Its causes turned out to be shared faults, not
 - **`novelActionRate`** counts a situation as the verb, the kind of target, the phase, and whether a crisis is running. `novelActionRateEarly` is the same over cycles 1 to 3, where section 1A sets its 35%.
 - **`sim:soak --explain`** fails on any unexplained event; `--report <folder>` writes a report for each run and a summary. Both run nightly.
 - **The pass run:** 1,000 random runs of 40 cycles, 18 events without a cause (17 partners pulling their ministers, one standoff lost), one in each of 18 runs. Both kinds name who did it and are declared now; those 18 seeds were run again and show 0. The other 982 had none.
+
+## D-144 · M11 slice 6f: the balance as it stands, for your sign-off
+
+- **No number changed.** The tunables are those of D-136 to D-139. The full tables are in `docs/BALANCE.md`, "Final measurement".
+- **Seeds never used for tuning score higher** (Competent on Statesman 59%, against 52% on the tuned seeds). D-139 quoted the lower kind. The combined figure is 55%.
+- **Missed bands on Valdoria:** Competent and Random too strong, force and dirty too weak. One lever moves all four the same way, so closing the first gap widens the second. I stopped here, because the rest is a choice about what the game should reward.
+- **Missed on other setups:** the Oracle is under the proposed 70% on Fragile Republic (58%) and on Valdoria under a presidential (59%) or semi-presidential (54%) constitution.
+- **Your choice (Q2),** in the order I would take them: accept the bands as measured and widen section 17 to match; give force and dirty play a source of votes, so approval can weigh more without killing them; or leave both for after your playtest.
+- **Nightly CI** reports the bands for 100 runs per cell as a file. It does not fail on them (`--check` stays off) until the bands are agreed.

@@ -29,7 +29,8 @@
 - **Slice 7c done:** saves and settings are files in `%APPDATA%\com.mandate.game` (D-141). Checked in the release .exe built 2026-12-23, by script, on scratch folders: records of older builds became files; ended 8 times during Realpolitik autosaves, it loaded the newest or the one before each time and kept exactly three autosaves; the window's X waited for the save; a save filled with zeros was marked damaged, refused with a sentence, and passed over by Continue; a write-protected folder gave a sentence and play went on; a second copy refused to start. No page errors. The uninstaller was read, not run.
 - **Slice 7d done:** build ID, log, event file, run records, and one crash screen for every kind of failure (D-142). Checked in a crash-test .exe, by script: four kinds of crash, each after a few cycles of a Realpolitik run; every time the last save loaded at the same cycle; `crash:replay` brought the engine error back from the last state and from the first cycle; no user name in any log or report.
 - **Slice 7e done:** a Run Report for every finished run, and a check that nothing happens without a nameable cause (D-143). 1,000 random soak runs of 40 cycles first showed 18 events without one, in 18 runs; with the two missing reasons added, those 18 runs show none. In the release .exe, a run that was ended by force, loaded and then resigned wrote a complete report.
-- **Next:** the full table for every setup, then 6f (soak, nightly balance job, your sign-off).
+- **Slice 6f measured, waiting for your sign-off:** the full tables, an unseen-seed check and a clean 2,000-run soak are done (D-144). Competent and Random still win too often, force and dirty too seldom.
+- **Next:** 7f (content security policy, developer tools), then slice 8.
 
 ## M10: Military and Foreign Policy (plan: D-104)
 
@@ -149,8 +150,8 @@ A release .exe and installer were built on 2026-12-20.
 
 ## Risks and surprises
 
-- **Three setups cannot be won** (D-134): Ardesh, Sarvenia and Fragile Republic. All three can be chosen on the new-game screen.
-- **Balance is outside its bands** on Valdoria too: Competent survives too often on every tier, and the force habit never survives.
+- **Seven setups besides Valdoria were measured with only 100 runs per cell,** so their figures can be 10 points off either way.
+- **Balance is outside its bands** on Valdoria (D-144): Competent wins 55% on Statesman (band 30 to 45); force and dirty win 8% and 6% (band 10 to 25).
 - **If the .exe fails,** the report is in `%APPDATA%\com.mandate.game\crash` and the log in `logs` beside it. Nothing is sent; pass the files on yourself.
 - **Performance varies between runs.** Seed 2 alone reached a p95 of 63.5 ms in the bench above, on a machine that may have been busy. D-124 measured 17.1 ms.
 - **Post-mortem gap.** A scenario started by a request (a law or a sprout asking for it) is not credited to the choice that asked (D-072).
@@ -158,8 +159,8 @@ A release .exe and installer were built on 2026-12-20.
 ## Next three tasks
 
 1. Your alpha playtest: a full term in the release .exe (rebuilt 2026-12-23), on Valdoria.
-2. Slice 6a of `docs/M11-PLAN.md` (balance measurement and diagnosis).
-3. Slice 7a (the rules hash).
+2. Your decision on the balance bands (Q2, D-144).
+3. Slice 7f of `docs/M11-PLAN.md` (content security policy, developer tools).
 
 ## Questions for David
 
