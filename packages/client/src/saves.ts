@@ -100,7 +100,7 @@ async function writeIndex(list: SaveMeta[], dev: Device): Promise<void> {
 /** A stored save: its metadata on the first line, then the packed run. */
 const payloadOf = (meta: SaveMeta, packed: string): string => `${JSON.stringify(meta)}\n${packed}`;
 
-function openPayload(text: string, file: string): { meta: SaveMeta; packed: string } | null {
+export function openPayload(text: string, file: string): { meta: SaveMeta; packed: string } | null {
   const cut = text.indexOf('\n');
   if (cut < 0) return null;
   try {
@@ -153,6 +153,77 @@ export async function loadSaveIndex(dev: Device): Promise<void> {
   }
 }
 
+/** The autosaves past what is kept, for each run and in all; `list` is newest first. */
+function surplusAutos(list: SaveMeta[]): SaveMeta[] {
+  const perRun = new Map<string, number>();
+  let all = 0;
+  return list.filter((m) => {
+    if (m.kind !== 'auto') return false;
+    const n = perRun.get(m.runId) ?? 0;
+    if (n >= (m.policy === 'singleAutosave' ? 1 : AUTOSAVES_KEPT) || all >= AUTOSAVES_KEPT)
+      return true;
+    perRun.set(m.runId, n + 1);
+    all += 1;
+    return false;
+  });
+}
+
+/**
+ * Inside a job only. Payloads the index does not name: the game ended between two steps of a
+ * write. A whole one goes back on the list (it may be the newest) and the usual rotation then
+ * drops what is too many. A Day 50 autosave does not come back, because its run may be over, and
+ * a file that is not one of ours is left alone.
+ */
+export async function adoptStrays(dev: Device): Promise<void> {
+  const named = new Set(dev.saves.map((m) => m.file));
+  const strays = (await dev.backend.list(SAVES_DIR)).filter(
+    (f) => f.endsWith(SAVE_EXT) && !named.has(f),
+  );
+  const found: SaveMeta[] = [];
+  const gone: string[] = [];
+  for (const file of strays) {
+    const text = await dev.backend.read(file).catch(() => null);
+    const opened = text ? openPayload(text, file) : null;
+    if (!opened || opened.packed.length !== opened.meta.bytes) continue;
+    const { meta } = opened;
+    if (meta.policy === 'singleAutosave' && meta.kind === 'auto') gone.push(file);
+    else if (dev.saves.some((m) => m.id === meta.id)) gone.push(file);
+    else found.push(meta);
+  }
+  if (found.length > 0) {
+    const list = newestFirst([...dev.saves, ...found]);
+    const drop = new Set(surplusAutos(list));
+    if (found.some((m) => !drop.has(m)))
+      await writeIndex(
+        list.filter((m) => !drop.has(m)),
+        dev,
+      );
+    for (const m of drop) if (!dev.saves.includes(m)) gone.push(m.file);
+  }
+  for (const file of gone) await removeQuietly(file, dev);
+}
+
+/**
+ * Inside a job only. Look at every payload, so the menus can say which saves are damaged and
+ * Continue can pass them over. The packed text itself is checked when a run is loaded.
+ */
+export async function checkSaves(dev: Device): Promise<void> {
+  const bad = new Set<string>();
+  for (const m of dev.saves) {
+    const text = await dev.backend.read(m.file).catch(() => null);
+    if (!text || openPayload(text, m.file)?.packed.length !== m.bytes) bad.add(m.id);
+  }
+  dev.damaged = bad;
+}
+
+function markDamaged(id: string, damaged: boolean, dev: Device): void {
+  if (dev.damaged.has(id) === damaged) return;
+  const next = new Set(dev.damaged);
+  if (damaged) next.add(id);
+  else next.delete(id);
+  dev.damaged = next;
+}
+
 /** Inside a job only. Take saves off the index, then remove their payloads. */
 async function dropSaves(gone: (m: SaveMeta) => boolean, dev: Device): Promise<void> {
   const drop = dev.saves.filter(gone);
@@ -168,10 +239,12 @@ async function dropSaves(gone: (m: SaveMeta) => boolean, dev: Device): Promise<v
 const removeQuietly = (file: string, dev: Device): Promise<void> =>
   dev.backend.remove(file).catch(() => undefined);
 
-/** The most recent save of any kind (the main menu's Continue), or null. */
+/** The most recent readable save of any kind (the main menu's Continue), or null. */
 export function latestSave(dev: Device = device()): SaveMeta | null {
-  return dev.saves[0] ?? null;
+  return dev.saves.find((m) => !dev.damaged.has(m.id)) ?? null;
 }
+
+export const isDamaged = (m: SaveMeta, dev: Device = device()): boolean => dev.damaged.has(m.id);
 
 /** Throws a StorageError when the device refuses; the save is then still there. */
 export function deleteSave(id: string, dev: Device = device()): Promise<void> {
@@ -298,12 +371,7 @@ async function commit(entry: SaveMeta, packed: string, dev: Device): Promise<Sav
   const meta: SaveMeta = { ...entry, file: freeFile(entry.id, replaced) };
   const kept = [meta, ...list.filter((m) => m !== replaced)];
   const drop = new Set<SaveMeta>(replaced ? [replaced] : []);
-  if (meta.kind === 'auto') {
-    const keepForRun = meta.policy === 'singleAutosave' ? 1 : AUTOSAVES_KEPT;
-    const autos = kept.filter((m) => m.kind === 'auto');
-    for (const m of autos.filter((m) => m.runId === meta.runId).slice(keepForRun)) drop.add(m);
-    for (const m of autos.filter((m) => !drop.has(m)).slice(AUTOSAVES_KEPT)) drop.add(m);
-  }
+  for (const m of surplusAutos(kept)) drop.add(m);
   try {
     await storePayload(meta, packed, dev);
     await writeIndex(
@@ -314,6 +382,7 @@ async function commit(entry: SaveMeta, packed: string, dev: Device): Promise<Sav
     await removeQuietly(meta.file, dev);
     throw storageErrorOf(e);
   }
+  markDamaged(meta.id, false, dev);
   for (const m of drop) await removeQuietly(m.file, dev);
   return meta;
 }
@@ -324,6 +393,16 @@ export async function readSave(
   opts: { dev?: Device; codec?: Codec } = {},
 ): Promise<string> {
   const dev = opts.dev ?? device();
+  try {
+    return await unpackSave(id, dev, opts.codec ?? gzipCodec);
+  } catch (e) {
+    const err = storageErrorOf(e);
+    if (err.code === 'corrupt' || err.code === 'missing') markDamaged(id, true, dev);
+    throw err;
+  }
+}
+
+async function unpackSave(id: string, dev: Device, codec: Codec): Promise<string> {
   // In turn: an autosave still being written may be about to replace this very payload.
   const packed = await dev.inOrder(async () => {
     const file = dev.saves.find((m) => m.id === id)?.file;
@@ -333,7 +412,7 @@ export async function readSave(
   });
   if (!packed) throw new StorageError('corrupt', id);
   try {
-    return await (opts.codec ?? gzipCodec).unpack(packed);
+    return await codec.unpack(packed);
   } catch {
     throw new StorageError('corrupt', id);
   }

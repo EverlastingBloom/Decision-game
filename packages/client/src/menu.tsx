@@ -9,6 +9,8 @@ import logo from '../src-tauri/icons/128x128@2x.png';
 import {
   canManualSave,
   deleteSave,
+  isDamaged,
+  latestSave,
   listSaves,
   MANUAL_SLOTS,
   type SaveMeta,
@@ -16,6 +18,7 @@ import {
 } from './saves';
 import { t } from './session';
 import { device } from './storage';
+import { closeWindow, isDesktop } from './tauri';
 import { tf } from './ui';
 
 /** Fill `{name}` placeholders in a string. */
@@ -47,22 +50,37 @@ function saveWhen(m: SaveMeta): string {
 // Quit (desktop only)
 // ---------------------------------------------------------------------------------------------
 
-type TauriWindow = Window & {
-  __TAURI_INTERNALS__?: { invoke: (cmd: string, args?: unknown) => Promise<unknown> };
-};
-
-/** True inside the Tauri shell, where the game can close its own window. */
-export function canQuit(): boolean {
-  return typeof (window as TauriWindow).__TAURI_INTERNALS__?.invoke === 'function';
-}
+/** How long closing waits for saves still being written (the shell waits as long, main.rs). */
+const CLOSE_WAIT_MS = 2000;
 
 /** Close the window, once everything asked for has been stored. */
-function quitGame(): void {
-  void device()
-    .settled()
-    .then(() =>
-      (window as TauriWindow).__TAURI_INTERNALS__?.invoke('plugin:window|close', { label: 'main' }),
-    );
+export function quitGame(): void {
+  const late = new Promise((done) => setTimeout(done, CLOSE_WAIT_MS));
+  void Promise.race([device().settled(), late]).then(closeWindow);
+}
+
+/** Shown in place of the game when another copy of it has the files. */
+export function AlreadyRunning() {
+  return (
+    <div class="menu-screen" role="main">
+      <div class="menu-sky" aria-hidden="true" />
+      <ChamberBackdrop />
+      <div class="menu-col">
+        <div class="menu-brand">
+          <img class="menu-logo" src={logo} alt="" />
+          <h1>{GAME_TITLE}</h1>
+          <p class="menu-tagline" role="alert">
+            {t('ui.menu.alreadyRunning')}
+          </p>
+        </div>
+        <nav class="menu-list" aria-label={GAME_TITLE}>
+          <button class="menu-item primary" onClick={quitGame} autoFocus>
+            <span class="mi-main">{t('ui.menu.quit')}</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -124,7 +142,7 @@ export function MainMenu({
   onSettings: () => void;
 }) {
   const saves = listSaves();
-  const last = saves[0] ?? null;
+  const last = latestSave();
   return (
     <div class="menu-screen" role="main">
       <div class="menu-sky" aria-hidden="true" />
@@ -175,7 +193,7 @@ export function MainMenu({
           <button class="menu-item" onClick={onSettings} disabled={busy}>
             <span class="mi-main">{t('ui.menu.settings')}</span>
           </button>
-          {canQuit() && (
+          {isDesktop() && (
             <button class="menu-item" onClick={quitGame}>
               <span class="mi-main">{t('ui.menu.quit')}</span>
             </button>
@@ -397,6 +415,7 @@ function SaveRow({
           <>
             <span class="save-where">{saveWhere(meta)}</span>
             <span class="save-when">{saveWhen(meta)}</span>
+            {isDamaged(meta) && <span class="save-when">{t('ui.saves.damaged')}</span>}
           </>
         ) : (
           <span class="save-where">{t('ui.saves.empty')}</span>

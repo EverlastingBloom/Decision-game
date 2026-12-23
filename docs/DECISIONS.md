@@ -2177,3 +2177,17 @@ The plan puts 6e after 6c and 6d. Its causes turned out to be shared faults, not
 - **A profile that could not be read is never overwritten unseen.** The next write looks again first and keeps what this session did not set.
 - **Failures nobody was waiting for** (settings, knowledge, a deletion) now show in the same toast as save errors. They used to vanish. Quit to desktop waits for the queue.
 - **Tests** run on both backends through one table (`client/test/backends.ts`). Playwright's main config now uses Edge locally, as the pseudo scan does.
+
+## D-141 · M11 slice 7c: saves are files
+
+- **Own Rust commands, not the `fs` plugin.** `src-tauri/src/store.rs` has five: read, write, append, remove, list. The page sends a name, never a path. A name must be plain lower case, in the root or one of four folders (`saves`, `logs`, `crash`, `reports`), and not a Windows device. The folder is `%APPDATA%\com.mandate.game`; a development build uses `dev` inside it.
+- **A write** goes to `<name>.tmp`, is flushed to the disk, and is renamed over the old file, with three short retries when another program holds it. Leftover `.tmp` files go at the next start. 32 MB per file. Errors are bare codes, so no message holds the Windows user name.
+- **Only `profile.json` has a `.bak`.** The plan wanted one for the save index too. A copy of the index would name payloads that a later save removed; rebuilding it from the payloads (D-140) is exact.
+- **Payloads the index does not name** are looked at when the game starts. Killing the .exe during autosaves left them behind, and they piled up. A whole one returns to the list, because it may be the newest, and the usual rotation drops the surplus. A Day 50 autosave never returns: its run may be over.
+- **Damaged saves** are marked in the list, and Continue passes them over.
+- **Closing.** Quit to desktop and the window's X both wait for saves still being written, at most 2 seconds. The page then asks for `shell_close`. Capabilities: the six commands, each allowed by name; `core:window:allow-close` is gone.
+- **One copy at a time.** The first copy holds `running.lock` open. A second one shows a sentence and a Quit button and touches no file (`busy`, a new error code).
+- **`MANDATE_DATA_DIR`** moves the folder, so the release .exe can be tested without touching real saves. Whoever can set it can already run anything as that user.
+- **Import.** The first start takes the 7b build's records from the WebView, or the older keys if there was no 7b build. A save deleted in 7b does not come back.
+- **Uninstaller:** Tauri's own asks before it deletes app data, and does not by default. Read in the generated script, not tried.
+- **CI:** a `windows-latest` job builds the installer and runs `cargo test` on every push to main. It is the first job that compiles the shell.

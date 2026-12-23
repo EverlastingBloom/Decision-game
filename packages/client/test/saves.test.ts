@@ -11,6 +11,7 @@ import {
   deleteRun,
   deleteSave,
   gzipCodec,
+  isDamaged,
   latestSave,
   listSaves,
   readSave,
@@ -21,6 +22,7 @@ import {
 } from '../src/saves';
 import { GameSession } from '../src/session';
 import { SAVES_INDEX, loadSaveIndex } from '../src/saves';
+import { hydrate } from '../src/hydrate';
 import { StorageError, type Device, type StorageBackend } from '../src/storage';
 import { BACKENDS, broken, deviceOn, payloads } from './backends';
 
@@ -283,6 +285,60 @@ describe.each(BACKENDS)('slots and autosaves (%s)', (_name, open) => {
     await dev.backend.remove(file);
     await expect(readSave('slot1', { dev })).rejects.toMatchObject({ code: 'missing' });
     await expect(readSave('slot4', { dev })).rejects.toBeInstanceOf(StorageError);
+  });
+
+  it('takes back whole payloads the index does not name, and clears the surplus', async () => {
+    const dev = fresh();
+    const auto = (i: number, over: Partial<SaveSummary> = {}): Promise<unknown> =>
+      writeSave('auto', 0, summary({ cycle: i, ...over }), `a${i}`, { dev, codec: plain, now: i });
+    for (let i = 1; i <= 3; i++) await auto(i);
+    await writeSave('manual', 1, summary({ term: 1 }), 'old', { dev, codec: plain, now: 4 });
+    const index = (await dev.backend.read(SAVES_INDEX)) ?? '';
+    const first = await payloads(dev);
+    const lost = new Map<string, string>();
+    for (const f of first) lost.set(f, (await dev.backend.read(f)) ?? '');
+    await auto(5);
+    await auto(6);
+    await writeSave('manual', 1, summary({ term: 2 }), 'new', { dev, codec: plain, now: 7 });
+    await auto(8, { runId: 'run-d', policy: 'singleAutosave' });
+    // As if the game had been ended before any index write or clean-up after the fourth save.
+    await dev.backend.write(SAVES_INDEX, index);
+    for (const [f, text] of lost) await dev.backend.write(f, text);
+    await dev.backend.write('saves/mine.sav', 'a note of the player');
+
+    const next = await hydrate(dev.backend);
+    expect(listSaves(next).map((m) => [m.kind, m.cycle, m.term])).toEqual([
+      ['auto', 6, 1],
+      ['auto', 5, 1],
+      ['manual', 1, 1], // the overwrite was never finished: the old save stands
+      ['auto', 3, 1],
+    ]);
+    expect(await readSave('slot1', { dev: next, codec: plain })).toBe('old');
+    expect(await payloads(next)).toHaveLength(4 + 1);
+    expect(await dev.backend.read('saves/mine.sav')).toBe('a note of the player');
+    expect(listSaves(await hydrate(dev.backend))).toEqual(listSaves(next));
+  });
+
+  it('knows at the start which saves are damaged, and Continue passes them over', async () => {
+    const dev = fresh();
+    for (const n of [1, 2, 3, 4])
+      await writeSave('manual', n, summary({ term: n }), `t${n}`, { dev, codec: plain, now: n });
+    await dev.backend.write('saves/slot4.sav', '\0'.repeat(300));
+    await dev.backend.remove('saves/slot3.sav');
+    const next = await hydrate(dev.backend);
+    expect(listSaves(next).map((m) => [m.id, isDamaged(m, next)])).toEqual([
+      ['slot4', true],
+      ['slot3', true],
+      ['slot2', false],
+      ['slot1', false],
+    ]);
+    expect(latestSave(next)?.id).toBe('slot2');
+    await writeSave('manual', 4, summary(), 'good', { dev: next, codec: plain, now: 9 });
+    expect(latestSave(next)?.id).toBe('slot4');
+    // Damage found only while unpacking counts from then on.
+    const bad: Codec = { ...plain, unpack: () => Promise.reject(new Error('checksum')) };
+    await expect(readSave('slot4', { dev: next, codec: bad })).rejects.toThrow();
+    expect(latestSave(next)?.id).toBe('slot2');
   });
 
   it('a loaded run plays on exactly like the run that was saved', async () => {

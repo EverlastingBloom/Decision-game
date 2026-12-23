@@ -4,8 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { KnowledgeBase } from '@mandate/core';
-import { hydrate, type LegacyStore } from '../src/hydrate';
-import { listSaves, readSave, writeSave, type Codec } from '../src/saves';
+import { hydrate, type OldPlaces } from '../src/hydrate';
+import { deleteSave, listSaves, readSave, writeSave, type Codec } from '../src/saves';
 import { t } from '../src/session';
 import { loadSettings, saveSettings, type Settings } from '../src/settings';
 import {
@@ -15,11 +15,13 @@ import {
   memoryBackend,
   PROFILE,
   saveKnowledge,
+  STORAGE_ERROR_CODES,
   StorageError,
   webBackend,
   type StorageErrorCode,
 } from '../src/storage';
-import { BACKENDS, broken, fakeLocalStorage } from './backends';
+import { tauriBackend } from '../src/storage-tauri';
+import { BACKENDS, broken, fakeLocalStorage, fakeShell } from './backends';
 
 const kb: KnowledgeBase = {
   entries: {
@@ -101,9 +103,54 @@ describe('the web backend', () => {
   });
 });
 
+describe('the desktop backend', () => {
+  it("passes the shell's codes on, and calls anything else unknown", async () => {
+    for (const code of STORAGE_ERROR_CODES)
+      await expect(tauriBackend(() => Promise.reject(code)).read('a')).rejects.toMatchObject({
+        name: 'StorageError',
+        code,
+      });
+    for (const odd of ['a panic', new Error('x'), null, 7])
+      await expect(tauriBackend(() => Promise.reject(odd)).read('a')).rejects.toMatchObject({
+        code: 'unknown',
+      });
+  });
+
+  it('a second copy of the game touches nothing and knows why', async () => {
+    const calls: string[] = [];
+    const dev = await hydrate(
+      tauriBackend((cmd) => {
+        calls.push(cmd);
+        return Promise.reject('busy');
+      }),
+      { keys: () => null },
+    );
+    expect(dev.busy).toBe(true);
+    expect(calls).toEqual(['store_read']);
+  });
+});
+
 describe('failures reach the player', () => {
+  it('a profile that is damaged beyond reading can be written again', async () => {
+    const b = memoryBackend();
+    let bad = true;
+    const dev = await hydrate({
+      ...b,
+      read: async (n) => {
+        if (bad && n === PROFILE) throw new StorageError('corrupt');
+        return b.read(n);
+      },
+      write: async (n, x) => {
+        bad = false;
+        return b.write(n, x);
+      },
+    });
+    await saveSettings(settings, dev);
+    expect(loadSettings(await hydrate(b))).toEqual(settings);
+  });
+
   it('every code has a sentence of its own', () => {
-    const codes: StorageErrorCode[] = ['full', 'denied', 'missing', 'corrupt', 'unknown'];
+    const codes = STORAGE_ERROR_CODES;
     const said = codes.map((c) => t(`ui.storage.error.${c}`));
     for (const [i, s] of said.entries()) expect(s).not.toContain(codes[i]!.concat('.'));
     expect(new Set(said).size).toBe(codes.length);
@@ -186,10 +233,7 @@ describe('records from builds before 7b', () => {
     'mandate.saves.data.slot2.b': 'two',
     'mandate.saves.data.auto-r-1': 'auto', // slot3 has lost its payload
   });
-  const from =
-    (r: Record<string, string>): LegacyStore =>
-    (k) =>
-      r[k] ?? null;
+  const from = (r: Record<string, string>): OldPlaces => ({ keys: (k) => r[k] ?? null });
 
   it('brings over settings, knowledge and saves', async () => {
     const dev = await hydrate(memoryBackend(), from(records()));
@@ -241,7 +285,7 @@ describe('records from builds before 7b', () => {
     for (const [k, v] of Object.entries(records())) s.setItem(k, v);
     const dev = await hydrate(
       webBackend(() => s),
-      (k) => s.getItem(k),
+      { keys: (k) => s.getItem(k) },
     );
     await writeSave('manual', 1, { ...listSaves(dev)[0]!, runId: 'r' }, 'newer', {
       dev,
@@ -250,5 +294,51 @@ describe('records from builds before 7b', () => {
     });
     expect(await readSave('slot1', { dev, codec: plain })).toBe('newer');
     expect(s.getItem('mandate.saves.data.slot1')).toBe('one'); // the old keys stay
+  });
+
+  /** The .exe's first start with files, after the 7b build kept today's records in the browser. */
+  it('moves what the 7b build kept in the browser into files', async () => {
+    const s = fakeLocalStorage();
+    for (const [k, v] of Object.entries(records())) s.setItem(k, v);
+    const keys = (k: string): string | null => s.getItem(k);
+    const web = webBackend(() => s);
+    const before = await hydrate(web, { keys });
+    await writeSave('manual', 4, { ...listSaves(before)[0]!, runId: 'r' }, 'four', {
+      dev: before,
+      codec: plain,
+      now: 50,
+    });
+    await writeSave('manual', 1, { ...listSaves(before)[0]!, runId: 'r' }, 'one again', {
+      dev: before,
+      codec: plain,
+      now: 60,
+    });
+    await deleteSave('slot2', before);
+    await saveSettings({ ...settings, scale: 120 }, before);
+
+    const files = new Map<string, string>();
+    const dev = await hydrate(tauriBackend(fakeShell(files)), { keys, web });
+    // slot2 was deleted in the 7b build: its older key must not bring it back.
+    expect(listSaves(dev).map((m) => m.id)).toEqual(['slot1', 'slot4', 'auto-r-1']);
+    expect(await readSave('slot1', { dev, codec: plain })).toBe('one again');
+    expect(await readSave('slot4', { dev, codec: plain })).toBe('four');
+    expect(loadSettings(dev).scale).toBe(120);
+    expect(loadKnowledge(dev)).toEqual(kb);
+    expect(files.has('saves/slot1.sav')).toBe(true);
+
+    await deleteSave('slot4', dev);
+    const next = await hydrate(tauriBackend(fakeShell(files)), { keys, web });
+    expect(listSaves(next).map((m) => m.id)).toEqual(['slot1', 'auto-r-1']);
+  });
+
+  it('goes straight from the oldest keys to files', async () => {
+    const s = fakeLocalStorage();
+    for (const [k, v] of Object.entries(records())) s.setItem(k, v);
+    const dev = await hydrate(tauriBackend(fakeShell()), {
+      keys: (k) => s.getItem(k),
+      web: webBackend(() => s),
+    });
+    expect(listSaves(dev).map((m) => m.id)).toEqual(['auto-r-1', 'slot2', 'slot1']);
+    expect(loadSettings(dev)).toEqual(settings);
   });
 });

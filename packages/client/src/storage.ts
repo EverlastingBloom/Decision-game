@@ -11,7 +11,18 @@
 import type { KnowledgeBase } from '@mandate/core';
 import type { SaveMeta } from './saves';
 
-export type StorageErrorCode = 'full' | 'denied' | 'missing' | 'corrupt' | 'unknown';
+export const STORAGE_ERROR_CODES = [
+  'full',
+  'denied',
+  'missing',
+  'corrupt',
+  /** Another copy of the game has the files. */
+  'busy',
+  'unknown',
+] as const;
+export type StorageErrorCode = (typeof STORAGE_ERROR_CODES)[number];
+export const isStorageErrorCode = (x: unknown): x is StorageErrorCode =>
+  (STORAGE_ERROR_CODES as readonly unknown[]).includes(x);
 
 export class StorageError extends Error {
   constructor(
@@ -66,7 +77,7 @@ function webError(e: unknown): StorageError {
 }
 
 /**
- * The page's localStorage: the dev browser, and the desktop shell until slice 7c gives it files.
+ * The page's localStorage: the dev browser. The .exe keeps files (storage-tauri.ts).
  * The spec names IndexedDB for the web build, but the game ships only as an .exe (D-053).
  */
 export function webBackend(open: () => Storage = () => window.localStorage): StorageBackend {
@@ -138,6 +149,10 @@ export class Device {
   profile: Profile = emptyProfile();
   /** Newest first. Kept by saves.ts. */
   saves: SaveMeta[] = [];
+  /** Ids of listed saves whose payload is gone or damaged. */
+  damaged: ReadonlySet<string> = new Set();
+  /** Another copy of the game has the files: nothing can be read or kept. */
+  busy = false;
   /** The stored profile could not be read, so it must not be overwritten unseen. */
   private unread = false;
   private tail: Promise<unknown> = Promise.resolve();
@@ -188,7 +203,10 @@ export class Device {
       this.profile = parseProfile(await this.backend.read(PROFILE)) ?? emptyProfile();
       this.unread = false;
     } catch (e) {
-      this.unread = true;
+      const { code } = storageErrorOf(e);
+      this.busy = code === 'busy';
+      // A damaged record holds nothing to protect; any other failure may pass.
+      this.unread = code !== 'corrupt';
       this.report(e);
     }
   }

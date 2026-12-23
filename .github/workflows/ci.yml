@@ -84,6 +84,32 @@ jobs:
       - name: Coverage floors
         run: pnpm test:coverage
 
+  # The desktop shell (D-141): the release build, and the Rust tests of the file store.
+  desktop:
+    if: github.event_name != 'pull_request'
+    runs-on: windows-latest
+    needs: check
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            packages/client/src-tauri/target
+          key: cargo-${{ hashFiles('packages/client/src-tauri/Cargo.lock') }}
+      - run: pnpm install --frozen-lockfile
+      # First: the shell embeds the built client, and the tests compile the shell.
+      - run: pnpm desktop:build
+      - run: cargo test --locked
+        working-directory: packages/client/src-tauri
+
   soak:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -97,5 +123,29 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm content:build
-      # --coverage (D-122): fails if any scenario never fires.
-      - run: pnpm sim:soak --runs 2000 --cycles 40 --coverage
+      # --coverage (D-122): fails if any scenario never fires. --anomalies lists stuck metrics.
+      - run: pnpm sim:soak --runs 2000 --cycles 40 --coverage --anomalies
+
+  # Survival by tier and bot against the section 17 bands (section 19, step 7; M11 slice 6f). It
+  # reports and never fails: --check waits until a week of runs shows the verdicts are stable.
+  balance:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm content:build
+      - run: >-
+          pnpm sim:balance --runs 100 --json balance/valdoria.json
+          --bots competent,random,oracle,habitual:force,habitual:dirty,habitual:speed,habitual:spending
+      - uses: actions/upload-artifact@v4
+        with:
+          name: balance
+          path: balance/
+          if-no-files-found: error

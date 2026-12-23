@@ -46,7 +46,18 @@ import {
   storageErrorOf,
   webBackend,
 } from './storage';
-import { fill, HowToPlay, MainMenu, PauseMenu, Prologue, SavesDialog } from './menu';
+import { tauriBackend } from './storage-tauri';
+import { isDesktop, onClosing } from './tauri';
+import {
+  AlreadyRunning,
+  fill,
+  HowToPlay,
+  MainMenu,
+  PauseMenu,
+  Prologue,
+  quitGame,
+  SavesDialog,
+} from './menu';
 import {
   canManualSave,
   deleteRun,
@@ -1100,11 +1111,16 @@ function App() {
   );
 }
 
+onClosing(quitGame);
 installDesktopFeel({ blockKeys: import.meta.env.PROD, dev: import.meta.env.DEV });
 const root = document.getElementById('app');
 if (root) {
-  void hydrate(webBackend(), legacyWebStore).finally(() => {
-    render(<App />, root);
+  const places = { keys: legacyWebStore };
+  void hydrate(
+    isDesktop() ? tauriBackend() : webBackend(),
+    isDesktop() ? { ...places, web: webBackend() } : places,
+  ).finally(() => {
+    render(device().busy ? <AlreadyRunning /> : <App />, root);
     installGameScrollbars(root);
   });
 }

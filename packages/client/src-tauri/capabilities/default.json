@@ -1,7 +1,15 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissions for the main game window (D-119: the main menu may close it)",
+  "description": "Permissions for the main game window: the game's own files and closing (D-141)",
   "windows": ["main"],
-  "permissions": ["core:default", "core:window:allow-close"]
+  "permissions": [
+    "core:default",
+    "allow-store-read",
+    "allow-store-write",
+    "allow-store-append",
+    "allow-store-remove",
+    "allow-store-list",
+    "allow-shell-close"
+  ]
 }
