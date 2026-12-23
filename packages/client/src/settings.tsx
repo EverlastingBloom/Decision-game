@@ -16,6 +16,8 @@ import {
   type Keymap,
 } from './keys';
 import { t } from './session';
+import { BUSES, DEFAULT_VOLUMES, type Bus, type Volumes } from './audio/bus';
+import { player } from './audio/player';
 import { BUILD_ID } from './build-id';
 import { pushLayer, useDialog } from './dialog';
 import { device, type Device } from './storage';
@@ -36,7 +38,21 @@ export interface Settings {
   /** Tables in place of the drawings (textview.tsx). */
   asText: boolean;
   keys: Keymap;
+  /** Sound (D-150): each bus in percent. */
+  volume: Volumes;
+  muteOnBlur: boolean;
+  captions: boolean;
 }
+
+type Flag =
+  | 'contrast'
+  | 'calm'
+  | 'crt'
+  | 'skipQuiet'
+  | 'colorblind'
+  | 'asText'
+  | 'muteOnBlur'
+  | 'captions';
 
 export const SCALE_MIN = 100;
 export const SCALE_MAX = 200;
@@ -44,6 +60,17 @@ const SCALE_STEP = 10;
 
 function systemCalm(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** Stored volumes, each one checked. */
+function readVolumes(raw: unknown): Volumes {
+  const kept = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<Bus, unknown>>;
+  const out = { ...DEFAULT_VOLUMES };
+  for (const bus of BUSES) {
+    const v = kept[bus];
+    if (typeof v === 'number' && Number.isFinite(v)) out[bus] = Math.min(100, Math.max(0, v));
+  }
+  return out;
 }
 
 /** The stored settings; anything missing, unreadable or out of range takes its default. */
@@ -59,14 +86,15 @@ export function loadSettings(dev: Device = device()): Settings {
     colorblind: false,
     asText: false,
     keys: { ...DEFAULT_KEYS },
+    volume: { ...DEFAULT_VOLUMES },
+    muteOnBlur: true,
+    captions: false,
   };
   const raw = dev.profile.settings;
   const kept = (raw && typeof raw === 'object' ? raw : {}) as Partial<
     Record<keyof Settings, unknown>
   >;
-  const flag = (
-    k: 'contrast' | 'calm' | 'crt' | 'skipQuiet' | 'colorblind' | 'asText',
-  ): boolean => {
+  const flag = (k: Flag): boolean => {
     const v = kept[k];
     return typeof v === 'boolean' ? v : base[k];
   };
@@ -87,6 +115,9 @@ export function loadSettings(dev: Device = device()): Settings {
     colorblind: flag('colorblind'),
     asText: flag('asText'),
     keys: readKeys(kept.keys),
+    volume: readVolumes(kept.volume),
+    muteOnBlur: flag('muteOnBlur'),
+    captions: flag('captions'),
   };
 }
 
@@ -148,6 +179,7 @@ export function useSettings(): [Settings, (s: Settings) => void] {
     root.classList.toggle('contrast', s.contrast);
     root.classList.toggle('calm', s.calm);
     root.classList.toggle('colorblind', s.colorblind);
+    player.configure(s);
     const fit = (): void => {
       const { zoom, text, bar } = sizeFactors(s, windowSize());
       root.style.setProperty('zoom', String(zoom));
@@ -194,11 +226,20 @@ function Toggle({
 function Size({
   label,
   value,
+  min = SCALE_MIN,
+  max = SCALE_MAX,
+  step = SCALE_STEP,
   onChange,
+  onDone,
 }: {
   label: string;
   value: number;
+  min?: number;
+  max?: number;
+  step?: number;
   onChange: (value: number) => void;
+  /** The slider was let go. */
+  onDone?: () => void;
 }) {
   return (
     <label class="setting">
@@ -207,10 +248,11 @@ function Size({
       </span>
       <input
         type="range"
-        min={SCALE_MIN}
-        max={SCALE_MAX}
-        step={SCALE_STEP}
+        min={min}
+        max={max}
+        step={step}
         value={value}
+        onChange={onDone}
         onInput={(e) => onChange(Number((e.target as HTMLInputElement).value))}
       />
     </label>
@@ -291,7 +333,41 @@ function Controls({ keys, onChange }: { keys: Keymap; onChange: (keys: Keymap) =
   );
 }
 
-const TABS = ['display', 'controls'] as const;
+/** The buses, two switches, and a sample of each bus as its slider is let go. */
+function Sound({ s, onChange }: { s: Settings; onChange: (s: Settings) => void }) {
+  const sample: Partial<Record<Bus, () => void>> = {
+    sfx: () => player.cues([{ id: 'stamp', level: 1 }]),
+    ui: () => player.click(),
+  };
+  return (
+    <>
+      {BUSES.map((bus) => (
+        <Size
+          key={bus}
+          label={t(`ui.sound.${bus}`)}
+          value={s.volume[bus]}
+          min={0}
+          max={100}
+          step={5}
+          onChange={(v) => onChange({ ...s, volume: { ...s.volume, [bus]: v } })}
+          onDone={() => sample[bus]?.()}
+        />
+      ))}
+      <Toggle
+        label={t('ui.sound.muteOnBlur')}
+        on={s.muteOnBlur}
+        onChange={(muteOnBlur) => onChange({ ...s, muteOnBlur })}
+      />
+      <Toggle
+        label={t('ui.sound.captions')}
+        on={s.captions}
+        onChange={(captions) => onChange({ ...s, captions })}
+      />
+    </>
+  );
+}
+
+const TABS = ['display', 'sound', 'controls'] as const;
 
 export function SettingsDialog({
   settings,
@@ -304,10 +380,7 @@ export function SettingsDialog({
 }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>('display');
   const ref = useDialog<HTMLDivElement>({ onClose });
-  const toggle = (
-    k: 'contrast' | 'calm' | 'crt' | 'skipQuiet' | 'colorblind' | 'asText',
-    label: string,
-  ) => (
+  const toggle = (k: Flag, label: string) => (
     <Toggle
       label={t(label)}
       on={settings[k]}
@@ -352,6 +425,8 @@ export function SettingsDialog({
             {toggle('crt', 'ui.crt')}
             {toggle('skipQuiet', 'ui.settings.skipQuiet')}
           </>
+        ) : tab === 'sound' ? (
+          <Sound s={settings} onChange={onChange} />
         ) : (
           <Controls keys={settings.keys} onChange={(keys) => onChange({ ...settings, keys })} />
         )}

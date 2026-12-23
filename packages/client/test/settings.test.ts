@@ -3,6 +3,7 @@
  * by field instead of reaching the page.
  */
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_VOLUMES } from '../src/audio/bus';
 import { DEFAULT_KEYS } from '../src/keys';
 import {
   loadSettings,
@@ -32,6 +33,9 @@ const defaults: Settings = {
   colorblind: false,
   asText: false,
   keys: DEFAULT_KEYS,
+  volume: DEFAULT_VOLUMES,
+  muteOnBlur: true,
+  captions: false,
 };
 
 describe('settings in the profile', () => {
@@ -48,6 +52,9 @@ describe('settings in the profile', () => {
       colorblind: true,
       asText: false,
       keys: { ...DEFAULT_KEYS, inbox: 'q' },
+      volume: { master: 40, music: 0, sfx: 100, ui: 5 },
+      muteOnBlur: false,
+      captions: true,
     };
     await saveSettings(s, dev);
     expect(loadSettings(dev)).toEqual(s);
@@ -65,6 +72,17 @@ describe('settings in the profile', () => {
     expect(loadSettings(stored({ scale: 9000 })).scale).toBe(SCALE_MAX);
     expect(loadSettings(stored({ scale: 0 })).scale).toBe(SCALE_MIN);
     expect(loadSettings(stored({ scale: 130 })).scale).toBe(130);
+  });
+
+  it('check each volume by itself', () => {
+    const volume = { master: 500, music: -3, sfx: 'loud', ui: 20, other: 1 };
+    expect(loadSettings(stored({ volume })).volume).toEqual({
+      ...DEFAULT_VOLUMES,
+      master: 100,
+      music: 0,
+      ui: 20,
+    });
+    expect(loadSettings(stored({ volume: 'x' })).volume).toEqual(DEFAULT_VOLUMES);
   });
 
   it('read a version 1 record with nothing lost', () => {

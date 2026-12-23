@@ -35,7 +35,7 @@ for (const asText of [false, true])
     await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
     await scan('menu');
     await page.getByRole('button', { name: 'Settings' }).click();
-    for (const tab of ['Display', 'Controls']) {
+    for (const tab of ['Display', 'Sound', 'Controls']) {
       await page.getByRole('tab', { name: tab }).click();
       await scan(`settings ${tab}`);
     }

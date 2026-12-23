@@ -514,3 +514,37 @@ button.ghost:hover:not(:disabled) {
   border-color: var(--amber);
   outline: 2px solid var(--amber);
 }
+/* Captions for sounds, and the dev sound board (D-150). */
+.captions {
+  position: absolute;
+  z-index: 44;
+  left: 50%;
+  bottom: calc(var(--dock-h) + 14px);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  pointer-events: none;
+}
+.captions li {
+  padding: 4px 12px;
+  background: rgba(10, 8, 15, 0.94);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-size: calc(15px * var(--text));
+}
+.sound-board {
+  position: fixed;
+  z-index: 60;
+  top: 80px;
+  left: 12px;
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+}

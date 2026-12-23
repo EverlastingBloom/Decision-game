@@ -48,6 +48,9 @@ const settings: Settings = {
   colorblind: false,
   asText: false,
   keys: { ...DEFAULT_KEYS, endPhase: 'e' },
+  volume: { master: 10, music: 20, sfx: 30, ui: 40 },
+  muteOnBlur: false,
+  captions: false,
 };
 const plain: Codec = { pack: async (s) => s, unpack: async (s) => s };
 

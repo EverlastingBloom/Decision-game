@@ -14,6 +14,7 @@ import {
   STATE_VERSION,
   type Command,
   type CommandError,
+  type FoggedView,
   type RunReport,
   type TargetRef,
 } from '@mandate/core';
@@ -48,6 +49,11 @@ import {
   storageErrorOf,
   webBackend,
 } from './storage';
+import { SoundBoard } from './audio/board';
+import { captionKeys, Captions } from './audio/captions';
+import { cuesFor } from './audio/cues';
+import { layerChanges, MENU_MIX, mixFor, type Layer } from './audio/mix';
+import { player } from './audio/player';
 import { BUILD_ID } from './build-id';
 import { installCrashHandler, live, recovered, type Crash } from './crash';
 import { CrashGuard, CrashScreen } from './crash-screen';
@@ -599,12 +605,27 @@ function Game({
   );
   // M9: the dev-only Dossier Inspector (F9).
   const [inspector, setInspector] = useState(false);
+  // Dev only: the sound board (F8).
+  const [board, setBoard] = useState(false);
   const toastN = useRef(0);
 
   const snapRef = useRef(snap);
   snapRef.current = snap;
   const chipN = useRef(0);
   const [said, setSaid] = useState<{ lines: string[]; n: number }>({ lines: [], n: 0 });
+  const [heard, setHeard] = useState<{ keys: string[]; n: number }>({ keys: [], n: 0 });
+  const layers = useRef<ReadonlySet<Layer>>(new Set());
+  /** Let the sound follow the view; the captions say the same. */
+  const listen = (before: FoggedView, after: FoggedView): void => {
+    const mix = mixFor(after);
+    const cues = cuesFor(before, after);
+    const changes = layerChanges(layers.current, mix);
+    layers.current = changes.now;
+    player.setMix(mix);
+    player.cues(cues);
+    const keys = captionKeys(cues, changes);
+    if (keys.length > 0) setHeard((h) => ({ keys, n: h.n + 1 }));
+  };
   const showChip = (text: string): void => {
     chipN.current += 1;
     setChip({ text, n: chipN.current });
@@ -644,6 +665,7 @@ function Game({
     const after = next.view;
     const lines = announcements(before, after);
     if (lines.length > 0) setSaid((s) => ({ lines, n: s.n + 1 }));
+    listen(before, after);
     log.tick = after.tick;
     if (
       shouldAutosave(
@@ -680,6 +702,10 @@ function Game({
   latest.current = { settings, advance };
 
   useEffect(() => warmFaces(snap.view.actors), []);
+  useEffect(() => {
+    listen(snap.view, snap.view);
+    return () => player.setMix(MENU_MIX);
+  }, []);
   useEffect(() => {
     if (fresh) autosave(snap);
     if (notice) showToast(notice);
@@ -745,6 +771,11 @@ function Game({
           setScene('desk');
           setFeedOpen(false);
         }
+        return;
+      }
+      if (import.meta.env.DEV && e.key === 'F8') {
+        e.preventDefault();
+        setBoard((o) => !o);
         return;
       }
       if (import.meta.env.DEV && e.key === 'F9') {
@@ -874,6 +905,8 @@ function Game({
           }}
         />
         <Announcer said={said} />
+        {settings.captions && <Captions said={heard} />}
+        {import.meta.env.DEV && board && <SoundBoard onClose={() => setBoard(false)} />}
         {target && (
           <>
             <div class="scrim" onClick={() => setTarget(null)} aria-hidden="true" />
@@ -1303,6 +1336,16 @@ async function start(root: HTMLElement): Promise<void> {
   installGameScrollbars(root);
 }
 
+player.setMix(MENU_MIX);
+player.arm();
+// Every button answers with the same small click, on a bus of its own.
+window.addEventListener(
+  'click',
+  (e) => {
+    if ((e.target as Element | null)?.closest?.('button:not(:disabled)')) player.click();
+  },
+  { capture: true },
+);
 onClosing(quitGame);
 installDesktopFeel({ blockKeys: import.meta.env.PROD, dev: import.meta.env.DEV });
 const root = document.getElementById('app');

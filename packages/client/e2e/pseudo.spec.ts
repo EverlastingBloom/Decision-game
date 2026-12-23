@@ -187,7 +187,7 @@ for (const [scale, text, viewport, asText] of [
     if (await menuNew.isVisible()) {
       await scanInto(page, 'menu', all);
       await page.getByRole('button', { name: L('ui.settings') }).click();
-      for (const tab of ['display', 'controls']) {
+      for (const tab of ['display', 'sound', 'controls']) {
         await page.getByRole('tab', { name: L(`ui.settings.tab.${tab}`) }).click();
         await scanInto(page, `settings / ${tab}`, all);
       }

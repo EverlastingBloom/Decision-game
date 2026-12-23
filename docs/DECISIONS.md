@@ -2274,3 +2274,15 @@ The plan puts 6e after 6c and 6d. Its causes turned out to be shared faults, not
 - **In the release .exe** (Intel UHD, 1280 by 800, cycle 40): rooms open in 20 to 40 ms, the wheel in 10, a file in 16, the next phase in 10 to 25, and frames take 7 to 8 ms while the pointer sweeps the map (that last one in Edge). All inside the 50 ms budget, so the engine stays where it is and needs no worker.
 - **Repaired:** the first opening of People took 95 ms, because it drew 35 faces at once. They are drawn while the game is idle now: about 40 ms.
 - **Open: a stall of about 340 ms,** in 0 to 9% of the inputs of a start, nearly always on opening People. Traces put it in one picture-drawing step of WebView2's graphics process, not in the game's code. It comes with and without the faces, with painting on the graphics card or the processor, and some starts have none. No other program was using the card. I found no cause, and it needs a second machine to tell whether it is this one.
+
+## D-150 · M11 slice 8e: sound that knows only what you can see
+
+- **Your decision (Q6, 2026-12-23):** the music follows visible information only. Section 18 lets the tension layer rise with the coup risk (`CRI`); that number is hidden (D-122), and music driven by it would warn of a coup nobody has heard of.
+- **Music** (`client/src/audio/mix.ts`, pure): the base always; tension from shown unrest, an uprising's crowds, the ladder with a neighbour, and printed warnings for two cycles; the crisis layer while a decision is open; a heartbeat when shown stability is low. A figure you do not know adds nothing.
+- **Effects** (`cues.ts`, pure): eleven, each from a difference between two views, by a fixed list. At most three at once, the gravest first.
+- **The leak test** plays a run and compares it, phase by phase, with a twin whose coup risk, officers' mood, hidden memories, loyalties and goals are pushed to the limit. Both sound the same.
+- **Everything is synthesized** (`synth.ts`): oscillators and noise, nothing recorded, nothing licensed.
+- **Buses:** Overall, Music, Effects, Buttons, with a limiter last. A bus at 0 makes nothing at all, and with all of them down the sound card is let go. Quiet when another window is in front, unless switched off. Sound starts with the first click or key.
+- **Captions** are off until asked for. They have the same source as the sound.
+- **Measured, not heard.** The tests render every sound and check that it is loud enough, ends, and does not clip: the loudest mix peaks at 0.67 of full. `SOUND_OUT=<folder>` writes them as files. Whether it sounds good needs your ear, which is the slice's pass condition.
+- **Dev:** F8 opens a board that plays each effect and layer.
