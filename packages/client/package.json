@@ -12,6 +12,8 @@
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc --noEmit -p .",
     "test:browser": "playwright test",
+    "test:perf": "playwright test -c playwright.perf.config.ts",
+    "test:visual": "playwright test -c playwright.visual.config.ts",
     "test:pseudo": "playwright test -c playwright.pseudo.config.ts",
     "test:crash": "playwright test -c playwright.crash.config.ts",
     "tauri": "tauri",

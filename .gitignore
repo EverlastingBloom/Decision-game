@@ -10,6 +10,7 @@ Thumbs.db
 .vite/
 playwright-report/
 test-results/
+packages/client/e2e/.perf/
 packages/content/dist/
 runs/
 *.tsbuildinfo

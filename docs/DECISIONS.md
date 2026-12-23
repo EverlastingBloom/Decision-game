@@ -2265,3 +2265,12 @@ The plan puts 6e after 6c and 6d. Its causes turned out to be shared faults, not
 - **Also found:** at the largest sizes the Settings window could grow past the top edge, with its tabs out of reach.
 - **Not done:** the plan's pass condition is a cycle played with Windows Narrator by a person. No tool here can do that.
 - **Q3 is open:** the Relationship Web, Court Chamber and Dark Alley screens of section 18 were never built.
+
+## D-149 · M11 slice 8d: screenshots, and how long the player waits
+
+- **`pnpm test:visual`** compares the desk and Parliament (seed 7, 1920 by 1080, Edge) with stored pictures; at most 0.5% of the pixels may differ. Two screens prove the harness, 20 times each without a difference on the machine that made them. The full set waits for the art (8g). `--update-snapshots` is the only way to change a picture.
+- **`pnpm test:perf`** loads a run at cycle 40 (`testkit/scripts/perf-save.ts` plays it) and measures from a key or click to the frame that shows the result. Its limits are loose, because CI has no graphics card.
+- **CI** runs both on `windows-latest`, and does not block on them until the pictures have shown to match there.
+- **In the release .exe** (Intel UHD, 1280 by 800, cycle 40): rooms open in 20 to 40 ms, the wheel in 10, a file in 16, the next phase in 10 to 25, and frames take 7 to 8 ms while the pointer sweeps the map (that last one in Edge). All inside the 50 ms budget, so the engine stays where it is and needs no worker.
+- **Repaired:** the first opening of People took 95 ms, because it drew 35 faces at once. They are drawn while the game is idle now: about 40 ms.
+- **Open: a stall of about 340 ms,** in 0 to 9% of the inputs of a start, nearly always on opening People. Traces put it in one picture-drawing step of WebView2's graphics process, not in the game's code. It comes with and without the faces, with painting on the graphics card or the processor, and some starts have none. No other program was using the card. I found no cause, and it needs a second machine to tell whether it is this one.

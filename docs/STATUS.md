@@ -34,7 +34,8 @@
 - **Slice 8a done:** text size, party patterns for colourblind players, and keys you can change (D-146). In the release .exe, text at 160%, patterns and a changed key were set, used in every room, and still there after a restart, with no page or policy errors.
 - **Slice 8b done:** every word on screen comes from `strings/en.yaml`, counts have their plural forms, and the pseudo scan fails on anything else (D-147). A save from the build before loads in the release .exe.
 - **Slice 8c done, except your part:** every dialog handles focus the same way, a screen reader hears each phase, outcome and decision, the drawings can be shown as tables, and an accessibility scan of every screen finds nothing serious (D-148). Its pass condition is one cycle played with Windows Narrator by a person.
-- **Next:** 8d (visual test harness and frame budget). The developer tools of 7f wait for your answer to Q5.
+- **Slice 8d done:** a screenshot harness with two baselines, and a timing test in a late run (D-149). In the release .exe every input answers within 50 ms, except for a rare stall of about 340 ms that comes from the graphics process and has no known cause.
+- **Next:** 8e (audio; needs your answer to Q6), then 8f and 8g (art). The developer tools of 7f wait for your answer to Q5.
 
 ## M10: Military and Foreign Policy (plan: D-104)
 
@@ -158,6 +159,7 @@ A release .exe and installer were built on 2026-12-20.
 - **Balance is outside its bands** on Valdoria (D-144): Competent wins 55% on Statesman (band 30 to 45); force and dirty win 8% and 6% (band 10 to 25).
 - **If the .exe fails,** the report is in `%APPDATA%\com.mandate.game\crash` and the log in `logs` beside it. Nothing is sent; pass the files on yourself.
 - **Performance varies between runs.** Seed 2 alone reached a p95 of 63.5 ms in the bench above, on a machine that may have been busy. D-124 measured 17.1 ms.
+- **A rare stall of about 340 ms** when a room opens (D-149). If you feel one in your playtest, note the room and whether it was in the first minute.
 - **Post-mortem gap.** A scenario started by a request (a law or a sprout asking for it) is not credited to the choice that asked (D-072).
 
 ## Next three tasks
@@ -165,7 +167,7 @@ A release .exe and installer were built on 2026-12-20.
 1. Your alpha playtest: a full term in the release .exe (rebuilt 2026-12-23), on Valdoria.
 2. Your decision on the balance bands (Q2, D-144).
 3. One cycle with Windows Narrator in the release .exe (Ctrl + Windows + Enter starts and stops it).
-4. Slice 8d of `docs/M11-PLAN.md` (visual test harness and frame budget).
+4. Slice 8e of `docs/M11-PLAN.md` (audio), after your answer to Q6.
 
 ## Questions for David
 

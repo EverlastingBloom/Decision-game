@@ -113,6 +113,32 @@ jobs:
       - run: cargo test --locked
         working-directory: packages/client/src-tauri
 
+  # Screenshots and input times in Edge on Windows, which is what players have (D-149). It reports
+  # and does not block yet: first it has to show that this machine draws like the one that made
+  # the baselines. The differences are in the artifact.
+  visual:
+    if: github.event_name != 'pull_request'
+    runs-on: windows-latest
+    needs: check
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm content:build
+      - run: pnpm --filter @mandate/client exec playwright test -c playwright.perf.config.ts
+      - run: pnpm --filter @mandate/client exec playwright test -c playwright.visual.config.ts --repeat-each 20
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: visual-differences
+          path: packages/client/test-results/
+
   soak:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest

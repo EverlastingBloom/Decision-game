@@ -28,7 +28,7 @@ import { UiCtx, type UiActions } from './context';
 import { ActionTray, TargetDrawer } from './drawer';
 import { PixelIcon } from './icons';
 import { LawPanel } from './law';
-import { CabinetScene, FactionMoods } from './people';
+import { CabinetScene, FactionMoods, warmFaces } from './people';
 import { IntelScene } from './intel';
 import { NotebookScene } from './notebook';
 import { PressRoom } from './press';
@@ -679,6 +679,7 @@ function Game({
   const latest = useRef({ settings, advance });
   latest.current = { settings, advance };
 
+  useEffect(() => warmFaces(snap.view.actors), []);
   useEffect(() => {
     if (fresh) autosave(snap);
     if (notice) showToast(notice);

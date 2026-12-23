@@ -51,6 +51,30 @@ export function sheetUrl(
   return url;
 }
 
+/** What `Avatar` draws for someone you know this well. */
+const faceOf = (level: number, archetype: string | null): [string | null, number] => [
+  level >= 3 ? archetype : null,
+  Math.max(FACE_FLOOR, Math.min(4, level)),
+];
+
+/**
+ * Draw everyone's face while nothing else happens, so the People room opens at once the first
+ * time too (D-149). Returns how to stop.
+ */
+export function warmFaces(actors: readonly FoggedActor[]): () => void {
+  const left = [...actors];
+  let id = 0;
+  const next = (deadline: IdleDeadline): void => {
+    while (left.length > 0 && deadline.timeRemaining() > 4) {
+      const a = left.shift();
+      if (a) sheetUrl(a.name, ...faceOf(a.observation, a.archetype), false);
+    }
+    if (left.length > 0) id = requestIdleCallback(next);
+  };
+  id = requestIdleCallback(next);
+  return () => cancelIdleCallback(id);
+}
+
 /**
  * A person's portrait: a 64 x 64 bust (portrait.ts) shown at 1:1 and cropped to the head, so the
  * pixels stay crisp. Sharpness follows observation; a surfaced tell plays that person's own tell
@@ -75,8 +99,7 @@ export function Avatar({
 }) {
   // Clear faces (D-106): everyone's face is drawn crisp; what you know of them shows in their
   // knowledge pips and their file, not as a blurred or hidden portrait.
-  const lvl = Math.max(FACE_FLOOR, Math.min(4, level));
-  const known = level >= 3 ? (archetype ?? null) : null;
+  const [known, lvl] = faceOf(level, archetype ?? null);
   const url = sheetUrl(name, known, lvl, tell);
   // inner box (2 px border, 3 px padding); centre the crop on the face, a little low for the collar
   const inner = Math.max(16, size - 10);
