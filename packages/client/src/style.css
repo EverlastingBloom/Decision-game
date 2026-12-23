@@ -1309,7 +1309,7 @@ table.grid-table {
   border-radius: var(--radius);
   padding: 10px 14px;
   font-size: 14px;
-  z-index: 15;
+  z-index: 45; /* above every dialog: most errors come from one that is open */
 }
 details.build summary {
   font-size: 12px;
@@ -2766,6 +2766,10 @@ button.end-phase:hover:not(:disabled) {
 /* the error note sits above the dock */
 .hud .toast {
   bottom: calc(var(--dock-h) + 16px);
+}
+/* ... or at the edge while a dialog covers the dock, clear of the dialog's own buttons */
+.hud:has(> .overlay) .toast {
+  bottom: 18px;
 }
 
 /* ---------- smaller windows ---------- */
