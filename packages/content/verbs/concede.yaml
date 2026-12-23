@@ -1,7 +1,6 @@
 # Concede (section 6): give ground to lower tension or buy time. Observers note the weakness.
 id: concede
 category: accommodation
-label: Concede
 tags: [concede, soft, direct]
 targets: [any]
 cost: { attention: 1, capital: 0 }

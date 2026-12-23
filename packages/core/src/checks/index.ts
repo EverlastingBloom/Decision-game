@@ -18,6 +18,7 @@ import type {
   WorldState,
 } from '../state/types';
 import { curveValue, findCurve, readMetric } from '../telemetry';
+import { label } from '../text';
 
 /** Difficulty classes (Lobotomy Corporation naming, section 5); penalties live in content. */
 export const DIFFICULTY_CLASS_IDS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
@@ -159,7 +160,7 @@ export function collectModifiers(
     push(out, {
       term: 'T',
       source: `curve:${def.id}`,
-      label: def.label,
+      label: label(`mod.curve.${def.id}`),
       value: curveValue(def, readMetric(s, def.metric)) * (c.weight ?? 1),
       visibleToPlayer: true,
     });
@@ -170,7 +171,7 @@ export function collectModifiers(
     push(out, {
       term: 'S',
       source: `skill:${inputs.skill}`,
-      label: `Skill: ${inputs.skill}`,
+      label: label('mod.skill', { skill: label(`skill.${inputs.skill}`) }),
       value: skillModifier(actor.skills[inputs.skill], content),
       visibleToPlayer: true,
     });
@@ -178,7 +179,7 @@ export function collectModifiers(
   push(out, {
     term: 'C',
     source: 'capital',
-    label: 'Capital spent',
+    label: label('mod.capital'),
     value: capitalModifier(inputs.capitalSpent, content),
     visibleToPlayer: true,
   });
@@ -186,7 +187,7 @@ export function collectModifiers(
   push(out, {
     term: 'I',
     source: 'intel',
-    label: 'What you know about them',
+    label: label('mod.knowledge'),
     value: C.intelByLevel[inputs.observation] ?? 0,
     visibleToPlayer: true,
   });
@@ -203,7 +204,7 @@ export function collectModifiers(
       push(out, {
         term: 'F',
         source: `flag:${f.key}`,
-        label: fm.label,
+        label: label(fm.labelKey),
         value: fm.scaleByStrength ? fm.value * f.strength : fm.value,
         visibleToPlayer: f.visible,
       });
@@ -216,7 +217,7 @@ export function collectModifiers(
       push(out, {
         term: 'R',
         source: 'trait:ideologyRigidity',
-        label: 'Their convictions',
+        label: label('mod.convictions'),
         value:
           -t.traits.ideologyRigidity *
           C.hiddenResistance.rigidityPerPoint *
@@ -233,7 +234,7 @@ export function collectModifiers(
   push(out, {
     term: 'D',
     source: `class:${spec.difficultyClass}`,
-    label: `Difficulty ${spec.difficultyClass}`,
+    label: label('mod.difficulty', { class: spec.difficultyClass }),
     value: -C.difficultyClasses[spec.difficultyClass],
     visibleToPlayer: true,
   });
@@ -241,7 +242,7 @@ export function collectModifiers(
   push(out, {
     term: 'A',
     source: 'dossier',
-    label: 'They have seen this before',
+    label: label('mod.seenBefore'),
     value: -Math.abs(inputs.adapt),
     visibleToPlayer: false,
   });
@@ -259,14 +260,14 @@ export function collectModifiers(
     push(out, {
       term: 'Y7',
       source: 'player:burnout',
-      label: 'Exhaustion',
+      label: label('mod.exhaustion'),
       value: -P.burnoutPerPoint * Math.max(0, s.player.burnout - P.burnoutThreshold),
       visibleToPlayer: true,
     });
     push(out, {
       term: 'Y7',
       source: 'player:health',
-      label: 'Ill health',
+      label: label('mod.health'),
       value: -P.healthPerPoint * Math.max(0, P.healthThreshold - s.player.health),
       visibleToPlayer: true,
     });
@@ -325,7 +326,7 @@ export function resolveCheck(
     modifiers.push({
       term: 'V',
       source: 'volatility',
-      label: 'Volatile times',
+      label: label('mod.volatile'),
       value: v,
       visibleToPlayer: false,
     });

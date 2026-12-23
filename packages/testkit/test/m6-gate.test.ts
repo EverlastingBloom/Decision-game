@@ -27,7 +27,7 @@ function goldenChain(seed: number): number | null {
     if (
       s.tick === 2 &&
       s.phase === 'Briefing' &&
-      !s.laws.enacted.some((b) => b.title === 'Cut fuel subsidy')
+      !s.laws.enacted.some((b) => b.clauses.some((c) => c.def === 'fuel_subsidy_cut'))
     ) {
       // The scripted cut: approval below 45, the subsidy cut enacted this cycle.
       s.nation.society.approval = 40;

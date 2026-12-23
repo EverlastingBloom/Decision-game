@@ -1,7 +1,6 @@
 # Bribe (section 6): buy with money, posts, or favors. Illegal, so it is priced, never blocked.
 id: bribe
 category: transaction
-label: Bribe
 tags: [bribe, transactional, dirty, traceable, direct]
 targets: [actor, party, faction]
 cost: { attention: 1, capital: 6, capitals: { donor: 8 } }

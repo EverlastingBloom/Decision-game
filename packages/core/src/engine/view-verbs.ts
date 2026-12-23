@@ -8,6 +8,7 @@ import { intelCostScale } from '../difficulty/tiers';
 import type { ContentBundle } from '@mandate/content/schema';
 import type { ProbeReport, TargetRef, WorldState } from '../state/types';
 import { allTargets, parseTargetKey } from '../verbs/targets';
+import { label } from '../text';
 
 export interface VerbCatalogEntry {
   id: string;
@@ -68,7 +69,7 @@ export function buildVerbsView(s: WorldState, content: ContentBundle): VerbsView
       .filter((v) => !v.deprecated)
       .map((v) => ({
         id: v.id,
-        label: v.label,
+        label: label(`verb.${v.id}.label`),
         category: v.category,
         targets: [...v.targets],
         // M9: intel verbs cost more on harder tiers (section 17); the panel shows the real price.

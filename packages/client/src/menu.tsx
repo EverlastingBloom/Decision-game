@@ -4,7 +4,7 @@
  * hidden systems (section 1A); the Brief Guide is its first page.
  */
 import { useEffect, useState } from 'preact/hooks';
-import { GAME_TITLE } from '@mandate/core';
+import { fillText, GAME_TITLE } from '@mandate/core';
 import logo from '../src-tauri/icons/128x128@2x.png';
 import {
   canManualSave,
@@ -20,16 +20,14 @@ import { BUILD_ID } from './build-id';
 import { live } from './crash';
 import { keyLabel } from './keys';
 import { log } from './log';
-import { t } from './session';
+import { hasText, t } from './session';
 import { useKeys } from './settings';
 import { device } from './storage';
 import { closeWindow, isDesktop } from './tauri';
 import { tf } from './ui';
 
 /** Fill `{name}` placeholders in a string. */
-export function fill(s: string, vars: Record<string, string | number>): string {
-  return s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
-}
+export const fill = fillText;
 
 /** Where a save stands in its run, in words. */
 function saveWhere(m: SaveMeta): string {
@@ -249,7 +247,7 @@ export function Prologue({
     return () => window.removeEventListener('keydown', onKey);
   });
   const key = `prologue.${page}`;
-  const text = fill(tf(`${key}.${tier}`, t(key)), { nation });
+  const text = fill(t(hasText(`${key}.${tier}`) ? `${key}.${tier}` : key), { nation });
   return (
     <div class="prologue" role="main" onClick={next}>
       <div class="prologue-frame" onClick={(e) => e.stopPropagation()}>

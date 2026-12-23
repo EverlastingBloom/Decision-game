@@ -1,7 +1,6 @@
 # Persuade (section 6): change a position with arguments and framing.
 id: persuade
 category: influence
-label: Persuade
 tags: [persuade, soft, direct]
 targets: [actor, party, faction, public, region]
 cost: { attention: 1, capital: 10 }

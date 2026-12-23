@@ -18,8 +18,10 @@
 import type { ContentBundle } from '@mandate/content/schema';
 import { counterLabel } from '../dossier/counters';
 import { fill } from '../flags/templates';
-import type { BillId } from '../state/ids';
+import type { BillId, PartyId } from '../state/ids';
 import type { Flag, WorldState } from '../state/types';
+import { label, type Label } from '../text';
+import { parseTargetKey, targetLabel } from '../verbs/targets';
 
 export interface PivotalChoice {
   tick: number;
@@ -88,13 +90,36 @@ interface Origin {
   tick: number;
 }
 
-function originOf(s: WorldState, f: Flag): Origin {
+/** "Bluff on Mira Kade": the target by name, or the verb alone when it has none. */
+function choiceLabel(s: WorldState, content: ContentBundle, verb: string, key: string): Label {
+  const name = label(`verb.${verb}.label`);
+  const target = parseTargetKey(key);
+  if (!target || target.kind === 'secret') return label('postmortem.choicePlain', { verb: name });
+  const who =
+    target.kind === 'public'
+      ? label('target.public')
+      : target.kind === 'institution'
+        ? label(`institution.${target.id}`)
+        : targetLabel(s, content, target);
+  return label('postmortem.choice', { verb: name, target: who });
+}
+
+const partyName = (s: WorldState, id: string): string => s.parties[id as PartyId]?.name ?? id;
+
+/** A sprout is known by the first event it sets off. */
+function sproutLabel(content: ContentBundle, def: ContentBundle['sprouts'][number]): Label {
+  const first = def.emit.find((e) => 'event' in e);
+  const ev = first && 'event' in first ? content.events.find((x) => x.id === first.event) : null;
+  return ev ? label(ev.labelKey) : def.id;
+}
+
+function originOf(s: WorldState, content: ContentBundle, f: Flag): Origin {
   const verb = f.source ? s.verbs.history.find((v) => v.event === f.source) : undefined;
   if (verb && verb.side === 'player')
     return {
       kind: 'verb',
       ref: verb.event,
-      label: `${verb.verb} on ${verb.targetKey}`,
+      label: choiceLabel(s, content, verb.verb, verb.targetKey),
       tick: verb.tick,
     };
   const bill = [...s.laws.enacted, ...s.laws.pipeline].find((b) =>
@@ -111,7 +136,9 @@ function originOf(s: WorldState, f: Flag): Origin {
     return {
       kind: 'promise',
       ref: f.key,
-      label: `promise broken to ${f.key.slice(14)}`,
+      label: label('postmortem.promise', {
+        who: partyName(s, f.key.slice('broke_promise:'.length)),
+      }),
       tick: f.plantedTick,
     };
   return { kind: 'event', ref: f.key, label: f.key, tick: f.plantedTick };
@@ -124,7 +151,7 @@ export function buildPostMortem(s: WorldState, content: ContentBundle): PostMort
     const id = s.flags.byKey[key];
     const f = id ? s.flags.byId[id] : undefined;
     if (!f) return;
-    const o = originOf(s, f);
+    const o = originOf(s, content, f);
     const cur = credit.get(o.ref) ?? { origin: o, value: 0, via: [] };
     cur.value += value;
     if (!cur.via.includes(via)) cur.via.push(via);
@@ -135,7 +162,11 @@ export function buildPostMortem(s: WorldState, content: ContentBundle): PostMort
   for (const rec of s.butterfly.sprouts.history) {
     const def = content.sprouts.find((d) => d.id === rec.sprout);
     if (!def) continue;
-    const via = `sprout ${rec.sprout} (cycle ${rec.tick})`;
+    const via = label('postmortem.via.sprout', {
+      event: sproutLabel(content, def),
+      tick: rec.tick,
+      id: rec.sprout,
+    });
     for (const c of def.when.all) if ('flag' in c) add(fill(c.flag.key, rec.binding), rec.p, via);
     for (const t of rec.breakdown)
       if (t.source.startsWith('flag:')) add(t.source.slice(5), t.value, via);
@@ -145,7 +176,16 @@ export function buildPostMortem(s: WorldState, content: ContentBundle): PostMort
     for (const h of sc.history)
       for (const t of h.breakdown) {
         const m = /flag:([A-Za-z0-9_:{}]+)/.exec(t.source);
-        if (m?.[1]) add(fill(m[1], sc.roles), t.value, `${sc.def} → ${h.state} (cycle ${h.tick})`);
+        if (m?.[1])
+          add(
+            fill(m[1], sc.roles),
+            t.value,
+            label('postmortem.via.scenario', {
+              scenario: label(`scenario.${sc.def}`),
+              state: label(`scenario.state.${h.state}`),
+              tick: h.tick,
+            }),
+          );
       }
 
   const alternatives = new Set<string>();
@@ -212,7 +252,7 @@ export function buildPostMortem(s: WorldState, content: ContentBundle): PostMort
         const key = content.baits.find((x) => x.id === b.bait)?.labelKey ?? '';
         return {
           id: b.bait,
-          label: content.strings['en']?.[key] ?? b.bait,
+          label: key ? label(key) : b.bait,
           tick: b.tick,
           taken: b.taken,
         };
@@ -301,7 +341,7 @@ function countersFired(s: WorldState, content: ContentBundle): PostMortem['count
       const def = content.counters.find((c) => c.id === id);
       return {
         id,
-        label: def ? counterLabel(content, def) : id,
+        label: def ? counterLabel(def) : id,
         fired: v.fired,
         firstTick: v.firstTick,
         channels: [...v.channels].sort(),

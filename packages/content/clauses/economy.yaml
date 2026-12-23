@@ -4,7 +4,6 @@
 
 - id: fuel_subsidy_cut
   area: energy
-  label: Cut fuel subsidy
   params: [{ name: cutPct, min: 5, max: 100, step: 5, default: 30 }]
   tags: [tax, energy, regressive]
   ideology: { economic: 35, social: 0, national: 0, authority: 0 }
@@ -27,7 +26,6 @@
 
 - id: carbon_tax
   area: energy
-  label: Carbon tax
   params: [{ name: rate, min: 5, max: 100, step: 5, default: 30 }]
   tags: [tax, energy, environment]
   ideology: { economic: -10, social: -30, national: -15, authority: 5 }
@@ -48,7 +46,6 @@
 
 - id: nuclear_buildout
   area: energy
-  label: Build nuclear plants
   params: [{ name: plants, min: 1, max: 6, step: 1, default: 2 }]
   tags: [energy, investment]
   ideology: { economic: 10, social: 10, national: 20, authority: 15 }
@@ -64,7 +61,6 @@
 
 - id: income_tax_top_rate
   area: tax
-  label: Top income tax rate
   params: [{ name: change, min: -15, max: 15, step: 1, default: 5 }]
   tags: [tax]
   ideology: { economic: -30, social: 0, national: 0, authority: 0 }
@@ -84,7 +80,6 @@
 
 - id: corporate_tax_cut
   area: tax
-  label: Cut corporate tax
   params: [{ name: cut, min: 1, max: 15, step: 1, default: 5 }]
   tags: [tax]
   ideology: { economic: 40, social: 0, national: 5, authority: 0 }
@@ -99,7 +94,6 @@
 
 - id: wealth_tax
   area: tax
-  label: Wealth tax
   params: [{ name: rate, min: 1, max: 5, step: 1, default: 1 }]
   tags: [tax, retroactivity]
   ideology: { economic: -50, social: -5, national: 0, authority: 10 }
@@ -115,7 +109,6 @@
 
 - id: bank_capital_rules
   area: finance
-  label: Bank capital rules
   params: [{ name: tightening, min: 5, max: 50, step: 5, default: 20 }]
   tags: [finance, regulation]
   ideology: { economic: -15, social: 0, national: 0, authority: 10 }
@@ -130,7 +123,6 @@
 
 - id: tariff_increase
   area: trade
-  label: Raise import tariffs
   params: [{ name: tariff, min: 5, max: 50, step: 5, default: 15 }]
   tags: [trade]
   ideology: { economic: 10, social: 10, national: 40, authority: 5 }
@@ -146,7 +138,6 @@
 
 - id: farm_subsidies
   area: agriculture
-  label: Farm subsidies
   params: [{ name: amount, min: 1, max: 10, step: 1, default: 3 }]
   tags: [agriculture, spending]
   ideology: { economic: -10, social: 15, national: 15, authority: 0 }
@@ -164,7 +155,6 @@
 
 - id: renewables_subsidy
   area: energy
-  label: Subsidize renewable power
   params: [{ name: amount, min: 1, max: 10, step: 1, default: 3 }]
   tags: [energy, spending, environment]
   ideology: { economic: -10, social: -20, national: -5, authority: 0 }
@@ -180,7 +170,6 @@
 
 - id: energy_price_cap
   area: energy
-  label: Cap household energy prices
   params: [{ name: capPct, min: 5, max: 50, step: 5, default: 20 }]
   tags: [energy, spending, regulation]
   ideology: { economic: -25, social: 0, national: 5, authority: 15 }
@@ -196,7 +185,6 @@
 
 - id: vat_increase
   area: tax
-  label: Raise the sales tax
   params: [{ name: points, min: 1, max: 5, step: 1, default: 2 }]
   tags: [tax, regressive]
   ideology: { economic: 20, social: 0, national: 0, authority: 0 }
@@ -212,7 +200,6 @@
 
 - id: tax_amnesty
   area: tax
-  label: Tax amnesty
   params: [{ name: discount, min: 10, max: 50, step: 10, default: 30 }]
   tags: [tax, retroactivity]
   ideology: { economic: 20, social: 0, national: 0, authority: 5 }
@@ -227,7 +214,6 @@
 
 - id: property_tax
   area: tax
-  label: Property tax
   params: [{ name: rate, min: 1, max: 5, step: 1, default: 1 }]
   tags: [tax]
   ideology: { economic: -25, social: 0, national: 0, authority: 5 }
@@ -242,7 +228,6 @@
 
 - id: central_bank_independence
   area: finance
-  label: Central bank independence
   params: [{ name: scope, min: 1, max: 3, step: 1, default: 2 }]
   tags: [finance, delegation]
   ideology: { economic: 15, social: 0, national: -5, authority: -15 }
@@ -257,7 +242,6 @@
 
 - id: financial_transaction_tax
   area: finance
-  label: Financial transaction tax
   params: [{ name: rate, min: 1, max: 10, step: 1, default: 2 }]
   tags: [tax, finance]
   ideology: { economic: -30, social: 0, national: 5, authority: 5 }
@@ -272,7 +256,6 @@
 
 - id: free_trade_agreement
   area: trade
-  label: Free trade agreement
   params: [{ name: depth, min: 1, max: 3, step: 1, default: 2 }]
   tags: [trade]
   ideology: { economic: 30, social: -10, national: -30, authority: 0 }
@@ -288,7 +271,6 @@
 
 - id: export_credit
   area: trade
-  label: Export credit agency
   params: [{ name: budget, min: 1, max: 5, step: 1, default: 2 }]
   tags: [trade, spending]
   ideology: { economic: 5, social: 0, national: 15, authority: 5 }
@@ -302,7 +284,6 @@
 
 - id: land_reform
   area: agriculture
-  label: Land reform
   params: [{ name: scope, min: 1, max: 3, step: 1, default: 1 }]
   tags: [agriculture, rights, retroactivity]
   ideology: { economic: -40, social: 0, national: 10, authority: 15 }
@@ -320,7 +301,6 @@
 
 - id: coal_phaseout
   area: energy
-  label: Phase out coal
   params: [{ name: pace, min: 1, max: 3, step: 1, default: 1 }]
   tags: [energy, environment]
   ideology: { economic: -5, social: -25, national: -10, authority: 10 }
@@ -340,7 +320,6 @@
 
 - id: grid_modernization
   area: energy
-  label: Modernize the power grid
   params: [{ name: budget, min: 1, max: 5, step: 1, default: 2 }]
   tags: [energy, investment, spending]
   ideology: { economic: -5, social: -5, national: 10, authority: 5 }
@@ -355,7 +334,6 @@
 
 - id: inheritance_tax
   area: tax
-  label: Inheritance tax
   params: [{ name: rate, min: 5, max: 40, step: 5, default: 20 }]
   tags: [tax]
   ideology: { economic: -30, social: -5, national: 0, authority: 5 }
@@ -370,7 +348,6 @@
 
 - id: low_income_tax_credit
   area: tax
-  label: Tax credit for low earners
   params: [{ name: amount, min: 1, max: 5, step: 1, default: 2 }]
   tags: [tax, welfare, spending]
   ideology: { economic: -20, social: 0, national: 0, authority: 0 }
@@ -385,7 +362,6 @@
 
 - id: deposit_guarantee
   area: finance
-  label: Bank deposit guarantee
   params: [{ name: cover, min: 1, max: 3, step: 1, default: 2 }]
   tags: [finance]
   ideology: { economic: -10, social: 0, national: 5, authority: 10 }
@@ -400,7 +376,6 @@
 
 - id: buy_national
   area: trade
-  label: Buy-national procurement
   params: [{ name: share, min: 10, max: 50, step: 10, default: 20 }]
   tags: [trade, spending]
   ideology: { economic: 5, social: 5, national: 35, authority: 10 }
@@ -415,7 +390,6 @@
 
 - id: rural_broadband
   area: agriculture
-  label: Rural broadband
   params: [{ name: budget, min: 1, max: 5, step: 1, default: 2 }]
   tags: [agriculture, investment, spending]
   ideology: { economic: -5, social: 0, national: 10, authority: 0 }

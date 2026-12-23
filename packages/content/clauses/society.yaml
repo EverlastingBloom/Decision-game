@@ -2,7 +2,6 @@
 
 - id: pension_increase
   area: welfare
-  label: Raise pensions
   params: [{ name: raisePct, min: 1, max: 20, step: 1, default: 5 }]
   tags: [welfare, spending]
   ideology: { economic: -25, social: 5, national: 5, authority: 0 }
@@ -21,7 +20,6 @@
 
 - id: unemployment_benefit
   area: welfare
-  label: Unemployment benefit
   params: [{ name: weeks, min: 4, max: 52, step: 4, default: 28 }]
   tags: [welfare, spending]
   ideology: { economic: -30, social: -5, national: 0, authority: 0 }
@@ -36,7 +34,6 @@
 
 - id: child_benefit
   area: welfare
-  label: Child benefit
   params: [{ name: amount, min: 1, max: 10, step: 1, default: 3 }]
   tags: [welfare, spending, family]
   ideology: { economic: -20, social: 15, national: 10, authority: 0 }
@@ -51,7 +48,6 @@
 
 - id: minimum_wage
   area: labor
-  label: Minimum wage
   params: [{ name: raisePct, min: 1, max: 30, step: 1, default: 8 }]
   tags: [labor]
   ideology: { economic: -30, social: 0, national: 5, authority: 5 }
@@ -67,7 +63,6 @@
 
 - id: union_rights
   area: labor
-  label: Strengthen union rights
   params: [{ name: scope, min: 1, max: 3, step: 1, default: 2 }]
   tags: [labor, rights]
   ideology: { economic: -35, social: -10, national: 0, authority: -5 }
@@ -82,7 +77,6 @@
 
 - id: labor_flexibility
   area: labor
-  label: Loosen hiring and firing rules
   params: [{ name: scope, min: 1, max: 3, step: 1, default: 2 }]
   tags: [labor]
   ideology: { economic: 40, social: 0, national: 0, authority: 0 }
@@ -98,7 +92,6 @@
 
 - id: public_health_expansion
   area: health
-  label: Expand public health care
   params: [{ name: coverage, min: 5, max: 50, step: 5, default: 15 }]
   tags: [health, spending]
   ideology: { economic: -30, social: -10, national: 0, authority: 5 }
@@ -113,7 +106,6 @@
 
 - id: tuition_free
   area: education
-  label: Free university tuition
   params: [{ name: share, min: 10, max: 100, step: 10, default: 50 }]
   tags: [education, spending]
   ideology: { economic: -25, social: -20, national: 0, authority: 0 }
@@ -128,7 +120,6 @@
 
 - id: rent_control
   area: housing
-  label: Rent control
   params: [{ name: capPct, min: 1, max: 10, step: 1, default: 3 }]
   tags: [housing, rights]
   ideology: { economic: -35, social: -5, national: 0, authority: 10 }
@@ -151,7 +142,6 @@
 
 - id: basic_income_pilot
   area: welfare
-  label: Basic income pilot
   params: [{ name: coverage, min: 5, max: 50, step: 5, default: 10 }]
   tags: [welfare, spending]
   ideology: { economic: -35, social: -10, national: 0, authority: 0 }
@@ -167,7 +157,6 @@
 
 - id: shorter_work_week
   area: labor
-  label: Shorter working week
   params: [{ name: hours, min: 1, max: 5, step: 1, default: 2 }]
   tags: [labor]
   ideology: { economic: -25, social: -10, national: 0, authority: 5 }
@@ -182,7 +171,6 @@
 
 - id: strike_restrictions
   area: labor
-  label: Restrict strikes in essential services
   params: [{ name: scope, min: 1, max: 3, step: 1, default: 1 }]
   tags: [labor, rights]
   ideology: { economic: 30, social: 15, national: 10, authority: 40 }
@@ -197,7 +185,6 @@
 
 - id: medicine_price_controls
   area: health
-  label: Medicine price controls
   params: [{ name: capPct, min: 5, max: 50, step: 5, default: 20 }]
   tags: [health, regulation]
   ideology: { economic: -25, social: 0, national: 5, authority: 10 }
@@ -212,7 +199,6 @@
 
 - id: teacher_pay
   area: education
-  label: "Raise teachers' pay"
   params: [{ name: raisePct, min: 1, max: 20, step: 1, default: 5 }]
   tags: [education, spending]
   ideology: { economic: -15, social: -5, national: 0, authority: 0 }
@@ -227,7 +213,6 @@
 
 - id: social_housing
   area: housing
-  label: Build social housing
   params: [{ name: units, min: 1, max: 10, step: 1, default: 3 }]
   tags: [housing, spending, investment]
   ideology: { economic: -20, social: -5, national: 5, authority: 5 }
@@ -244,7 +229,6 @@
 
 - id: pension_age_rise
   area: welfare
-  label: Raise the pension age
   params: [{ name: years, min: 1, max: 5, step: 1, default: 2 }]
   tags: [welfare]
   ideology: { economic: 25, social: 0, national: 0, authority: 5 }
@@ -260,7 +244,6 @@
 
 - id: disability_support
   area: welfare
-  label: Disability support
   params: [{ name: amount, min: 1, max: 5, step: 1, default: 2 }]
   tags: [welfare, spending]
   ideology: { economic: -20, social: -5, national: 0, authority: 0 }
@@ -275,7 +258,6 @@
 
 - id: gig_worker_protections
   area: labor
-  label: Protections for gig workers
   params: [{ name: scope, min: 1, max: 3, step: 1, default: 2 }]
   tags: [labor, rights]
   ideology: { economic: -25, social: -5, national: 0, authority: 10 }
@@ -289,7 +271,6 @@
 
 - id: apprenticeship_scheme
   area: labor
-  label: National apprenticeship scheme
   params: [{ name: places, min: 1, max: 10, step: 1, default: 3 }]
   tags: [labor, education, spending]
   ideology: { economic: -5, social: 5, national: 10, authority: 5 }
@@ -303,7 +284,6 @@
 
 - id: mental_health_services
   area: health
-  label: Mental health services
   params: [{ name: budget, min: 1, max: 5, step: 1, default: 2 }]
   tags: [health, spending]
   ideology: { economic: -15, social: -10, national: 0, authority: 0 }
@@ -318,7 +298,6 @@
 
 - id: health_privatization
   area: health
-  label: Open public health to private providers
   params: [{ name: share, min: 10, max: 50, step: 10, default: 20 }]
   tags: [health]
   ideology: { economic: 35, social: 0, national: 0, authority: 0 }
@@ -333,7 +312,6 @@
 
 - id: school_meals
   area: education
-  label: Free school meals
   params: [{ name: coverage, min: 10, max: 100, step: 10, default: 50 }]
   tags: [education, welfare, spending, family]
   ideology: { economic: -15, social: 5, national: 5, authority: 0 }
@@ -348,7 +326,6 @@
 
 - id: university_cuts
   area: education
-  label: Cut university funding
   params: [{ name: cutPct, min: 5, max: 30, step: 5, default: 10 }]
   tags: [education]
   ideology: { economic: 25, social: 5, national: 0, authority: 0 }
@@ -364,7 +341,6 @@
 
 - id: mortgage_relief
   area: housing
-  label: Mortgage relief
   params: [{ name: amount, min: 1, max: 5, step: 1, default: 2 }]
   tags: [housing, spending]
   ideology: { economic: -10, social: 10, national: 0, authority: 0 }
@@ -379,7 +355,6 @@
 
 - id: planning_reform
   area: housing
-  label: Loosen planning rules
   params: [{ name: scope, min: 1, max: 3, step: 1, default: 2 }]
   tags: [housing, regulation]
   ideology: { economic: 25, social: 0, national: 0, authority: -5 }

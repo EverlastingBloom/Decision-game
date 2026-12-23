@@ -6,7 +6,7 @@
 import { useContext, useState } from 'preact/hooks';
 import type { FoggedView } from '@mandate/core';
 import { UiCtx } from './context';
-import { t, type SessionSnapshot } from './session';
+import { t, tn, type SessionSnapshot } from './session';
 import { Empty, Hemicycle, humanize, refFor, seatGroups } from './ui';
 import { PartyDot, PartyTag, partyProps, partyStyles } from './party';
 
@@ -42,13 +42,13 @@ export function Chamber({ snap, compact }: { snap: SessionSnapshot; compact?: bo
           ? (() => {
               const p = v.parties.find((x) => x.id === focus);
               return p
-                ? `${p.name} · ${p.seats} ${t('ui.desk.seats')} · ${p.inGovernment ? t('ui.gov') : t('ui.opp')} · ${t('ui.chamber.click')}`
+                ? `${p.name} · ${tn('ui.seatCount', p.seats)} · ${p.inGovernment ? t('ui.gov') : t('ui.opp')} · ${t('ui.chamber.click')}`
                 : '';
             })()
           : t('ui.chamber.hint')}
       </p>
       <p class="chamber-sum">
-        <strong>{t('ui.desk.government')}</strong> {gov} {t('ui.desk.seats')} ·{' '}
+        <strong>{t('ui.desk.government')}</strong> {tn('ui.seatCount', gov)} ·{' '}
         {margin >= 0
           ? t('ui.margin.over').replace('{n}', String(margin + 1))
           : t('ui.margin.short').replace('{n}', String(-margin))}
@@ -212,9 +212,7 @@ export function Motions({ snap }: { snap: SessionSnapshot }) {
             <article class="motion" key={m.id}>
               <header>
                 <h4>{t(`motion.${m.kind}`)}</h4>
-                <span class="tag">
-                  {wait <= 0 ? t('ui.vote.now') : t('ui.vote.in').replace('{n}', String(wait))}
-                </span>
+                <span class="tag">{wait <= 0 ? t('ui.vote.now') : tn('ui.vote.in', wait)}</span>
               </header>
               <p class="note">
                 {t('ui.tabledBy')}: {partyShort(v, m.tabledBy) || humanize(m.tabledBy)}
@@ -395,17 +393,11 @@ export function UpperHouse({ snap }: { snap: SessionSnapshot }) {
           {pres.cohabitation && <p class="tag strong">{t('ui.presidency.cohabitation')}</p>}
           {pres.dissolveAt !== null && (
             <p class="note warn">
-              {t('ui.presidency.dissolve').replace(
-                '{n}',
-                String(Math.max(0, pres.dissolveAt - v.tick)),
-              )}
+              {tn('ui.presidency.dissolve', Math.max(0, pres.dissolveAt - v.tick))}
             </p>
           )}
           <p class="note">
-            {t('ui.presidency.next').replace(
-              '{n}',
-              String(Math.max(0, pres.nextElectionTick - v.tick)),
-            )}
+            {tn('ui.presidency.next', Math.max(0, pres.nextElectionTick - v.tick))}
           </p>
           {pres.lastRunoff && (
             <ul class="plain">

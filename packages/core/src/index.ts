@@ -7,6 +7,7 @@ export const GAME_TITLE = 'Mandate'; // working title (open question 1): keep in
 export * from './hash';
 export * from './math';
 export * from './rng';
+export { fillText, isLabel, label, parseLabel, renderDeep, renderText, type Label } from './text';
 export * from './state/ids';
 export type * from './state/types';
 export { generateWorld, AXIS_IDS, STATE_VERSION, type NewGameSetup } from './state/generate';

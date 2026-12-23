@@ -5,7 +5,7 @@
  */
 import { useState } from 'preact/hooks';
 import type { Command, FoggedView, NegotiationId, PartyId } from '@mandate/core';
-import { t, type SessionSnapshot } from './session';
+import { t, tn, type SessionSnapshot } from './session';
 import { humanize, officeName, tf } from './ui';
 import { PartyDot, PartyTag, partyProps, partyStyles } from './party';
 
@@ -46,7 +46,7 @@ function PartyPicker({
               <PartyDot party={looks[p.id]} /> {p.name}
             </span>
             <span class="pick-sub">
-              {p.seats} {t('ui.desk.seats')} · {p.inGovernment ? t('ui.gov') : t('ui.opp')}
+              {tn('ui.seatCount', p.seats)} · {p.inGovernment ? t('ui.gov') : t('ui.opp')}
               {partner ? ` · ${t(`trust.band.${partner.trustBand}`)}` : ''}
             </span>
           </button>

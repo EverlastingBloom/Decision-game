@@ -3,7 +3,6 @@
 # Whoever sees it reads it as that verb; you only pay for it.
 id: decoy
 category: deception
-label: Decoy
 tags: [decoy, deceptive]
 targets: [actor, party, faction, nation, institution, region, bill, public]
 cost: { attention: 1, capital: 5 }

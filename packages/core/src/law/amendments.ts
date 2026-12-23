@@ -23,6 +23,7 @@ import type { ActorId, EventId, PartyId } from '../state/ids';
 import { brand } from '../state/ids';
 import type { Amendment, Bill, Ideology, WorldState } from '../state/types';
 import { billPosition, billRisk, clauseDef } from './clauses';
+import { label } from '../text';
 
 export type SpeechTone = 'technical' | 'emotional' | 'partisan' | 'conciliatory';
 
@@ -278,7 +279,7 @@ export function giveSpeech(
         {
           term: 'R',
           source: 'trust',
-          label: 'Public mood',
+          label: label('mod.mood'),
           value: (s.nation.society.approval - 50) * S.approvalScale,
           visibleToPlayer: true,
         },

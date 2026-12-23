@@ -52,9 +52,12 @@ describe('FAFO UI lint (section 1A)', () => {
 
   it('fails a verb or clause named as optimal', () => {
     const d = data();
-    const v = d.verbs[0];
-    if (v) v.label = 'Optimal persuasion';
-    expect(rules(d)).toContain('fafo-label');
+    for (const key of [`verb.${d.verbs[0]?.id}.label`, `clause.${d.clauses[0]?.id}.title`]) {
+      const named = data();
+      expect(named.strings['en']?.[key]).toBeDefined();
+      named.strings['en'] = { ...named.strings['en'], [key]: 'Optimal persuasion' };
+      expect(rules(named), key).toContain('fafo-label');
+    }
   });
 
   it('lets in-world speech have opinions', () => {

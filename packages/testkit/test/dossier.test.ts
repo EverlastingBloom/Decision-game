@@ -10,16 +10,18 @@ import {
   deserializeSave,
   dossierAfterVerb,
   dossierUpkeep,
+  label,
   learn,
   playbook,
   predict,
   predictability,
+  renderText,
   STATE_VERSION,
-  validateState,
   type GameEvent,
   type QueuedVerb,
   type SequenceModel,
   type WorldState,
+  validateState,
 } from '@mandate/core';
 import { buildWorld, loadContent } from '../src';
 
@@ -199,5 +201,36 @@ describe('saves', () => {
     expect(save.version).toBe(STATE_VERSION);
     expect(save.state.dossier.truthSequences).toEqual({ counts: {} });
     expect(validateState(save.state)).toEqual([]);
+  });
+
+  it('turns the English bill titles of a v18 save into labels (D-147)', () => {
+    const text = readFileSync(new URL('../fixtures/save-v18.json', import.meta.url), 'utf8');
+    const titles = (t: string): string[] => {
+      const { state } = deserializeSave(t, { content }).save;
+      expect(state.version).toBe(STATE_VERSION);
+      expect(validateState(state)).toEqual([]);
+      return [...state.laws.enacted, ...state.laws.pipeline].map((b) => b.title);
+    };
+    const now = titles(text);
+    expect(new Set(now)).toEqual(
+      new Set([
+        '@bill.budget',
+        '@clause.arms_export_controls.title',
+        '@clause.police_powers.title',
+        label('bill.repeal', { law: '@clause.arms_export_controls.title' }),
+      ]),
+    );
+    // In words they read as before.
+    const words = (t: string): string => renderText(t, (k) => content.strings['en']?.[k] ?? k);
+    expect(now.map(words)).toContain('Repeal of Arms export controls');
+
+    // A treaty bill, a template's name, and a title of the player's own.
+    const other = text.split('"title":"Expand police powers"');
+    expect(other.length).toBeGreaterThan(1);
+    const as = (title: string): string[] => titles(other.join(`"title":"${title}"`));
+    expect(as('Ratify the trade pact with Kestria')).toContain(
+      label('treaty.trade_pact.ratify', { partner: 'Kestria' }),
+    );
+    expect(as('My own act')).toContain('My own act');
   });
 });

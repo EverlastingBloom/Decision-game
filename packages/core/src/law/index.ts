@@ -24,6 +24,7 @@ import type { Bill, ClauseInstance, WorldState } from '../state/types';
 import { readMetric, writeMetric } from '../telemetry';
 import { evalExpr, parseExpr } from './expr';
 import { billPosition, billRisk, clauseDef } from './clauses';
+import { label } from '../text';
 
 export * from './expr';
 export * from './clauses';
@@ -94,7 +95,7 @@ export function draftFromClauses(
   const first = clauseDef(content, insts[0]?.def ?? '');
   const bill: Bill = {
     id,
-    title: args.title ?? first?.label ?? id,
+    title: args.title ?? (first ? label(`clause.${first.id}.title`) : id),
     sponsor: s.player.actorId,
     ministry: s.institutions.executive.headOfGovernment,
     clauses: insts,

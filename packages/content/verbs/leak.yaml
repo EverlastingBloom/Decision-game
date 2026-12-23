@@ -1,7 +1,6 @@
 # Leak (section 6): release information to the press or an actor. Sources can be traced.
 id: leak
 category: information
-label: Leak
 tags: [leak, hostile, traceable, information]
 targets: [secret, actor, party, faction]
 cost: { attention: 1, capital: 2 }

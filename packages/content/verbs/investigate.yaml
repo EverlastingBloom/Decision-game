@@ -1,7 +1,6 @@
 # Investigate (section 6): raise observation or find secrets. The target may learn of it.
 id: investigate
 category: information
-label: Investigate
 tags: [investigate, information, covert]
 targets: [actor, faction, institution, nation, party]
 cost: { attention: 1, capital: 3 }

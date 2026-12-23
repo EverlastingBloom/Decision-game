@@ -1,7 +1,6 @@
 # Reward (section 6): grant a post, honor, subsidy, or pardon.
 id: reward
 category: patronage
-label: Reward
 tags: [reward, generous, direct]
 targets: [actor, party, region, faction]
 cost: { attention: 1, capital: 8 }

@@ -26,6 +26,7 @@ import type { ContentBundle } from '@mandate/content/schema';
 import { calibrateEconomy } from '../economy';
 import { generateBlocs, majorityOf, seatLegislators } from '../politics/elections';
 import { rngStream } from '../rng';
+import { label } from '../text';
 import type { ChamberId, PartyId } from '../state/ids';
 import type { WorldState } from '../state/types';
 import { computeDerived, initialDerived } from '../telemetry';
@@ -400,7 +401,35 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     (s as { packId?: string | null }).packId ??= null;
     return s as unknown as Record<string, unknown>;
   },
+  // M11 slice 8b (D-147): bills held their title in English; now a label. A title of the
+  // player's own, or one this build no longer has, stays as it is.
+  18: (raw, content) => {
+    const s = raw as unknown as WorldState;
+    if (content)
+      for (const b of [...s.laws.enacted, ...s.laws.pipeline])
+        b.title = titleLabel(b.title, content);
+    return s as unknown as Record<string, unknown>;
+  },
 };
+
+/** The label of a bill title that version 18 wrote in English. */
+function titleLabel(title: string, content: ContentBundle): string {
+  const en = content.strings['en'] ?? {};
+  if (title === en['bill.budget']) return label('bill.budget');
+  const [repeal = ''] = (en['bill.repeal'] ?? '').split('{law}');
+  if (repeal && title.startsWith(repeal))
+    return label('bill.repeal', { law: titleLabel(title.slice(repeal.length), content) });
+  for (const tpl of content.diplomacy.treaties) {
+    const key = `treaty.${tpl.id}.ratify`;
+    const [before = ''] = (en[key] ?? '').split('{partner}');
+    if (before && title.startsWith(before))
+      return label(key, { partner: title.slice(before.length) });
+  }
+  const clause = content.clauses.find((c) => en[`clause.${c.id}.title`] === title);
+  if (clause) return label(`clause.${clause.id}.title`);
+  const template = content.billTemplates.find((x) => en[x.labelKey] === title);
+  return template ? label(template.labelKey) : title;
+}
 
 export class SaveError extends Error {
   constructor(message: string) {

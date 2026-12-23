@@ -1063,7 +1063,6 @@ export const verbSchema = z
     category: z.string(),
     /** Verb class for the learning budget (section 1A rule 4); defaults to the category. */
     class: z.string().nullable().default(null),
-    label: z.string(),
     tags: z.array(z.string()),
     /** Target kinds with authored outcomes; other kinds go to the generic fallback resolver. */
     targets: z.array(z.enum([...TARGET_KINDS, 'any'])).min(1),
@@ -1252,7 +1251,7 @@ export const synergySchema = z
     effect: z
       .object({
         checkModifier: z
-          .object({ source: z.string(), value: num, visible: z.boolean().default(true) })
+          .object({ value: num, visible: z.boolean().default(true) })
           .strict()
           .optional(),
         unlock: z.string().optional(),
@@ -1618,7 +1617,6 @@ export const curveSchema = z
   .object({
     id: z.string().regex(/^[a-z_]+$/),
     metric: z.string().regex(/^(econ|society|derived|security|player)\.[a-zA-Z]+$/),
-    label: z.string(),
     /** Piecewise-linear points [x, y], x strictly increasing; clamped outside. */
     points: z
       .array(z.tuple([num, num]))
@@ -1746,7 +1744,7 @@ export const checksSchema = z
           tags: z.array(z.string()).min(1),
           value: num,
           scaleByStrength: z.boolean().default(false),
-          label: z.string(),
+          labelKey: z.string(),
           /** Require the flag to name the check target among its subjects. */
           requireTargetSubject: z.boolean().default(true),
           /** Require the flag to name the acting actor among its subjects (reputation flags). */
@@ -2299,7 +2297,6 @@ export const clauseDefSchema = z
     /** D-121: still loads and resolves in a save that holds it, but is never offered or started. */
     deprecated: z.boolean().optional(),
     area: z.enum(POLICY_AREAS),
-    label: z.string(),
     params: z
       .array(
         z
@@ -2413,7 +2410,6 @@ export const lawSchema = z
       .object({
         /** A new budget is introduced every this many cycles (one year). */
         everyCycles: z.number().int().min(1),
-        title: z.string(),
         /** Office id (without the prefix) whose holder forecasts revenue. */
         financeOffice: z.string(),
         /** A finance minister below this honesty forecasts optimistically, up to maxOptimism. */
@@ -2440,8 +2436,6 @@ export const lawSchema = z
         flagStrength: z.number().min(0).max(1),
       })
       .strict(),
-    /** Title prefix of a repeal bill. */
-    repealTitle: z.string(),
     /** Repealing a law with at least this public support is noticed. */
     repealPopular: z.number().min(-1).max(1),
     speeches: z
@@ -4303,8 +4297,6 @@ export const treatyTemplateSchema = z
     id: z.string().regex(/^[a-z_]+$/),
     kind: z.enum(TREATY_KINDS),
     labelKey: z.string(),
-    /** For the ratification bill's title. */
-    title: z.string(),
     base: z.number().min(0).max(100),
     goals: z.record(z.enum(NATION_GOALS), z.number()).default({}),
     perGap: nonNegNum,
@@ -4414,7 +4406,6 @@ const summitsSchema = z
 
 export const diplomacySchema = z
   .object({
-    billTitle: z.string(),
     defaultAct: z.string(),
     acts: z.array(diplomacyActSchema).min(1),
     treaties: z.array(treatyTemplateSchema).min(1),
@@ -4518,7 +4509,7 @@ export interface ContentBundle extends ContentData {
 }
 
 /** Bumped whenever content shapes change incompatibly. */
-export const CONTENT_SCHEMA_VERSION = 12;
+export const CONTENT_SCHEMA_VERSION = 13;
 
 export const TRAIT_NAMES = traitNames;
 export const SKILL_NAMES = skillNames;

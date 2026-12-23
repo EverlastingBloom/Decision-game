@@ -2,7 +2,6 @@
 # params: { task: <verb id>, taskTarget: '<kind>|<id>' }. Without a task it is a vote of confidence.
 id: delegate
 category: management
-label: Delegate
 tags: [delegate, management]
 targets: [actor]
 cost: { attention: 0, capital: 2 }

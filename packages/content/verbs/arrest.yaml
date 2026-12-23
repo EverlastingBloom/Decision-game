@@ -2,7 +2,6 @@
 # without it the abuse carries a huge rule-of-law cost.
 id: arrest
 category: legal
-label: Arrest
 tags: [arrest, force, coercive, hostile]
 targets: [actor]
 cost: { attention: 1, capital: 8 }

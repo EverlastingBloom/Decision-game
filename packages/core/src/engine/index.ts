@@ -40,6 +40,7 @@ import type { ActorRef, TargetRef } from '../state/types';
 import type { VerbParams } from './commands';
 import type { VerbId } from '../state/ids';
 import { afterPolitics } from './resolution';
+import { label } from '../text';
 
 export interface DispatchResult {
   state: WorldState;
@@ -198,7 +199,7 @@ function handleApplyVerb(
     if (improvised && s.player.attention >= 1)
       r.item.checkAdjust.push({
         source: 'plan:improvisation',
-        label: 'Improvised response',
+        label: label('mod.improvised'),
         value: content.verbEngine.plans.improvisationBonus,
       });
     for (const d of s.pendingDecisions) d.actionsRemaining = Math.max(0, d.actionsRemaining - 1);
@@ -459,7 +460,7 @@ export function createEngine(content: ContentBundle, options: EngineOptions = {}
           const msg = setBudgetLines(draft, content, cmd.billId, cmd.lines);
           errors = msg ? err('InvalidPayload', msg) : [];
         } else if (cmd.t === 'Repeal') {
-          const r = draftRepeal(draft, content, cmd.billId);
+          const r = draftRepeal(draft, cmd.billId);
           if (typeof r === 'string') errors = err('InvalidPayload', r);
           else {
             errors = [];

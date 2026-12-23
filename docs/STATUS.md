@@ -32,7 +32,8 @@
 - **Slice 6f measured, waiting for your sign-off:** the full tables, an unseen-seed check and a clean 2,000-run soak are done (D-144). Competent and Random still win too often, force and dirty too seldom.
 - **Slice 7f, part 1 done:** a strict content security policy, checked in the release .exe on every screen (D-145).
 - **Slice 8a done:** text size, party patterns for colourblind players, and keys you can change (D-146). In the release .exe, text at 160%, patterns and a changed key were set, used in every room, and still there after a restart, with no page or policy errors.
-- **Next:** 8b (string keys for content labels, plural rules). The developer tools of 7f wait for your answer to Q5.
+- **Slice 8b done:** every word on screen comes from `strings/en.yaml`, counts have their plural forms, and the pseudo scan fails on anything else (D-147). A save from the build before loads in the release .exe.
+- **Next:** 8c (screen reader pass and text views). The developer tools of 7f wait for your answer to Q5.
 
 ## M10: Military and Foreign Policy (plan: D-104)
 
@@ -162,7 +163,7 @@ A release .exe and installer were built on 2026-12-20.
 
 1. Your alpha playtest: a full term in the release .exe (rebuilt 2026-12-23), on Valdoria.
 2. Your decision on the balance bands (Q2, D-144).
-3. Slice 8b of `docs/M11-PLAN.md` (string keys for content labels, plural rules).
+3. Slice 8c of `docs/M11-PLAN.md` (screen reader pass and text views).
 
 ## Questions for David
 

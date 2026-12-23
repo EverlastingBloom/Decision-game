@@ -11,7 +11,29 @@ import { presetSettings } from './profile';
 
 const bundle = JSON.parse(
   readFileSync(new URL('../../content/dist/bundle.json', import.meta.url), 'utf8'),
-) as { strings: Record<string, Record<string, string>> };
+) as {
+  strings: Record<string, Record<string, string>>;
+  names: { given: string[]; family: string[]; regions: string[] };
+  nations: {
+    name: string;
+    neighbors: { name: string }[];
+    parties: { pool: { name: string; short: string }[] };
+  }[];
+};
+/** The only words that need no translation: names, and the game's own. */
+const NAMES = new Set(
+  [
+    'Mandate',
+    ...Object.values(bundle.names).flat(),
+    ...bundle.nations.flatMap((n) => [
+      n.name,
+      ...n.neighbors.map((x) => x.name),
+      ...n.parties.pool.flatMap((x) => [x.name, x.short]),
+    ]),
+  ].flatMap((name) => name.split(' ')),
+);
+const isName = (text: string): boolean =>
+  text.split(/[\s,·/()]+/).every((w) => !/[A-Za-z]{3,}/.test(w) || NAMES.has(w));
 /** The on-screen label for a string key in the pseudo build. */
 const L = (key: string): string => pseudoLocalize(bundle.strings['en']?.[key] ?? key);
 
@@ -54,7 +76,7 @@ function scan(): { cut: { text: string; why: string }[]; plain: string[] } {
     range.selectNodeContents(n);
     const rs = Array.from(range.getClientRects()).filter((r) => r.width > 0 && r.height > 0);
     if (rs.length === 0) continue;
-    if (!text.includes('[') && /[A-Za-z]{3,}/.test(text)) plain.push(text.slice(0, 60));
+    if (!text.includes('[') && /[A-Za-z]{3,}/.test(text)) plain.push(text);
     const box = {
       l: Math.min(...rs.map((r) => r.left)),
       r: Math.max(...rs.map((r) => r.right)),
@@ -219,6 +241,14 @@ for (const [scale, text, viewport] of [
       }
     }
 
+    // The end of a run: resign, and read the Post-Mortem.
+    await page.keyboard.press('6');
+    await page.getByRole('tab', { name: L('ui.scene.situation') }).click();
+    await page.locator('.resign button').first().click();
+    await page.locator('.confirm-bar .primary').click();
+    await expect(page.locator('.pm-section').first()).toBeVisible();
+    await scanInto(page, 'post-mortem', all);
+
     const seen = new Set<string>();
     const report = all.filter((c) => {
       const k = c.text + c.why;
@@ -234,6 +264,13 @@ for (const [scale, text, viewport] of [
       writeFileSync(`${out}.${scale}-${text}-${viewport.width}.missing.txt`, missing.join('\n'));
     }
     expect(errors, 'page errors').toEqual([]);
+    // Text that did not come through `t()` must be a name (D-147).
+    const loose = [...plain].filter(([text]) => !isName(text));
+    expect(loose.map(([text, at]) => `${[...at][0] ?? ''}: "${text}"`)).toEqual([]);
+    const missing = await page.evaluate(() => [
+      ...((globalThis as { __missingStrings?: Set<string> }).__missingStrings ?? []),
+    ]);
+    expect(missing.sort(), 'keys without a sentence').toEqual([]);
     expect(report.map((c) => `${c.where}: "${c.text}" ${c.why}`)).toEqual([]);
   });
 }

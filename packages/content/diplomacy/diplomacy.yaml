@@ -118,9 +118,6 @@ acts:
     effect: { trust: 3 }
     onFailure: { trust: -4 }
 
-# The ratification bill's title ({treaty}: the template's title; {partner}: the first partner).
-billTitle: 'Ratify the {treaty} with {partner}'
-
 # Treaty templates (SPEC Treaty kinds: trade, defense, nonAggression, sanctionsRegime, basing,
 # debtRestructuring, union; the last three need systems that arrive later).
 # `base`: check base for the proposal (plus perTrust above; plus goals x weight for each of the
@@ -139,7 +136,6 @@ billTitle: 'Ratify the {treaty} with {partner}'
 # clause: an attack on one party obliges the others).
 treaties:
   - id: trade_pact
-    title: trade pact
     kind: trade
     labelKey: treaty.trade_pact
     base: 40
@@ -161,7 +157,6 @@ treaties:
         obliges: player
         test: 'econ.inflation < 15'
   - id: defense_pact
-    title: defense pact
     kind: defense
     labelKey: treaty.defense_pact
     base: 30
@@ -191,7 +186,6 @@ treaties:
             'diplomacy:sanction',
           ]
   - id: non_aggression
-    title: non-aggression pact
     kind: nonAggression
     labelKey: treaty.non_aggression
     base: 45
@@ -209,7 +203,6 @@ treaties:
         obliges: all
         breaksOn: [mission, deploy, 'diplomacy:show_of_force', 'diplomacy:proxy_support']
   - id: basing_agreement
-    title: basing agreement
     kind: basing
     labelKey: treaty.basing_agreement
     base: 35

@@ -127,7 +127,7 @@ describe('section 16 test 1: the habit bot', () => {
       (c) => c.template.id === 'officers_demand_autonomy',
     );
     expect(cand?.adaptive).toBeGreaterThanOrEqual(1.5);
-    expect(cand?.counters[0]?.label).toBe(content.strings['en']?.['counter.price_in_the_army']);
+    expect(cand?.counters[0]?.label).toBe('@counter.price_in_the_army');
     // Within 8 cycles means it got there before the last one, not just at it.
     const firstAt = perCycle.findIndex((x) => (x.dossier.views[key]?.axes.force.value ?? 0) > 45);
     expect(firstAt).toBeGreaterThanOrEqual(0);
@@ -286,7 +286,7 @@ describe('counters: channels, labels, telegraphs, the dial', () => {
     const terms = adaptTerms(s, content, 'delay', ['delay', 'procedural']);
     expect(terms.map((t) => t.source)).toContain('counter:stall_the_last_minute_bills');
     expect(terms.find((t) => t.source === 'counter:stall_the_last_minute_bills')?.label).toBe(
-      'They stall because you rush bills',
+      '@counter.stall_the_last_minute_bills',
     );
     // Not on an unrelated verb.
     expect(

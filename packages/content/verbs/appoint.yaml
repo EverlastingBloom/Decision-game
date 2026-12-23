@@ -2,7 +2,6 @@
 # Without an office it becomes a promise of one.
 id: appoint
 category: patronage
-label: Appoint
 tags: [appoint, patronage, generous, direct]
 targets: [actor]
 cost: { attention: 1, capital: 6 }

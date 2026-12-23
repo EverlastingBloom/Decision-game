@@ -1,7 +1,6 @@
 # content/verbs/pressure.yaml (reference verb, verbatim from section 6 plus M4 additions)
 id: pressure
 category: coercion
-label: Pressure
 tags: [coercive, hostile, traceable]
 targets: [actor, party, faction, nation]
 cost: { attention: 1, capital: 8 }

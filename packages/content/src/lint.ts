@@ -195,6 +195,32 @@ export function lintContent(data: ContentData): { errors: LintIssue[]; warnings:
       );
   };
 
+  // D-147: a sentence that counts has a form for one and for the rest, never "(s)".
+  for (const [key, text] of Object.entries(en ?? {})) {
+    if (/\w\(e?s\)/.test(text))
+      err('plural', 'strings/en', key, 'one form for every count', 'Use tn() with .one and .other');
+    const form = /^(.*)\.(one|other)$/.exec(key);
+    // `.other` alone can be a thing's name (gameover.other); with a count it is a plural form.
+    if (form && (form[2] === 'one' || text.includes('{n}')))
+      needString('strings/en', key, `${form[1]}.${form[2] === 'one' ? 'other' : 'one'}`);
+  }
+
+  // D-147: names come from the id, so every id needs its string.
+  for (const v of data.verbs) needString(`verbs/${v.id}`, 'id', `verb.${v.id}.label`);
+  for (const c of data.clauses) needString(`clauses/${c.id}`, 'id', `clause.${c.id}.title`);
+  for (const x of data.diplomacy.treaties)
+    needString('diplomacy', `treaties.${x.id}`, `treaty.${x.id}.ratify`);
+  for (const c of data.telemetry.curves)
+    needString('telemetry', `curves.${c.id}`, `mod.curve.${c.id}`);
+  data.checks.flagModifiers.forEach((f, i) =>
+    needString('checks', `flagModifiers.${i}.labelKey`, f.labelKey),
+  );
+  for (const r of data.synergies)
+    if (r.effect.checkModifier) needString(`synergies/${r.id}`, 'id', `mod.synergy.${r.id}`);
+  for (const sc of data.scenarios)
+    for (const state of Object.keys(sc.states))
+      needString(`scenarios/${sc.id}`, `states.${state}`, `scenario.state.${state}`);
+
   // M11 slice 5 (D-132): a scenario pack names only things that exist, and moves only metrics a
   // clause could move.
   const packEvents = new Set(data.events.map((e) => e.id));

@@ -1,7 +1,6 @@
 # Poll or focus group (probe, section 1A): measure sentiment. Lags reality; samples can mislead.
 id: poll
 category: probe
-label: Poll
 tags: [probe, information]
 targets: [public, region, party]
 cost: { attention: 0, capital: 2, capitals: { donor: 2 } }

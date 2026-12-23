@@ -63,7 +63,6 @@ amendments:
 # The annual budget (a mandatory bill).
 budget:
   everyCycles: 4
-  title: Annual budget
   financeOffice: minister_finance
   # A finance minister below this honesty forecasts revenue optimistically, up to 8%.
   honestyBelow: 40
@@ -85,7 +84,6 @@ decrees:
   trustCost: 3
   flagStrength: 0.5
 
-repealTitle: Repeal of
 repealPopular: 0.2
 
 speeches:

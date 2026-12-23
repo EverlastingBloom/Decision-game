@@ -23,6 +23,7 @@ import type {
 import { emitAt, isFailure, queueVerb, verbDef, type VerbCtx } from '../verbs/pipeline';
 import { targetExists, targetKey } from '../verbs/targets';
 import { ConditionError, evaluate, parseCondition, type CondEnv } from './condition';
+import { label } from '../text';
 
 export * from './condition';
 
@@ -353,7 +354,7 @@ export function evaluateContingencies(ctx: VerbCtx, parent: GameEvent | null): Q
           checkAdjust: [
             {
               source: 'plan:rigidity',
-              label: 'Decided before the facts',
+              label: label('mod.rigid'),
               value: -P.rigidityPenalty,
             },
           ],

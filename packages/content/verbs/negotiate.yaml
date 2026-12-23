@@ -1,7 +1,6 @@
 # Negotiate (extended verb, section 6): open talks. Full bargaining sessions arrive with M5.
 id: negotiate
 category: influence
-label: Negotiate
 tags: [negotiate, soft, direct]
 targets: [party, faction, actor, nation]
 cost: { attention: 1, capital: 6 }

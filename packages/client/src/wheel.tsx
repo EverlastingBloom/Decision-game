@@ -273,7 +273,8 @@ const EDGE = 8;
 
 /**
  * The action list beside the active category. After it renders it measures itself: if it would
- * leave the window it first flips to the other side of the wheel, then slides back inside.
+ * leave the window it first flips to the other side of the wheel. A list too tall for above and
+ * below goes beside the wheel, so it never covers the ring. Then it slides back inside.
  */
 function FitList({
   side,
@@ -292,7 +293,7 @@ function FitList({
   const [p, setP] = useState({ side, x, y, dx: 0, dy: 0, pass: 0 });
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || p.pass >= 2) return;
+    if (!el || p.pass >= 3) return;
     const r = el.getBoundingClientRect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
@@ -305,10 +306,17 @@ function FitList({
       setP({ ...p, side: sd, x: nx, y: ny, pass: 1 });
       return;
     }
+    const upright = p.side === 'top' || p.side === 'bottom';
+    if (p.pass === 1 && upright && (r.top < EDGE || r.bottom > vh - EDGE)) {
+      const right = (el.parentElement?.getBoundingClientRect().left ?? 0) < vw / 2;
+      const reach = WHEEL.ringOut + WHEEL.listGap;
+      setP({ ...p, side: right ? 'right' : 'left', x: right ? reach : -reach, y: 0, pass: 2 });
+      return;
+    }
     const z = r.width > 0 && el.offsetWidth > 0 ? r.width / el.offsetWidth : 1;
     const dx = r.left < EDGE ? EDGE - r.left : r.right > vw - EDGE ? vw - EDGE - r.right : 0;
     const dy = r.top < EDGE ? EDGE - r.top : r.bottom > vh - EDGE ? vh - EDGE - r.bottom : 0;
-    setP({ ...p, dx: dx / z, dy: dy / z, pass: 2 });
+    setP({ ...p, dx: dx / z, dy: dy / z, pass: 3 });
   }, [p]);
   return (
     <div

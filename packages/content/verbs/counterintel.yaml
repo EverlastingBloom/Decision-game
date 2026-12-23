@@ -3,7 +3,6 @@
 # A mapped observer is easier to feed a feint. Caught at it, it is a scandal of its own.
 id: counterintel
 category: information
-label: Counterintelligence
 tags: [counterintel, information, covert]
 targets: [actor, party, faction, nation, institution, public]
 cost: { attention: 1, capital: 4 }

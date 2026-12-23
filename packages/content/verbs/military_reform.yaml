@@ -4,7 +4,6 @@
 # GDP by one step). With no param it raises the budget one step.
 id: military_reform
 category: management
-label: Military reform
 tags: [reform, military, policy]
 targets: [institution]
 cost: { attention: 1, capital: 4, capitals: { military: 3 } }

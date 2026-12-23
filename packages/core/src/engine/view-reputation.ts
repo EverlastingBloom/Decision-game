@@ -19,6 +19,7 @@ import { characterTest } from '../dossier/rivals';
 import { factionName } from '../verbs/targets';
 import type { ActorId, FactionId, PartyId } from '../state/ids';
 import type { AxisId, DossierView, WorldState } from '../state/types';
+import { label } from '../text';
 
 export interface ReputationEntry {
   /** The dossier key (`public`, `market`, `party:<id>`, `actor:<id>`, an outlet id, ...). */
@@ -57,15 +58,14 @@ function rest(key: string): string {
 }
 
 function nameOf(s: WorldState, content: ContentBundle, key: string): string {
-  const en = content.strings['en'] ?? {};
   switch (kindOf(s, key)) {
     case 'public':
-      return en['ui.reputation.public'] ?? 'public';
+      return label('ui.reputation.public');
     case 'market':
-      return en['ui.reputation.market'] ?? 'market';
+      return label('ui.reputation.market');
     case 'outlet': {
       const o = s.info.outlets[key as keyof typeof s.info.outlets];
-      return o ? (en[o.name] ?? o.name) : key;
+      return o ? (o.name in (content.strings['en'] ?? {}) ? label(o.name) : o.name) : key;
     }
     case 'party':
       return s.parties[rest(key) as PartyId]?.name ?? key;

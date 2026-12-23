@@ -43,6 +43,7 @@ import { applyEffect, isLegal, type Effect, type EffectContext } from './effects
 import { witnesses, type Witness } from './exposure';
 import { postRollSynergies, preRollSynergies, type Current } from './synergy';
 import { leaderOf, observationOf, targetExists, targetKey } from './targets';
+import { label } from '../text';
 
 export interface VerbCtx {
   state: WorldState;
@@ -332,7 +333,7 @@ export function prepareVerb(
     extra.push({
       term: 'R',
       source: `trait:${m.actorTrait}`,
-      label: `Their ${m.actorTrait}`,
+      label: label('mod.trait', { trait: label(`trait.${m.actorTrait}`) }),
       value: m.sign * m.weight * (leadActor.traits[m.actorTrait] - 50),
       visibleToPlayer: false,
     });
@@ -350,7 +351,7 @@ export function prepareVerb(
         extra.push({
           term: 'R',
           source: `memory:${e.kind}:${e.sourceEvent}`,
-          label: v < 0 ? 'An old grudge' : 'They owe you',
+          label: label(v < 0 ? 'mod.grudge' : 'mod.gratitude'),
           value: v,
           visibleToPlayer: false,
         });
@@ -370,7 +371,7 @@ export function prepareVerb(
       extra.push({
         term: 'F',
         source: `synergy:${r.id}`,
-        label: cm.source,
+        label: label(`mod.synergy.${r.id}`),
         value: cm.value,
         visibleToPlayer: cm.visible,
       });
@@ -394,7 +395,7 @@ export function prepareVerb(
     extra.push({
       term: 'F',
       source: 'dossier:unpracticed',
-      label: 'Out of your usual habits',
+      label: label('mod.unpracticed'),
       value: -content.dossier.rivals.unpracticed,
       visibleToPlayer: true,
     });
@@ -402,7 +403,7 @@ export function prepareVerb(
     extra.push({
       term: 'F',
       source: 'legality',
-      label: 'Outside your powers',
+      label: label('mod.illegal'),
       value: 0,
       visibleToPlayer: true,
     });
@@ -489,7 +490,7 @@ function counterPressure(s: WorldState, content: ContentBundle, p: Prepared): Ch
   return {
     term: 'R',
     source: 'contest:counter',
-    label: 'Their counter-pressure',
+    label: label('mod.counterPressure'),
     value: -(skill + (u * 2 - 1) * C.spread),
     visibleToPlayer: false,
   };
@@ -1070,7 +1071,7 @@ export function resolveGroup(
       {
         term: 'S',
         source: 'contest',
-        label: 'Pressure, your side minus theirs',
+        label: label('mod.pressure'),
         value: P,
         visibleToPlayer: true,
       },
@@ -1106,7 +1107,9 @@ export function resolveGroup(
       modifiers: scored.map((x) => ({
         term: 'S',
         source: `verb:${x.item.seq}`,
-        label: `${x.item.side === 'player' ? 'Your side' : 'Their side'}: ${x.item.verb}`,
+        label: label(x.item.side === 'player' ? 'mod.yourSide' : 'mod.theirSide', {
+          verb: label(`verb.${x.item.verb}.label`),
+        }),
         value: x.item.side === 'player' ? x.P : -x.P,
         visibleToPlayer: x.item.side === 'player',
       })),

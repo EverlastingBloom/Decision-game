@@ -8,7 +8,7 @@
 import { useContext } from 'preact/hooks';
 import type { Command, FoggedView } from '@mandate/core';
 import { UiCtx } from './context';
-import { t, type SessionSnapshot } from './session';
+import { t, tn, type SessionSnapshot } from './session';
 import { humanize, refFor, targetKeyName, tf } from './ui';
 
 /** A subject id as a name: a person, a party, or the country. */
@@ -163,11 +163,10 @@ export function IntelScene({ snap, send }: { snap: SessionSnapshot; send: (c: Co
                       {x.aboutYou ? t('ui.secret.aboutYou') : subjectName(v, x.subject)}
                     </p>
                     <p class="folder-meta">
-                      {t(`ui.secret.evidence.${x.evidence}`)} ·{' '}
-                      {t('ui.secret.age').replace('{n}', String(x.age))} ·{' '}
+                      {t(`ui.secret.evidence.${x.evidence}`)} · {tn('ui.secret.age', x.age)} ·{' '}
                       {x.holders === null
                         ? t('ui.secret.holdersUnknown')
-                        : t('ui.secret.holders').replace('{n}', String(x.holders))}
+                        : tn('ui.secret.holders', x.holders)}
                     </p>
                     {(x.out || x.buried || x.inTheNews) && (
                       <p class="folder-stamps">

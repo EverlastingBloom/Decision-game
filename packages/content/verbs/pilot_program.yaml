@@ -2,7 +2,6 @@
 # noisy, and the region may resent being the test case.
 id: pilot_program
 category: probe
-label: Pilot program
 tags: [probe, information, lawmaking]
 targets: [region]
 cost: { attention: 1, capital: 4 }

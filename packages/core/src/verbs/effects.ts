@@ -41,6 +41,7 @@ import {
   targetKey,
   targetLabel,
 } from './targets';
+import { label } from '../text';
 
 export type Effect = EffectDef;
 
@@ -1139,7 +1140,7 @@ function delegate(c: EffectContext): string {
     stepId: null,
     checkAdjust:
       c.tier === 'partial'
-        ? [{ source: 'delegate:handover', label: 'Half-hearted handover', value: -5 }]
+        ? [{ source: 'delegate:handover', label: label('mod.handover'), value: -5 }]
         : [],
     capitalSpent: 0,
     causedBy: c.source,

@@ -4,7 +4,6 @@
 # purge is its own verb.
 id: coup_proof
 category: management
-label: Coup-proofing
 tags: [coup_proofing, military, covert]
 targets: [institution]
 cost: { attention: 1, capital: 4, capitals: { military: 2 } }

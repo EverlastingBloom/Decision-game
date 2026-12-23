@@ -2,7 +2,6 @@
 # who did what and blurs what witnesses take from it; it fades without practice.
 id: composure
 category: management
-label: Composure training
 tags: [composure, training, management]
 targets: [public]
 cost: { attention: 2, capital: 1 }

@@ -9,10 +9,14 @@
 import type { FoggedView } from '@mandate/core';
 import type { SessionSnapshot } from './session';
 import { t } from './session';
+import { flagLabel } from './ledger';
+import { noteText } from './notebook';
 import { humanize, targetKeyName, tf } from './ui';
 
 type PM = NonNullable<FoggedView['postMortem']>;
 
+/** A step of a crisis in words. */
+const stepName = (state: string): string => tf(`scenario.state.${state}`, humanize(state));
 const pctText = (p: number | null): string => (p === null ? '?' : `${Math.round(p * 100)}%`);
 
 function Pivotal({ pm, v }: { pm: PM; v: FoggedView }) {
@@ -28,7 +32,7 @@ function Pivotal({ pm, v }: { pm: PM; v: FoggedView }) {
             return (
               <li key={c.ref}>
                 <p>
-                  <strong>{c.label}</strong>{' '}
+                  <strong>{c.kind === 'event' ? flagLabel(v, c.ref) : c.label}</strong>{' '}
                   <span class="note">
                     · {t('ui.cycle')} {c.tick}
                   </span>
@@ -53,10 +57,10 @@ function Pivotal({ pm, v }: { pm: PM; v: FoggedView }) {
                     )}
                     {at.scenarios.map((sc) => (
                       <p key={sc.def}>
-                        {t(`scenario.${sc.def}`)} ({humanize(sc.state)}):{' '}
+                        {t(`scenario.${sc.def}`)} ({stepName(sc.state)}):{' '}
                         {sc.next.length === 0
                           ? t('postmortem.stuck')
-                          : sc.next.map((n) => `${humanize(n.to)} ${pctText(n.p)}`).join(', ')}
+                          : sc.next.map((n) => `${stepName(n.to)} ${pctText(n.p)}`).join(', ')}
                       </p>
                     ))}
                   </div>
@@ -152,7 +156,7 @@ function Unknowns({ pm, v }: { pm: PM; v: FoggedView }) {
           <ul class="plain">
             {U.plantedIntel.map((r) => (
               <li key={r.id}>
-                {tf(`intel.claim.${r.topic}`, humanize(r.topic))}: {subjectName(v, r.subject)}{' '}
+                {tf(`intel.topic.${r.topic}`, humanize(r.topic))}: {subjectName(v, r.subject)}{' '}
                 <span class="note">
                   · {r.verified ? t('postmortem.youChecked') : t('postmortem.youDidNotCheck')}
                 </span>
@@ -200,7 +204,7 @@ function Unknowns({ pm, v }: { pm: PM; v: FoggedView }) {
   );
 }
 
-function Timeline({ pm }: { pm: PM }) {
+function Timeline({ pm, v }: { pm: PM; v: FoggedView }) {
   return (
     <section class="pm-section" aria-label={t('postmortem.timeline')}>
       <h3>{t('postmortem.timeline')}</h3>
@@ -212,7 +216,7 @@ function Timeline({ pm }: { pm: PM }) {
               ? tf(`event.${e.label}`, humanize(e.label))
               : e.kind === 'scenario'
                 ? scenarioStep(e.label)
-                : e.label}
+                : choiceName(pm, v, e.label)}
           </li>
         ))}
       </ol>
@@ -220,9 +224,15 @@ function Timeline({ pm }: { pm: PM }) {
   );
 }
 
+/** A choice of the timeline; one that is only a flag is named as the Notebook names flags. */
+function choiceName(pm: PM, v: FoggedView, text: string): string {
+  const flag = pm.pivotal.find((c) => c.kind === 'event' && c.label === text);
+  return flag ? flagLabel(v, flag.ref) : text;
+}
+
 function scenarioStep(label: string): string {
   const [def = '', state = ''] = label.split(': ');
-  return `${tf(`scenario.${def}`, humanize(def))}: ${humanize(state)}`;
+  return `${tf(`scenario.${def}`, humanize(def))}: ${stepName(state)}`;
 }
 
 export function PostMortemScreen({
@@ -250,18 +260,14 @@ export function PostMortemScreen({
           <Pivotal pm={pm} v={v} />
           <Habits pm={pm} v={v} />
           <Unknowns pm={pm} v={v} />
-          <Timeline pm={pm} />
+          <Timeline pm={pm} v={v} />
         </div>
         <section class="pm-section" aria-label={t('postmortem.learned')}>
           <h3>{t('postmortem.learned')}</h3>
           {pm.knowledgeUnlocked.length === 0 ? (
             <p class="note">{t('postmortem.learnedNothing')}</p>
           ) : (
-            <p>
-              {pm.knowledgeUnlocked
-                .map((k) => tf(`manual.${k.id}`, humanize(k.id.split(':').pop() ?? k.id)))
-                .join(', ')}
-            </p>
+            <p>{pm.knowledgeUnlocked.map((k) => noteText(v, k.id)).join(', ')}</p>
           )}
           <p class="note">{t('postmortem.legend').replace('{n}', String(runs))}</p>
         </section>

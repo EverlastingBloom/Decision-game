@@ -6,6 +6,7 @@
 import type { ContentBundle } from '@mandate/content/schema';
 import type { ActorId, FactionId, PartyId, SecretId } from '../state/ids';
 import type { ObservationLevel, TargetKind, TargetRef, WorldState } from '../state/types';
+import { label } from '../text';
 
 export const TARGET_KIND_LIST: readonly TargetKind[] = [
   'actor',
@@ -77,7 +78,11 @@ export function targetExists(s: WorldState, t: TargetRef): boolean {
  */
 export function factionName(s: WorldState, content: ContentBundle, id: FactionId): string {
   const name = s.factions[id]?.name;
-  return name === undefined ? String(id) : (content.strings['en']?.[name] ?? name);
+  return name === undefined
+    ? String(id)
+    : name in (content.strings['en'] ?? {})
+      ? label(name)
+      : name;
 }
 
 /** Human-readable name for logs and flavor text (no judgement, just a name). */

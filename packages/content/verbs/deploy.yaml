@@ -1,7 +1,6 @@
 # Deploy (extended verb, section 6): send forces. Order today, resentment tomorrow.
 id: deploy
 category: force
-label: Deploy
 tags: [deploy, force, coercive]
 targets: [region, nation, faction]
 cost: { attention: 1, capital: 4, capitals: { military: 6 } }

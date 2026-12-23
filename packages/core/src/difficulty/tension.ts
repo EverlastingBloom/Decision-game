@@ -36,6 +36,7 @@ import type {
 } from '../state/types';
 import type { CheckModifier } from '../checks';
 import { factionOf } from '../verbs/targets';
+import { label } from '../text';
 
 const ULTIMATUM = 'ultimatum:';
 
@@ -89,7 +90,7 @@ export function tensionHint(
   return {
     term: 'R',
     source: `tension:${fid}`,
-    label: 'They are restless',
+    label: label('mod.restless'),
     value: -roundTo(Math.min(T.hint.cap, T.hint.perPoint * (v - T.thresholds.hint)), 3),
     visibleToPlayer: false,
   };

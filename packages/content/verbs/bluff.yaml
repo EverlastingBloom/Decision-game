@@ -1,7 +1,6 @@
 # Bluff (section 6): claim strength or intent you do not have. Credibility is at risk if called.
 id: bluff
 category: deception
-label: Bluff
 tags: [bluff, deceptive, risky]
 targets: [actor, party, nation, public]
 cost: { attention: 1, capital: 3 }

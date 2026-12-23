@@ -47,21 +47,16 @@ indices:
 curves:
   - id: coalition_cohesion
     metric: derived.coalitionCohesion
-    label: Coalition cohesion
     points: [[0, -10], [50, 0], [70, 4], [100, 8]]
   - id: election_fear
     metric: society.approval
-    label: Fear of the next election
     points: [[20, -12], [38, -6], [50, 0], [100, 4]]
   - id: stability_vs_coercion
     metric: society.stability
-    label: Stability and coercion
     points: [[0, 8], [50, 0], [100, -6]]
   - id: economic_mood
     metric: derived.ehi
-    label: Economic mood
     points: [[0, -8], [50, 0], [100, 6]]
   - id: unrest_pressure
     metric: derived.up
-    label: Unrest pressure
     points: [[0, 4], [50, 0], [100, -8]]

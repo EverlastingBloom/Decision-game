@@ -2,7 +2,6 @@
 # band of outcomes is wide, it costs money, and the plans may leak.
 id: tabletop_exercise
 category: probe
-label: Tabletop exercise
 tags: [probe, information]
 targets: [institution]
 cost: { attention: 1, capital: 2, capitals: { donor: 3 } }

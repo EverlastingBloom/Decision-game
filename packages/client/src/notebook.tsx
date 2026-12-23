@@ -7,7 +7,7 @@
 import { ReputationPanel } from './reputation';
 import { useState } from 'preact/hooks';
 import type { Command, FoggedView } from '@mandate/core';
-import { content, t, type SessionSnapshot } from './session';
+import { content, t, tn, type SessionSnapshot } from './session';
 import { Empty, humanize, tf } from './ui';
 import { FlagsInPlay } from './ledger';
 
@@ -19,7 +19,7 @@ function typeLabel(id: string | null): string {
 }
 
 /** A Field Manual note's text, from what the note is about. */
-function noteText(v: FoggedView, id: string): string {
+export function noteText(v: FoggedView, id: string): string {
   const [category, ...rest] = id.split(':');
   const key = rest.join(':');
   switch (category) {
@@ -167,7 +167,7 @@ export function NotebookScene({
                     <div class="actions-row tight-row">
                       <button
                         disabled={!h.canConfirm}
-                        title={t('ui.hypo.confirmHint').replace('{n}', String(K.confirmAfter))}
+                        title={tn('ui.hypo.confirmHint', K.confirmAfter)}
                         onClick={() => send({ t: 'ConfirmHypothesis', id: h.id })}
                       >
                         {t('ui.hypo.confirm')}

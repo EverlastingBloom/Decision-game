@@ -1,7 +1,6 @@
 # Delay (section 6): stall a process (procedure, review, deal). Opponents gain time too.
 id: delay
 category: procedure
-label: Delay
 tags: [delay, procedural]
 targets: [bill, institution, nation, party]
 cost: { attention: 1, capital: 4 }

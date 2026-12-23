@@ -3,7 +3,6 @@
 # leans against your most pronounced habit. Seen through, it teaches them you lie.
 id: feint
 category: deception
-label: Feint
 tags: [feint, deceptive, covert]
 targets: [actor, party, faction, nation, public]
 cost: { attention: 1, capital: 3 }

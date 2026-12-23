@@ -9,6 +9,8 @@ import {
   deserializeSave,
   SaveError,
   dossierInspector,
+  fillText,
+  renderDeep,
   RunRecorder,
   serializeSave,
   type Command,
@@ -160,7 +162,7 @@ export class GameSession {
 
   /** Dev only: the Dossier Inspector reads the truth (section 16 debug tools). */
   inspector(): DossierInspector | null {
-    return import.meta.env.DEV ? dossierInspector(this.state, content) : null;
+    return import.meta.env.DEV ? renderDeep(dossierInspector(this.state, content), t) : null;
   }
 
   send(cmd: Command): SessionSnapshot {
@@ -194,7 +196,10 @@ export class GameSession {
     const k = `${verb}|${target.kind}|${String(target.id)}`;
     let p = this.oddsCache.get(k);
     if (p === undefined) {
-      p = this.ask({ op: 'odds', verb, target }, () => this.engine.odds(this.state, verb, target));
+      p = renderDeep(
+        this.ask({ op: 'odds', verb, target }, () => this.engine.odds(this.state, verb, target)),
+        t,
+      );
       this.oddsCache.set(k, p);
     }
     return p;
@@ -202,7 +207,11 @@ export class GameSession {
 
   snapshot(): SessionSnapshot {
     return {
-      view: this.ask({ op: 'view' }, () => this.engine.view(this.state, 'player')),
+      // The engine names things by string key; here they become words, all at once (D-147).
+      view: renderDeep(
+        this.ask({ op: 'view' }, () => this.engine.view(this.state, 'player')),
+        t,
+      ),
       lastEvents: this.lastEvents,
       lastErrors: this.lastErrors,
     };
@@ -223,6 +232,26 @@ export function t(key: string): string {
     return key;
   }
   return PSEUDO ? pseudoCached(s) : s;
+}
+
+/** Is there a sentence for this key? For lines only some ids have. */
+export const hasText = (key: string): boolean => key in (content.strings['en'] ?? {});
+
+/** The language of `strings/en.yaml`; a translation brings its own. */
+const LANGUAGE = 'en';
+const plural = new Intl.PluralRules(LANGUAGE);
+
+/** The key for a count: `key.one`, `key.other`, or the other forms a language has. */
+export const pluralKey = (key: string, n: number, rules: Intl.PluralRules = plural): string =>
+  `${key}.${rules.select(n)}`;
+
+/** A sentence that counts something, in the right form for `n` (also its `{n}`). */
+export function tn(
+  key: string,
+  n: number,
+  values: Readonly<Record<string, string | number>> = {},
+): string {
+  return fillText(t(pluralKey(key, n)), { n, ...values });
 }
 
 function pseudoCached(s: string): string {

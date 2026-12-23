@@ -1,7 +1,6 @@
 # Audit (extended verb, section 6): open the books. Cooked statistics and hidden secrets surface.
 id: audit
 category: information
-label: Audit
 tags: [audit, information, procedural]
 targets: [institution, actor, party, faction]
 cost: { attention: 1, capital: 4 }

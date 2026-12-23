@@ -2,7 +2,6 @@
 # election where the constitution allows it. Calling one it does not allow is priced, not blocked.
 id: declare
 category: communication
-label: Declare
 tags: [declare, communication, public]
 targets: [public, institution]
 cost: { attention: 1, capital: 5 }

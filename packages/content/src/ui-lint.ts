@@ -59,8 +59,10 @@ export function lintUiLabels(data: ContentData): LintIssue[] {
     if (LABEL_PREFIXES.some((p) => key.startsWith(p)) || optionKeys.has(key))
       hit('strings/en', key, text);
   }
-  for (const v of data.verbs) hit(`verbs/${v.id}`, 'label', v.label);
-  for (const c of data.clauses) hit(`clauses/${c.id}`, 'label', c.label);
+  for (const v of data.verbs)
+    hit('strings/en', `verb.${v.id}.label`, en[`verb.${v.id}.label`] ?? '');
+  for (const c of data.clauses)
+    hit('strings/en', `clause.${c.id}.title`, en[`clause.${c.id}.title`] ?? '');
   return out;
 }
 

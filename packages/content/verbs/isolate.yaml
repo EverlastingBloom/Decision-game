@@ -1,7 +1,6 @@
 # Isolate (section 6): cut a target's alliances and access. Their camp gets tense.
 id: isolate
 category: coercion
-label: Isolate
 tags: [isolate, hostile, coercive]
 targets: [actor, party, faction]
 cost: { attention: 1, capital: 6 }

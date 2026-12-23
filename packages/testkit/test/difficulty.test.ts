@@ -171,7 +171,7 @@ describe('tension lines', () => {
     const h = tensionHint(s, content, { kind: 'faction', id: UNIONS });
     expect(h?.value).toBeCloseTo(-3, 6);
     expect(h?.visibleToPlayer).toBe(false);
-    expect(h?.label).toBe('They are restless');
+    expect(h?.label).toBe('@mod.restless');
   });
 
   it('60 warns once; 80 issues an ultimatum with a deadline in actions; refusing angers them', () => {

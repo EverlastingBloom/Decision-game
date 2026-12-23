@@ -13,7 +13,7 @@
  */
 import { useState } from 'preact/hooks';
 import type { AgendaItem, Command, FoggedView, TargetRef } from '@mandate/core';
-import { content, t } from './session';
+import { content, t, tn } from './session';
 import { Empty, humanize, tf } from './ui';
 import './ledger.css';
 
@@ -131,10 +131,7 @@ export function FavorLedger({ v }: { v: FoggedView }) {
                 .replace('{to}', nameOf(v, f.owedTo))
                 .replace('{weight}', String(Math.round(f.weight * 10) / 10))}
               {f.dueTick !== null && (
-                <span class="note">
-                  {' '}
-                  · {t('ui.war.due').replace('{n}', String(Math.max(0, f.dueTick - v.tick)))}
-                </span>
+                <span class="note"> · {tn('ui.war.due', Math.max(0, f.dueTick - v.tick))}</span>
               )}
             </li>
           ))}

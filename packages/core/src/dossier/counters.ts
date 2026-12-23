@@ -25,6 +25,7 @@ import type { ActorId, FactionId, PartyId } from '../state/ids';
 import type { CounterFiring, DossierView, TargetRef, WorldState } from '../state/types';
 import { dialOf, MARKET_KEY, PUBLIC_KEY, situationOf } from './index';
 import { rivalAnswers, surprises } from './rivals';
+import { label } from '../text';
 
 type Observer = CounterDef['observer'];
 
@@ -42,8 +43,8 @@ export interface CounterTerm {
   value: number;
 }
 
-export function counterLabel(content: ContentBundle, c: CounterDef): string {
-  return content.strings['en']?.[c.labelKey] ?? c.labelKey;
+export function counterLabel(c: CounterDef): string {
+  return label(c.labelKey);
 }
 
 function capsOf(s: WorldState, content: ContentBundle) {
@@ -153,7 +154,7 @@ export function eventWeightFactor(
       const m = 1 + (ch.multiplier - 1) * dial;
       if (m <= 1) continue;
       factor *= m;
-      terms.push({ counter: c.id, label: counterLabel(content, c), value: roundTo(m, 4) });
+      terms.push({ counter: c.id, label: counterLabel(c), value: roundTo(m, 4) });
     }
   return { factor: roundTo(Math.min(factor, capsOf(s, content).eventWeight), 4), terms };
 }
@@ -217,7 +218,7 @@ export function npcBonus(
       const v = ch.utilityBonus * dial;
       if (v <= 0) continue;
       bonus += v;
-      terms.push({ counter: c.id, label: counterLabel(content, c), value: roundTo(v, 4) });
+      terms.push({ counter: c.id, label: counterLabel(c), value: roundTo(v, 4) });
     }
   }
   for (const a of rivalAnswers(s, content, actor)) {
@@ -226,7 +227,7 @@ export function npcBonus(
     bonus += v;
     terms.push({
       counter: THEORY_OF_MIND,
-      label: 'Expecting your next move',
+      label: label('mod.expected'),
       value: roundTo(v, 4),
     });
     break;
@@ -296,14 +297,14 @@ export function checkAdaptation(
   const k = total > cap ? cap / total : 1;
   const terms = raw.map(({ c, v }) => ({
     source: `counter:${c.id}`,
-    label: counterLabel(content, c),
+    label: counterLabel(c),
     // Rounded down in size so the capped total never creeps over the cap.
     value: -Math.floor(v * k * 1000) / 1000 + 0,
   }));
   const bonus = content.dossier.rivals.surpriseBonus * dial;
   const surprise = misfired.map((c) => ({
     source: `surprise:${c.id}`,
-    label: 'They did not see this coming',
+    label: label('mod.surprise'),
     value: roundTo(bonus / misfired.length, 3),
   }));
   return { terms, surprise };

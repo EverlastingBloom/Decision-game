@@ -35,6 +35,7 @@ import type {
   WorldState,
 } from '../state/types';
 import { addGrudge, nationIds } from './world';
+import { label } from '../text';
 
 const round2 = (x: number): number => Math.round(x * 100) / 100 + 0;
 
@@ -137,18 +138,13 @@ function enterForce(s: WorldState, content: ContentBundle, t: Treaty): void {
 }
 
 /** A ratification bill: through the ordinary stages, under the treaty's own threshold. */
-function treatyBill(
-  s: WorldState,
-  content: ContentBundle,
-  t: Treaty,
-  tpl: TreatyTemplateDef,
-): Bill {
+function treatyBill(s: WorldState, t: Treaty, tpl: TreatyTemplateDef): Bill {
   const id = brand<BillId>(`bill:${s.politics.nextSeq}`);
   s.politics.nextSeq += 1;
   const partner = t.parties[0] ? (s.world.nations[t.parties[0]]?.name ?? t.parties[0]) : '';
   const bill: Bill = {
     id,
-    title: content.diplomacy.billTitle.replace('{treaty}', tpl.title).replace('{partner}', partner),
+    title: label(`treaty.${tpl.id}.ratify`, { partner }),
     sponsor: s.player.actorId,
     ministry: s.institutions.executive.headOfGovernment,
     clauses: [],
@@ -260,7 +256,7 @@ export function signTreaty(s: WorldState, content: ContentBundle, a: SignArgs): 
     t.secretId = secretId;
   }
   if (a.inForce || !a.player || !tpl.ratification.required) enterForce(s, content, t);
-  else t.billId = treatyBill(s, content, t, tpl).id;
+  else t.billId = treatyBill(s, t, tpl).id;
   return t;
 }
 

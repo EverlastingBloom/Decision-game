@@ -3,7 +3,6 @@
 # martyr, and every purge leaves a scar that makes the state see plots where there are none.
 id: purge
 category: patronage
-label: Purge
 tags: [purge, hostile, military, direct]
 targets: [actor]
 cost: { attention: 1, capital: 6, capitals: { military: 4 } }

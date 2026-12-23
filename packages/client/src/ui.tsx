@@ -70,6 +70,8 @@ export function targetName(view: FoggedView, tg: TargetRef | null): string {
       return view.nation.name;
     case 'region':
       return view.nation.regions.find((r) => r.id === id)?.name ?? humanize(id);
+    case 'institution':
+      return tf(`institution.${id}`, humanize(id));
     default:
       return humanize(id);
   }

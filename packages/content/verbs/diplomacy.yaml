@@ -3,7 +3,6 @@
 # and optionally annex (a secret annex id). The odds come from the act and their goodwill.
 id: diplomacy
 category: influence
-label: Diplomacy
 tags: [diplomacy, foreign]
 targets: [nation]
 cost: { attention: 1, capital: 5 }

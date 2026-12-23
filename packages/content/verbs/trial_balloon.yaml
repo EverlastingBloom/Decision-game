@@ -1,7 +1,6 @@
 # Trial balloon (probe, section 1A): leak an idea to see the reaction. It reveals your intent.
 id: trial_balloon
 category: probe
-label: Trial balloon
 tags: [probe, information, public]
 targets: [public, party, faction]
 cost: { attention: 0, capital: 3 }

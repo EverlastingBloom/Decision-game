@@ -7,7 +7,7 @@
 import { useState } from 'preact/hooks';
 import type { KnowledgeBase } from '@mandate/core';
 import { GAME_TITLE } from '@mandate/core';
-import { content, t } from './session';
+import { content, t, tn } from './session';
 
 export type Tier = 'Observer' | 'Statesman' | 'Realpolitik' | 'Day50';
 export type Adaptation = 'Naive' | 'Observant' | 'Ruthless' | 'Paranoid';
@@ -165,7 +165,7 @@ export function NewGameScreen({
         </div>
         {runs > 0 && (
           <div class="legend-note">
-            <p>{t('ui.newgame.legend').replace('{n}', String(runs))}</p>
+            <p>{tn('ui.newgame.legend', runs)}</p>
             <label class="check">
               <input
                 type="checkbox"

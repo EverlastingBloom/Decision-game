@@ -1,7 +1,6 @@
 # Distract (section 6): shift attention to another issue. The real problem keeps growing.
 id: distract
 category: communication
-label: Distract
 tags: [distract, communication]
 targets: [public, party, institution]
 cost: { attention: 1, capital: 4 }

@@ -26,6 +26,7 @@ import {
   type DraftClause,
   type LawEvent,
 } from './index';
+import { label } from '../text';
 
 const AXES: readonly (keyof Ideology)[] = ['economic', 'social', 'national', 'authority'];
 
@@ -157,7 +158,7 @@ export function introduceBudget(s: WorldState, content: ContentBundle): Bill {
   const honesty = minister?.traits.honesty ?? 60;
   const optimism =
     honesty < B.honestyBelow ? (B.maxOptimism * (B.honestyBelow - honesty)) / B.honestyBelow : 0;
-  const b = blankBill(s, B.title, ['budget'], budgetPosition(s, content, lines));
+  const b = blankBill(s, label('bill.budget'), ['budget'], budgetPosition(s, content, lines));
   b.ministry = fin ? brand<OfficeId>(`office:${B.financeOffice}`) : b.ministry;
   b.budget = {
     ...lines,
@@ -340,7 +341,7 @@ export function sunsetUpkeep(s: WorldState, content: ContentBundle): LawEvent[] 
 }
 
 /** Draft a bill that repeals an enacted law. Returns the bill or an error message. */
-export function draftRepeal(s: WorldState, content: ContentBundle, target: BillId): Bill | string {
+export function draftRepeal(s: WorldState, target: BillId): Bill | string {
   const law = s.laws.enacted.find((b) => b.id === target);
   if (!law) return `no law ${target} on the books`;
   if (law.status !== 'Implementation' && law.status !== 'LongTail')
@@ -359,7 +360,7 @@ export function draftRepeal(s: WorldState, content: ContentBundle, target: BillI
     : null;
   const b = blankBill(
     s,
-    `${content.law.repealTitle} ${law.title}`,
+    label('bill.repeal', { law: law.title }),
     ['repeal', ...law.tags],
     position,
   );

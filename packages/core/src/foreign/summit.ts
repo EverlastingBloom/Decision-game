@@ -37,6 +37,7 @@ import { observationOf } from '../verbs/targets';
 import { liftSanction } from './ai';
 import { hasTreaty, signTreaty } from './treaties';
 import { nationIds, sanctionersOf } from './world';
+import { label } from '../text';
 
 const round3 = (x: number): number => Math.round(x * 1000) / 1000 + 0;
 const round2 = (x: number): number => Math.round(x * 100) / 100 + 0;
@@ -386,7 +387,7 @@ function check(
         {
           term: 'R',
           source: 'resolve',
-          label: 'What they believe about your resolve',
+          label: label('mod.resolve'),
           value: ((n?.beliefs.resolve ?? 50) - 50) * 0.2,
           visibleToPlayer: false,
         },

@@ -2,7 +2,6 @@
 # params: { title?, economic?, social?, national?, authority? } place the bill ideologically.
 id: legislate
 category: lawmaking
-label: Legislate
 tags: [legislate, procedural]
 targets: [public, institution]
 cost: { attention: 1, capital: 8 }

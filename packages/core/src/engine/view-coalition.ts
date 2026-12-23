@@ -8,6 +8,7 @@ import { canCourtPartners } from '../coalition/government';
 import { banzhafIndex } from '../coalition/power';
 import type { PartyId } from '../state/ids';
 import type { Party, WorldState } from '../state/types';
+import { label } from '../text';
 
 export interface RedLineView {
   /** `redline.unknown` while hidden. */
@@ -68,7 +69,7 @@ export function buildLawView(s: WorldState, content: ContentBundle): LawView {
       .map((c) => ({
         id: c.id,
         area: c.area,
-        label: c.label,
+        label: label(`clause.${c.id}.title`),
         params: c.params.map((p) => ({ ...p })),
       })),
     enacted: s.laws.enacted.map((b) => ({

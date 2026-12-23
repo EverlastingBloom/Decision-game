@@ -2860,6 +2860,11 @@ button.end-phase:hover:not(:disabled) {
     --top-base: 58px;
     --dock-base: 76px;
   }
+  /* the lower header has room for one line; the tooltip has the whole name */
+  .hud-res .res .lbl {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
   button.dock-btn {
     height: 54px;
   }

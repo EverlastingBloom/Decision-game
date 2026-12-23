@@ -28,7 +28,7 @@ import { CategoryGlyph } from './icons';
 import { OddsBar } from './odds';
 import { FACE_FLOOR, KnownPips, sheetUrl } from './people';
 import { SIZE } from './portrait';
-import { t, type SessionSnapshot } from './session';
+import { t, tn, type SessionSnapshot } from './session';
 import { humanize, officeName, refFor, targetKind, targetName, tf } from './ui';
 import { NO_PARTY, PartyDot, PartyPatterns, partyStyles, patternVar } from './party';
 import { keyOf, targetsFor } from './verbs';
@@ -367,7 +367,7 @@ export function PowerMap({
             <PartyDot party={looks[p.id]} /> {p.name}
           </strong>
           <span class="hc-sub">
-            {p.inGovernment ? t('ui.map.gov') : t('ui.map.opp')} · {p.seats} {t('ui.map.seats')}
+            {p.inGovernment ? t('ui.map.gov') : t('ui.map.opp')} · {tn('ui.seatCount', p.seats)}
           </span>
           <div class="hc-stats">
             <span>

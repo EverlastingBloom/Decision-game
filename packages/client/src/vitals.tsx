@@ -5,7 +5,7 @@
  * (one ink colour): the game never says whether a number is good or bad (section 1A).
  */
 import type { FoggedMetric, FoggedView } from '@mandate/core';
-import { t } from './session';
+import { t, tn } from './session';
 import { tf } from './ui';
 
 /** Display scale per dial (only where the ring starts and ends; not a game rule). */
@@ -47,7 +47,7 @@ function Dial({ k, m, lo, hi }: { k: string; m: FoggedMetric; lo: number; hi: nu
   const band = arc(fLo, fHi);
   const fill = arc(0, f);
   const track = arc(0, 1);
-  const lagNote = m.lag > 0 ? ` · ${t('ui.vitals.late').replace('{n}', String(m.lag))}` : '';
+  const lagNote = m.lag > 0 ? ` · ${tn('ui.vitals.late', m.lag)}` : '';
   return (
     <div
       class="dial"
@@ -102,9 +102,7 @@ export function Vitals({ v, onOpen }: { v: FoggedView; onOpen: () => void }) {
           ))}
         </span>
         <span class="ve-v">
-          {untilElection > 0
-            ? t('ui.inCycles').replace('{n}', String(untilElection))
-            : t('ui.vote.now')}
+          {untilElection > 0 ? tn('ui.inCycles', untilElection) : t('ui.vote.now')}
         </span>
       </div>
       {v.nation.shocks.length > 0 && (

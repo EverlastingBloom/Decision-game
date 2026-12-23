@@ -39,6 +39,7 @@ import type {
 import { observationOf } from '../verbs/targets';
 import { crossesRedLine, parsePolicyRedLine } from './formation';
 import { banzhafIndex } from './power';
+import { label } from '../text';
 
 type Axis = keyof Ideology;
 const AXES: readonly Axis[] = ['economic', 'social', 'national', 'authority'];
@@ -687,7 +688,7 @@ function check(
         {
           term: 'R',
           source: 'credibility',
-          label: 'Your credibility with them',
+          label: label('mod.credibility'),
           value: (cred - 50) * C.bluff.credibilityScale,
           visibleToPlayer: true,
         },

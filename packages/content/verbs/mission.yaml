@@ -4,7 +4,6 @@
 # (optional; the army's best commander by default).
 id: mission
 category: force
-label: Mission
 tags: [mission, force, military]
 targets: [nation, region]
 cost: { attention: 1, capital: 3, capitals: { military: 4 } }

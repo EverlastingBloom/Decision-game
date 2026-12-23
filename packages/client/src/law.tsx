@@ -4,8 +4,8 @@
  * amendments, speak, set the budget); read the statute book as the ministers report it, repeal.
  */
 import { useState } from 'preact/hooks';
-import type { BillId, Command, FoggedView } from '@mandate/core';
-import { content, t, type SessionSnapshot } from './session';
+import { label, type BillId, type Command, type FoggedView } from '@mandate/core';
+import { content, t, tn, type SessionSnapshot } from './session';
 import { Empty, humanize, tf } from './ui';
 
 const TONES = ['technical', 'emotional', 'partisan', 'conciliatory'] as const;
@@ -123,7 +123,7 @@ function TemplateDraft({
         </div>
       ))}
       {tpl.sunsetCycles !== undefined && (
-        <p class="note">{t('ui.law.sunset').replace('{n}', String(tpl.sunsetCycles))}</p>
+        <p class="note">{tn('ui.law.sunset', tpl.sunsetCycles)}</p>
       )}
       <div class="actions-row">
         <button
@@ -132,7 +132,7 @@ function TemplateDraft({
             send({
               t: 'DraftBill',
               clauses,
-              title: t(tpl.labelKey),
+              title: label(tpl.labelKey),
               ...(tpl.sunsetCycles !== undefined ? { sunsetCycles: tpl.sunsetCycles } : {}),
             })
           }

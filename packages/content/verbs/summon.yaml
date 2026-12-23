@@ -1,7 +1,6 @@
 # Summon (extended verb, section 6): call a meeting. You learn something; so do they.
 id: summon
 category: management
-label: Summon
 tags: [summon, direct]
 targets: [actor, party, faction]
 cost: { attention: 1, capital: 1 }

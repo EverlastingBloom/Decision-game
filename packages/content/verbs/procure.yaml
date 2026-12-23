@@ -4,7 +4,6 @@
 # item for the branch with the worst equipment).
 id: procure
 category: management
-label: Procure
 tags: [procure, military, spending]
 targets: [institution]
 cost: { attention: 1, capital: 2, capitals: { military: 2 } }

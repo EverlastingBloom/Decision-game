@@ -1,7 +1,6 @@
 # Dismiss (extended verb, section 6): remove an actor from office. The check prices the fallout.
 id: dismiss
 category: patronage
-label: Dismiss
 tags: [dismiss, hostile, direct]
 targets: [actor]
 cost: { attention: 1, capital: 8 }

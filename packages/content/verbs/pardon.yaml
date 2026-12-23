@@ -1,7 +1,6 @@
 # Pardon (extended verb, section 6): free someone from legal jeopardy. People remember rescues.
 id: pardon
 category: legal
-label: Pardon
 tags: [pardon, legal, generous]
 targets: [actor]
 cost: { attention: 1, capital: 10 }

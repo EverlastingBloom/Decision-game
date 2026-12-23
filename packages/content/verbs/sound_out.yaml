@@ -1,7 +1,6 @@
 # Sound out (probe, section 1A): ask a position without committing. A liar answers falsely.
 id: sound_out
 category: probe
-label: Sound out
 tags: [probe, information, soft, direct]
 targets: [actor, party, faction]
 cost: { attention: 0, capital: 2 }

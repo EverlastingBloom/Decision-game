@@ -32,13 +32,13 @@ flagModifiers:
   - flag: 'broke_promise:{party}'
     tags: [persuade, negotiate]
     value: -9
-    label: Broken promise
+    labelKey: mod.flag.broken_promise
     requireTargetSubject: true
   - flag: 'pardoned:aide:{general}'
     tags: [warn_of_coup]
     value: 6
     scaleByStrength: true
-    label: Pardoned aide
+    labelKey: mod.flag.pardoned_aide
     requireTargetSubject: false
   # M4: reputation and grudges planted by verbs. A {x} segment matches one or more key segments.
   - {
@@ -46,57 +46,87 @@ flagModifiers:
       tags: [arrest, dismiss, isolate],
       value: 8,
       scaleByStrength: true,
-      label: Public scandal,
+      labelKey: mod.flag.public_scandal,
     }
   - {
       flag: 'scandal:{a}',
       tags: [persuade, negotiate],
       value: -4,
       scaleByStrength: true,
-      label: Tainted by scandal,
+      labelKey: mod.flag.tainted_by_scandal,
     }
   - {
       flag: 'isolated:{a}',
       tags: [persuade, pressure, bribe],
       value: 6,
-      label: Nobody left to back them,
+      labelKey: mod.flag.nobody_left_to_back_them,
     }
   - {
       flag: 'martyr:{a}',
       tags: [arrest, isolate, pressure, dismiss],
       value: -8,
       scaleByStrength: true,
-      label: A martyr in the making,
+      labelKey: mod.flag.a_martyr_in_the_making,
     }
-  - { flag: 'talks_open:{a}', tags: [negotiate, persuade], value: 5, label: Talks already open }
+  - {
+      flag: 'talks_open:{a}',
+      tags: [negotiate, persuade],
+      value: 5,
+      labelKey: mod.flag.talks_already_open,
+    }
   - {
       flag: 'conceded_to:{a}',
       tags: [pressure, bluff],
       value: -5,
-      label: They have seen you give way,
+      labelKey: mod.flag.they_have_seen_you_give_way,
     }
   - {
       flag: 'smells_weakness:{a}',
       tags: [bluff, pressure, persuade],
       value: -6,
-      label: They smell weakness,
+      labelKey: mod.flag.they_smell_weakness,
     }
-  - { flag: 'on_the_take:{a}', tags: [bribe], value: 6, label: Already on the take }
-  - { flag: 'bribe_refused:{a}', tags: [bribe], value: -6, label: Refused before }
-  - { flag: 'pardoned:{a}', tags: [persuade, negotiate], value: 4, label: Owes you their freedom }
-  - { flag: 'lectured:{a}', tags: [persuade], value: -4, label: Tired of lectures }
-  - { flag: 'ignored_summons:{a}', tags: [summon], value: -6, label: Ignored you before }
-  - { flag: 'played:{a}', tags: [reward, persuade, negotiate], value: -6, label: Feels played }
-  - { flag: 'expects_more:{a}', tags: [reward], value: -4, label: Expects more }
-  - { flag: 'passed_over:{a}', tags: [persuade, appoint], value: -4, label: Passed over }
-  - { flag: 'incorruptible_story:{a}', tags: [bribe], value: -10, label: Proud to have refused }
-  - { flag: 'pushover:{a}', tags: [concede], value: 4, label: Expects you to give way }
+  - { flag: 'on_the_take:{a}', tags: [bribe], value: 6, labelKey: mod.flag.already_on_the_take }
+  - { flag: 'bribe_refused:{a}', tags: [bribe], value: -6, labelKey: mod.flag.refused_before }
+  - {
+      flag: 'pardoned:{a}',
+      tags: [persuade, negotiate],
+      value: 4,
+      labelKey: mod.flag.owes_you_their_freedom,
+    }
+  - { flag: 'lectured:{a}', tags: [persuade], value: -4, labelKey: mod.flag.tired_of_lectures }
+  - {
+      flag: 'ignored_summons:{a}',
+      tags: [summon],
+      value: -6,
+      labelKey: mod.flag.ignored_you_before,
+    }
+  - {
+      flag: 'played:{a}',
+      tags: [reward, persuade, negotiate],
+      value: -6,
+      labelKey: mod.flag.feels_played,
+    }
+  - { flag: 'expects_more:{a}', tags: [reward], value: -4, labelKey: mod.flag.expects_more }
+  - {
+      flag: 'passed_over:{a}',
+      tags: [persuade, appoint],
+      value: -4,
+      labelKey: mod.flag.passed_over,
+    }
+  - {
+      flag: 'incorruptible_story:{a}',
+      tags: [bribe],
+      value: -10,
+      labelKey: mod.flag.proud_to_have_refused,
+    }
+  - { flag: 'pushover:{a}', tags: [concede], value: 4, labelKey: mod.flag.expects_you_to_give_way }
   - {
       flag: 'bluff_called:{a}',
       tags: [bluff],
       value: -8,
       scaleByStrength: true,
-      label: Your bluffs have been called,
+      labelKey: mod.flag.your_bluffs_have_been_called,
       requireTargetSubject: false,
       requireActorSubject: true,
     }
@@ -105,7 +135,7 @@ flagModifiers:
       tags: [delay],
       value: -4,
       scaleByStrength: true,
-      label: Known for stalling,
+      labelKey: mod.flag.known_for_stalling,
       requireTargetSubject: false,
       requireActorSubject: true,
     }
@@ -114,7 +144,7 @@ flagModifiers:
       tags: [investigate],
       value: -5,
       scaleByStrength: true,
-      label: Known to snoop,
+      labelKey: mod.flag.known_to_snoop,
       requireTargetSubject: false,
       requireActorSubject: true,
     }
@@ -124,7 +154,7 @@ flagModifiers:
       tags: [feint, bluff, persuade, negotiate],
       value: -6,
       scaleByStrength: true,
-      label: Caught lying before,
+      labelKey: mod.flag.caught_lying_before,
       requireTargetSubject: false,
       requireActorSubject: true,
     }
@@ -133,7 +163,7 @@ flagModifiers:
       tags: [counterintel, investigate],
       value: -5,
       scaleByStrength: true,
-      label: Known to spy,
+      labelKey: mod.flag.known_to_spy,
       requireTargetSubject: false,
       requireActorSubject: true,
     }
@@ -142,7 +172,7 @@ flagModifiers:
       tags: [decoy, feint],
       value: -5,
       scaleByStrength: true,
-      label: Your last decoy was spotted,
+      labelKey: mod.flag.your_last_decoy_was_spotted,
       requireTargetSubject: false,
       requireActorSubject: true,
     }
@@ -151,7 +181,7 @@ flagModifiers:
       tags: [declare, composure],
       value: -3,
       scaleByStrength: true,
-      label: Stiff on camera,
+      labelKey: mod.flag.stiff_on_camera,
       requireTargetSubject: false,
       requireActorSubject: true,
     }
@@ -159,7 +189,7 @@ flagModifiers:
       flag: 'leaker_identified:{a}',
       tags: [leak],
       value: -8,
-      label: A known leaker,
+      labelKey: mod.flag.a_known_leaker,
       requireTargetSubject: false,
       requireActorSubject: true,
     }
@@ -168,7 +198,7 @@ flagModifiers:
       tags: [bribe, persuade],
       value: -8,
       scaleByStrength: true,
-      label: Bribery on the record,
+      labelKey: mod.flag.bribery_on_the_record,
       requireTargetSubject: false,
       requireActorSubject: true,
     }
@@ -176,7 +206,7 @@ flagModifiers:
       flag: 'cronyism:{a}',
       tags: [reward, appoint],
       value: -5,
-      label: Cronyism,
+      labelKey: mod.flag.cronyism,
       requireTargetSubject: false,
       requireActorSubject: true,
     }
@@ -184,7 +214,7 @@ flagModifiers:
       flag: 'overreach:{a}',
       tags: [force, hostile, coercive],
       value: -4,
-      label: Overreach noticed,
+      labelKey: mod.flag.overreach_noticed,
       requireTargetSubject: false,
       requireActorSubject: true,
     }
@@ -192,5 +222,5 @@ flagModifiers:
       flag: 'unlocked:demand_resignation:{a}',
       tags: [dismiss, pressure],
       value: 10,
-      label: Evidence in hand,
+      labelKey: mod.flag.evidence_in_hand,
     }

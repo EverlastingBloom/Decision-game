@@ -175,15 +175,15 @@ describe('sunsets and repeal', () => {
     const before = s.nation.econ.policy.transfersPct;
     const law = lawOnBooks(s, 'child_benefit', { amount: 5 });
     law.publicSupport = 0.6;
-    const rep = draftRepeal(s, content, law.id);
+    const rep = draftRepeal(s, law.id);
     if (typeof rep === 'string') throw new Error(rep);
     expect(rep.repeals).toBe(law.id);
     expect(rep.position!.economic).toBe(-law.position!.economic);
-    expect(draftRepeal(s, content, law.id)).toMatch(/already/);
+    expect(draftRepeal(s, law.id)).toMatch(/already/);
     enactRepeal(s, content, rep);
     expect(law.status).toBe('Repealed');
     expect(s.nation.econ.policy.transfersPct).toBeCloseTo(before, 9);
     expect(s.flags.byKey['repealed_popular_law']).toBeDefined();
-    expect(draftRepeal(s, content, law.id)).toMatch(/no longer in force/);
+    expect(draftRepeal(s, law.id)).toMatch(/no longer in force/);
   });
 });

@@ -7,7 +7,7 @@
  */
 import type { ReputationEntry } from '@mandate/core';
 import type { SessionSnapshot } from './session';
-import { t } from './session';
+import { t, tn } from './session';
 import { Empty, humanize, tf } from './ui';
 
 const AXES = [
@@ -102,7 +102,7 @@ function ObserverCard({ e, tick }: { e: ReputationEntry; tick: number }) {
         <span class="note">
           · {t(`ui.reputation.kind.${e.kind}`)} ·{' '}
           {e.source === 'intel'
-            ? `${t('ui.reputation.asOf')} ${tick - e.asOf === 0 ? t('ui.reputation.now') : `${tick - e.asOf} ${t('ui.reputation.cyclesAgo')}`}`
+            ? `${t('ui.reputation.asOf')} ${tick - e.asOf === 0 ? t('ui.reputation.now') : tn('ui.reputation.ago', tick - e.asOf)}`
             : t('ui.reputation.watched')}
           {e.accuracy !== null &&
             ` · ${t('ui.reputation.accuracy')} ${Math.round(e.accuracy * 100)}%`}

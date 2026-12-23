@@ -15,7 +15,7 @@
 import { useContext, useState } from 'preact/hooks';
 import type { Command, FoggedView, MilitaryView, VerbId } from '@mandate/core';
 import { UiCtx } from './context';
-import { content, t, type SessionSnapshot } from './session';
+import { content, t, tn, type SessionSnapshot } from './session';
 import { Empty, humanize, refFor, tf } from './ui';
 import './warroom.css';
 
@@ -430,7 +430,7 @@ function Treaties({ v }: { v: FoggedView }) {
                   )}{' '}
                 ·{' '}
                 {o.status === 'open'
-                  ? t('ui.war.due').replace('{n}', String(Math.max(0, o.dueTick - v.tick)))
+                  ? tn('ui.war.due', Math.max(0, o.dueTick - v.tick))
                   : tf(`ui.war.obligation.${o.status}`, humanize(o.status))}
               </li>
             ))}
@@ -654,7 +654,7 @@ export function MilitaryScene({ snap, send }: { snap: SessionSnapshot; send: Sen
                 {m.onOrder.map((o, k) => (
                   <li key={k}>
                     {tf(`procure.${o.item}`, humanize(o.item))} · {branchName(o.branch)} ·{' '}
-                    {t('ui.war.due').replace('{n}', String(Math.max(0, o.dueTick - v.tick)))}
+                    {tn('ui.war.due', Math.max(0, o.dueTick - v.tick))}
                   </li>
                 ))}
               </ul>
@@ -674,12 +674,7 @@ export function MilitaryScene({ snap, send }: { snap: SessionSnapshot; send: Sen
                   <span class={`rung-chip rung-${b.escalation}`}>
                     {t(`ui.war.rung.${b.escalation}`)}
                   </span>
-                  {b.warCycles > 0 && (
-                    <span class="note">
-                      {' '}
-                      {t('ui.mil.atWar').replace('{n}', String(b.warCycles))}
-                    </span>
-                  )}
+                  {b.warCycles > 0 && <span class="note"> {tn('ui.mil.atWar', b.warCycles)}</span>}
                 </li>
               ))}
             </ul>
@@ -800,9 +795,7 @@ export function SituationScene({ snap, send }: { snap: SessionSnapshot; send: Se
               {impeach.map((m) => (
                 <li key={m.id}>
                   {t(`motion.${m.kind}`)} ·{' '}
-                  {m.voteTick <= v.tick
-                    ? t('ui.vote.now')
-                    : t('ui.vote.in').replace('{n}', String(m.voteTick - v.tick))}
+                  {m.voteTick <= v.tick ? t('ui.vote.now') : tn('ui.vote.in', m.voteTick - v.tick)}
                 </li>
               ))}
             </ul>
