@@ -29,6 +29,8 @@ import { OddsBar } from './odds';
 import { FACE_FLOOR, KnownPips, sheetUrl } from './people';
 import { SIZE } from './portrait';
 import { t, tn, type SessionSnapshot } from './session';
+import { useAsText } from './settings';
+import { MapText } from './textview';
 import { humanize, officeName, refFor, targetKind, targetName, tf } from './ui';
 import { NO_PARTY, PartyDot, PartyPatterns, partyStyles, patternVar } from './party';
 import { keyOf, targetsFor } from './verbs';
@@ -182,6 +184,7 @@ export function PowerMap({
 }) {
   const ui = useContext(UiCtx);
   const v = snap.view;
+  const asText = useAsText();
   const looks = useMemo(() => partyStyles(v), [v]);
   const { you, cabinet, parties, factions, toks } = useMemo(() => layout(v), [v]);
   /** The hovered token's body, in the map's own layout pixels (UI scale undone). */
@@ -515,7 +518,7 @@ export function PowerMap({
       }}
     >
       <div class="map-head">
-        {!armed && (
+        {!armed && !asText && (
           <div class="map-lenses" role="radiogroup" aria-label={t('ui.map.lens')}>
             <span class="ml-k">{t('ui.map.lens')}</span>
             {LENSES.map((l) => (
@@ -580,146 +583,165 @@ export function PowerMap({
           </div>
         )}
       </div>
-      <svg class="map-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
-        <defs>
-          <radialGradient id="map-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0" stop-color="var(--mood)" stop-opacity="0.16" />
-            <stop offset="1" stop-color="var(--mood)" stop-opacity="0" />
-          </radialGradient>
-        </defs>
-        <PartyPatterns styles={looks} size={TILE} />
-        {/* the table */}
-        <ellipse class="map-table" cx={CX} cy={CY} rx={455} ry={292} />
-        <ellipse class="map-ring" cx={CX} cy={CY} rx={205} ry={128} />
-        <ellipse cx={CX} cy={CY} rx={260} ry={170} fill="url(#map-glow)" />
-        <text class="map-zone" x={CX} y={16} text-anchor="middle">
-          {t('ui.map.zone.parties')}
-        </text>
-        <text class="map-zone" x={CX} y={H - 8} text-anchor="middle">
-          {t('ui.map.zone.factions')}
-        </text>
-        {govPath && <path class="gov-band" d={govPath} />}
-        <g class="links">{links}</g>
-
-        {/* parties */}
-        {parties.map((p) => {
-          const tok = tokOf(`party|${p.id}`);
-          if (!tok) return null;
-          const look = looks[p.id] ?? NO_PARTY;
-          const coh = p.cohesion.shown;
-          return (
-            <g key={tok.key} class={state(tok)} {...tokEvents(tok)}>
-              <circle class="tok-halo" cx={tok.x} cy={tok.y} r={tok.r + 7} />
-              <circle
-                class="party-disc patterned"
-                cx={tok.x}
-                cy={tok.y}
-                r={tok.r}
-                fill={look.colour}
-                style={patternVar(look, TILE)}
-              />
-              {lens === 'pressure' && coh !== null && (
-                <Ring x={tok.x} y={tok.y} r={tok.r + 4} f={coh / 100} cls="ring-val" />
-              )}
-              <text class="party-short" x={tok.x} y={tok.y + 2} text-anchor="middle">
-                {p.short}
-              </text>
-              <text class="party-seats" x={tok.x} y={tok.y + 15} text-anchor="middle">
-                {p.seats}
-              </text>
-              <text class="tok-label" x={tok.x} y={tok.y + tok.r + 16} text-anchor="middle">
-                {p.name}
-              </text>
-              {p.inGovernment && (
-                <text class="tok-tag" x={tok.x} y={tok.y + tok.r + 29} text-anchor="middle">
-                  {t('ui.map.govShort')}
-                </text>
-              )}
-              {badge(tok)}
-            </g>
-          );
-        })}
-
-        {/* factions */}
-        {factions.map((f) => {
-          const tok = tokOf(`faction|${f.id}`);
-          if (!tok) return null;
-          const ten = f.tension.shown;
-          const big = lens === 'pressure';
-          return (
-            <g key={tok.key} class={state(tok)} {...tokEvents(tok)}>
-              <circle class="tok-halo" cx={tok.x} cy={tok.y} r={tok.r + 9} />
-              <circle class="faction-disc" cx={tok.x} cy={tok.y} r={tok.r} />
-              <circle class="ring-track" cx={tok.x} cy={tok.y} r={tok.r + 4} />
-              {ten !== null && (
-                <Ring
-                  x={tok.x}
-                  y={tok.y}
-                  r={tok.r + 4}
-                  f={ten / 100}
-                  cls={`ring-val${big ? ' big' : ''}`}
-                />
-              )}
-              {big ? (
-                <text class="faction-mark" x={tok.x} y={tok.y + 5} text-anchor="middle">
-                  {ten === null ? '?' : Math.round(ten)}
-                </text>
-              ) : (
-                <CategoryGlyph
-                  name={FACTION_GLYPH[f.kind] ?? 'influence'}
-                  x={tok.x}
-                  y={tok.y}
-                  size={24}
-                />
-              )}
-              <text class="tok-label" x={tok.x} y={tok.y + tok.r + 20} text-anchor="middle">
-                {tf(`faction.${f.kind}`, f.name)}
-              </text>
-              {badge(tok)}
-            </g>
-          );
-        })}
-
-        {/* the cabinet */}
-        {cabinet.map((a) => {
-          const tok = tokOf(`actor|${a.id}`);
-          if (!tok) return null;
-          const look = a.partyId ? looks[a.partyId] : undefined;
-          return (
-            <g key={tok.key} class={state(tok)} {...tokEvents(tok)}>
-              <circle class="tok-halo" cx={tok.x} cy={tok.y} r={tok.r + 7} />
-              <Face a={a} x={tok.x} y={tok.y} r={tok.r} />
-              <circle
-                class={`face-ring${look ? ' patterned-ring' : ''}`}
-                cx={tok.x}
-                cy={tok.y}
-                r={tok.r - 1}
-                stroke={look?.colour}
-                style={look ? patternVar(look, TILE) : undefined}
-              />
-              <text class="tok-label small" x={tok.x} y={tok.y + tok.r + 13} text-anchor="middle">
-                {a.office
-                  ? officeName(a.office).replace(/^Minister (of|for) (the )?/i, '')
-                  : a.name}
-              </text>
-              {badge(tok)}
-            </g>
-          );
-        })}
-
-        {/* you */}
-        {you && youTok && (
-          <g class={state(youTok)} {...tokEvents(youTok)}>
-            <circle class="tok-halo" cx={CX} cy={CY} r={youTok.r + 10} />
-            <circle class="you-ring" cx={CX} cy={CY} r={youTok.r + 4} />
-            <Face a={you} x={CX} y={CY} r={youTok.r} />
-            <text class="you-label" x={CX} y={CY + youTok.r + 22} text-anchor="middle">
-              {t('ui.you')}
+      {asText ? (
+        <MapText
+          v={v}
+          can={valid ? (tg) => valid.has(keyOf(tg)) : null}
+          onPick={(tg, el) => {
+            const r = el.getBoundingClientRect();
+            if (armed) play(tg, { x: r.left + r.width / 2, y: r.top });
+            else onFile(tg);
+          }}
+        />
+      ) : (
+        <>
+          <svg class="map-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <radialGradient id="map-glow" cx="50%" cy="50%" r="50%">
+                <stop offset="0" stop-color="var(--mood)" stop-opacity="0.16" />
+                <stop offset="1" stop-color="var(--mood)" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <PartyPatterns styles={looks} size={TILE} />
+            {/* the table */}
+            <ellipse class="map-table" cx={CX} cy={CY} rx={455} ry={292} />
+            <ellipse class="map-ring" cx={CX} cy={CY} rx={205} ry={128} />
+            <ellipse cx={CX} cy={CY} rx={260} ry={170} fill="url(#map-glow)" />
+            <text class="map-zone" x={CX} y={16} text-anchor="middle">
+              {t('ui.map.zone.parties')}
             </text>
-          </g>
-        )}
-      </svg>
-      {card}
+            <text class="map-zone" x={CX} y={H - 8} text-anchor="middle">
+              {t('ui.map.zone.factions')}
+            </text>
+            {govPath && <path class="gov-band" d={govPath} />}
+            <g class="links">{links}</g>
+
+            {/* parties */}
+            {parties.map((p) => {
+              const tok = tokOf(`party|${p.id}`);
+              if (!tok) return null;
+              const look = looks[p.id] ?? NO_PARTY;
+              const coh = p.cohesion.shown;
+              return (
+                <g key={tok.key} class={state(tok)} {...tokEvents(tok)}>
+                  <circle class="tok-halo" cx={tok.x} cy={tok.y} r={tok.r + 7} />
+                  <circle
+                    class="party-disc patterned"
+                    cx={tok.x}
+                    cy={tok.y}
+                    r={tok.r}
+                    fill={look.colour}
+                    style={patternVar(look, TILE)}
+                  />
+                  {lens === 'pressure' && coh !== null && (
+                    <Ring x={tok.x} y={tok.y} r={tok.r + 4} f={coh / 100} cls="ring-val" />
+                  )}
+                  <text class="party-short" x={tok.x} y={tok.y + 2} text-anchor="middle">
+                    {p.short}
+                  </text>
+                  <text class="party-seats" x={tok.x} y={tok.y + 15} text-anchor="middle">
+                    {p.seats}
+                  </text>
+                  <text class="tok-label" x={tok.x} y={tok.y + tok.r + 16} text-anchor="middle">
+                    {p.name}
+                  </text>
+                  {p.inGovernment && (
+                    <text class="tok-tag" x={tok.x} y={tok.y + tok.r + 29} text-anchor="middle">
+                      {t('ui.map.govShort')}
+                    </text>
+                  )}
+                  {badge(tok)}
+                </g>
+              );
+            })}
+
+            {/* factions */}
+            {factions.map((f) => {
+              const tok = tokOf(`faction|${f.id}`);
+              if (!tok) return null;
+              const ten = f.tension.shown;
+              const big = lens === 'pressure';
+              return (
+                <g key={tok.key} class={state(tok)} {...tokEvents(tok)}>
+                  <circle class="tok-halo" cx={tok.x} cy={tok.y} r={tok.r + 9} />
+                  <circle class="faction-disc" cx={tok.x} cy={tok.y} r={tok.r} />
+                  <circle class="ring-track" cx={tok.x} cy={tok.y} r={tok.r + 4} />
+                  {ten !== null && (
+                    <Ring
+                      x={tok.x}
+                      y={tok.y}
+                      r={tok.r + 4}
+                      f={ten / 100}
+                      cls={`ring-val${big ? ' big' : ''}`}
+                    />
+                  )}
+                  {big ? (
+                    <text class="faction-mark" x={tok.x} y={tok.y + 5} text-anchor="middle">
+                      {ten === null ? '?' : Math.round(ten)}
+                    </text>
+                  ) : (
+                    <CategoryGlyph
+                      name={FACTION_GLYPH[f.kind] ?? 'influence'}
+                      x={tok.x}
+                      y={tok.y}
+                      size={24}
+                    />
+                  )}
+                  <text class="tok-label" x={tok.x} y={tok.y + tok.r + 20} text-anchor="middle">
+                    {tf(`faction.${f.kind}`, f.name)}
+                  </text>
+                  {badge(tok)}
+                </g>
+              );
+            })}
+
+            {/* the cabinet */}
+            {cabinet.map((a) => {
+              const tok = tokOf(`actor|${a.id}`);
+              if (!tok) return null;
+              const look = a.partyId ? looks[a.partyId] : undefined;
+              return (
+                <g key={tok.key} class={state(tok)} {...tokEvents(tok)}>
+                  <circle class="tok-halo" cx={tok.x} cy={tok.y} r={tok.r + 7} />
+                  <Face a={a} x={tok.x} y={tok.y} r={tok.r} />
+                  <circle
+                    class={`face-ring${look ? ' patterned-ring' : ''}`}
+                    cx={tok.x}
+                    cy={tok.y}
+                    r={tok.r - 1}
+                    stroke={look?.colour}
+                    style={look ? patternVar(look, TILE) : undefined}
+                  />
+                  <text
+                    class="tok-label small"
+                    x={tok.x}
+                    y={tok.y + tok.r + 13}
+                    text-anchor="middle"
+                  >
+                    {a.office
+                      ? officeName(a.office).replace(/^Minister (of|for) (the )?/i, '')
+                      : a.name}
+                  </text>
+                  {badge(tok)}
+                </g>
+              );
+            })}
+
+            {/* you */}
+            {you && youTok && (
+              <g class={state(youTok)} {...tokEvents(youTok)}>
+                <circle class="tok-halo" cx={CX} cy={CY} r={youTok.r + 10} />
+                <circle class="you-ring" cx={CX} cy={CY} r={youTok.r + 4} />
+                <Face a={you} x={CX} y={CY} r={youTok.r} />
+                <text class="you-label" x={CX} y={CY + youTok.r + 22} text-anchor="middle">
+                  {t('ui.you')}
+                </text>
+              </g>
+            )}
+          </svg>
+          {card}
+        </>
+      )}
     </section>
   );
 }

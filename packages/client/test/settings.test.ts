@@ -30,6 +30,7 @@ const defaults: Settings = {
   crt: false,
   skipQuiet: true,
   colorblind: false,
+  asText: false,
   keys: DEFAULT_KEYS,
 };
 
@@ -45,6 +46,7 @@ describe('settings in the profile', () => {
       crt: true,
       skipQuiet: false,
       colorblind: true,
+      asText: false,
       keys: { ...DEFAULT_KEYS, inbox: 'q' },
     };
     await saveSettings(s, dev);

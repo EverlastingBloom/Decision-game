@@ -2254,3 +2254,14 @@ The plan puts 6e after 6c and 6d. Its causes turned out to be shared faults, not
 - **Also found:** in the smallest window the wheel's action list could cover the wheel. A list too tall for above or below now goes beside it.
 - **No outcome changed:** eight seeds of Competent and Random on all tiers give the same table. The goldens and both replays were recorded again, once, because titles and labels are in the state and the event log.
 - **Left:** Silkscreen, the heading font, has no accented letters and falls back to Courier New. That choice belongs to the art session.
+
+## D-148 · M11 slice 8c: dialogs, announcements and text views
+
+- **One rule for dialogs** (`client/src/dialog.ts`): focus moves in, Tab stays inside, Escape closes, focus returns to the opener. Dialogs stack and only the top one hears the keyboard. The game's keys rest behind every dialog except a file, where they worked before.
+- **Announcements** (`say.tsx`): one polite live region tells how your actions went, then the new phase, then what waits in the inbox. It says only what the screen shows, so the fog holds.
+- **"Show drawings as text"** in Settings swaps the Power Map with its gauges, the chamber and the War room's board for tables. An unknown figure reads "unknown". The other rooms are text already, so they stay as they are. An action in hand is aimed by choosing a name in the table.
+- **Scan:** `@axe-core/playwright` (development only) runs over every room, tab and dialog, as drawings and as text, and fails on anything serious. Another test plays a cycle by roles and names alone and checks what is announced.
+- **Found by the scan:** the map's connecting lines and the clickable names shared the class `link`, so every such name in the game was drawn at 45% opacity. The faintest text colour was under 4.5 to 1 on panels; it is `#9c93aa` now. That is no longer the palette's `ink4`, which the art session should know.
+- **Also found:** at the largest sizes the Settings window could grow past the top edge, with its tabs out of reach.
+- **Not done:** the plan's pass condition is a cycle played with Windows Narrator by a person. No tool here can do that.
+- **Q3 is open:** the Relationship Web, Court Chamber and Dark Alley screens of section 18 were never built.

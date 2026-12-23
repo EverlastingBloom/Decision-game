@@ -9,6 +9,7 @@
 import type { FoggedView } from '@mandate/core';
 import type { SessionSnapshot } from './session';
 import { t } from './session';
+import { useDialog } from './dialog';
 import { flagLabel } from './ledger';
 import { noteText } from './notebook';
 import { humanize, targetKeyName, tf } from './ui';
@@ -244,12 +245,22 @@ export function PostMortemScreen({
 }) {
   const v = snap.view;
   const pm = v.postMortem;
+  const ref = useDialog<HTMLDivElement>();
   if (!pm) return null;
   const runs = v.carryOver?.runsCompleted ?? 0;
   return (
-    <div class="overlay" role="dialog" aria-modal="true" aria-label={t('postmortem.panel')}>
+    <div
+      ref={ref}
+      class="overlay menu-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('postmortem.panel')}
+    >
       <div class="overlay-card wide postmortem-screen">
-        <h2>{t('ui.gameover.title')}</h2>
+        {/* the top, not the button at the end: a reader starts here */}
+        <h2 tabIndex={-1} data-first-focus>
+          {t('ui.gameover.title')}
+        </h2>
         <p class="lede">
           {t(`gameover.${pm.cause ?? 'other'}`)}{' '}
           <span class="note">
@@ -272,7 +283,7 @@ export function PostMortemScreen({
           <p class="note">{t('postmortem.legend').replace('{n}', String(runs))}</p>
         </section>
         <div class="pm-actions">
-          <button class="primary" onClick={onNewRun} autoFocus>
+          <button class="primary" onClick={onNewRun}>
             {t('postmortem.newRun')}
           </button>
         </div>

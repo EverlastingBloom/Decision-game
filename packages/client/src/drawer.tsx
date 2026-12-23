@@ -5,7 +5,8 @@
  * The tray, always in the top bar, counts what is queued and what it will cost. Nothing is
  * ranked, recommended, or coloured as good or bad (section 1A).
  */
-import { useContext, useEffect, useRef } from 'preact/hooks';
+import { useContext } from 'preact/hooks';
+import { useDialog } from './dialog';
 import type { Command, FoggedView, OddsPreview, TargetRef, VerbId } from '@mandate/core';
 import { UiCtx } from './context';
 import { t, type SessionSnapshot } from './session';
@@ -185,10 +186,11 @@ export function TargetDrawer({
   onClose: () => void;
 }) {
   const v = snap.view;
-  const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    ref.current?.querySelector<HTMLElement>('button.close')?.focus();
-  }, [target.kind, String(target.id)]);
+  const ref = useDialog<HTMLElement>({
+    onClose,
+    gameKeys: true,
+    subject: `${target.kind}:${String(target.id)}`,
+  });
   const targetable = v.verbs.targets.some((x) => sameTarget(x, target));
   const verbs = verbsForKind(v.verbs.catalog, target.kind);
   const cats = [...new Set(verbs.map((c) => c.category))];
@@ -219,6 +221,7 @@ export function TargetDrawer({
         <button
           class="close"
           onClick={onClose}
+          data-first-focus
           aria-label={t('ui.close')}
           title={`${t('ui.close')} (Esc)`}
         >

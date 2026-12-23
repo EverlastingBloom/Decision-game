@@ -25,7 +25,8 @@
   --ink: #f2ead8;
   --ink-2: #dcd2bd;
   --dim: #b3a99a;
-  --faint: #81788f;
+  /* the faintest text: 4.5 to 1 or better on every panel (D-148) */
+  --faint: #9c93aa;
   --amber: #e8a54b;
   --teal: #5fbfb0;
   --blue: #86a6e0;
@@ -2761,17 +2762,11 @@ button.end-phase:hover:not(:disabled) {
     color-mix(in srgb, var(--panel) 94%, transparent)
   );
 }
-.feed > .block.quiet {
-  opacity: 0.85;
-}
 @keyframes card-in {
   from {
     opacity: 0;
     transform: translateX(26px);
   }
-}
-.feed details.build {
-  opacity: 0.6;
 }
 
 /* the error note sits above the dock */
@@ -4149,7 +4144,8 @@ button.vitals-grid:hover:not(:disabled) {
   stroke-linejoin: round;
   opacity: 0.5;
 }
-.link {
+/* `line` only: names that open a file are `button.link` and must not fade with these */
+:where(line).link {
   stroke: var(--line-2);
   opacity: 0.45;
   transition: opacity 0.12s;
@@ -4170,13 +4166,13 @@ button.vitals-grid:hover:not(:disabled) {
 .link.moved {
   opacity: 1;
 }
-.armed .link {
+.armed line.link {
   opacity: 0.1;
 }
-.armed .link.can {
+.armed line.link.can {
   opacity: 0.55;
 }
-.lens-moves .link:not(.moved) {
+.lens-moves line.link:not(.moved) {
   opacity: 0.12;
 }
 
@@ -5026,4 +5022,39 @@ button.hs-arrow:hover:not(:disabled) {
 /* The wheel's centre is a circle of fixed size; a long name ends in an ellipsis and its tooltip has it whole. */
 .wheel-core {
   --text: 1;
+}
+
+/* ---------- screen readers and text views (D-148) ---------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.map-text {
+  overflow-y: auto;
+  min-height: 0;
+  display: grid;
+  gap: 22px;
+  align-content: start;
+  padding: 8px 12px 16px;
+}
+.board:has(.map-text) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.text-table caption {
+  text-align: left;
+  font-weight: 700;
+  font-size: calc(16px * var(--text));
+  padding-bottom: 6px;
+}
+.text-table th[scope='row'] {
+  padding: 7px 8px;
+  border-top: 1px solid var(--line);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink);
+  font-size: calc(14px * var(--text));
 }

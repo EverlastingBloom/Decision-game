@@ -16,6 +16,8 @@ import { useContext, useState } from 'preact/hooks';
 import type { Command, FoggedView, MilitaryView, VerbId } from '@mandate/core';
 import { UiCtx } from './context';
 import { content, t, tn, type SessionSnapshot } from './session';
+import { useAsText } from './settings';
+import { NationsText } from './textview';
 import { Empty, humanize, refFor, tf } from './ui';
 import './warroom.css';
 
@@ -472,6 +474,8 @@ function WorldNews({ v }: { v: FoggedView }) {
 
 export function WarRoomScene({ snap, send }: { snap: SessionSnapshot; send: Send }) {
   const v = snap.view;
+  const ui = useContext(UiCtx);
+  const asText = useAsText();
   const [hover, setHover] = useState<string | null>(null);
   const shown = v.world.nations.find((n) => n.id === hover) ?? null;
   // Open tables first, then the rest, newest first.
@@ -486,8 +490,12 @@ export function WarRoomScene({ snap, send }: { snap: SessionSnapshot; send: Send
       </div>
       <div class="two-col wide-left">
         <section class="block" aria-label={t('ui.war.board')}>
-          <WorldBoard v={v} onHover={setHover} />
-          <p class="note">{t('ui.war.boardHint')}</p>
+          {asText ? (
+            <NationsText v={v} onPick={(tg) => ui.select(tg)} />
+          ) : (
+            <WorldBoard v={v} onHover={setHover} />
+          )}
+          {!asText && <p class="note">{t('ui.war.boardHint')}</p>}
         </section>
         {shown ? <NationCard v={v} n={shown} /> : <DiplomacyDesk v={v} send={send} />}
       </div>

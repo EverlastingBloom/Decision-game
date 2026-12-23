@@ -18,6 +18,7 @@ import {
 } from './saves';
 import { BUILD_ID } from './build-id';
 import { live } from './crash';
+import { useDialog } from './dialog';
 import { keyLabel } from './keys';
 import { log } from './log';
 import { hasText, t } from './session';
@@ -346,18 +347,21 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
   const last = i === HOWTO_PAGES.length - 1;
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        onClose();
-      } else if (e.key === 'ArrowRight') setI((n) => Math.min(HOWTO_PAGES.length - 1, n + 1));
+      if (e.key === 'ArrowRight') setI((n) => Math.min(HOWTO_PAGES.length - 1, n + 1));
       else if (e.key === 'ArrowLeft') setI((n) => Math.max(0, n - 1));
     };
-    window.addEventListener('keydown', onKey, { capture: true });
-    return () => window.removeEventListener('keydown', onKey, { capture: true });
-  }, [onClose]);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const ref = useDialog<HTMLDivElement>({ onClose });
   return (
-    <div class="overlay menu-overlay" role="dialog" aria-modal="true" aria-labelledby="howto-h">
+    <div
+      ref={ref}
+      class="overlay menu-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="howto-h"
+    >
       <div class="overlay-card howto-card">
         <header class="howto-top">
           <h2 id="howto-h">{t('howto.title')}</h2>
@@ -383,7 +387,7 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
           <button onClick={() => setI((n) => Math.max(0, n - 1))} disabled={i === 0}>
             {t('howto.prev')}
           </button>
-          <button class="primary" onClick={() => (last ? onClose() : setI(i + 1))} autoFocus>
+          <button class="primary" onClick={() => (last ? onClose() : setI(i + 1))} data-first-focus>
             {last ? t('howto.done') : t('howto.next')}
           </button>
         </footer>
@@ -487,17 +491,7 @@ export function SavesDialog({
 }) {
   const [saves, setSaves] = useState(() => listSaves());
   const refresh = (): void => setSaves(listSaves());
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey, { capture: true });
-    return () => window.removeEventListener('keydown', onKey, { capture: true });
-  }, [onClose]);
+  const ref = useDialog<HTMLDivElement>({ onClose });
   const manual = new Map(saves.filter((m) => m.kind === 'manual').map((m) => [m.slot, m]));
   const autos = saves.filter((m) => m.kind === 'auto');
   const remove = (m: SaveMeta): void => {
@@ -506,7 +500,13 @@ export function SavesDialog({
       .finally(refresh);
   };
   return (
-    <div class="overlay menu-overlay" role="dialog" aria-modal="true" aria-labelledby="saves-h">
+    <div
+      ref={ref}
+      class="overlay menu-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="saves-h"
+    >
       <div class="overlay-card saves-card">
         <header class="howto-top">
           <h2 id="saves-h">{t(`ui.saves.title.${mode}`)}</h2>
@@ -598,20 +598,18 @@ export function PauseMenu({
 }) {
   const [confirmExit, setConfirmExit] = useState(false);
   const manual = canManualSave(policy);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        if (confirmExit) setConfirmExit(false);
-        else onResume();
-      }
-    };
-    window.addEventListener('keydown', onKey, { capture: true });
-    return () => window.removeEventListener('keydown', onKey, { capture: true });
-  }, [confirmExit, onResume]);
+  const ref = useDialog<HTMLDivElement>({
+    onClose: () => (confirmExit ? setConfirmExit(false) : onResume()),
+    subject: String(confirmExit),
+  });
   return (
-    <div class="overlay menu-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-h">
+    <div
+      ref={ref}
+      class="overlay menu-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pause-h"
+    >
       <div class="overlay-card pause-card">
         <h2 id="pause-h">{t('ui.pause.title')}</h2>
         {confirmExit ? (
@@ -621,14 +619,14 @@ export function PauseMenu({
               <button class="primary" onClick={onExit}>
                 {t('ui.pause.exit.yes')}
               </button>
-              <button onClick={() => setConfirmExit(false)} autoFocus>
+              <button onClick={() => setConfirmExit(false)} data-first-focus>
                 {t('ui.pause.exit.no')}
               </button>
             </div>
           </div>
         ) : (
           <nav class="menu-list compact">
-            <button class="menu-item primary" onClick={onResume} autoFocus>
+            <button class="menu-item primary" onClick={onResume} data-first-focus>
               <span class="mi-main">{t('ui.pause.resume')}</span>
             </button>
             <button class="menu-item" onClick={onSave} disabled={!manual}>

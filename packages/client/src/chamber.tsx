@@ -7,6 +7,8 @@ import { useContext, useState } from 'preact/hooks';
 import type { FoggedView } from '@mandate/core';
 import { UiCtx } from './context';
 import { t, tn, type SessionSnapshot } from './session';
+import { useAsText } from './settings';
+import { PartySeats } from './textview';
 import { Empty, Hemicycle, humanize, refFor, seatGroups } from './ui';
 import { PartyDot, PartyTag, partyProps, partyStyles } from './party';
 
@@ -21,6 +23,7 @@ export function Chamber({ snap, compact }: { snap: SessionSnapshot; compact?: bo
   const ui = useContext(UiCtx);
   const v = snap.view;
   const L = v.legislature;
+  const asText = useAsText();
   const looks = partyStyles(v);
   const groups = seatGroups(v, looks);
   const [focus, setFocus] = useState<string | null>(null);
@@ -28,15 +31,19 @@ export function Chamber({ snap, compact }: { snap: SessionSnapshot; compact?: bo
   const margin = gov - L.majority;
   return (
     <div class={`chamber${compact ? ' compact' : ''}`}>
-      <Hemicycle
-        groups={groups}
-        size={L.size}
-        majority={L.majority}
-        focus={focus}
-        onFocus={setFocus}
-        onPick={(id) => ui.select(refFor(v, 'party', id))}
-        caption={`${t('ui.desk.government')} ${gov} / ${L.size}`}
-      />
+      {asText ? (
+        <PartySeats v={v} onPick={(tg) => ui.select(tg)} />
+      ) : (
+        <Hemicycle
+          groups={groups}
+          size={L.size}
+          majority={L.majority}
+          focus={focus}
+          onFocus={setFocus}
+          onPick={(id) => ui.select(refFor(v, 'party', id))}
+          caption={`${t('ui.desk.government')} ${gov} / ${L.size}`}
+        />
+      )}
       <p class="chamber-hover" aria-live="polite">
         {focus
           ? (() => {

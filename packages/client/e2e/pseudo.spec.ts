@@ -70,6 +70,8 @@ function scan(): { cut: { text: string; why: string }[]; plain: string[] } {
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const text = (n.textContent ?? '').trim();
     const el = n.parentElement;
+    // For screen readers only: it has no size on purpose.
+    if (el?.closest('.sr-only')) continue;
     if (!text || !el || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
       continue;
     const range = document.createRange();
@@ -154,20 +156,27 @@ async function scanInto(page: Page, where: string, all: Clip[]): Promise<void> {
 /** Interface size, text size, and the window: the usual one, and the smallest the shell allows. */
 const HD = { width: 1920, height: 1080 };
 const SMALLEST = { width: 960, height: 600 };
-for (const [scale, text, viewport] of [
+for (const [scale, text, viewport, asText] of [
   [100, 100, HD],
   [200, 100, HD],
   [100, 200, HD],
   [200, 200, HD],
   [200, 200, SMALLEST],
+  [100, 200, HD, true],
 ] as const) {
-  test(`no text is cut off in the pseudo-locale at ${scale}% interface size, ${text}% text, ${viewport.width} px wide`, async ({
+  test(`no text is cut off in the pseudo-locale at ${scale}% interface size, ${text}% text, ${viewport.width} px wide${asText ? ', drawings as text' : ''}`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await presetSettings(page, { scale, text, calm: true, skipQuiet: false });
+    await presetSettings(page, {
+      scale,
+      text,
+      asText: asText ?? false,
+      calm: true,
+      skipQuiet: false,
+    });
     await page.goto('/');
     const all: Clip[] = [];
 
@@ -206,11 +215,13 @@ for (const [scale, text, viewport] of [
     }
     await scanInto(page, 'desk', all);
     // The action wheel on a party, one category open, then the party's file.
-    const party = page.locator('.tok-party').first();
-    await party.click();
-    await page.locator('.wheel-sector').first().hover();
-    await scanInto(page, 'wheel', all);
-    await page.keyboard.press('Escape');
+    const party = page.locator(asText ? '.map-text button.link' : '.tok-party').first();
+    if (!asText) {
+      await party.click();
+      await page.locator('.wheel-sector').first().hover();
+      await scanInto(page, 'wheel', all);
+      await page.keyboard.press('Escape');
+    }
     await party.press('Enter');
     await scanInto(page, 'file', all);
     await page.keyboard.press('Escape');

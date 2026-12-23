@@ -52,8 +52,10 @@ import { BUILD_ID } from './build-id';
 import { installCrashHandler, live, recovered, type Crash } from './crash';
 import { CrashGuard, CrashScreen } from './crash-screen';
 import { CrashKeys } from './crashtest';
+import { keysTaken } from './dialog';
 import { EventLog } from './event-log';
 import { log } from './log';
+import { Announcer, announcements } from './say';
 import { tauriBackend } from './storage-tauri';
 import { isDesktop, onClosing } from './tauri';
 import {
@@ -252,6 +254,7 @@ function HudTop({
           <span class="lbl">{t('ui.attention')}</span>
           <div
             class="pips"
+            role="img"
             aria-label={`${t('ui.attention')} ${p.attention} ${t('ui.of')} ${p.attentionMax}`}
           >
             {Array.from({ length: p.attentionMax }, (_, i) => (
@@ -601,6 +604,7 @@ function Game({
   const snapRef = useRef(snap);
   snapRef.current = snap;
   const chipN = useRef(0);
+  const [said, setSaid] = useState<{ lines: string[]; n: number }>({ lines: [], n: 0 });
   const showChip = (text: string): void => {
     chipN.current += 1;
     setChip({ text, n: chipN.current });
@@ -638,6 +642,8 @@ function Game({
     snapRef.current = next;
     setSnap(next);
     const after = next.view;
+    const lines = announcements(before, after);
+    if (lines.length > 0) setSaid((s) => ({ lines, n: s.n + 1 }));
     log.tick = after.tick;
     if (
       shouldAutosave(
@@ -722,26 +728,18 @@ function Game({
   };
 
   // Refs (not effect deps) so key presses right after closing a dialog are never dropped.
-  const modal = useRef(false);
-  modal.current = guide || showSettings || paused || savesMode !== null;
   const bare = useRef(true);
   bare.current = scene === 'desk' && !feedOpen;
-  const drawerOpen = useRef(false);
-  drawerOpen.current = target !== null;
   const wheelOpen = useRef(false);
   wheelOpen.current = wheel !== null;
   const armedRef = useRef(false);
   armedRef.current = armed !== null;
-  const settingsOpen = useRef(false);
-  settingsOpen.current = showSettings;
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
         if (armedRef.current) setArmed(null);
         else if (wheelOpen.current) setWheel(null);
-        else if (drawerOpen.current) setTarget(null);
-        else if (settingsOpen.current) setShowSettings(false);
-        else if (!modal.current) {
+        else if (!keysTaken()) {
           if (bare.current) setPaused(true);
           setScene('desk');
           setFeedOpen(false);
@@ -759,7 +757,7 @@ function Game({
         send({ t: 'Debug', payload: { op: 'forceGameOver' } });
         return;
       }
-      if (modal.current || wheelOpen.current) return;
+      if (keysTaken() || wheelOpen.current) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -810,11 +808,8 @@ function Game({
         class={`app hud${scene !== 'desk' ? ' has-window' : ''}${feedOpen ? ' feed-open' : ''}`}
         data-scene={scene}
       >
-        <div
-          class={`board${scene !== 'desk' ? ' dim' : ''}`}
-          aria-hidden={scene !== 'desk' ? 'true' : undefined}
-        >
-          <Vitals v={v} onOpen={() => setScene('briefing')} />
+        <div class={`board${scene !== 'desk' ? ' dim' : ''}`} inert={scene !== 'desk'}>
+          {!settings.asText && <Vitals v={v} onOpen={() => setScene('briefing')} />}
           <PowerMap
             snap={snap}
             lens={lens}
@@ -877,6 +872,7 @@ function Game({
             if (id) setScene('desk');
           }}
         />
+        <Announcer said={said} />
         {target && (
           <>
             <div class="scrim" onClick={() => setTarget(null)} aria-hidden="true" />

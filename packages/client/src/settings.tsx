@@ -4,7 +4,7 @@
  * profile record (storage.ts).
  */
 import { createContext } from 'preact';
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useContext, useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import {
   ACTIONS,
   DEFAULT_KEYS,
@@ -17,6 +17,7 @@ import {
 } from './keys';
 import { t } from './session';
 import { BUILD_ID } from './build-id';
+import { pushLayer, useDialog } from './dialog';
 import { device, type Device } from './storage';
 
 export interface Settings {
@@ -32,6 +33,8 @@ export interface Settings {
   skipQuiet: boolean;
   /** Parties have patterns as well as colours. */
   colorblind: boolean;
+  /** Tables in place of the drawings (textview.tsx). */
+  asText: boolean;
   keys: Keymap;
 }
 
@@ -54,13 +57,16 @@ export function loadSettings(dev: Device = device()): Settings {
     crt: false,
     skipQuiet: true,
     colorblind: false,
+    asText: false,
     keys: { ...DEFAULT_KEYS },
   };
   const raw = dev.profile.settings;
   const kept = (raw && typeof raw === 'object' ? raw : {}) as Partial<
     Record<keyof Settings, unknown>
   >;
-  const flag = (k: 'contrast' | 'calm' | 'crt' | 'skipQuiet' | 'colorblind'): boolean => {
+  const flag = (
+    k: 'contrast' | 'calm' | 'crt' | 'skipQuiet' | 'colorblind' | 'asText',
+  ): boolean => {
     const v = kept[k];
     return typeof v === 'boolean' ? v : base[k];
   };
@@ -79,6 +85,7 @@ export function loadSettings(dev: Device = device()): Settings {
     crt: flag('crt'),
     skipQuiet: flag('skipQuiet'),
     colorblind: flag('colorblind'),
+    asText: flag('asText'),
     keys: readKeys(kept.keys),
   };
 }
@@ -91,6 +98,8 @@ export function saveSettings(s: Settings, dev: Device = device()): Promise<void>
 /** The settings in use, for whatever shows a key. */
 export const SettingsCtx = createContext<Settings | null>(null);
 export const useKeys = (): Keymap => useContext(SettingsCtx)?.keys ?? DEFAULT_KEYS;
+
+export const useAsText = (): boolean => useContext(SettingsCtx)?.asText ?? false;
 
 /** The two sizes together stop here: past it a window holds a few words a line. */
 const SIZES_MAX = 3;
@@ -208,6 +217,9 @@ function Size({
   );
 }
 
+/** Keys that only change another one. */
+const MODIFIERS = ['Shift', 'Control', 'Alt', 'Meta', 'AltGraph'];
+
 /** One row for each action: press the button, then the key it should have. */
 function Controls({ keys, onChange }: { keys: Keymap; onChange: (keys: Keymap) => void }) {
   const [waiting, setWaiting] = useState<Action | null>(null);
@@ -216,10 +228,7 @@ function Controls({ keys, onChange }: { keys: Keymap; onChange: (keys: Keymap) =
   // Before the next key can arrive, not after the next paint.
   useLayoutEffect(() => {
     if (!waiting) return;
-    const onKey = (e: KeyboardEvent): void => {
-      if (['Shift', 'Control', 'Alt', 'Meta', 'AltGraph'].includes(e.key)) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
+    const take = (e: KeyboardEvent): void => {
       setWaiting(null);
       if (e.key === 'Escape') return setNote('');
       const no = refuseKey(e, waiting, keys);
@@ -234,8 +243,13 @@ function Controls({ keys, onChange }: { keys: Keymap; onChange: (keys: Keymap) =
       );
       onChange({ ...keys, [waiting]: key });
     };
-    window.addEventListener('keydown', onKey, { capture: true });
-    return () => window.removeEventListener('keydown', onKey, { capture: true });
+    return pushLayer({
+      gameKeys: false,
+      onKey: (e) => {
+        if (!MODIFIERS.includes(e.key)) take(e);
+        return true;
+      },
+    });
   }, [waiting, keys]);
   return (
     <>
@@ -289,19 +303,11 @@ export function SettingsDialog({
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>('display');
-  const close = useRef(onClose);
-  close.current = onClose;
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      close.current();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-  const toggle = (k: 'contrast' | 'calm' | 'crt' | 'skipQuiet' | 'colorblind', label: string) => (
+  const ref = useDialog<HTMLDivElement>({ onClose });
+  const toggle = (
+    k: 'contrast' | 'calm' | 'crt' | 'skipQuiet' | 'colorblind' | 'asText',
+    label: string,
+  ) => (
     <Toggle
       label={t(label)}
       on={settings[k]}
@@ -310,7 +316,8 @@ export function SettingsDialog({
   );
   return (
     <div
-      class="overlay"
+      ref={ref}
+      class="overlay menu-overlay"
       role="dialog"
       aria-modal="true"
       aria-labelledby="settings-title"
@@ -340,6 +347,7 @@ export function SettingsDialog({
             {isCapped(settings) && <p class="note">{t('ui.settings.capped')}</p>}
             {toggle('contrast', 'ui.settings.contrast')}
             {toggle('colorblind', 'ui.settings.colorblind')}
+            {toggle('asText', 'ui.settings.asText')}
             {toggle('calm', 'ui.settings.calm')}
             {toggle('crt', 'ui.crt')}
             {toggle('skipQuiet', 'ui.settings.skipQuiet')}
@@ -349,7 +357,7 @@ export function SettingsDialog({
         )}
         <p class="build-id">{t('ui.build').replace('{id}', BUILD_ID)}</p>
         <div class="actions-row">
-          <button class="primary" onClick={onClose} autoFocus>
+          <button class="primary" onClick={onClose}>
             {t('ui.close')}
           </button>
         </div>

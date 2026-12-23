@@ -155,6 +155,7 @@ export function ActionWheel({
       >
         <svg
           class="wheel-ring"
+          role="none"
           width={SVG_R * 2}
           height={SVG_R * 2}
           viewBox={`${-SVG_R} ${-SVG_R} ${SVG_R * 2} ${SVG_R * 2}`}
@@ -201,6 +202,7 @@ export function ActionWheel({
 
         <button
           class="wheel-core"
+          role="menuitem"
           style={{
             width: `${WHEEL.core * 2}px`,
             height: `${WHEEL.core * 2}px`,
@@ -323,7 +325,7 @@ function FitList({
       ref={ref}
       class={`wheel-list side-${p.side}`}
       style={{ left: `${p.x + p.dx}px`, top: `${p.y + p.dy}px` }}
-      role="menu"
+      role="group"
       aria-label={label}
     >
       {children}

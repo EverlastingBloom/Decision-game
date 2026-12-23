@@ -46,6 +46,7 @@ const settings: Settings = {
   crt: false,
   skipQuiet: false,
   colorblind: false,
+  asText: false,
   keys: { ...DEFAULT_KEYS, endPhase: 'e' },
 };
 const plain: Codec = { pack: async (s) => s, unpack: async (s) => s };

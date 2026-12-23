@@ -33,7 +33,8 @@
 - **Slice 7f, part 1 done:** a strict content security policy, checked in the release .exe on every screen (D-145).
 - **Slice 8a done:** text size, party patterns for colourblind players, and keys you can change (D-146). In the release .exe, text at 160%, patterns and a changed key were set, used in every room, and still there after a restart, with no page or policy errors.
 - **Slice 8b done:** every word on screen comes from `strings/en.yaml`, counts have their plural forms, and the pseudo scan fails on anything else (D-147). A save from the build before loads in the release .exe.
-- **Next:** 8c (screen reader pass and text views). The developer tools of 7f wait for your answer to Q5.
+- **Slice 8c done, except your part:** every dialog handles focus the same way, a screen reader hears each phase, outcome and decision, the drawings can be shown as tables, and an accessibility scan of every screen finds nothing serious (D-148). Its pass condition is one cycle played with Windows Narrator by a person.
+- **Next:** 8d (visual test harness and frame budget). The developer tools of 7f wait for your answer to Q5.
 
 ## M10: Military and Foreign Policy (plan: D-104)
 
@@ -163,7 +164,8 @@ A release .exe and installer were built on 2026-12-20.
 
 1. Your alpha playtest: a full term in the release .exe (rebuilt 2026-12-23), on Valdoria.
 2. Your decision on the balance bands (Q2, D-144).
-3. Slice 8c of `docs/M11-PLAN.md` (screen reader pass and text views).
+3. One cycle with Windows Narrator in the release .exe (Ctrl + Windows + Enter starts and stops it).
+4. Slice 8d of `docs/M11-PLAN.md` (visual test harness and frame budget).
 
 ## Questions for David
 
