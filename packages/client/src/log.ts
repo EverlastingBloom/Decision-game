@@ -17,6 +17,7 @@ export type LogKind =
   | 'storage'
   | 'cmd.refused'
   | 'longtask'
+  | 'csp'
   | 'log.full'
   | 'error';
 

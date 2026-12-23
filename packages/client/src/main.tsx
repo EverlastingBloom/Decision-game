@@ -1273,6 +1273,10 @@ async function start(root: HTMLElement): Promise<void> {
     content: content.contentHash,
     saves: device().saves.length,
   });
+  // The content policy (tauri.conf.json) stopped something: a bug of ours, or somebody's attempt.
+  document.addEventListener('securitypolicyviolation', (e) =>
+    log.write('csp', { rule: e.effectiveDirective, blocked: e.blockedURI }, 'error'),
+  );
   if (files) void readPanic().then(() => log.open(device()));
   new PerformanceObserver((list) => {
     for (const e of list.getEntries())

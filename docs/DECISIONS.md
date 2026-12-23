@@ -2224,3 +2224,11 @@ The plan puts 6e after 6c and 6d. Its causes turned out to be shared faults, not
 - **Missed on other setups:** the Oracle is under the proposed 70% on Fragile Republic (58%) and on Valdoria under a presidential (59%) or semi-presidential (54%) constitution.
 - **Your choice (Q2),** in the order I would take them: accept the bands as measured and widen section 17 to match; give force and dirty play a source of votes, so approval can weigh more without killing them; or leave both for after your playtest.
 - **Nightly CI** reports the bands for 100 runs per cell as a file. It does not fail on them (`--check` stays off) until the bands are agreed.
+
+## D-145 · M11 slice 7f (part 1): a strict content security policy
+
+- **Policy** (`tauri.conf.json`): everything from the game itself only. No inline styles or scripts, no code made from text, no network. The exceptions are `data:` for portraits and fonts, `blob:` for pictures and sound, and the shell's own channel. The plan's `'unsafe-inline'` for styles was not needed.
+- **Violations** go to the log as errors (`csp`), so a tester's log shows them.
+- **Checked in the release .exe:** all 12 screens, fonts, portraits and a save, with no violation. Code made from text and a call to a web address, both tried on purpose, were blocked and logged.
+- `devCsp` allows what Vite needs. `pnpm desktop:dev` was not run with it.
+- **Open:** the developer tools of 7f wait for Q5 (all seven, or the first three).

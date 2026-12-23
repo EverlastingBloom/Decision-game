@@ -30,7 +30,8 @@
 - **Slice 7d done:** build ID, log, event file, run records, and one crash screen for every kind of failure (D-142). Checked in a crash-test .exe, by script: four kinds of crash, each after a few cycles of a Realpolitik run; every time the last save loaded at the same cycle; `crash:replay` brought the engine error back from the last state and from the first cycle; no user name in any log or report.
 - **Slice 7e done:** a Run Report for every finished run, and a check that nothing happens without a nameable cause (D-143). 1,000 random soak runs of 40 cycles first showed 18 events without one, in 18 runs; with the two missing reasons added, those 18 runs show none. In the release .exe, a run that was ended by force, loaded and then resigned wrote a complete report.
 - **Slice 6f measured, waiting for your sign-off:** the full tables, an unseen-seed check and a clean 2,000-run soak are done (D-144). Competent and Random still win too often, force and dirty too seldom.
-- **Next:** 7f (content security policy, developer tools), then slice 8.
+- **Slice 7f, part 1 done:** a strict content security policy, checked in the release .exe on every screen (D-145).
+- **Next:** the developer tools of 7f (after your answer to Q5), then slice 8.
 
 ## M10: Military and Foreign Policy (plan: D-104)
 
@@ -160,7 +161,7 @@ A release .exe and installer were built on 2026-12-20.
 
 1. Your alpha playtest: a full term in the release .exe (rebuilt 2026-12-23), on Valdoria.
 2. Your decision on the balance bands (Q2, D-144).
-3. Slice 7f of `docs/M11-PLAN.md` (content security policy, developer tools).
+3. Slice 8a of `docs/M11-PLAN.md` (settings, key remapping, colourblind mode).
 
 ## Questions for David
 
