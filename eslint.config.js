@@ -34,6 +34,9 @@ export default tseslint.config(
       '**/dist/**',
       // The pseudo-locale test build (D-126).
       'packages/client/dist-pseudo/**',
+      // The crash-test build and the archived content of releases (D-142).
+      'packages/client/dist-crashtest/**',
+      'archive/**',
       'docs/**',
       'packages/client/playwright-report/**',
       'packages/client/test-results/**',

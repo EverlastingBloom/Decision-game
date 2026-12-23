@@ -44,6 +44,14 @@ export {
 export type { MilitaryView } from './engine/view-military';
 export * from './save';
 export {
+  reproduceCrash,
+  type CrashEngine,
+  type CrashOutcome,
+  type CrashReport,
+  type EngineCall,
+  type RunRecord,
+} from './save/crash';
+export {
   createFlagStore,
   plantFlag,
   decayFlags,

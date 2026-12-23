@@ -2,7 +2,8 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
-  testIgnore: 'pseudo.spec.ts', // the pseudo build has its own config (D-126)
+  // The pseudo (D-126) and crash-test (D-142) builds have their own configs.
+  testIgnore: ['pseudo.spec.ts', 'crash.spec.ts'],
   timeout: 60_000,
   use: {
     baseURL: 'http://localhost:4173',

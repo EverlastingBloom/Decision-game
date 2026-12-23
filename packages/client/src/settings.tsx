@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'preact/hooks';
 import { t } from './session';
+import { BUILD_ID } from './build-id';
 import { device, type Device } from './storage';
 
 export interface Settings {
@@ -167,6 +168,7 @@ export function SettingsDialog({
             <kbd>{t('ui.key.esc')}</kbd> {t('ui.keys.close')}
           </li>
         </ul>
+        <p class="build-id">{t('ui.build').replace('{id}', BUILD_ID)}</p>
         <div class="actions-row">
           <button class="primary" onClick={onClose} autoFocus>
             {t('ui.close')}

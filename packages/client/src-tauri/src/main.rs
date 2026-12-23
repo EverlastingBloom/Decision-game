@@ -79,10 +79,33 @@ fn data_dir(app: &tauri::App) -> Option<PathBuf> {
     })
 }
 
+/// A panic ends the process at once (`panic = "abort"`), so say why first. The page reads the file
+/// at the next start (main.tsx). No path: the source file's folder names whoever built the game.
+fn log_panics(root: PathBuf) {
+    std::panic::set_hook(Box::new(move |info| {
+        let what = info
+            .payload()
+            .downcast_ref::<&str>()
+            .map(|s| s.to_string())
+            .or_else(|| info.payload().downcast_ref::<String>().cloned())
+            .unwrap_or_default();
+        let place = info.location().map_or(String::new(), |l| {
+            let file = l.file().rsplit(['/', '\\']).next().unwrap_or("");
+            format!("{file}:{}", l.line())
+        });
+        let _ = std::fs::create_dir_all(root.join("logs"));
+        let _ = std::fs::write(root.join("logs/panic.txt"), format!("{place} {what}\n"));
+    }));
+}
+
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
-            let store = data_dir(app).ok_or(UNKNOWN).and_then(Store::open);
+            let root = data_dir(app);
+            let store = root.clone().ok_or(UNKNOWN).and_then(Store::open);
+            if let (Some(root), Ok(_)) = (root, &store) {
+                log_panics(root);
+            }
             app.manage(Shell {
                 store,
                 closing: AtomicBool::new(false),

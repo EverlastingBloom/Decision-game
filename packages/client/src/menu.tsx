@@ -16,6 +16,9 @@ import {
   type SaveMeta,
   type SavePolicy,
 } from './saves';
+import { BUILD_ID } from './build-id';
+import { live } from './crash';
+import { log } from './log';
 import { t } from './session';
 import { device } from './storage';
 import { closeWindow, isDesktop } from './tauri';
@@ -56,7 +59,8 @@ const CLOSE_WAIT_MS = 2000;
 /** Close the window, once everything asked for has been stored. */
 export function quitGame(): void {
   const late = new Promise((done) => setTimeout(done, CLOSE_WAIT_MS));
-  void Promise.race([device().settled(), late]).then(closeWindow);
+  const stored = Promise.all([device().settled(), log.flush(), live.events?.flush()]);
+  void Promise.race([stored, late]).then(closeWindow);
 }
 
 /** Shown in place of the game when another copy of it has the files. */
@@ -200,6 +204,7 @@ export function MainMenu({
           )}
         </nav>
         {busy && <p class="menu-busy">{t('ui.menu.loading')}</p>}
+        <p class="build-id">{fill(t('ui.build'), { id: BUILD_ID })}</p>
       </div>
     </div>
   );

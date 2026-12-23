@@ -46,6 +46,12 @@ import {
   storageErrorOf,
   webBackend,
 } from './storage';
+import { BUILD_ID } from './build-id';
+import { installCrashHandler, live, recovered, type Crash } from './crash';
+import { CrashGuard, CrashScreen } from './crash-screen';
+import { CrashKeys } from './crashtest';
+import { EventLog } from './event-log';
+import { log } from './log';
 import { tauriBackend } from './storage-tauri';
 import { isDesktop, onClosing } from './tauri';
 import {
@@ -61,7 +67,9 @@ import {
 import {
   canManualSave,
   deleteRun,
+  isDamaged,
   newRunId,
+  readRun,
   readSave,
   shouldAutosave,
   writeSave,
@@ -77,6 +85,7 @@ import { clampCentre } from './wheel-geom';
 import './style.css';
 // After style.css: the front-of-game screens override a few shared rules (D-119).
 import './menu.css';
+import './crash.css';
 
 const PHASES = ['Briefing', 'Agenda', 'Negotiation', 'Resolution', 'Aftermath'] as const;
 const SCENES = [
@@ -162,8 +171,12 @@ function summaryOf(snap: SessionSnapshot, runId: string): SaveSummary {
     policy: v.difficulty.savePolicy,
     version: STATE_VERSION,
     contentHash: content.contentHash,
+    build: BUILD_ID,
   };
 }
+
+/** `vite build --mode crashtest`: keys that crash the game on purpose (crashtest.tsx). */
+const CRASHTEST = import.meta.env.MODE === 'crashtest';
 
 const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 /** Why the device refused, as a sentence. */
@@ -580,7 +593,16 @@ function Game({
   };
   /** Write a save of the run as it stands now. */
   const persist = async (kind: 'manual' | 'auto', slot: number, at: SessionSnapshot) => {
-    const meta = await writeSave(kind, slot, summaryOf(at, runId), session.save());
+    let meta: SaveMeta;
+    try {
+      meta = await writeSave(kind, slot, summaryOf(at, runId), session.save(), {
+        run: session.record(),
+      });
+    } catch (e) {
+      log.write('save.fail', { kind, code: storageErrorOf(e).code }, 'warn');
+      throw e;
+    }
+    log.write('save.ok', { id: meta.id, bytes: meta.bytes });
     showChip(
       kind === 'manual' ? fill(t('ui.saves.saved'), { n: meta.slot }) : t('ui.saves.autosaved'),
     );
@@ -598,6 +620,7 @@ function Game({
     snapRef.current = next;
     setSnap(next);
     const after = next.view;
+    log.tick = after.tick;
     if (
       shouldAutosave(
         after.difficulty.savePolicy,
@@ -606,10 +629,13 @@ function Game({
       )
     )
       autosave(next);
+    if (after.phase === 'GameOver' && before.phase !== 'GameOver')
+      log.write('run.end', { term: after.term, cycle: after.cycleInTerm });
     // Day 50: one life. A lost run's autosave goes with it.
     if (after.phase === 'GameOver' && after.difficulty.savePolicy === 'singleAutosave')
       void deleteRun(runId);
     if (next.lastErrors.length > 0) {
+      log.write('cmd.refused', { cmd: cmd.t, codes: next.lastErrors.map((e) => e.code) });
       toastN.current += 1;
       setToast({
         text: next.lastErrors.map((e) => errorText(cmd, e)).join(' '),
@@ -954,7 +980,11 @@ interface Run {
  * loaded save; then a run. When a run ends the Post-Mortem keeps its knowledge (storage.ts)
  * and the player is back at the new-game screen.
  */
-function App() {
+function App({
+  resume = [],
+}: {
+  /** Load the first of these that can be, at once. */ resume?: SaveMeta[];
+}) {
   const [screen, setScreen] = useState<'menu' | 'newgame' | 'prologue' | 'game'>('menu');
   const [menuOverlay, setMenuOverlay] = useState<'howto' | 'load' | 'settings' | 'prologue' | null>(
     null,
@@ -967,15 +997,32 @@ function App() {
   const runN = useRef(0);
   // Settings, knowledge and deletions are stored in the background, on any screen.
   useEffect(() => {
-    device().listen((e) =>
-      setAlert(fill(t('ui.storage.error.background'), { reason: storageText(e) })),
-    );
+    device().listen((e) => {
+      log.write('storage', { code: e.code }, 'warn');
+      setAlert(fill(t('ui.storage.error.background'), { reason: storageText(e) }));
+    });
     return () => device().listen(null);
   }, []);
 
   const begin = (session: GameSession, runId: string, fresh: boolean, notice: string | null) => {
     runN.current += 1;
+    const { tick } = session.snapshot().view;
+    void live.events?.flush();
+    const events = isDesktop() ? new EventLog(runId, device()) : null;
+    Object.assign(live, { session, runId, events });
+    if (events) {
+      session.onEvents = (e) => events.write(e);
+      if (!fresh) events.loadedAt(tick);
+    }
+    log.run = runId;
+    log.tick = tick;
     setRun({ session, runId, n: runN.current, fresh, notice });
+  };
+  const leave = (): void => {
+    void live.events?.flush();
+    Object.assign(live, { session: null, runId: null, events: null });
+    log.run = log.tick = null;
+    setRun(null);
   };
 
   const start = (c: RunChoice): void => {
@@ -991,6 +1038,8 @@ function App() {
       packId: c.pack,
     });
     begin(session, newRunId(), true, null);
+    const { cleanSlate: _slate, ...choice } = c;
+    log.write('run.start', { ...choice, seed: session.record().setup?.seed ?? null });
     setScreen('prologue');
   };
 
@@ -1006,7 +1055,7 @@ function App() {
       }
       let loaded: LoadedRun;
       try {
-        loaded = GameSession.fromSave(text);
+        loaded = GameSession.fromSave(text, await readRun(m.id));
       } catch (e) {
         return fill(t('ui.saves.error.load'), { reason: errText(e) });
       }
@@ -1016,6 +1065,13 @@ function App() {
         false,
         loaded.warnings.length > 0 ? t('ui.saves.warn.content') : null,
       );
+      log.write('run.load', {
+        id: m.id,
+        savedBy: m.build ?? null,
+        otherRules: loaded.warnings.length > 0,
+        fromFirstCycle: loaded.session.record().setup !== null,
+      });
+      lastLoad = { id: m.id, at: performance.now() };
       setMenuOverlay(null);
       setScreen('game');
       return null;
@@ -1026,6 +1082,16 @@ function App() {
   const loadFromMenu = (m: SaveMeta): void => {
     void load(m).then((err) => setAlert(err));
   };
+  useEffect(() => {
+    void (async () => {
+      let err: string | null = null;
+      for (const m of resume) {
+        err = await load(m);
+        if (!err) return;
+      }
+      setAlert(err);
+    })();
+  }, []);
 
   let body;
   if (screen === 'game' && run) {
@@ -1040,11 +1106,11 @@ function App() {
         setSettings={setSettings}
         onNewRun={() => {
           setKnowledge(loadKnowledge());
-          setRun(null);
+          leave();
           setScreen('newgame');
         }}
         onExit={() => {
-          setRun(null);
+          leave();
           setScreen('menu');
         }}
         onLoad={load}
@@ -1098,6 +1164,7 @@ function App() {
   }
   return (
     <>
+      {CRASHTEST && <CrashKeys />}
       {body}
       {alert && (
         <div class="toast" role="alert">
@@ -1111,16 +1178,99 @@ function App() {
   );
 }
 
+// ---------------------------------------------------------------------------------------------
+// Start, and starting again after a crash (D-142)
+// ---------------------------------------------------------------------------------------------
+
+/** A save that crashes this soon after it was loaded is not offered again. */
+const CRASH_SOON_MS = 10_000;
+/** Tasks longer than this are worth a line in the log. */
+const LONG_TASK_MS = 200;
+let lastLoad: { id: string; at: number } | null = null;
+const crashedSaves = new Set<string>();
+
+function mount(root: HTMLElement, page: ComponentChildren): void {
+  // A clean tree each time: what crashed may not be able to unmount.
+  try {
+    render(null, root);
+  } catch {
+    root.replaceChildren();
+  }
+  render(page, root);
+}
+
+function showCrash(root: HTMLElement, c: Crash): void {
+  if (lastLoad && performance.now() - lastLoad.at < CRASH_SOON_MS) crashedSaves.add(lastLoad.id);
+  lastLoad = null;
+  const saves = device().saves.filter(
+    (m) => m.runId === c.runId && !isDamaged(m) && !crashedSaves.has(m.id),
+  );
+  const again = (resume: SaveMeta[]) => (): void => {
+    Object.assign(live, { session: null, runId: null, events: null });
+    recovered();
+    mount(
+      root,
+      <CrashGuard>
+        <App resume={resume} />
+      </CrashGuard>,
+    );
+  };
+  mount(
+    root,
+    <CrashScreen
+      crash={c}
+      onLoadLast={saves.length > 0 ? again(saves) : null}
+      onMenu={again([])}
+    />,
+  );
+}
+
+/** What the shell wrote if it failed the last time (main.rs). */
+async function readPanic(): Promise<void> {
+  const { backend } = device();
+  try {
+    const text = await backend.read(PANIC);
+    if (!text) return;
+    log.write('panic', { text }, 'error');
+    await backend.remove(PANIC);
+  } catch {
+    // Nothing to report, or nothing that can be read.
+  }
+}
+const PANIC = 'logs/panic.txt';
+
+async function start(root: HTMLElement): Promise<void> {
+  const places = { keys: legacyWebStore };
+  const files = isDesktop();
+  installCrashHandler({ keepFiles: files, show: (c) => showCrash(root, c) });
+  await hydrate(
+    files ? tauriBackend() : webBackend(),
+    files ? { ...places, web: webBackend() } : places,
+  );
+  if (device().busy) {
+    render(<AlreadyRunning />, root);
+    return;
+  }
+  log.write('boot', {
+    rules: content.rulesHash,
+    content: content.contentHash,
+    saves: device().saves.length,
+  });
+  if (files) void readPanic().then(() => log.open(device()));
+  new PerformanceObserver((list) => {
+    for (const e of list.getEntries())
+      if (e.duration >= LONG_TASK_MS) log.write('longtask', { ms: Math.round(e.duration) });
+  }).observe({ entryTypes: ['longtask'] });
+  render(
+    <CrashGuard>
+      <App />
+    </CrashGuard>,
+    root,
+  );
+  installGameScrollbars(root);
+}
+
 onClosing(quitGame);
 installDesktopFeel({ blockKeys: import.meta.env.PROD, dev: import.meta.env.DEV });
 const root = document.getElementById('app');
-if (root) {
-  const places = { keys: legacyWebStore };
-  void hydrate(
-    isDesktop() ? tauriBackend() : webBackend(),
-    isDesktop() ? { ...places, web: webBackend() } : places,
-  ).finally(() => {
-    render(device().busy ? <AlreadyRunning /> : <App />, root);
-    installGameScrollbars(root);
-  });
-}
+if (root) void start(root);

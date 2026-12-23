@@ -12,6 +12,7 @@
  * Statesman, an autosave every phase on Realpolitik, and one autosave and no manual saves on
  * Day 50. Observer and Statesman also keep a checkpoint at the start of each term.
  */
+import type { RunRecord } from '@mandate/core';
 import { device, StorageError, storageErrorOf, type Device } from './storage';
 
 export type SavePolicy = 'free' | 'termCheckpoint' | 'autosavePhase' | 'singleAutosave';
@@ -34,6 +35,8 @@ export interface SaveMeta {
   policy: SavePolicy;
   version: number;
   contentHash: string;
+  /** The build that made it (D-142); older saves lack it. */
+  build?: string;
   /** Packed payload length, for the list's "size" hint and quota checks. */
   bytes: number;
   /** The record that holds the payload. */
@@ -50,6 +53,12 @@ export const AUTOSAVES_KEPT = 3;
 export const SAVES_DIR = 'saves/';
 export const SAVES_INDEX = `${SAVES_DIR}index.json`;
 const SAVE_EXT = '.sav';
+/** Beside a payload: the run's setup and commands, packed (crash reports, D-142). Optional. */
+const RUN_EXT = '.run';
+const runFile = (payload: string): string => payload.slice(0, -SAVE_EXT.length) + RUN_EXT;
+const EVENTS_EXT = '.events.jsonl';
+/** Every event of a run (event-log.ts); it goes when the run's last save has gone. */
+export const eventFile = (runId: string): string => `${SAVES_DIR}${runId}${EVENTS_EXT}`;
 /** The record a new payload for `id` goes to: one of two, never the one the saved entry uses. */
 function freeFile(id: string, current: SaveMeta | undefined): string {
   const main = `${SAVES_DIR}${id}${SAVE_EXT}`;
@@ -176,9 +185,8 @@ function surplusAutos(list: SaveMeta[]): SaveMeta[] {
  */
 export async function adoptStrays(dev: Device): Promise<void> {
   const named = new Set(dev.saves.map((m) => m.file));
-  const strays = (await dev.backend.list(SAVES_DIR)).filter(
-    (f) => f.endsWith(SAVE_EXT) && !named.has(f),
-  );
+  const all = await dev.backend.list(SAVES_DIR);
+  const strays = all.filter((f) => f.endsWith(SAVE_EXT) && !named.has(f));
   const found: SaveMeta[] = [];
   const gone: string[] = [];
   for (const file of strays) {
@@ -201,6 +209,16 @@ export async function adoptStrays(dev: Device): Promise<void> {
     for (const m of drop) if (!dev.saves.includes(m)) gone.push(m.file);
   }
   for (const file of gone) await removeQuietly(file, dev);
+
+  // What belongs to a payload or a run that is no longer there.
+  const payloads = new Set(all.filter((f) => f.endsWith(SAVE_EXT)).map(runFile));
+  const runs = new Set(dev.saves.map((m) => eventFile(m.runId)));
+  for (const file of all)
+    if (
+      (file.endsWith(RUN_EXT) && !payloads.has(file)) ||
+      (file.endsWith(EVENTS_EXT) && !runs.has(file))
+    )
+      await dev.backend.remove(file).catch(() => undefined);
 }
 
 /**
@@ -236,8 +254,10 @@ async function dropSaves(gone: (m: SaveMeta) => boolean, dev: Device): Promise<v
 }
 
 /** The index no longer names this payload, so failing to remove it costs only space. */
-const removeQuietly = (file: string, dev: Device): Promise<void> =>
-  dev.backend.remove(file).catch(() => undefined);
+async function removeQuietly(file: string, dev: Device): Promise<void> {
+  await dev.backend.remove(file).catch(() => undefined);
+  await dev.backend.remove(runFile(file)).catch(() => undefined);
+}
 
 /** The most recent readable save of any kind (the main menu's Continue), or null. */
 export function latestSave(dev: Device = device()): SaveMeta | null {
@@ -326,6 +346,8 @@ export class SaveWriteError extends Error {
 }
 
 export interface WriteOptions {
+  /** How the run came to be, kept beside the save. */
+  run?: RunRecord;
   dev?: Device;
   codec?: Codec;
   now?: number;
@@ -360,12 +382,18 @@ export async function writeSave(
       bytes: packed.length,
       file: '',
     };
-    return commit(entry, packed, dev);
+    const run = opts.run ? await codec.pack(JSON.stringify({ savedAt: now, run: opts.run })) : null;
+    return commit(entry, packed, run, dev);
   });
 }
 
 /** Store a packed save: new payload, then the index, then remove what it replaced or pruned. */
-async function commit(entry: SaveMeta, packed: string, dev: Device): Promise<SaveMeta> {
+async function commit(
+  entry: SaveMeta,
+  packed: string,
+  run: string | null,
+  dev: Device,
+): Promise<SaveMeta> {
   const list = dev.saves;
   const replaced = list.find((m) => m.id === entry.id);
   const meta: SaveMeta = { ...entry, file: freeFile(entry.id, replaced) };
@@ -374,6 +402,8 @@ async function commit(entry: SaveMeta, packed: string, dev: Device): Promise<Sav
   for (const m of surplusAutos(kept)) drop.add(m);
   try {
     await storePayload(meta, packed, dev);
+    // Before the index, so a listed save has it. The save is good without it.
+    if (run) await dev.backend.write(runFile(meta.file), run).catch(() => undefined);
     await writeIndex(
       kept.filter((m) => !drop.has(m)),
       dev,
@@ -399,6 +429,29 @@ export async function readSave(
     const err = storageErrorOf(e);
     if (err.code === 'corrupt' || err.code === 'missing') markDamaged(id, true, dev);
     throw err;
+  }
+}
+
+/** The record beside a save, or null: an older build made it, or it is not this save's. */
+export async function readRun(
+  id: string,
+  opts: { dev?: Device; codec?: Codec } = {},
+): Promise<RunRecord | null> {
+  const dev = opts.dev ?? device();
+  const meta = dev.saves.find((m) => m.id === id);
+  if (!meta) return null;
+  try {
+    const packed = await dev.inOrder(() => dev.backend.read(runFile(meta.file)));
+    if (!packed) return null;
+    const kept = JSON.parse(await (opts.codec ?? gzipCodec).unpack(packed)) as {
+      savedAt?: number;
+      run?: RunRecord;
+    };
+    return kept.savedAt === meta.savedAt && kept.run?.v === 1 && Array.isArray(kept.run.commands)
+      ? kept.run
+      : null;
+  } catch {
+    return null;
   }
 }
 

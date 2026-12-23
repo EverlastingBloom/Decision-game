@@ -13,11 +13,14 @@ import {
   type Command,
   type CommandError,
   type Engine,
+  type EngineCall,
   type FoggedView,
   type DossierInspector,
   type GameEvent,
   type KnowledgeBase,
+  type NewGameSetup,
   type OddsPreview,
+  type RunRecord,
   type TargetRef,
 } from '@mandate/core';
 import { pseudoLocalize } from './pseudo';
@@ -61,8 +64,14 @@ export class GameSession {
   private lastErrors: CommandError[] = [];
   /** Odds previews for the current state, shared by the map, wheel and drawer (D-109). */
   private oddsCache = new Map<string, OddsPreview | null>();
+  /** What the engine is being asked right now; still set after it threw (crash.ts). */
+  during: EngineCall | null = null;
+  /** Hears every event of the run, in order (the event log beside the saves). */
+  onEvents: ((events: readonly GameEvent[]) => void) | null = null;
+  private readonly setup: NewGameSetup | null;
+  private readonly commands: Command[];
 
-  constructor(opts: RunOptions | { loaded: OpaqueState }) {
+  constructor(opts: RunOptions | { loaded: OpaqueState; run: RunRecord | null }) {
     // Dev builds allow debug commands (the dev-only run-end key); release builds never do.
     this.engine = createEngine(content, {
       validate: import.meta.env.DEV,
@@ -70,9 +79,12 @@ export class GameSession {
     });
     if ('loaded' in opts) {
       this.state = opts.loaded;
+      this.setup = opts.run?.setup ?? null;
+      this.commands = opts.run?.commands.slice() ?? [];
       return;
     }
-    this.state = this.engine.init({
+    this.commands = [];
+    this.setup = {
       seed: opts.seed,
       templateId: opts.templateId ?? content.nations[0]?.id ?? 'valdoria',
       difficulty: {
@@ -85,19 +97,33 @@ export class GameSession {
       packId: opts.packId ?? null,
       // M9: what earlier runs taught you, and the legend they left (section 17).
       ...(opts.knowledge ? { knowledge: opts.knowledge } : {}),
-    });
+    };
+    this.state = this.engine.init(this.setup);
+  }
+
+  /** One call into the engine. When it throws, `during` says what was asked. */
+  private ask<T>(call: EngineCall, run: () => T): T {
+    this.during = call;
+    const answer = run();
+    this.during = null;
+    return answer;
+  }
+
+  /** How this run came to be, for the file beside its saves and for crash reports. */
+  record(): RunRecord {
+    return { v: 1, setup: this.setup, commands: this.commands.slice() };
   }
 
   /**
    * Start from saved text (section 19). Older saves migrate; one made under other rules
    * loads with a warning (D-121). Throws SaveError when the text cannot be a run, or when the run
-   * needs content this build no longer has.
+   * needs content this build no longer has. `run` is the record kept beside the save, if any.
    */
-  static fromSave(text: string): LoadedRun {
+  static fromSave(text: string, run: RunRecord | null = null): LoadedRun {
     const { save, warnings } = deserializeSave(text, {
       content,
     });
-    const session = new GameSession({ loaded: save.state });
+    const session = new GameSession({ loaded: save.state, run });
     // Building the view reads what the screens will: a damaged save fails here, not mid-game.
     try {
       session.snapshot();
@@ -118,9 +144,11 @@ export class GameSession {
   }
 
   send(cmd: Command): SessionSnapshot {
-    const r = this.engine.dispatch(this.state, cmd);
+    const r = this.ask({ op: 'dispatch', cmd }, () => this.engine.dispatch(this.state, cmd));
     if (r.state !== this.state) this.oddsCache.clear();
     this.state = r.state;
+    if (r.errors.length === 0) this.commands.push(cmd);
+    if (r.events.length > 0) this.onEvents?.(r.events);
     this.lastEvents = r.events;
     this.lastErrors = r.errors;
     return this.snapshot();
@@ -145,7 +173,7 @@ export class GameSession {
     const k = `${verb}|${target.kind}|${String(target.id)}`;
     let p = this.oddsCache.get(k);
     if (p === undefined) {
-      p = this.engine.odds(this.state, verb, target);
+      p = this.ask({ op: 'odds', verb, target }, () => this.engine.odds(this.state, verb, target));
       this.oddsCache.set(k, p);
     }
     return p;
@@ -153,7 +181,7 @@ export class GameSession {
 
   snapshot(): SessionSnapshot {
     return {
-      view: this.engine.view(this.state, 'player'),
+      view: this.ask({ op: 'view' }, () => this.engine.view(this.state, 'player')),
       lastEvents: this.lastEvents,
       lastErrors: this.lastErrors,
     };

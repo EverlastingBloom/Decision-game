@@ -2191,3 +2191,16 @@ The plan puts 6e after 6c and 6d. Its causes turned out to be shared faults, not
 - **Import.** The first start takes the 7b build's records from the WebView, or the older keys if there was no 7b build. A save deleted in 7b does not come back.
 - **Uninstaller:** Tauri's own asks before it deletes app data, and does not by default. Read in the generated script, not tried.
 - **CI:** a `windows-latest` job builds the installer and runs `cargo test` on every push to main. It is the first job that compiles the shell.
+
+## D-142 · M11 slice 7d: build ID, log, and what happens when the game fails
+
+- **Build ID:** version, short commit, and `-dirty` for a tree with changes (`client/scripts/build-id.mjs`). On the main menu, in Settings, and in every save, log line and crash report. `pnpm desktop:build` now ends by keeping the build's content in `archive/<build id>/bundle.json.gz` (not in git), so a report can be played on the rules that made it.
+- **Log:** `logs/<start>.jsonl`, one JSON line each, ten files of 5 MB, the last 500 lines in memory. It says what the program did, never what the world hides. Every line passes `scrub`, which removes the user name from any home path. A log that cannot be written stays silent.
+- **Events:** `saves/<run>.events.jsonl` holds every event of a run (about 19 KB a cycle). It has the hidden truth and no screen reads it. A load adds an `@loaded` line, because what follows replaces what came after that save. It goes at the next start once the run has no save left.
+- **Run record:** `<save>.run` beside each payload has the setup and every accepted command. A loaded run can therefore still be played from its first cycle. It carries the save's time, so a stale one is never used; without one the save loads as before.
+- **One crash screen for four sources:** the engine, a screen that cannot be drawn, an uncaught error, an unhandled promise. Only the first error counts. A failed write is not a crash. The screen offers the run's newest save that loads, the main menu, and the report's name. A save that crashes within 10 seconds of its load is not offered again; the one before it is. Day 50's single autosave is never touched by this path.
+- **Report:** `crash/<time>.json`, the newest five, plain text and not packed as the plan had it, so a tester can read what they send (about 250 KB). `pnpm crash:replay <file>` repeats the failure on the last good state and from the first cycle.
+- **If nothing can be drawn,** `index.html` has a fixed message. CSS alone shows it after 12 seconds of an empty page, so it works when no script runs.
+- **A panic in the shell** leaves `logs/panic.txt`; the next start moves it into the log.
+- **`pnpm test:crash`** runs a special build (`--mode crashtest`) with keys for each kind of crash. The release bundle has none of them.
+- **Not in a report:** nothing the player types is logged. A report's commands can hold a bill title, if one is ever typed; today no screen lets you.

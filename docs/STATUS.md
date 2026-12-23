@@ -27,6 +27,7 @@
 - **Slice 6d done, one band open:** approval now decides elections, more on harder tiers, and old popularity fades faster. Competent is still over its band on Statesman (D-139). Cascade coupling, a tier number nothing read, now works.
 - **Slice 7b done:** one storage device with typed failures behind every save and setting, an index that rebuilds itself, and a one-time import of older builds' records (D-140). Checked in the release .exe (built 2026-12-23): a manual save and the autosaves of an older build were imported, one loaded with the version notice and played on five cycles, no page errors.
 - **Slice 7c done:** saves and settings are files in `%APPDATA%\com.mandate.game` (D-141). Checked in the release .exe built 2026-12-23, by script, on scratch folders: records of older builds became files; ended 8 times during Realpolitik autosaves, it loaded the newest or the one before each time and kept exactly three autosaves; the window's X waited for the save; a save filled with zeros was marked damaged, refused with a sentence, and passed over by Continue; a write-protected folder gave a sentence and play went on; a second copy refused to start. No page errors. The uninstaller was read, not run.
+- **Slice 7d done:** build ID, log, event file, run records, and one crash screen for every kind of failure (D-142). Checked in a crash-test .exe, by script: four kinds of crash, each after a few cycles of a Realpolitik run; every time the last save loaded at the same cycle; `crash:replay` brought the engine error back from the last state and from the first cycle; no user name in any log or report.
 - **Next:** the full table for every setup, then 6f (soak, nightly balance job, your sign-off).
 
 ## M10: Military and Foreign Policy (plan: D-104)
@@ -149,7 +150,7 @@ A release .exe and installer were built on 2026-12-20.
 
 - **Three setups cannot be won** (D-134): Ardesh, Sarvenia and Fragile Republic. All three can be chosen on the new-game screen.
 - **Balance is outside its bands** on Valdoria too: Competent survives too often on every tier, and the force habit never survives.
-- **No crash handling and no log file:** if the .exe fails, there is nothing to send. Note what you did and the world seed.
+- **If the .exe fails,** the report is in `%APPDATA%\com.mandate.game\crash` and the log in `logs` beside it. Nothing is sent; pass the files on yourself.
 - **Performance varies between runs.** Seed 2 alone reached a p95 of 63.5 ms in the bench above, on a machine that may have been busy. D-124 measured 17.1 ms.
 - **Post-mortem gap.** A scenario started by a request (a law or a sprout asking for it) is not credited to the choice that asked (D-072).
 

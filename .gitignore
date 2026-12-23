@@ -1,6 +1,8 @@
 node_modules/
 dist/
 dist-pseudo/
+dist-crashtest/
+archive/
 coverage/
 *.log
 .DS_Store

@@ -1,0 +1,42 @@
+/* The crash screen (crash-screen.tsx) and the last-resort message in index.html (D-142). */
+.crash h1 {
+  font-family: var(--pixel);
+  font-weight: 400;
+  margin: 0;
+  color: var(--amber);
+}
+.crash .note {
+  overflow-wrap: anywhere;
+}
+.crash-stack {
+  max-height: 30vh;
+  overflow: auto;
+  font-size: 12px;
+}
+
+#fallback {
+  display: none;
+  position: fixed;
+  inset: 0;
+  place-content: center;
+  text-align: center;
+  padding: 24px;
+}
+#fallback.now {
+  display: grid;
+}
+/* The page never drew anything: no script is needed to say so. */
+#app:empty + #fallback {
+  display: grid;
+  visibility: hidden;
+  animation: fallback 0s 12s forwards;
+}
+@keyframes fallback {
+  to {
+    visibility: visible;
+  }
+}
+.build-id {
+  font-size: 12px;
+  opacity: 0.7;
+}

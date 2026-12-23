@@ -58,6 +58,9 @@ jobs:
         run: pnpm test:pseudo
         env:
           CI: 'true'
+      # Every kind of crash ends on the crash screen, and its last save loads (D-142).
+      - name: Crash screen
+        run: pnpm test:crash
 
   # The full milestone gates and statistical band tests (D-108): on main, nightly and on demand.
   gates:
