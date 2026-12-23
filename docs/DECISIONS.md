@@ -2166,3 +2166,14 @@ The plan puts 6e after 6c and 6d. Its causes turned out to be shared faults, not
 - **Sarvenia and Fragile Republic**, harder after this, eased in their own files: volatility 24 to 36 and deficit 2.0 to 3.6 for Sarvenia; unrest +4 and trust -3 (were +8 and -6) for the pack.
 - **`--key=value`** now works in every sim script. It used to be dropped without a word, so `--pack=x` measured Valdoria.
 - **Left for you (Q2):** Competent on Statesman is still over its band, and the Oracle wins Fragile Republic about 59% of the time, under the proposed 70%. The pack is meant to be the hardest setup.
+
+## D-140 · M11 slice 7b: one device behind every save and setting
+
+- **`StorageBackend`** (`client/src/storage.ts`) is the device: named records, asynchronous calls, and a `StorageError` with a code (`full`, `denied`, `missing`, `corrupt`, `unknown`) for every failure. Each code has its own sentence. It replaces the synchronous `StorageAdapter`, whose web version swallowed errors.
+- **`Device`** sits on top. It keeps the profile and the save list in memory, so screens still read at once, and sends all writes through one queue in the order they were asked for. `hydrate` fills it before the first screen.
+- **Deviation from section 19.** The spec names `WebIndexedDB` for the web build. The game ships only as an .exe (D-053), so the dev browser keeps `localStorage` behind `webBackend`, and slice 7c gives the .exe files.
+- **Records:** `profile.json` (settings and the KnowledgeBase), `saves/index.json`, `saves/<id>.sav`. A payload's first line repeats its metadata, so a lost or damaged index is rebuilt from the payloads.
+- **Old records** (`mandate.settings`, `mandate.crt`, `mandate.knowledge.v1`, `mandate.saves.*`) are imported at the first start: written, read back, and only then marked done in the profile. The old keys stay for one release. If the device fills up part way, what fitted is kept and the next start finishes.
+- **A profile that could not be read is never overwritten unseen.** The next write looks again first and keeps what this session did not set.
+- **Failures nobody was waiting for** (settings, knowledge, a deletion) now show in the same toast as save errors. They used to vanish. Quit to desktop waits for the queue.
+- **Tests** run on both backends through one table (`client/test/backends.ts`). Playwright's main config now uses Edge locally, as the pseudo scan does.

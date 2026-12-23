@@ -1,18 +1,18 @@
 /**
- * Run saves (section 19): manual slots and rotating autosaves, kept through the StorageAdapter.
+ * Run saves (section 19): manual slots and rotating autosaves, one record each on the device.
  *
  * A save is the canonical `{ version, contentHash, rulesHash, seed, state }` text from core, gzipped and
- * base64-encoded (section 19: compress for storage). An index record lists every save's metadata so
- * menus can show the list without unpacking a run. A save never touches the one it replaces: the
- * payload goes to a key the index does not use, both writes are read back, and only then is the
- * old payload removed (the key-value stand-in for "write to a temp file and rename"). A write that
- * fails at any point leaves every earlier save as it was.
+ * base64-encoded (section 19: compress for storage), under a first line with its metadata. The
+ * index record repeats every save's metadata so menus can show the list without opening a run; if
+ * it is lost, those first lines rebuild it. A save never touches the one it replaces: the payload
+ * goes to a name the index does not use, then the index is written, and only then is the old
+ * payload removed. A write that fails at any point leaves every earlier save as it was.
  *
  * The tier's save policy (section 17) decides what is allowed: manual saves on Observer and
  * Statesman, an autosave every phase on Realpolitik, and one autosave and no manual saves on
  * Day 50. Observer and Statesman also keep a checkpoint at the start of each term.
  */
-import { webStorage, type StorageAdapter } from './storage';
+import { device, StorageError, storageErrorOf, type Device } from './storage';
 
 export type SavePolicy = 'free' | 'termCheckpoint' | 'autosavePhase' | 'singleAutosave';
 export type SaveKind = 'manual' | 'auto';
@@ -36,24 +36,24 @@ export interface SaveMeta {
   contentHash: string;
   /** Packed payload length, for the list's "size" hint and quota checks. */
   bytes: number;
-  /** Where the payload is stored; absent on older entries, which use the id's own key. */
-  dataKey?: string;
+  /** The record that holds the payload. */
+  file: string;
 }
 
 /** What the game knows about a run when it saves (taken from the view, never from the state). */
-export type SaveSummary = Omit<SaveMeta, 'id' | 'kind' | 'slot' | 'savedAt' | 'bytes' | 'dataKey'>;
+export type SaveSummary = Omit<SaveMeta, 'id' | 'kind' | 'slot' | 'savedAt' | 'bytes' | 'file'>;
 
 export const MANUAL_SLOTS = 6;
 /** Section 19: keep the last three autosaves. */
 export const AUTOSAVES_KEPT = 3;
 
-const INDEX_KEY = 'mandate.saves.index.v1';
-const payloadKey = (id: string): string => `mandate.saves.data.${id}`;
-const dataKeyOf = (m: SaveMeta): string => m.dataKey ?? payloadKey(m.id);
-/** The key a new payload for `id` goes to: one of two, never the one the saved entry uses. */
-function freeKey(id: string, current: SaveMeta | undefined): string {
-  const main = payloadKey(id);
-  return current && dataKeyOf(current) === main ? `${main}.b` : main;
+export const SAVES_DIR = 'saves/';
+export const SAVES_INDEX = `${SAVES_DIR}index.json`;
+const SAVE_EXT = '.sav';
+/** The record a new payload for `id` goes to: one of two, never the one the saved entry uses. */
+function freeFile(id: string, current: SaveMeta | undefined): string {
+  const main = `${SAVES_DIR}${id}${SAVE_EXT}`;
+  return current?.file === main ? `${SAVES_DIR}${id}.b${SAVE_EXT}` : main;
 }
 
 export function canManualSave(policy: SavePolicy): boolean {
@@ -80,67 +80,122 @@ export function shouldAutosave(
 // The index
 // ---------------------------------------------------------------------------------------------
 
-export function listSaves(store: StorageAdapter = webStorage): SaveMeta[] {
-  const raw = store.load(INDEX_KEY);
-  if (!raw) return [];
+const newestFirst = (list: SaveMeta[]): SaveMeta[] =>
+  [...list].sort((a, b) => b.savedAt - a.savedAt);
+
+const isMeta = (m: SaveMeta | null | undefined): m is SaveMeta =>
+  !!m && typeof m.id === 'string' && typeof m.savedAt === 'number' && typeof m.file === 'string';
+
+export function listSaves(dev: Device = device()): SaveMeta[] {
+  return dev.saves;
+}
+
+/** Inside a job only. The list in memory changes only once the device has it. */
+async function writeIndex(list: SaveMeta[], dev: Device): Promise<void> {
+  const saves = newestFirst(list);
+  await dev.backend.write(SAVES_INDEX, JSON.stringify({ v: 2, saves }));
+  dev.saves = saves;
+}
+
+/** A stored save: its metadata on the first line, then the packed run. */
+const payloadOf = (meta: SaveMeta, packed: string): string => `${JSON.stringify(meta)}\n${packed}`;
+
+function openPayload(text: string, file: string): { meta: SaveMeta; packed: string } | null {
+  const cut = text.indexOf('\n');
+  if (cut < 0) return null;
   try {
-    const list = JSON.parse(raw) as SaveMeta[];
-    if (!Array.isArray(list)) return [];
-    return list
-      .filter((m) => m && typeof m.id === 'string' && typeof m.savedAt === 'number')
-      .sort((a, b) => b.savedAt - a.savedAt);
+    const meta = { ...(JSON.parse(text.slice(0, cut)) as SaveMeta), file };
+    return isMeta(meta) ? { meta, packed: text.slice(cut + 1) } : null;
   } catch {
-    return [];
+    return null;
   }
 }
 
-/** Write a value and read it back: a full store drops a write silently through the adapter. */
-function writeChecked(key: string, value: string, store: StorageAdapter): boolean {
-  store.save(key, value);
-  return store.load(key) === value;
+/** Inside a job only. Store a packed save under `meta.file` and check that it can be read back. */
+export async function storePayload(meta: SaveMeta, packed: string, dev: Device): Promise<void> {
+  const text = payloadOf(meta, packed);
+  await dev.backend.write(meta.file, text);
+  if ((await dev.backend.read(meta.file)) !== text) throw new StorageError('corrupt', meta.file);
 }
 
-function writeIndex(list: SaveMeta[], store: StorageAdapter): boolean {
-  return writeChecked(INDEX_KEY, JSON.stringify(list), store);
-}
-
-/** Take saves off the index, then remove their payloads (kept if the index cannot be written). */
-function dropSaves(gone: (m: SaveMeta) => boolean, store: StorageAdapter): void {
-  const list = listSaves(store);
-  const drop = list.filter(gone);
-  if (drop.length === 0) return;
-  const kept = list.filter((m) => !drop.includes(m));
-  if (writeIndex(kept, store)) for (const m of drop) store.remove(dataKeyOf(m));
+/** Inside a job only. Add saves to the index (the import of older builds' saves). */
+export async function indexSaves(add: SaveMeta[], dev: Device): Promise<void> {
+  if (add.length > 0) await writeIndex([...dev.saves, ...add], dev);
 }
 
 /**
- * Save work runs one job at a time, in the order it was asked for. Packing is asynchronous, so
- * two quick autosaves could otherwise finish in the wrong order and prune the newer one.
+ * Fill the save list from the device. A missing or unreadable index is rebuilt from the first
+ * line of every payload; a payload that cannot be read is left alone and out of the list.
  */
-let tail: Promise<unknown> = Promise.resolve();
-function inOrder<T>(job: () => T | Promise<T>): Promise<T> {
-  const run = tail.then(job);
-  tail = run.catch(() => undefined);
-  return run;
+export async function loadSaveIndex(dev: Device): Promise<void> {
+  const parsed = await dev.backend
+    .read(SAVES_INDEX)
+    .then((raw) => (raw ? (JSON.parse(raw) as { v?: number; saves?: SaveMeta[] } | null) : null))
+    .catch(() => null);
+  if (parsed?.v === 2 && Array.isArray(parsed.saves)) {
+    dev.saves = newestFirst(parsed.saves.filter(isMeta));
+    return;
+  }
+  const found = new Map<string, SaveMeta>();
+  try {
+    for (const file of await dev.backend.list(SAVES_DIR)) {
+      if (!file.endsWith(SAVE_EXT)) continue;
+      const text = await dev.backend.read(file).catch(() => null);
+      const meta = text ? openPayload(text, file)?.meta : null;
+      // An overwrite cut short leaves two payloads for one slot: the newer one is whole too.
+      if (meta && meta.savedAt >= (found.get(meta.id)?.savedAt ?? -Infinity))
+        found.set(meta.id, meta);
+    }
+    dev.saves = newestFirst([...found.values()]);
+    if (found.size > 0) await writeIndex(dev.saves, dev);
+  } catch (e) {
+    dev.report(e);
+  }
 }
+
+/** Inside a job only. Take saves off the index, then remove their payloads. */
+async function dropSaves(gone: (m: SaveMeta) => boolean, dev: Device): Promise<void> {
+  const drop = dev.saves.filter(gone);
+  if (drop.length === 0) return;
+  await writeIndex(
+    dev.saves.filter((m) => !drop.includes(m)),
+    dev,
+  );
+  for (const m of drop) await removeQuietly(m.file, dev);
+}
+
+/** The index no longer names this payload, so failing to remove it costs only space. */
+const removeQuietly = (file: string, dev: Device): Promise<void> =>
+  dev.backend.remove(file).catch(() => undefined);
 
 /** The most recent save of any kind (the main menu's Continue), or null. */
-export function latestSave(store: StorageAdapter = webStorage): SaveMeta | null {
-  return listSaves(store)[0] ?? null;
+export function latestSave(dev: Device = device()): SaveMeta | null {
+  return dev.saves[0] ?? null;
 }
 
-export function deleteSave(id: string, store: StorageAdapter = webStorage): void {
-  dropSaves((m) => m.id === id, store);
+/** Throws a StorageError when the device refuses; the save is then still there. */
+export function deleteSave(id: string, dev: Device = device()): Promise<void> {
+  return dev.inOrder(() => dropSaves((m) => m.id === id, dev));
 }
 
 /**
- * Drop every save of a run (Day 50: a lost run cannot be reloaded): at once, and again after any
- * save still being written, which would otherwise bring the run back.
+ * Drop every save of a run (Day 50: a lost run cannot be reloaded), after any save of it still
+ * being written, which would otherwise bring the run back. It leaves the menus at once.
  */
-export function deleteRun(runId: string, store: StorageAdapter = webStorage): Promise<void> {
-  const drop = (): void => dropSaves((m) => m.runId === runId, store);
-  drop();
-  return inOrder(drop);
+export function deleteRun(runId: string, dev: Device = device()): Promise<void> {
+  const mine = (m: SaveMeta): boolean => m.runId === runId;
+  const hidden = dev.saves.filter(mine);
+  dev.saves = dev.saves.filter((m) => !mine(m));
+  return dev.inOrder(async () => {
+    // Put back what was hidden, so the drop writes the index and removes the payloads.
+    dev.saves = [...dev.saves, ...hidden.filter((h) => !dev.saves.some((m) => m.id === h.id))];
+    try {
+      await dropSaves(mine, dev);
+    } catch (e) {
+      dev.saves = dev.saves.filter((m) => !mine(m));
+      dev.report(e);
+    }
+  });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -189,6 +244,7 @@ export const gzipCodec: Codec = {
 // Writing and reading
 // ---------------------------------------------------------------------------------------------
 
+/** A save the rules do not allow (the menus never offer one). Device failures are StorageErrors. */
 export class SaveWriteError extends Error {
   constructor(message: string) {
     super(message);
@@ -197,7 +253,7 @@ export class SaveWriteError extends Error {
 }
 
 export interface WriteOptions {
-  store?: StorageAdapter;
+  dev?: Device;
   codec?: Codec;
   now?: number;
 }
@@ -213,33 +269,33 @@ export async function writeSave(
   text: string,
   opts: WriteOptions = {},
 ): Promise<SaveMeta> {
-  const store = opts.store ?? webStorage;
+  const dev = opts.dev ?? device();
   const codec = opts.codec ?? gzipCodec;
   const now = opts.now ?? Date.now();
   if (kind === 'manual' && !canManualSave(summary.policy))
     throw new SaveWriteError('manual saves are off at this difficulty');
   if (kind === 'manual' && (slot < 1 || slot > MANUAL_SLOTS))
     throw new SaveWriteError(`no manual slot ${slot}`);
-  return inOrder(async () => {
+  return dev.inOrder(async () => {
     const packed = await codec.pack(text);
-    const meta: SaveMeta = {
+    const entry: SaveMeta = {
       ...summary,
       id: kind === 'manual' ? `slot${slot}` : `auto-${summary.runId}-${now.toString(36)}`,
       kind,
       slot: kind === 'manual' ? slot : 0,
       savedAt: now,
       bytes: packed.length,
+      file: '',
     };
-    return commit(meta, packed, store);
+    return commit(entry, packed, dev);
   });
 }
 
 /** Store a packed save: new payload, then the index, then remove what it replaced or pruned. */
-function commit(entry: SaveMeta, packed: string, store: StorageAdapter): SaveMeta {
-  const list = listSaves(store);
+async function commit(entry: SaveMeta, packed: string, dev: Device): Promise<SaveMeta> {
+  const list = dev.saves;
   const replaced = list.find((m) => m.id === entry.id);
-  const meta: SaveMeta = { ...entry, dataKey: freeKey(entry.id, replaced) };
-  const key = dataKeyOf(meta);
+  const meta: SaveMeta = { ...entry, file: freeFile(entry.id, replaced) };
   const kept = [meta, ...list.filter((m) => m !== replaced)];
   const drop = new Set<SaveMeta>(replaced ? [replaced] : []);
   if (meta.kind === 'auto') {
@@ -248,33 +304,38 @@ function commit(entry: SaveMeta, packed: string, store: StorageAdapter): SaveMet
     for (const m of autos.filter((m) => m.runId === meta.runId).slice(keepForRun)) drop.add(m);
     for (const m of autos.filter((m) => !drop.has(m)).slice(AUTOSAVES_KEPT)) drop.add(m);
   }
-  if (
-    !writeChecked(key, packed, store) ||
-    !writeIndex(
+  try {
+    await storePayload(meta, packed, dev);
+    await writeIndex(
       kept.filter((m) => !drop.has(m)),
-      store,
-    )
-  ) {
-    store.remove(key);
-    throw new SaveWriteError('the save could not be written (storage full or unavailable)');
+      dev,
+    );
+  } catch (e) {
+    await removeQuietly(meta.file, dev);
+    throw storageErrorOf(e);
   }
-  for (const m of drop) store.remove(dataKeyOf(m));
+  for (const m of drop) await removeQuietly(m.file, dev);
   return meta;
 }
 
-/** The canonical save text, or null when the save is gone or unreadable. */
+/** The canonical save text. Throws a StorageError: `missing`, `corrupt`, or the device's own. */
 export async function readSave(
   id: string,
-  opts: { store?: StorageAdapter; codec?: Codec } = {},
-): Promise<string | null> {
-  const store = opts.store ?? webStorage;
-  const meta = listSaves(store).find((m) => m.id === id);
-  const packed = store.load(meta ? dataKeyOf(meta) : payloadKey(id));
-  if (!packed) return null;
+  opts: { dev?: Device; codec?: Codec } = {},
+): Promise<string> {
+  const dev = opts.dev ?? device();
+  // In turn: an autosave still being written may be about to replace this very payload.
+  const packed = await dev.inOrder(async () => {
+    const file = dev.saves.find((m) => m.id === id)?.file;
+    const text = file ? await dev.backend.read(file) : null;
+    if (!file || text === null) throw new StorageError('missing', id);
+    return openPayload(text, file)?.packed;
+  });
+  if (!packed) throw new StorageError('corrupt', id);
   try {
     return await (opts.codec ?? gzipCodec).unpack(packed);
   } catch {
-    return null;
+    throw new StorageError('corrupt', id);
   }
 }
 

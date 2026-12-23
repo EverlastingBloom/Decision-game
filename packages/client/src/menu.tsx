@@ -15,6 +15,7 @@ import {
   type SavePolicy,
 } from './saves';
 import { t } from './session';
+import { device } from './storage';
 import { tf } from './ui';
 
 /** Fill `{name}` placeholders in a string. */
@@ -55,10 +56,13 @@ export function canQuit(): boolean {
   return typeof (window as TauriWindow).__TAURI_INTERNALS__?.invoke === 'function';
 }
 
+/** Close the window, once everything asked for has been stored. */
 function quitGame(): void {
-  void (window as TauriWindow).__TAURI_INTERNALS__?.invoke('plugin:window|close', {
-    label: 'main',
-  });
+  void device()
+    .settled()
+    .then(() =>
+      (window as TauriWindow).__TAURI_INTERNALS__?.invoke('plugin:window|close', { label: 'main' }),
+    );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -470,8 +474,9 @@ export function SavesDialog({
   const manual = new Map(saves.filter((m) => m.kind === 'manual').map((m) => [m.slot, m]));
   const autos = saves.filter((m) => m.kind === 'auto');
   const remove = (m: SaveMeta): void => {
-    deleteSave(m.id);
-    refresh();
+    void deleteSave(m.id)
+      .catch((e: unknown) => device().report(e))
+      .finally(refresh);
   };
   return (
     <div class="overlay menu-overlay" role="dialog" aria-modal="true" aria-labelledby="saves-h">

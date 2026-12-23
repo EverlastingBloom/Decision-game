@@ -1,7 +1,7 @@
 /**
- * Run saves (D-119): slots and autosave rotation through the StorageAdapter, the tier's save
- * policy, gzip packing, and a full round trip through GameSession (a loaded run plays on exactly
- * like the run that was saved).
+ * Run saves (D-119, D-140): slots and autosave rotation, the tier's save policy, gzip packing, a
+ * full round trip through GameSession (a loaded run plays on exactly like the run that was saved),
+ * and what is left when the device fails. The storage tests run on every backend.
  */
 import { SaveError } from '@mandate/core';
 import { describe, expect, it } from 'vitest';
@@ -20,17 +20,9 @@ import {
   type SaveSummary,
 } from '../src/saves';
 import { GameSession } from '../src/session';
-import type { StorageAdapter } from '../src/storage';
-
-function memory(): StorageAdapter & { data: Map<string, string> } {
-  const data = new Map<string, string>();
-  return {
-    data,
-    load: (k) => data.get(k) ?? null,
-    save: (k, v) => void data.set(k, v),
-    remove: (k) => void data.delete(k),
-  };
-}
+import { SAVES_INDEX, loadSaveIndex } from '../src/saves';
+import { StorageError, type Device, type StorageBackend } from '../src/storage';
+import { BACKENDS, broken, deviceOn, payloads } from './backends';
 
 const plain: Codec = { pack: async (s) => s, unpack: async (s) => s };
 
@@ -70,111 +62,147 @@ describe('save policy by tier (section 17)', () => {
   });
 });
 
-describe('slots and autosaves', () => {
+describe.each(BACKENDS)('slots and autosaves (%s)', (_name, open) => {
+  const fresh = (): Device => deviceOn(open());
+  /** Another start of the game on the same device. */
+  const restart = async (dev: Device): Promise<Device> => {
+    const next = deviceOn(dev.backend);
+    await loadSaveIndex(next);
+    return next;
+  };
+
   it('writes, lists newest first, reads back, and overwrites a slot', async () => {
-    const store = memory();
-    await writeSave('manual', 1, summary(), 'one', { store, codec: plain, now: 10 });
-    await writeSave('manual', 2, summary({ term: 2 }), 'two', { store, codec: plain, now: 20 });
-    expect(listSaves(store).map((m) => m.id)).toEqual(['slot2', 'slot1']);
-    expect(latestSave(store)?.term).toBe(2);
-    await writeSave('manual', 1, summary({ term: 3 }), 'three', { store, codec: plain, now: 30 });
-    expect(listSaves(store)).toHaveLength(2);
-    expect(await readSave('slot1', { store, codec: plain })).toBe('three');
+    const dev = fresh();
+    await writeSave('manual', 1, summary(), 'one', { dev, codec: plain, now: 10 });
+    await writeSave('manual', 2, summary({ term: 2 }), 'two', { dev, codec: plain, now: 20 });
+    expect(listSaves(dev).map((m) => m.id)).toEqual(['slot2', 'slot1']);
+    expect(latestSave(dev)?.term).toBe(2);
+    await writeSave('manual', 1, summary({ term: 3 }), 'three', { dev, codec: plain, now: 30 });
+    expect(listSaves(dev)).toHaveLength(2);
+    expect(await readSave('slot1', { dev, codec: plain })).toBe('three');
+    const again = await restart(dev);
+    expect(listSaves(again)).toEqual(listSaves(dev));
+    expect(await readSave('slot1', { dev: again, codec: plain })).toBe('three');
   });
 
   it('refuses manual saves where the tier forbids them, and bad slots', async () => {
-    const store = memory();
+    const dev = fresh();
     await expect(
-      writeSave('manual', 1, summary({ policy: 'autosavePhase' }), 'x', { store, codec: plain }),
+      writeSave('manual', 1, summary({ policy: 'autosavePhase' }), 'x', { dev, codec: plain }),
     ).rejects.toThrow();
-    await expect(
-      writeSave('manual', 99, summary(), 'x', { store, codec: plain }),
-    ).rejects.toThrow();
-    expect(listSaves(store)).toHaveLength(0);
+    await expect(writeSave('manual', 99, summary(), 'x', { dev, codec: plain })).rejects.toThrow();
+    expect(listSaves(dev)).toHaveLength(0);
   });
 
   it('keeps the last three autosaves and one for a single-autosave run', async () => {
-    const store = memory();
+    const dev = fresh();
     for (let i = 1; i <= 5; i++)
-      await writeSave('auto', 0, summary({ cycle: i }), `a${i}`, { store, codec: plain, now: i });
-    const autos = listSaves(store);
+      await writeSave('auto', 0, summary({ cycle: i }), `a${i}`, { dev, codec: plain, now: i });
+    const autos = listSaves(dev);
     expect(autos).toHaveLength(AUTOSAVES_KEPT);
     expect(autos.map((m) => m.cycle)).toEqual([5, 4, 3]);
-    // Pruned payloads are gone from the store, not only from the index.
-    expect([...store.data.keys()].filter((k) => k.includes('.data.'))).toHaveLength(3);
+    // Pruned payloads are gone from the device, not only from the index.
+    expect(await payloads(dev)).toHaveLength(3);
 
     const d50 = summary({ runId: 'run-d', policy: 'singleAutosave' });
-    await writeSave('auto', 0, d50, 'd1', { store, codec: plain, now: 6 });
-    await writeSave('auto', 0, d50, 'd2', { store, codec: plain, now: 7 });
-    expect(listSaves(store).filter((m) => m.runId === 'run-d')).toHaveLength(1);
-    deleteRun('run-d', store);
-    expect(listSaves(store).some((m) => m.runId === 'run-d')).toBe(false);
+    await writeSave('auto', 0, d50, 'd1', { dev, codec: plain, now: 6 });
+    await writeSave('auto', 0, d50, 'd2', { dev, codec: plain, now: 7 });
+    expect(listSaves(dev).filter((m) => m.runId === 'run-d')).toHaveLength(1);
+    const gone = deleteRun('run-d', dev);
+    // Out of the menus at once, and off the device when the queue reaches it.
+    expect(listSaves(dev).some((m) => m.runId === 'run-d')).toBe(false);
+    await gone;
+    expect(listSaves(await restart(dev)).some((m) => m.runId === 'run-d')).toBe(false);
+    expect(await payloads(dev)).toHaveLength(listSaves(dev).length);
   });
 
-  it('fails loudly and keeps the index clean when the store drops a write', async () => {
-    const store = memory();
-    const full: StorageAdapter = { ...store, save: () => undefined };
+  it('keeps the old save in a slot when overwriting it fails, and says why', async () => {
+    const dev = fresh();
+    await writeSave('manual', 1, summary({ term: 1 }), 'old', { dev, codec: plain, now: 10 });
+    const bad = await restart(deviceOn(broken(dev.backend, 'full')));
     await expect(
-      writeSave('manual', 1, summary(), 'x', { store: full, codec: plain }),
-    ).rejects.toThrow();
-    expect(listSaves(store)).toHaveLength(0);
-  });
-
-  it('keeps the old save in a slot when overwriting it fails', async () => {
-    const store = memory();
-    await writeSave('manual', 1, summary({ term: 1 }), 'old', { store, codec: plain, now: 10 });
-    // A full store: every write is dropped silently, as webStorage does over quota.
-    const full: StorageAdapter = { ...store, save: () => undefined };
-    await expect(
-      writeSave('manual', 1, summary({ term: 2 }), 'new', { store: full, codec: plain, now: 20 }),
-    ).rejects.toThrow();
-    expect(listSaves(store).map((m) => [m.id, m.term])).toEqual([['slot1', 1]]);
-    expect(await readSave('slot1', { store, codec: plain })).toBe('old');
+      writeSave('manual', 1, summary({ term: 2 }), 'new', { dev: bad, codec: plain, now: 20 }),
+    ).rejects.toMatchObject({ name: 'StorageError', code: 'full' });
+    for (const d of [bad, await restart(dev)]) {
+      expect(listSaves(d).map((m) => [m.id, m.term])).toEqual([['slot1', 1]]);
+      expect(await readSave('slot1', { dev: d, codec: plain })).toBe('old');
+    }
   });
 
   it('keeps every earlier save when only the index write fails', async () => {
-    const store = memory();
-    await writeSave('manual', 1, summary({ term: 1 }), 'old', { store, codec: plain, now: 1 });
+    const dev = fresh();
+    await writeSave('manual', 1, summary({ term: 1 }), 'old', { dev, codec: plain, now: 1 });
     for (let i = 1; i <= AUTOSAVES_KEPT; i++)
-      await writeSave('auto', 0, summary({ cycle: i }), `a${i}`, {
-        store,
-        codec: plain,
-        now: i + 1,
-      });
-    const before = listSaves(store);
-    const size = store.data.size;
-    const noIndex: StorageAdapter = {
-      ...store,
-      save: (k, v) => (k.includes('.index.') ? undefined : store.save(k, v)),
-    };
-    const opts = { store: noIndex, codec: plain, now: 50 };
+      await writeSave('auto', 0, summary({ cycle: i }), `a${i}`, { dev, codec: plain, now: i + 1 });
+    const before = listSaves(dev);
+    const files = await payloads(dev);
+    const bad = await restart(deviceOn(broken(dev.backend, 'denied', (n) => n === SAVES_INDEX)));
+    const opts = { dev: bad, codec: plain, now: 50 };
     await expect(writeSave('manual', 1, summary({ term: 9 }), 'new', opts)).rejects.toThrow();
     await expect(writeSave('auto', 0, summary({ cycle: 9 }), 'a9', opts)).rejects.toThrow();
-    expect(listSaves(store)).toEqual(before);
-    expect(await readSave('slot1', { store, codec: plain })).toBe('old');
-    for (const m of before) expect(await readSave(m.id, { store, codec: plain })).not.toBeNull();
-    expect(store.data.size).toBe(size); // nothing half-written is left behind
+    await expect(deleteSave('slot1', bad)).rejects.toMatchObject({ code: 'denied' });
+    for (const d of [bad, await restart(dev)]) {
+      expect(listSaves(d)).toEqual(before);
+      expect(await readSave('slot1', { dev: d, codec: plain })).toBe('old');
+      for (const m of before) expect(await readSave(m.id, { dev: d, codec: plain })).toBeTruthy();
+    }
+    expect(await payloads(dev)).toEqual(files); // nothing half-written is left behind
+  });
+
+  it('a crash between the payload and the index leaves the old save readable', async () => {
+    const dev = fresh();
+    await writeSave('manual', 1, summary({ term: 1 }), 'old', { dev, codec: plain, now: 1 });
+    // The process ends at the index write: no error handling, no clean-up.
+    const dies: StorageBackend = {
+      ...dev.backend,
+      write: (n, t) => (n === SAVES_INDEX ? new Promise(() => undefined) : dev.backend.write(n, t)),
+    };
+    const dying = await restart(deviceOn(dies));
+    void writeSave('manual', 1, summary({ term: 2 }), 'new', { dev: dying, codec: plain, now: 2 });
+    await settle();
+    expect(await payloads(dev)).toHaveLength(2);
+    const after = await restart(dev);
+    expect(listSaves(after).map((m) => m.term)).toEqual([1]);
+    expect(await readSave('slot1', { dev: after, codec: plain })).toBe('old');
+    // And the slot still works: the leftover payload is written over, not collected.
+    await writeSave('manual', 1, summary({ term: 3 }), 'third', {
+      dev: after,
+      codec: plain,
+      now: 3,
+    });
+    expect(await payloads(dev)).toHaveLength(1);
+    expect(await readSave('slot1', { dev: after, codec: plain })).toBe('third');
+  });
+
+  it('rebuilds a missing or damaged index from the payloads', async () => {
+    const dev = fresh();
+    await writeSave('manual', 1, summary({ term: 1 }), 'one', { dev, codec: plain, now: 1 });
+    await writeSave('manual', 1, summary({ term: 2 }), 'two', { dev, codec: plain, now: 2 });
+    await writeSave('auto', 0, summary({ cycle: 7 }), 'auto', { dev, codec: plain, now: 3 });
+    const want = listSaves(dev);
+    await dev.backend.write('saves/junk.sav', 'not a save');
+    for (const spoil of [
+      () => dev.backend.remove(SAVES_INDEX),
+      () => dev.backend.write(SAVES_INDEX, '{not json'),
+      () => dev.backend.write(SAVES_INDEX, '[]'),
+    ]) {
+      await spoil();
+      const next = await restart(dev);
+      expect(listSaves(next)).toEqual(want);
+      expect(await readSave('slot1', { dev: next, codec: plain })).toBe('two');
+      expect(await dev.backend.read(SAVES_INDEX)).toContain('slot1');
+    }
   });
 
   it('overwrites a slot again and again without leaving old payloads behind', async () => {
-    const store = memory();
+    const dev = fresh();
     for (let i = 1; i <= 4; i++) {
-      await writeSave('manual', 1, summary({ term: i }), `t${i}`, { store, codec: plain, now: i });
-      expect(await readSave('slot1', { store, codec: plain })).toBe(`t${i}`);
-      expect([...store.data.keys()].filter((k) => k.includes('.data.'))).toHaveLength(1);
+      await writeSave('manual', 1, summary({ term: i }), `t${i}`, { dev, codec: plain, now: i });
+      expect(await readSave('slot1', { dev, codec: plain })).toBe(`t${i}`);
+      expect(await payloads(dev)).toHaveLength(1);
     }
-    deleteSave('slot1', store);
-    expect([...store.data.keys()].filter((k) => k.includes('.data.'))).toHaveLength(0);
-  });
-
-  it('reads saves whose index entry predates the payload key', async () => {
-    const store = memory();
-    await writeSave('manual', 2, summary(), 'two', { store, codec: plain, now: 1 });
-    const list = listSaves(store).map(({ dataKey: _k, ...m }) => m);
-    store.save('mandate.saves.index.v1', JSON.stringify(list));
-    expect(await readSave('slot2', { store, codec: plain })).toBe('two');
-    await writeSave('manual', 2, summary(), 'two again', { store, codec: plain, now: 2 });
-    expect(await readSave('slot2', { store, codec: plain })).toBe('two again');
+    await deleteSave('slot1', dev);
+    expect(await payloads(dev)).toHaveLength(0);
   });
 
   /** A codec whose packs finish only when released, so tests can choose the order. */
@@ -189,11 +217,11 @@ describe('slots and autosaves', () => {
   const settle = () => new Promise((r) => setTimeout(r, 0));
 
   it('keeps the newest autosave when an older one finishes packing later', async () => {
-    const store = memory();
+    const dev = fresh();
     const codec = heldCodec();
     const d50 = summary({ policy: 'singleAutosave' });
-    const a = writeSave('auto', 0, { ...d50, cycle: 1 }, 'older', { store, codec, now: 1 });
-    const b = writeSave('auto', 0, { ...d50, cycle: 2 }, 'newer', { store, codec, now: 2 });
+    const a = writeSave('auto', 0, { ...d50, cycle: 1 }, 'older', { dev, codec, now: 1 });
+    const b = writeSave('auto', 0, { ...d50, cycle: 2 }, 'newer', { dev, codec, now: 2 });
     await settle();
     codec.release.get('newer')?.();
     await settle();
@@ -201,48 +229,71 @@ describe('slots and autosaves', () => {
     await settle();
     codec.release.get('newer')?.();
     await Promise.all([a, b]);
-    expect(listSaves(store).map((m) => m.cycle)).toEqual([2]);
+    expect(listSaves(dev).map((m) => m.cycle)).toEqual([2]);
   });
 
   it('a run deleted while its autosave is still packing stays deleted (Day 50)', async () => {
-    const store = memory();
+    const dev = fresh();
     const codec = heldCodec();
     const d50 = summary({ runId: 'run-d', policy: 'singleAutosave' });
-    const write = writeSave('auto', 0, d50, 'late', { store, codec, now: 1 });
+    await writeSave('auto', 0, d50, 'first', { dev, codec: plain, now: 1 });
+    const write = writeSave('auto', 0, d50, 'late', { dev, codec, now: 2 });
     await settle();
-    const gone = deleteRun('run-d', store);
+    const gone = deleteRun('run-d', dev);
     codec.release.get('late')?.();
     await write;
     await gone;
-    expect(listSaves(store)).toEqual([]);
-    expect([...store.data.keys()].filter((k) => k.includes('.data.'))).toEqual([]);
+    expect(listSaves(dev)).toEqual([]);
+    expect(await payloads(dev)).toEqual([]);
   });
 
-  it('ignores an unreadable index', () => {
-    const store = memory();
-    store.save('mandate.saves.index.v1', '{not json');
-    expect(listSaves(store)).toEqual([]);
+  it('settled() waits for everything asked for, in order', async () => {
+    const dev = fresh();
+    const codec = heldCodec();
+    void writeSave('manual', 1, summary(), 'x', { dev, codec, now: 1 });
+    let done = false;
+    const all = dev.settled().then(() => (done = true));
+    await settle();
+    expect(done).toBe(false);
+    codec.release.get('x')?.();
+    await all;
+    expect(listSaves(dev)).toHaveLength(1);
   });
-});
 
-describe('packing and the full round trip', () => {
-  it('gzips and unpacks to the same text', async () => {
-    const text = JSON.stringify({ a: 'x'.repeat(5000), b: [1, 2, 3] });
-    const packed = await gzipCodec.pack(text);
-    expect(packed.startsWith('gz:')).toBe(true);
-    expect(packed.length).toBeLessThan(text.length / 4);
-    expect(await gzipCodec.unpack(packed)).toBe(text);
+  it('tells a missing payload from a damaged one', async () => {
+    const dev = fresh();
+    const text = new GameSession({ seed: 5 }).save();
+    await writeSave('manual', 1, summary(), text, { dev });
+    const file = listSaves(dev)[0]?.file ?? '';
+    const good = (await dev.backend.read(file)) ?? '';
+    const body = good.indexOf('\n') + 1;
+    for (const x of [0.2, 0.5, 0.8]) {
+      // gzip carries a checksum, so one changed character is enough.
+      const at = body + Math.floor((good.length - body) * x);
+      await dev.backend.write(
+        file,
+        good.slice(0, at) + (good[at] === 'A' ? 'B' : 'A') + good.slice(at + 1),
+      );
+      await expect(readSave('slot1', { dev })).rejects.toMatchObject({ code: 'corrupt' });
+    }
+    for (const bad of [good.slice(0, good.length / 2), '', '\0'.repeat(500)]) {
+      await dev.backend.write(file, bad);
+      await expect(readSave('slot1', { dev })).rejects.toMatchObject({ code: 'corrupt' });
+    }
+    await dev.backend.remove(file);
+    await expect(readSave('slot1', { dev })).rejects.toMatchObject({ code: 'missing' });
+    await expect(readSave('slot4', { dev })).rejects.toBeInstanceOf(StorageError);
   });
 
   it('a loaded run plays on exactly like the run that was saved', async () => {
-    const store = memory();
+    const dev = fresh();
     const a = new GameSession({ seed: 11 });
     for (let i = 0; i < 7; i++) a.send({ t: 'AdvancePhase' });
-    await writeSave('manual', 1, summary(), a.save(), { store });
-    const text = await readSave('slot1', { store });
+    await writeSave('manual', 1, summary(), a.save(), { dev });
+    const text = await readSave('slot1', { dev });
     expect(text).toBe(a.save());
 
-    const { session: b, warnings } = GameSession.fromSave(text ?? '');
+    const { session: b, warnings } = GameSession.fromSave(text);
     expect(warnings).toEqual([]);
     expect(b.save()).toBe(a.save());
     for (let i = 0; i < 6; i++) {
@@ -252,19 +303,15 @@ describe('packing and the full round trip', () => {
     expect(b.save()).toBe(a.save());
     expect(b.snapshot().view.phase).toBe(a.snapshot().view.phase);
   });
+});
 
-  it('reports a payload with a damaged byte as unreadable (gzip carries a checksum)', async () => {
-    const store = memory();
-    const text = new GameSession({ seed: 5 }).save();
-    await writeSave('manual', 1, summary(), text, { store });
-    const key = [...store.data.keys()].find((k) => k.includes('.data.')) ?? '';
-    const good = store.data.get(key) ?? '';
-    for (const at of [0.2, 0.5, 0.8].map((x) => Math.floor(good.length * x))) {
-      store.data.set(key, good.slice(0, at) + (good[at] === 'A' ? 'B' : 'A') + good.slice(at + 1));
-      expect(await readSave('slot1', { store })).toBeNull();
-    }
-    store.data.set(key, good.slice(0, good.length / 2));
-    expect(await readSave('slot1', { store })).toBeNull();
+describe('packing', () => {
+  it('gzips and unpacks to the same text', async () => {
+    const text = JSON.stringify({ a: 'x'.repeat(5000), b: [1, 2, 3] });
+    const packed = await gzipCodec.pack(text);
+    expect(packed.startsWith('gz:')).toBe(true);
+    expect(packed.length).toBeLessThan(text.length / 4);
+    expect(await gzipCodec.unpack(packed)).toBe(text);
   });
 
   it('refuses a run the screens cannot show', () => {

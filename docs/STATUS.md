@@ -25,6 +25,7 @@
 - **Slice 6e, part 1 done:** Ardesh, Sarvenia and Fragile Republic can be won. Three of the four causes were shared faults: demands that were always open, an unpaid army that was paid, and foreign money that never ran out (D-137).
 - **Slice 6c done:** donor and military capital have income, so a force or dirty style can be played for a whole run. Speed and spending are in or near their bands; force and dirty are still low on Observer (D-138). Random got stronger and is further over its band.
 - **Slice 6d done, one band open:** approval now decides elections, more on harder tiers, and old popularity fades faster. Competent is still over its band on Statesman (D-139). Cascade coupling, a tier number nothing read, now works.
+- **Slice 7b done:** one storage device with typed failures behind every save and setting, an index that rebuilds itself, and a one-time import of older builds' records (D-140). Checked in the release .exe (built 2026-12-23): a manual save and the autosaves of an older build were imported, one loaded with the version notice and played on five cycles, no page errors. The .exe still stores in WebView2 until 7c.
 - **Next:** the full table for every setup, then 6f (soak, nightly balance job, your sign-off).
 
 ## M10: Military and Foreign Policy (plan: D-104)

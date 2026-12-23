@@ -1,19 +1,16 @@
 /**
- * Display settings go through the StorageAdapter under their existing key, and a damaged or
- * out-of-range record falls back field by field instead of reaching the page.
+ * Display settings live in the profile record, and a damaged or out-of-range one falls back field
+ * by field instead of reaching the page.
  */
 import { describe, expect, it } from 'vitest';
 import { loadSettings, saveSettings, SCALE_MAX, SCALE_MIN, type Settings } from '../src/settings';
-import type { StorageAdapter } from '../src/storage';
+import { hydrate } from '../src/hydrate';
+import { Device, memoryBackend } from '../src/storage';
 
-function memory(raw?: string): StorageAdapter & { data: Map<string, string> } {
-  const data = new Map<string, string>(raw === undefined ? [] : [['mandate.settings', raw]]);
-  return {
-    data,
-    load: (k) => data.get(k) ?? null,
-    save: (k, v) => void data.set(k, v),
-    remove: (k) => void data.delete(k),
-  };
+function stored(settings: unknown): Device {
+  const dev = new Device(memoryBackend());
+  dev.profile.settings = settings;
+  return dev;
 }
 
 const defaults: Settings = {
@@ -24,32 +21,25 @@ const defaults: Settings = {
   skipQuiet: true,
 };
 
-describe('settings through the StorageAdapter', () => {
-  it('round-trips under the key earlier builds used', () => {
-    const m = memory();
+describe('settings in the profile', () => {
+  it('round-trip through the device', async () => {
+    const dev = new Device(memoryBackend());
     const s: Settings = { scale: 150, contrast: true, calm: true, crt: true, skipQuiet: false };
-    saveSettings(s, m);
-    expect([...m.data.keys()]).toEqual(['mandate.settings']);
-    expect(loadSettings(m)).toEqual(s);
+    await saveSettings(s, dev);
+    expect(loadSettings(dev)).toEqual(s);
+    expect(loadSettings(await hydrate(dev.backend))).toEqual(s);
   });
 
-  it('starts from the defaults, and reads the old CRT key', () => {
-    const m = memory();
-    expect(loadSettings(m)).toEqual(defaults);
-    m.save('mandate.crt', '1');
-    expect(loadSettings(m)).toEqual({ ...defaults, crt: true });
-  });
-
-  it('ignores records and fields it cannot use', () => {
-    for (const raw of ['{not json', 'null', '5', '[]', '"x"'])
-      expect(loadSettings(memory(raw)), raw).toEqual(defaults);
+  it('ignore records and fields they cannot use', () => {
+    expect(loadSettings(new Device(memoryBackend()))).toEqual(defaults);
+    for (const raw of [null, 5, [], 'x']) expect(loadSettings(stored(raw))).toEqual(defaults);
     const odd = { scale: 'huge', contrast: 'yes', calm: 1, crt: null, skipQuiet: false, other: 1 };
-    expect(loadSettings(memory(JSON.stringify(odd)))).toEqual({ ...defaults, skipQuiet: false });
+    expect(loadSettings(stored(odd))).toEqual({ ...defaults, skipQuiet: false });
   });
 
-  it('keeps the scale inside what the dialog offers', () => {
-    expect(loadSettings(memory('{"scale":9000}')).scale).toBe(SCALE_MAX);
-    expect(loadSettings(memory('{"scale":0}')).scale).toBe(SCALE_MIN);
-    expect(loadSettings(memory('{"scale":130}')).scale).toBe(130);
+  it('keep the scale inside what the dialog offers', () => {
+    expect(loadSettings(stored({ scale: 9000 })).scale).toBe(SCALE_MAX);
+    expect(loadSettings(stored({ scale: 0 })).scale).toBe(SCALE_MIN);
+    expect(loadSettings(stored({ scale: 130 })).scale).toBe(130);
   });
 });

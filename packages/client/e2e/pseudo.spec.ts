@@ -7,6 +7,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { pseudoLocalize } from '../src/pseudo';
+import { presetSettings } from './profile';
 
 const bundle = JSON.parse(
   readFileSync(new URL('../../content/dist/bundle.json', import.meta.url), 'utf8'),
@@ -132,12 +133,7 @@ for (const scale of [100, 200]) {
   test(`no text is cut off in the pseudo-locale at ${scale}% interface size`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.addInitScript((s) => {
-      localStorage.setItem(
-        'mandate.settings',
-        JSON.stringify({ scale: s, calm: true, skipQuiet: false }),
-      );
-    }, scale);
+    await presetSettings(page, { scale, calm: true, skipQuiet: false });
     await page.goto('/');
     const all: Clip[] = [];
 

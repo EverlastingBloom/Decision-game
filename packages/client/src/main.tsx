@@ -37,7 +37,15 @@ import { DecisionsPanel, NewsPanel, PlanBoard } from './slice';
 import { InspectorPanel } from './inspector';
 import { NewGameScreen, type RunChoice } from './newgame';
 import { PostMortemScreen } from './postmortem';
-import { forgetKnowledge, loadKnowledge, saveKnowledge } from './storage';
+import { hydrate, legacyWebStore } from './hydrate';
+import {
+  device,
+  forgetKnowledge,
+  loadKnowledge,
+  saveKnowledge,
+  storageErrorOf,
+  webBackend,
+} from './storage';
 import { fill, HowToPlay, MainMenu, PauseMenu, Prologue, SavesDialog } from './menu';
 import {
   canManualSave,
@@ -147,6 +155,8 @@ function summaryOf(snap: SessionSnapshot, runId: string): SaveSummary {
 }
 
 const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+/** Why the device refused, as a sentence. */
+const storageText = (e: unknown): string => t(`ui.storage.error.${storageErrorOf(e).code}`);
 
 // ---------------------------------------------------------------------------------------------
 // The HUD shell (D-092): a stage that is always there (the chamber), a ribbon on top, a dock at
@@ -567,7 +577,7 @@ function Game({
   };
   const autosave = (at: SessionSnapshot): void => {
     persist('auto', 0, at).catch((e: unknown) =>
-      showToast(fill(t('ui.saves.error.write'), { reason: errText(e) })),
+      showToast(fill(t('ui.saves.error.write'), { reason: storageText(e) })),
     );
   };
 
@@ -857,7 +867,7 @@ function Game({
             snap={snap}
             onNewRun={() => {
               // M9: knowledge persists across runs (section 17); power does not.
-              if (v.carryOver) saveKnowledge(v.carryOver);
+              if (v.carryOver) void saveKnowledge(v.carryOver);
               onNewRun();
             }}
           />
@@ -895,7 +905,7 @@ function Game({
                   setPaused(false);
                 })
                 .catch((e: unknown) =>
-                  showToast(fill(t('ui.saves.error.write'), { reason: errText(e) })),
+                  showToast(fill(t('ui.saves.error.write'), { reason: storageText(e) })),
                 )
                 .finally(() => setSaving(false));
             }}
@@ -930,7 +940,7 @@ interface Run {
 
 /**
  * The root (D-119): the main menu, then the new-game screen (choose a tier) and the prologue, or a
- * loaded save; then a run. When a run ends the Post-Mortem keeps its knowledge (StorageAdapter)
+ * loaded save; then a run. When a run ends the Post-Mortem keeps its knowledge (storage.ts)
  * and the player is back at the new-game screen.
  */
 function App() {
@@ -944,6 +954,13 @@ function App() {
   const [settings, setSettings] = useSettings();
   const [knowledge, setKnowledge] = useState(() => loadKnowledge());
   const runN = useRef(0);
+  // Settings, knowledge and deletions are stored in the background, on any screen.
+  useEffect(() => {
+    device().listen((e) =>
+      setAlert(fill(t('ui.storage.error.background'), { reason: storageText(e) })),
+    );
+    return () => device().listen(null);
+  }, []);
 
   const begin = (session: GameSession, runId: string, fresh: boolean, notice: string | null) => {
     runN.current += 1;
@@ -951,7 +968,7 @@ function App() {
   };
 
   const start = (c: RunChoice): void => {
-    if (c.cleanSlate) forgetKnowledge();
+    if (c.cleanSlate) void forgetKnowledge();
     const kb = c.cleanSlate ? null : knowledge;
     const session = new GameSession({
       seed: c.seed ?? (Date.now() >>> 0) % 2147483647,
@@ -970,8 +987,12 @@ function App() {
   const load = async (m: SaveMeta): Promise<string | null> => {
     setBusy(true);
     try {
-      const text = await readSave(m.id);
-      if (!text) return t('ui.saves.error.read');
+      let text: string;
+      try {
+        text = await readSave(m.id);
+      } catch (e) {
+        return fill(t('ui.saves.error.read'), { reason: storageText(e) });
+      }
       let loaded: LoadedRun;
       try {
         loaded = GameSession.fromSave(text);
@@ -1067,7 +1088,7 @@ function App() {
   return (
     <>
       {body}
-      {alert && screen !== 'game' && (
+      {alert && (
         <div class="toast" role="alert">
           <span>{alert}</span>
           <button class="close" onClick={() => setAlert(null)} aria-label={t('ui.close')}>
@@ -1082,6 +1103,8 @@ function App() {
 installDesktopFeel({ blockKeys: import.meta.env.PROD, dev: import.meta.env.DEV });
 const root = document.getElementById('app');
 if (root) {
-  render(<App />, root);
-  installGameScrollbars(root);
+  void hydrate(webBackend(), legacyWebStore).finally(() => {
+    render(<App />, root);
+    installGameScrollbars(root);
+  });
 }

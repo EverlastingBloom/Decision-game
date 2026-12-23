@@ -7,6 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { presetSettings } from './profile';
 
 const golden = JSON.parse(
   readFileSync(new URL('../../core/test/golden/determinism.json', import.meta.url), 'utf8'),
@@ -45,9 +46,7 @@ test('browser determinism matches Node goldens', async ({ page }) => {
 
 test('a full cycle can be played with the keyboard only', async ({ page }) => {
   // One phase per press here: quiet-phase skipping (D-109, on by default) is switched off.
-  await page.addInitScript(() => {
-    localStorage.setItem('mandate.settings', JSON.stringify({ skipQuiet: false }));
-  });
+  await presetSettings(page, { skipQuiet: false });
   await startRun(page);
   const ok = page.getByRole('button', { name: 'OK', exact: true });
   if (await ok.isVisible()) await ok.press('Enter');
@@ -57,4 +56,27 @@ test('a full cycle can be played with the keyboard only', async ({ page }) => {
   // The status bar names the phase; five presses go round one full cycle back to Briefing.
   await expect(status).toContainText('Briefing');
   await expect(status).toContainText('Cycle 2');
+});
+
+test('a save and a setting survive a restart, and records from older builds come over', async ({
+  page,
+}) => {
+  // What a build before slice 7b left behind (D-140): no profile record, only the old key.
+  await page.addInitScript(() => {
+    if (localStorage.getItem('mandate/profile.json') === null)
+      localStorage.setItem('mandate.settings', JSON.stringify({ skipQuiet: false, scale: 130 }));
+  });
+  await startRun(page);
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('mandate/saves/index.json')))
+    .toContain('Valdoria');
+  await page.reload();
+  const profile = await page.evaluate(() => localStorage.getItem('mandate/profile.json'));
+  expect(JSON.parse(profile ?? '{}')).toMatchObject({
+    v: 1,
+    settings: { scale: 130 },
+    importedFrom: 'localStorage',
+  });
+  await page.getByRole('button', { name: /^Continue/ }).click();
+  await expect(page.getByRole('banner', { name: 'Status' })).toContainText('Cycle 1');
 });

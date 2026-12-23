@@ -1,11 +1,11 @@
 /**
  * Display settings (section 18 accessibility): UI scale (100 to 200%), high contrast, reduced
- * motion, and the CRT overlay. These are viewer preferences, not saves; they go through the
- * StorageAdapter like everything else the game keeps.
+ * motion, and the CRT overlay. These are viewer preferences, not saves; they are part of the
+ * profile record (storage.ts).
  */
 import { useEffect, useState } from 'preact/hooks';
 import { t } from './session';
-import { webStorage, type StorageAdapter } from './storage';
+import { device, type Device } from './storage';
 
 export interface Settings {
   scale: number;
@@ -16,8 +16,6 @@ export interface Settings {
   skipQuiet: boolean;
 }
 
-const KEY = 'mandate.settings';
-const OLD_CRT_KEY = 'mandate.crt';
 export const SCALE_MIN = 100;
 export const SCALE_MAX = 200;
 const SCALE_STEP = 10;
@@ -27,7 +25,7 @@ function systemCalm(): boolean {
 }
 
 /** The stored settings; anything missing, unreadable or out of range takes its default. */
-export function loadSettings(store: StorageAdapter = webStorage): Settings {
+export function loadSettings(dev: Device = device()): Settings {
   const base: Settings = {
     scale: SCALE_MIN,
     contrast: false,
@@ -35,14 +33,10 @@ export function loadSettings(store: StorageAdapter = webStorage): Settings {
     crt: false,
     skipQuiet: true,
   };
-  const raw = store.load(KEY);
-  if (!raw) return { ...base, crt: store.load(OLD_CRT_KEY) === '1' };
-  let kept: Partial<Record<keyof Settings, unknown>>;
-  try {
-    kept = (JSON.parse(raw) ?? {}) as typeof kept;
-  } catch {
-    return base;
-  }
+  const raw = dev.profile.settings;
+  const kept = (raw && typeof raw === 'object' ? raw : {}) as Partial<
+    Record<keyof Settings, unknown>
+  >;
   const flag = (k: 'contrast' | 'calm' | 'crt' | 'skipQuiet'): boolean => {
     const v = kept[k];
     return typeof v === 'boolean' ? v : base[k];
@@ -60,8 +54,9 @@ export function loadSettings(store: StorageAdapter = webStorage): Settings {
   };
 }
 
-export function saveSettings(s: Settings, store: StorageAdapter = webStorage): void {
-  store.save(KEY, JSON.stringify(s));
+export function saveSettings(s: Settings, dev: Device = device()): Promise<void> {
+  dev.profile = { ...dev.profile, settings: s };
+  return dev.saveProfile();
 }
 
 export function useSettings(): [Settings, (s: Settings) => void] {
@@ -76,7 +71,7 @@ export function useSettings(): [Settings, (s: Settings) => void] {
   return [
     s,
     (next: Settings) => {
-      saveSettings(next);
+      void saveSettings(next);
       set(next);
     },
   ];
