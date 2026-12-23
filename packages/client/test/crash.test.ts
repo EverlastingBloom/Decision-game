@@ -80,6 +80,10 @@ describe('a crash in the engine', () => {
     const text = await readSave('slot1', { dev: next });
     const { session } = GameSession.fromSave(text, await readRun('slot1', { dev: next }));
     play(session, 5);
+    // Its Run Report is that of the same run played without the load (D-143).
+    play(s, 5);
+    expect(session.report()).toEqual(s.report());
+    expect(session.report().complete).toBe(true);
     const report = crashed(session);
     expect(report.run?.commands).toHaveLength(13);
     expect(again(report).fromStart.result).toBe('same');

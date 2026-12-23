@@ -52,6 +52,14 @@ export {
   type RunRecord,
 } from './save/crash';
 export {
+  RunRecorder,
+  type CycleRow,
+  type FafoNumbers,
+  type RunReport,
+  type RunTally,
+} from './report/run-report';
+export { CLOCK, DECLARED, type Declared } from './report/causes';
+export {
   createFlagStore,
   plantFlag,
   decayFlags,

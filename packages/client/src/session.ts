@@ -9,6 +9,7 @@ import {
   deserializeSave,
   SaveError,
   dossierInspector,
+  RunRecorder,
   serializeSave,
   type Command,
   type CommandError,
@@ -21,8 +22,10 @@ import {
   type NewGameSetup,
   type OddsPreview,
   type RunRecord,
+  type RunReport,
   type TargetRef,
 } from '@mandate/core';
+import { BUILD_ID } from './build-id';
 import { pseudoLocalize } from './pseudo';
 import { isQuiet, QUIET_SKIP_CAP } from './quiet';
 
@@ -70,6 +73,7 @@ export class GameSession {
   onEvents: ((events: readonly GameEvent[]) => void) | null = null;
   private readonly setup: NewGameSetup | null;
   private readonly commands: Command[];
+  private readonly recorder: RunRecorder;
 
   constructor(opts: RunOptions | { loaded: OpaqueState; run: RunRecord | null }) {
     // Dev builds allow debug commands (the dev-only run-end key); release builds never do.
@@ -81,6 +85,11 @@ export class GameSession {
       this.state = opts.loaded;
       this.setup = opts.run?.setup ?? null;
       this.commands = opts.run?.commands.slice() ?? [];
+      this.recorder = new RunRecorder(content, {
+        state: this.state,
+        tally: opts.run?.tally ?? null,
+        fresh: false,
+      });
       return;
     }
     this.commands = [];
@@ -99,6 +108,7 @@ export class GameSession {
       ...(opts.knowledge ? { knowledge: opts.knowledge } : {}),
     };
     this.state = this.engine.init(this.setup);
+    this.recorder = new RunRecorder(content, { state: this.state, tally: null, fresh: true });
   }
 
   /** One call into the engine. When it throws, `during` says what was asked. */
@@ -111,7 +121,17 @@ export class GameSession {
 
   /** How this run came to be, for the file beside its saves and for crash reports. */
   record(): RunRecord {
-    return { v: 1, setup: this.setup, commands: this.commands.slice() };
+    return {
+      v: 1,
+      setup: this.setup,
+      commands: this.commands.slice(),
+      tally: this.recorder.tally(),
+    };
+  }
+
+  /** The Run Report (section 19) as things stand. It holds the truth: for a file, not a screen. */
+  report(): RunReport {
+    return this.recorder.report(this.state, this.setup, BUILD_ID);
   }
 
   /**
@@ -145,6 +165,7 @@ export class GameSession {
 
   send(cmd: Command): SessionSnapshot {
     const r = this.ask({ op: 'dispatch', cmd }, () => this.engine.dispatch(this.state, cmd));
+    if (r.errors.length === 0) this.recorder.note(this.state, cmd, r.events, r.state);
     if (r.state !== this.state) this.oddsCache.clear();
     this.state = r.state;
     if (r.errors.length === 0) this.commands.push(cmd);

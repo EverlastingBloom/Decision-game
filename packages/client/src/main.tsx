@@ -14,6 +14,7 @@ import {
   STATE_VERSION,
   type Command,
   type CommandError,
+  type RunReport,
   type TargetRef,
 } from '@mandate/core';
 import { AdviceMemos, FrontPage, MetricGrid, Rumors } from './briefing';
@@ -156,6 +157,16 @@ function errorText(cmd: Command, e: CommandError): string {
   if (e.code === 'WrongPhase')
     return tf(`error.WrongPhase.${cmd.t}`, tf('error.WrongPhase', e.message));
   return tf(`error.${e.code}`, e.message);
+}
+
+const REPORTS = 'reports/';
+const REPORTS_KEPT = 20;
+/** The newest Run Reports stay; run ids sort by time. */
+async function keepReport(runId: string, report: RunReport): Promise<void> {
+  const { backend } = device();
+  await backend.write(`${REPORTS}${runId}.json`, JSON.stringify(report));
+  const all = await backend.list(REPORTS);
+  for (const f of all.slice(0, Math.max(0, all.length - REPORTS_KEPT))) await backend.remove(f);
 }
 
 /** What a save records about where the run stands (from the view; the state stays opaque). */
@@ -629,8 +640,14 @@ function Game({
       )
     )
       autosave(next);
-    if (after.phase === 'GameOver' && before.phase !== 'GameOver')
+    if (after.phase === 'GameOver' && before.phase !== 'GameOver') {
       log.write('run.end', { term: after.term, cycle: after.cycleInTerm });
+      // The Run Report (section 19) stays on this computer, like the log.
+      if (isDesktop())
+        void keepReport(runId, session.report()).catch((e: unknown) =>
+          log.write('storage', { runReport: storageErrorOf(e).code }, 'warn'),
+        );
+    }
     // Day 50: one life. A lost run's autosave goes with it.
     if (after.phase === 'GameOver' && after.difficulty.savePolicy === 'singleAutosave')
       void deleteRun(runId);

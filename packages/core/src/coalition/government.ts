@@ -199,16 +199,17 @@ export function formationUpkeep(
     if (ses.status === 'open' && ses.purpose === 'formation') ses.status = 'failed';
   s.coalitionSys.formation = null;
   const fallback = content.coalition.formation.fallback;
-  const out = (data: { formateur: string; fallback: string }): void => {
-    if (!emitter) return;
-    if (cause) emitter.emitFollowUp(cause, 'FormationFailed', data, { actors: [s.player.actorId] });
-    else emitter.emit('FormationFailed', data, { actors: [s.player.actorId] });
-  };
-  out({ formateur: f.formateur, fallback });
+  const data = { formateur: f.formateur, fallback };
+  const opts = { actors: [s.player.actorId] };
+  const failed = !emitter
+    ? null
+    : cause
+      ? emitter.emitFollowUp(cause, 'FormationFailed', data, opts)
+      : emitter.emit('FormationFailed', data, opts);
   if (fallback === 'grand') {
     const gov = grandCoalition(s, f.formateur);
     applyGovernment(s, gov, s.tick, content);
-    emitFormed(s, emitter, cause, gov);
+    emitFormed(s, emitter, failed, gov);
   } else if (fallback === 'election') {
     s.politics.snapPending = true;
   }

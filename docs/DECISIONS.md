@@ -2204,3 +2204,14 @@ The plan puts 6e after 6c and 6d. Its causes turned out to be shared faults, not
 - **A panic in the shell** leaves `logs/panic.txt`; the next start moves it into the log.
 - **`pnpm test:crash`** runs a special build (`--mode crashtest`) with keys for each kind of crash. The release bundle has none of them.
 - **Not in a report:** nothing the player types is logged. A report's commands can hold a bill title, if one is ever typed; today no screen lets you.
+
+## D-143 · M11 slice 7e: the Run Report, and what counts as a cause
+
+- **The plan's rule would have proved nothing.** It accepted `PhaseAdvanced` as a root cause. Almost every event hangs on it, so every chain "reached a cause" and the count was 0 before any work. The clock now explains only itself.
+- **An event is explained** by a command of the player, by a parent that is itself explained, or by an entry in `core/src/report/causes.ts`: it happens on the calendar, it names who chose it or what set it off, or the same subject (a bill, a plot, a crisis) came up before. Every entry has a reason. A missing parent or an empty name does not count. `GameOver` and `GovernmentFell` may never be entries.
+- **What it found.** In 16 random runs of up to 40 cycles, 93 events had no cause, 11 of them the end of the run: a vote, the fall it caused and the end of the run all hung side by side on the phase. A fall, a new government, a snap election and a failed formation now point at the vote or election that decided them, and a leaked secret names who leaked it.
+- **No outcome changed.** Eight seeds of Competent and Random on all tiers give the same table, and both replays end on the same hash. Their checkpoints were recorded again, because the event log is part of the state.
+- **The report** (`reports/<run>.json`, the newest 20, never sent): setup, how it ended, true values for every cycle, crises, counters, quotas, and the FAFO numbers of section 1A. The recorder's totals sit in each save's `.run` file, so a loaded run reports the same as one played through. A save without them gives a report marked `complete: false`.
+- **`novelActionRate`** counts a situation as the verb, the kind of target, the phase, and whether a crisis is running. `novelActionRateEarly` is the same over cycles 1 to 3, where section 1A sets its 35%.
+- **`sim:soak --explain`** fails on any unexplained event; `--report <folder>` writes a report for each run and a summary. Both run nightly.
+- **The pass run:** 1,000 random runs of 40 cycles, 18 events without a cause (17 partners pulling their ministers, one standoff lost), one in each of 18 runs. Both kinds name who did it and are declared now; those 18 seeds were run again and show 0. The other 982 had none.

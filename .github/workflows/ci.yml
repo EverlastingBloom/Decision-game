@@ -126,8 +126,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm content:build
-      # --coverage (D-122): fails if any scenario never fires. --anomalies lists stuck metrics.
-      - run: pnpm sim:soak --runs 2000 --cycles 40 --coverage --anomalies
+      # --coverage (D-122): fails if any scenario never fires. --anomalies: on a stuck metric.
+      # --explain (D-143, section 1A test 3): on any event without a cause.
+      - run: pnpm sim:soak --runs 2000 --cycles 40 --coverage --anomalies --explain --report reports
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: soak-summary
+          path: reports/summary.json
 
   # Survival by tier and bot against the section 17 bands (section 19, step 7; M11 slice 6f). It
   # reports and never fails: --check waits until a week of runs shows the verdicts are stable.

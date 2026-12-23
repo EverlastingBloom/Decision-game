@@ -20,7 +20,8 @@ export interface EventDataMap {
   RumorAnswered: { rumorId: string; action: string; outcome: string };
   FrontPagePrinted: { stories: number; approvalShift: number };
   PressActionTaken: { outlet: string; action: string };
-  SecretLeaked: { secretId: string; scandal: boolean };
+  /** `by`: who let it out. */
+  SecretLeaked: { secretId: string; scandal: boolean; by: string };
   SecretHandled: { secretId: string; action: string };
   LeakTraced: { verb: string };
   HypothesisConfirmed: { id: string };

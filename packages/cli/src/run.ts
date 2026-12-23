@@ -4,11 +4,14 @@
 import {
   createEngine,
   recordReplay,
+  RunRecorder,
   stateHash,
   validateState,
+  type Command,
   type Engine,
   type GameEvent,
   type ReplayFile,
+  type RunReport,
   type Violation,
   type WorldState,
 } from '@mandate/core';
@@ -42,6 +45,8 @@ export interface RunResult {
   events: number;
   /** Scenario defs started in this run, sorted, each once (M10 slice 7 coverage, D-122). */
   scenariosStarted: string[];
+  /** The Run Report (M11 slice 7e), when asked for. */
+  report: RunReport | null;
 }
 
 export interface RunOptions {
@@ -62,6 +67,8 @@ export interface RunOptions {
   pack?: string | null;
   /** M11 slice 6a: called with the world after each full cycle, the last one included. */
   onCycle?: (state: WorldState) => void;
+  /** M11 slice 7e: follow the run with a recorder and return its Run Report. */
+  report?: boolean;
 }
 
 /** Fail early, with the list of valid ids, when a setup flag names something content lacks. */
@@ -110,6 +117,15 @@ export function runGame(engine: Engine, opts: RunOptions): RunResult {
   const note = (evs: readonly GameEvent[]): void => {
     for (const e of evs) if (e.kind === 'ScenarioStarted') started.add(e.data.def);
   };
+  const recorder = opts.report
+    ? new RunRecorder(engine.content, { state: rec.state, tally: null, fresh: true })
+    : null;
+  const send = (cmd: Command): ReturnType<typeof rec.dispatch> => {
+    const before = rec.state;
+    const r = rec.dispatch(cmd);
+    if (r.errors.length === 0) recorder?.note(before, cmd, r.events, rec.state);
+    return r;
+  };
   let stuck = false;
   let error: string | null = null;
   const startTick = rec.state.tick;
@@ -121,12 +137,12 @@ export function runGame(engine: Engine, opts: RunOptions): RunResult {
       while (rec.state.tick === tickAtStart && !isOver()) {
         const view = engine.view(rec.state, 'player');
         // The Oracle bot alone may read the truth (section 20); every other bot ignores it.
-        const r = rec.dispatch(bot.choose(view, rec.state, engine.content));
+        const r = send(bot.choose(view, rec.state, engine.content));
         events += r.events.length;
         note(r.events);
         if (r.errors.length > 0) {
           // A rejected command is legal feedback; fall back to advancing.
-          const r2 = rec.dispatch({ t: 'AdvancePhase' });
+          const r2 = send({ t: 'AdvancePhase' });
           events += r2.events.length;
           note(r2.events);
         }
@@ -165,5 +181,6 @@ export function runGame(engine: Engine, opts: RunOptions): RunResult {
     replay: rec.finish(),
     events,
     scenariosStarted: [...started].sort(),
+    report: recorder?.report(finalState, rec.finish().setup, 'cli') ?? null,
   };
 }

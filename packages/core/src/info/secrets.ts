@@ -77,6 +77,13 @@ function release(
   const subject = sec.about[0] ?? null;
   const strong = controlled || sec.evidence >= L.scandalEvidence;
   s.info.leakLog = [...s.info.leakLog.filter((t) => s.tick - t < L.streakWindow), s.tick];
+  const emitLeak = (scandal: boolean): GameEvent | null => {
+    const data = { secretId: sec.id, scandal, by };
+    if (!emitter) return null;
+    return cause
+      ? emitter.emitFollowUp(cause, 'SecretLeaked', data)
+      : emitter.emit('SecretLeaked', data, { actors: [] });
+  };
   if (!strong) {
     // Weak evidence: only talk.
     const r = newRumor(
@@ -88,7 +95,7 @@ function release(
       0.4,
     );
     r.origin = by as never;
-    emitter?.emit('SecretLeaked', { secretId: sec.id, scandal: false }, { actors: [] });
+    emitLeak(false);
     return;
   }
   sec.revealedTick = s.tick;
@@ -106,11 +113,7 @@ function release(
       );
     }
   }
-  const ev = emitter
-    ? cause
-      ? emitter.emitFollowUp(cause, 'SecretLeaked', { secretId: sec.id, scandal: true })
-      : emitter.emit('SecretLeaked', { secretId: sec.id, scandal: true }, { actors: [] })
-    : null;
+  const ev = emitLeak(true);
   if (subject !== null && s.actors[subject as ActorId])
     plant(s, content, `scandal:${subject}`, subject, roundTo(0.6 * f, 3), true, ev?.id ?? null);
   emitTemplate(

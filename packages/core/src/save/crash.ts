@@ -3,6 +3,7 @@
  * the client writes the file and `pnpm crash:replay` reads it.
  */
 import type { Command } from '../engine/commands';
+import type { RunTally } from '../report/run-report';
 import type { NewGameSetup } from '../state/generate';
 import type { TargetRef, WorldState } from '../state/types';
 import type { ReplayEngine } from './index';
@@ -14,6 +15,8 @@ export interface RunRecord {
   setup: NewGameSetup | null;
   /** Every accepted command, from the start of the run (or from the load, without a setup). */
   commands: Command[];
+  /** The Run Report's totals so far (D-143); older records lack them. */
+  tally?: RunTally;
 }
 
 /** What the engine was asked when it failed. */

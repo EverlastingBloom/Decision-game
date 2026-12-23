@@ -228,12 +228,35 @@ function emitPolitics(
   events: readonly PolEvent[],
 ): GameEvent | null {
   let last: GameEvent | null = null;
-  for (const ev of events)
-    last = ctx.emitter.emitFollowUp(cause, ev.kind, ev.data as never, {
+  // The vote or the election that the later steps in this batch follow from.
+  let decided: GameEvent | null = null;
+  for (const ev of events) {
+    const parent = CONSEQUENCES.has(ev.kind) ? (decided ?? cause) : cause;
+    last = ctx.emitter.emitFollowUp(parent, ev.kind, ev.data as never, {
       actors: [ctx.state.player.actorId],
     }) as GameEvent;
+    if (DECIDES.has(ev.kind)) decided = last;
+  }
   return last;
 }
+
+/** Procedure returns its events in order, without links: which of them decide something... */
+const DECIDES: ReadonlySet<PolEvent['kind']> = new Set<PolEvent['kind']>([
+  'VoteHeld',
+  'ImpeachmentVoted',
+  'ElectionHeld',
+  'PresidentialElectionHeld',
+  'AssemblyDissolved',
+  'UpperVoteHeld',
+  'GovernmentFell',
+]);
+/** ...and which only follow from that (D-143). */
+const CONSEQUENCES: ReadonlySet<PolEvent['kind']> = new Set<PolEvent['kind']>([
+  'GovernmentFell',
+  'GovernmentFormed',
+  'FormationStarted',
+  'SnapElectionCalled',
+]);
 
 /** Length of a full run in cycles (run.terms x cyclesPerTerm). */
 export function runLength(content: ContentBundle): number {
