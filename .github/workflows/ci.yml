@@ -113,15 +113,13 @@ jobs:
       - run: cargo test --locked
         working-directory: packages/client/src-tauri
 
-  # Screenshots and input times in Edge on Windows, which is what players have (D-149). It reports
-  # and does not block yet: first it has to show that this machine draws like the one that made
-  # the baselines. The differences are in the artifact.
+  # Screenshots and input times in Edge on Windows, which is what players have (D-149). The
+  # differences are in the artifact.
   visual:
     if: github.event_name != 'pull_request'
     runs-on: windows-latest
     needs: check
     timeout-minutes: 30
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
