@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const { encodeIndexed } = require('./pixel.cjs');
-const { EMBLEMS, PICTURES, plateInk, print } = require('./press-scenes.cjs');
+const { EMBLEMS, EVENTS, PICTURES, plateInk, print } = require('./press-scenes.cjs');
 
 const ART = path.join(__dirname, '..', '..', 'packages', 'content', 'art');
 const MANIFEST = path.join(ART, 'manifest.json');
@@ -29,6 +29,8 @@ function ship(id, name, draw) {
 }
 for (const [subject, draws] of Object.entries(PICTURES))
   draws.forEach((draw, k) => ship(`press.${subject}.${k + 1}`, `${subject}_${k + 1}`, draw));
+for (const [event, draw] of Object.entries(EVENTS))
+  ship(`press.event.${event}`, `event_${event.replace('.', '_')}`, draw);
 for (const [paper, draw] of Object.entries(EMBLEMS))
   ship(`press.mark.${paper}`, `mark_${paper}`, draw);
 

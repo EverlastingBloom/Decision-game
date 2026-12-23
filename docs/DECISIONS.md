@@ -2307,3 +2307,12 @@ The plan puts 6e after 6c and 6d. Its causes turned out to be shared faults, not
 - **No writing in any picture** (they serve every language), and no cross on any flag or banner: at this size a small charge turned into the emblem of a real country or a real relief organisation.
 - **Decoration only:** the pictures have empty alternative text, and the game plays without them. `e2e/noart.spec.ts` builds the game as if there were no image and reads the papers.
 - **A tab opens at its top.** A room kept its scroll position when you changed tabs, so the Press room could open at its end.
+
+## D-153 · M11 slice 8f, part 3: decision cards, and the bait's tell that nobody could see
+
+- **Bug.** Section 16 says a bait MUST have a visible tell. The engine has sent one with the decision since M9 (D-093), but the decision card never printed it, so no player could have noticed a bait.
+- **Fix.** The card prints one detail under the question. A bait's tell is its detail, and the twelve other decisions got one as well (`<promptKey>.detail`), in the same place and the same type. Printed for baits alone, the line itself would have given them away. Only strings changed, so the rules and the replays are the same.
+- **Pictures.** A decision shows only a picture that fits it. The first version used the subject's general picture, and put a protest march over a flood. Five were drawn for this: a flood, a blackout, a telephone, a cathedral and a roadblock.
+- **`press.event.<id>`** in the manifest is an event's own picture, and the papers use it too. A new one needs no code.
+- **The inbox** shows a picture with its newest headline.
+- **Room backdrops (concepts):** the cabinet room and the war room, in three places in the window, wait for your pick (`art/scripts/rooms.cjs`; nothing ships yet). A backdrop shows nothing that could be taken for news: no units, arrows or alarms on the map.

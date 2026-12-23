@@ -31,10 +31,22 @@ describe('art', () => {
 
   it('has two pictures for every subject a story can have, and an emblem for every paper', () => {
     for (const d of EVENT_DOMAINS) {
-      expect(newsPicture(d, 0)).not.toBe(newsPicture(d, 1));
-      for (const n of [0, 1, 2, 7]) expect(art(newsPicture(d, n)), d).not.toBeNull();
+      const story = { domain: d, labelKey: 'event.something_else' };
+      expect(newsPicture(story, 0)).not.toBe(newsPicture(story, 1));
+      for (const n of [0, 1, 2, 7]) expect(art(newsPicture(story, n)), d).not.toBeNull();
     }
     for (const o of bundle.press.outlets)
       expect(art(paperMark(`outlet:${o.id}`)), o.id).not.toBeNull();
+  });
+
+  it('prefers an event’s own picture, and every such picture belongs to a real event or demand', () => {
+    const flood = { domain: 'society', labelKey: 'event.natural_disaster' };
+    expect(newsPicture(flood, 0)).toBe('press.event.natural_disaster');
+    const events = new Set(bundle.events.map((e) => e.id));
+    const kinds = Object.keys(bundle.difficulty.tension.byKind).map((k) => `ultimatum.${k}`);
+    for (const a of manifest.assets as { id: string }[]) {
+      const own = /^press\.event\.(.+)$/.exec(a.id)?.[1];
+      if (own) expect(events.has(own) || kinds.includes(own), own).toBe(true);
+    }
   });
 });

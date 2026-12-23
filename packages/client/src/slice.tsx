@@ -4,6 +4,7 @@
  */
 import { useState } from 'preact/hooks';
 import type { Command, DecisionId, PlanStep, TargetRef, VerbId } from '@mandate/core';
+import { decisionPicture, newsPicture, Picture } from './picture';
 import { t, type SessionSnapshot } from './session';
 import { Empty, humanize, targetName, tf } from './ui';
 import { keyOf, targetsFor, TargetChooser, VerbChooser } from './verbs';
@@ -20,6 +21,7 @@ export function NewsPanel({ snap, limit }: { snap: SessionSnapshot; limit?: numb
         <ul class="headlines">
           {news.map((n, i) => (
             <li key={`${n.tick}:${i}`}>
+              {i === 0 && <Picture id={newsPicture(n, n.tick)} class="feed-photo" />}
               <p>
                 {n.warning && <span class="tag unconfirmed">{t('news.warning')}</span>}
                 {t(n.labelKey)}
@@ -35,6 +37,13 @@ export function NewsPanel({ snap, limit }: { snap: SessionSnapshot; limit?: numb
   );
 }
 
+/**
+ * One thing a careful reader may notice. A bait's tell is its detail (section 16), and every other
+ * decision has one too, in the same place: a line that only baits had would give them away.
+ */
+export const decisionDetail = (d: { promptKey: string; tellKey?: string }): string =>
+  t(d.tellKey ?? `${d.promptKey}.detail`);
+
 export function DecisionsPanel({
   snap,
   send,
@@ -49,7 +58,9 @@ export function DecisionsPanel({
       <h3>{t('decisions.panel')}</h3>
       {decisions.map((d) => (
         <div key={d.id} class="decision">
+          <Picture id={decisionPicture(d.promptKey)} class="feed-photo" />
           <p class="decision-prompt">{t(d.promptKey)}</p>
+          <p class="decision-detail">{decisionDetail(d)}</p>
           <div class="choice-list">
             {d.options.map((o) => (
               <button

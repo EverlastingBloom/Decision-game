@@ -397,9 +397,13 @@ event.leadership_challenge: Party members whisper about a leadership challenge.
 event.court_defies_government: The high court rules against the government.
 event.secession_referendum_call: A region calls for a referendum on leaving.
 decision.cyberattack_on_grid: The attackers want money to restore the grid.
+decision.cyberattack_on_grid.detail: 'The ransom note was written in two languages.'
 decision.assassination_attempt: How do you appear in public from now on?
+decision.assassination_attempt.detail: 'Your car left by a different gate this morning.'
 decision.hostage_crisis: The police await your order.
+decision.hostage_crisis.detail: 'The street lamps around the building have been switched off.'
 decision.natural_disaster: How much do you send to the flooded towns?
+decision.natural_disaster.detail: 'Two of the pumping stations were due for repair last year.'
 option.hold_firm: Refuse to pay
 option.pay_ransom: Pay quietly
 option.carry_on: Carry on as before
@@ -1112,13 +1116,21 @@ event.imf_conditions: International lenders impose conditions on new credit.
 event.military_quota_ultimatum: The general staff demands order be restored.
 event.forced_early_election: The government is forced into an early election.
 decision.ultimatum.military: The officers want their demands met before they act.
+decision.ultimatum.military.detail: 'The letter was signed by rank, not by name.'
 decision.ultimatum.unions: The unions want an answer before they vote on a strike.
+decision.ultimatum.unions.detail: 'The strike fund has been counted twice this week.'
 decision.ultimatum.oligarchs: The industrialists want guarantees before they move their money.
+decision.ultimatum.oligarchs.detail: 'Three of them arrived in the same car.'
 decision.ultimatum.church: The Synod wants an answer before Sunday.
+decision.ultimatum.church.detail: 'The letter came by hand, sealed with wax.'
 decision.ultimatum.press: The press barons want an answer before the next edition.
+decision.ultimatum.press.detail: 'The front page has been left blank until they hear from you.'
 decision.ultimatum.students: The student assemblies want an answer before they march.
+decision.ultimatum.students.detail: 'The banners were painted last week.'
 decision.ultimatum.business: The business lobby wants an answer before it relocates.
+decision.ultimatum.business.detail: 'The removal firm has already sent a quote.'
 decision.ultimatum.regions: The regions want an answer before they block the roads.
+decision.ultimatum.regions.detail: 'Lorries are parked along the main road, engines off.'
 option.meet_demands: Meet their demands
 option.refuse_demands: Refuse
 

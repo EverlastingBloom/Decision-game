@@ -38,7 +38,8 @@
 - **Slice 8e done:** music in four layers, eleven effects, four volumes and captions, all synthesized, following only what the player can see (D-150). You approved the sound on 2026-12-23.
 - **Slice 8f, part 1 done:** asset manifest with its lint and loader, portraits from 151 shapes with a look for all 14 archetypes, PixiJS removed (D-151).
 - **Slice 8f, part 2 done:** colour-plate pictures and emblems in the papers (D-152).
-- **Next:** 8f, room backdrops, menu and prologue, event card pictures, faction and nation emblems; then 8g.
+- **Slice 8f, part 3 done:** pictures on decision cards and in the inbox; a bait's tell is now visible, which it never was (D-153).
+- **Next:** 8f, room backdrops (pick a place for them), menu and prologue, faction and nation emblems; then 8g.
 
 ## M10: Military and Foreign Policy (plan: D-104)
 

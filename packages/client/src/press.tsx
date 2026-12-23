@@ -67,7 +67,7 @@ export function PressRoom({ snap, send }: { snap: SessionSnapshot; send: (c: Com
                     <p class="sheet-empty">{fp ? t('news.empty') : t('ui.press.noPaper')}</p>
                   ) : (
                     <>
-                      <Picture id={newsPicture(lead.domain, i)} class="sheet-photo" />
+                      <Picture id={newsPicture(lead, i)} class="sheet-photo" />
                       <h4 class="sheet-headline">{t(lead.labelKey)}</h4>
                       <p class="sheet-kicker">{t(kickerKey(leadTone))}</p>
                       <span class={`stamp tone-${leadTone}`}>{t(`ui.press.tone.${leadTone}`)}</span>

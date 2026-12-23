@@ -957,6 +957,331 @@ function summit() {
   return s;
 }
 
+// ---------- pictures for one event or demand ----------
+/** Rooftops in brown water, and a boat. */
+function flood() {
+  const s = new Scene(W, H);
+  s.fill(
+    0,
+    0,
+    W,
+    24,
+    'steel',
+    (x, y) => 0.75 - y * 0.008 - ((x + y * 7) % 31 < 9 && y < 9 ? 0.25 : 0),
+    'sky',
+  );
+  for (const [x, w, top, r] of [
+    [3, 15, 14, 'red'],
+    [23, 13, 17, 'stone'],
+    [56, 17, 12, 'gold'],
+  ]) {
+    s.fill(x, top + 6, x + w - 1, 36, r, (px) => (px < x + 3 ? 0.85 : 0.6), 'house');
+    for (let y = 0; y < 7; y++)
+      s.fill(
+        x - 2 + y,
+        top + 6 - y,
+        x + w + 1 - y,
+        top + 6 - y,
+        'wood',
+        (px) => (px < x + w / 2 ? 0.85 : 0.5),
+        'roof',
+      );
+    s.fill(x + 3, top + 9, x + 5, top + 12, 'dark', 0.3, 'window');
+    s.fill(x + w - 6, top + 9, x + w - 4, top + 12, 'gold', 0.9, 'window');
+  }
+  s.ell(47, 20, 5, 6, 'olive', (x) => (x < 47 ? 0.9 : 0.5), 'tree');
+  s.fill(
+    0,
+    27,
+    W,
+    H,
+    'wood',
+    (x, y) => ((x + y * 7) % 17 < 6 && y % 3 === 0 ? 0.8 : 0.42 - (y - 27) * 0.006),
+    'water',
+  );
+  for (const x of [10, 29, 64])
+    s.fill(x - 5, 28, x + 5, 28, 'gold', 0.6, 'ripple', (px) => px % 3 !== 0);
+  s.line(74, 12, 74, 27, 'wood', 0.3, 'mast');
+  s.fill(71, 14, 77, 14, 'wood', 0.3, 'mast');
+  person(s, 32, 37, 14, 'gold', 'gold');
+  person(s, 41, 37, 14, 'red', 'wood');
+  s.line(28, 26, 24, 40, 'wood', 0.9, 'oar');
+  s.fill(
+    24,
+    35,
+    49,
+    39,
+    'red',
+    (_, y) => (y === 35 ? 1 : 0.55),
+    'boat',
+    (x, y) => x >= 24 + (y - 35) && x <= 49 - (y - 35),
+  );
+  s.fill(22, 40, 51, 40, 'paper', 0.4, 'wake', (x) => x % 5 < 3);
+  for (let n = 0; n < 60; n++)
+    s.line(
+      (n * 37) % W,
+      (n * 23) % 40,
+      ((n * 37) % W) - 1,
+      ((n * 23) % 40) + 2,
+      'sky',
+      0.7,
+      'rain',
+    );
+  return s;
+}
+/** A town without light, under its pylons. */
+function blackout() {
+  const s = new Scene(W, H);
+  s.fill(0, 0, W, H, 'night', (_, y) => 0.45 + y * 0.012, 'sky');
+  for (let n = 0; n < 34; n++)
+    s.put((n * 29 + 7) % W, (n * 13) % 22, 'paper', n % 3 ? 0.2 : 0.95, 'star');
+  s.ell(66, 8, 4.5, 4.5, 'paper', 0.9, 'moon');
+  for (const [x, w, top] of [
+    [0, 9, 25],
+    [9, 12, 19],
+    [21, 8, 28],
+    [29, 14, 16],
+    [43, 9, 24],
+    [52, 13, 20],
+    [65, 15, 26],
+  ]) {
+    s.fill(x, top, x + w - 1, H, 'dark', (px, y) => (px === x || y === top ? 0.7 : 0.35), 'block');
+    windows(s, x + 2, top + 3, x + w - 3, 40, 3, 4, 1, 2, 'dark', 0.55);
+  }
+  s.fill(34, 24, 35, 26, 'gold', 0.95, 'candle');
+  s.fill(57, 32, 57, 33, 'gold', 0.8, 'candle');
+  for (const [x, top, h] of [
+    [14, 3, 40],
+    [48, 8, 35],
+  ]) {
+    for (const d of [-1, 1]) s.line(x, top, x + d * h * 0.16, top + h, 'steel', 0.75, 'pylon');
+    for (let k = 1; k < 6; k++) {
+      const y = top + (k * h) / 6;
+      const r = (k * h * 0.16) / 6;
+      s.line(x - r, y, x + r, y + h / 6, 'steel', 0.6, 'pylon');
+      s.line(x + r, y, x - r, y + h / 6, 'steel', 0.6, 'pylon');
+    }
+    for (const k of [4, 8]) s.fill(x - 7, top + k, x + 7, top + k, 'steel', 0.9, 'arm');
+  }
+  for (let x = 21; x <= 41; x++) {
+    const t = (x - 21) / 20;
+    for (const d of [0, 4])
+      s.put(x, 7 + d + t * 5 + Math.sin(t * Math.PI) * 5, 'steel', 0.6, 'wire');
+  }
+  for (let x = 55; x < W; x++)
+    for (const d of [0, 4]) s.put(x, 12 + d + Math.sin((x - 55) / 16) * 5, 'steel', 0.6, 'wire');
+  return s;
+}
+/** A telephone on a desk, late. */
+function telephone() {
+  const s = new Scene(W, H);
+  s.fill(0, 0, W, 29, 'night', (x) => (x % 9 === 0 ? 0.3 : 0.6), 'wall');
+  s.fill(48, 2, 73, 24, 'stone', 0.5, 'frame');
+  s.fill(50, 4, 71, 22, 'navy', 0.3, 'window');
+  for (let k = 0; k < 6; k++)
+    s.fill(50 + k * 4, 13 + ((k * 5) % 6), 52 + k * 4, 22, 'dark', 0.3, 'city');
+  for (const [x, y] of [
+    [51, 17],
+    [59, 19],
+    [63, 16],
+    [68, 20],
+  ])
+    s.put(x, y, 'gold', 0.9, 'light');
+  s.fill(60, 4, 60, 22, 'stone', 0.5, 'frame');
+  s.fill(
+    0,
+    30,
+    W,
+    H,
+    'wood',
+    (x, y) =>
+      y === 30
+        ? 0.98
+        : Math.hypot(x - 17, (y - 34) * 2) < 24
+          ? 0.78
+          : (x + y * 9) % 29 < 7
+            ? 0.35
+            : 0.5,
+    'desk',
+  );
+  s.fill(16, 12, 17, 33, 'gold', (x) => (x === 16 ? 0.9 : 0.5), 'stem');
+  s.fill(10, 34, 23, 35, 'gold', 0.7, 'base');
+  s.fill(
+    5,
+    5,
+    28,
+    12,
+    'olive',
+    (x, y) => (y === 12 ? 1 : x < 14 ? 0.9 : 0.6),
+    'shade',
+    (x, y) => Math.abs(x - 16.5) <= 5 + (y - 5) * 0.95,
+  );
+  s.fill(
+    33,
+    27,
+    53,
+    38,
+    'dark',
+    (x, y) => (y < 29 ? 0.95 : x < 37 ? 0.75 : 0.4),
+    'phone',
+    (x, y) => Math.abs(x - 43) <= 6 + (y - 27) * 0.45,
+  );
+  s.ell(43, 33, 4, 3.4, 'gold', (x, y) => (x + y < 75 ? 0.95 : 0.6), 'dial');
+  s.ell(43, 33, 1.4, 1.2, 'paper', 0.9, 'dial');
+  s.fill(31, 21, 55, 24, 'dark', (_, y) => (y === 21 ? 0.98 : 0.45), 'handset');
+  for (const x of [31, 51])
+    s.fill(x, 23, x + 4, 27, 'dark', (px) => (px === x ? 0.8 : 0.3), 'handset');
+  for (let k = 0; k < 9; k++) s.put(54 + k * 1.4, 36 + (k % 2), 'dark', 0.6, 'cord');
+  s.fill(60, 34, 74, 40, 'paper', (x, y) => (y === 34 ? 1 : 0.7), 'note');
+  for (const y of [36, 38]) s.fill(62, y, 70, y, 'dark', 0.4, 'scrawl');
+  return s;
+}
+/** The Synod's great church: towers and a rose window, and no emblem of any real faith. */
+function cathedral() {
+  const s = new Scene(W, H);
+  sky(s, 36, 0.95, 0.45);
+  cloud(s, 9, 8, 0.8);
+  cloud(s, 71, 13, 0.8);
+  for (const x of [22, 47]) {
+    s.fill(
+      x,
+      13,
+      x + 10,
+      36,
+      'stone',
+      (px) => (px < x + 3 ? 0.95 : px > x + 7 ? 0.4 : 0.68),
+      'tower',
+    );
+    for (let y = 0; y < 12; y++)
+      s.fill(
+        x + 5 - y * 0.45,
+        1 + y,
+        x + 5 + y * 0.45,
+        1 + y,
+        'teal',
+        (px) => (px < x + 5 ? 0.98 : 0.5),
+        'spire',
+      );
+    s.fill(x - 1, 13, x + 11, 13, 'stone', 1, 'ledge');
+    s.fill(x + 4, 17, x + 6, 23, 'dark', 0.15, 'louvre', (px, y) => y > 17 || px === x + 5);
+    s.fill(x + 4, 28, x + 6, 33, 'dark', 0.15, 'louvre', (px, y) => y > 28 || px === x + 5);
+  }
+  s.fill(33, 18, 46, 36, 'stone', (x) => (x < 38 ? 0.8 : 0.62), 'nave');
+  for (let y = 0; y < 6; y++)
+    s.fill(39.5 - y * 1.2, 12 + y, 39.5 + y * 1.2, 12 + y, 'stone', 0.9, 'gable');
+  s.ell(39.5, 22, 4, 4, 'dark', 0.2, 'rose');
+  for (let a = 0; a < 8; a++)
+    s.ell(
+      39.5 + Math.cos((a * Math.PI) / 4) * 2.4,
+      22 + Math.sin((a * Math.PI) / 4) * 2.4,
+      0.8,
+      0.8,
+      ['red', 'gold', 'teal'][a % 3],
+      0.95,
+      'rose',
+    );
+  s.put(39.5, 22, 'gold', 1, 'rose');
+  s.fill(
+    36,
+    28,
+    43,
+    36,
+    'wood',
+    (x) => (x === 39 || x === 40 ? 0.2 : 0.7),
+    'door',
+    (x, y) => y > 29 || (x > 37 && x < 42),
+  );
+  for (const [x0, x1] of [
+    [12, 21],
+    [58, 67],
+  ]) {
+    s.fill(x0, 25, x1, 36, 'stone', x0 < 40 ? 0.75 : 0.45, 'aisle');
+    s.fill(x0 + 4, 28, x0 + 5, 33, 'gold', 0.8, 'window');
+  }
+  for (let k = 0; k < 3; k++)
+    s.fill(30 - k * 3, 37 + k, 49 + k * 3, 37 + k, 'stone', k % 2 ? 0.5 : 0.98, 'steps');
+  s.fill(0, 37, 23, H, 'stone', 0.5, 'square');
+  s.fill(56, 37, W, H, 'stone', 0.5, 'square');
+  s.fill(24, 40, 55, H, 'stone', 0.55, 'square');
+  for (const [x, y, c] of [
+    [8, 43, 'dark'],
+    [16, 42, 'navy'],
+    [30, 43, 'steel'],
+    [51, 43, 'dark'],
+    [63, 42, 'red'],
+    [71, 43, 'navy'],
+  ])
+    person(s, x, y, 9, c, 'dark');
+  return s;
+}
+/** Lorries across a country road. */
+function roadblock() {
+  const s = new Scene(W, H);
+  sky(s, 22);
+  cloud(s, 18, 5);
+  cloud(s, 62, 8, 0.7);
+  for (let x = 0; x < W; x++) {
+    s.fill(x, 17 - Math.round(Math.sin(x / 13) * 4), x, 30, 'navy', 0.8, 'hill');
+    s.fill(
+      x,
+      23 - Math.round(Math.sin(x / 9 + 2) * 2),
+      x,
+      H,
+      'olive',
+      (_, y) => ((x * 3 + y * 5) % 17 === 0 ? 0.95 : 0.62),
+      'field',
+    );
+  }
+  s.fill(
+    0,
+    26,
+    W,
+    H,
+    'steel',
+    (x, y) => ((x * 5 + y * 3) % 23 === 0 ? 0.3 : 0.5),
+    'road',
+    (x, y) => Math.abs(x - 40) <= 9 + (y - 24) * 2.1,
+  );
+  s.fill(39, 38, 41, H, 'paper', 0.95, 'line');
+  const lorry = (x, y, r, cab) => {
+    s.fill(
+      x + 9,
+      y - 15,
+      x + 32,
+      y - 3,
+      r,
+      (px, py) => (py === y - 15 ? 1 : (px - x) % 4 === 0 ? 0.5 : 0.72),
+      'box',
+    );
+    s.fill(
+      x,
+      y - 12,
+      x + 8,
+      y - 3,
+      cab,
+      (px, py) => (py === y - 12 ? 1 : 0.72),
+      'cab',
+      (px, py) => px >= x + Math.max(0, 3 - (py - y + 12)),
+    );
+    s.fill(x + 1, y - 10, x + 4, y - 7, 'navy', 0.95, 'glass');
+    s.fill(x, y - 4, x + 1, y - 4, 'gold', 1, 'lamp');
+    s.fill(x, y - 2, x + 32, y - 2, 'dark', 0.1, 'frame');
+    for (const w of [x + 5, x + 23, x + 28]) {
+      s.ell(w, y - 1, 2.5, 2.5, 'dark', 0.3, 'tyre');
+      s.ell(w, y - 1, 0.9, 0.9, 'steel', 0.85, 'hub');
+    }
+  };
+  lorry(43, 33, 'gold', 'teal');
+  lorry(6, 36, 'red', 'navy');
+  s.ell(66, 40, 2.6, 1.4, 'dark', 0.2, 'fire');
+  for (let k = 0; k < 6; k++)
+    s.put(65 + (k % 3), 39 - (k >> 1), k % 2 ? 'gold' : 'red', 0.95, 'fire');
+  person(s, 60, 42, 13, 'olive', 'wood');
+  person(s, 73, 43, 13, 'navy', 'dark');
+  person(s, 47, 43, 13, 'wood', 'steel');
+  return s;
+}
+
 // ---------- the emblems ----------
 const E = 24;
 /** The Courier: a letter with wings. */
@@ -1088,6 +1413,8 @@ function print(s, ink, outline = 'ink2') {
 module.exports = {
   C,
   E,
+  RAMPS,
+  Scene,
   plateInk,
   print,
   /** Two for each event domain (EVENT_DOMAINS in the content schema). */
@@ -1098,6 +1425,14 @@ module.exports = {
     society: [market, march],
     media: [microphones, presses],
     foreign: [arrival, summit],
+  },
+  /** For one event (its id) or one demand, where a picture of the subject would mislead. */
+  EVENTS: {
+    natural_disaster: flood,
+    cyberattack_on_grid: blackout,
+    bait_discreet_donor: telephone,
+    'ultimatum.church': cathedral,
+    'ultimatum.regions': roadblock,
   },
   EMBLEMS: { courier, herald, gazette, workers_voice: workers },
 };
