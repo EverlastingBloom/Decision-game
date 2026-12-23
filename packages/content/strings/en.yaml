@@ -503,7 +503,7 @@ ui.attention: Attention
 ui.capital.public: Public capital
 ui.capital.elite: Elite capital
 ui.advance: Next phase
-ui.advance.hint: Space or Enter
+ui.advance.hint: '{key} or Enter'
 ui.inbox: Inbox
 ui.nothingWaiting: Nothing needs you right now.
 ui.settings: Settings
@@ -781,6 +781,7 @@ ui.mood.3: 'furious'
 ui.factions: 'Factions'
 ui.drawer.actions: 'Actions aimed at {name}'
 ui.drawer.queue: 'Queue'
+ui.drawer.queueThis: 'Queue: {verb}'
 ui.drawer.queued: 'Already queued'
 ui.drawer.noActions: 'Nothing can be aimed at them directly.'
 ui.wheel.file: 'Open file'
@@ -789,14 +790,32 @@ ui.tray: 'Queued'
 ui.tray.empty: 'nothing yet'
 ui.tray.hint: 'What runs at Resolution, and its total cost. Click to open Actions.'
 ui.settings.scale: 'Interface size'
+ui.settings.text: 'Text size'
+ui.settings.colorblind: 'Patterns for parties'
+ui.settings.capped: 'This window has no room for more. Make it larger, or lower one of the two sizes.'
+ui.settings.tab.display: 'Display'
+ui.settings.tab.controls: 'Controls'
 ui.settings.contrast: 'High contrast'
 ui.settings.calm: 'Reduce motion'
 ui.settings.skipQuiet: 'Skip quiet phases'
 ui.on: 'On'
 ui.off: 'Off'
-ui.keys: 'Keys'
-ui.keys.scenes: 'switch scene'
-ui.keys.close: 'close a panel'
+ui.controls.hint: 'Choose an action, then press the key it should have.'
+ui.controls.press: 'Press a key'
+ui.controls.endPhase: 'Next phase'
+ui.controls.room1: 'Open the Map'
+ui.controls.room2: 'Open Country'
+ui.controls.room3: 'Open People'
+ui.controls.room4: 'Open Parliament'
+ui.controls.room5: 'Open Notebook'
+ui.controls.room6: 'Open World'
+ui.controls.inbox: 'Open the inbox'
+ui.controls.fixed: 'Go back; press a button'
+ui.controls.reserved: 'That key cannot be used here.'
+ui.controls.taken: '{key} already does something else: {action}.'
+ui.controls.set: '{action} is now {key}.'
+ui.controls.reset: 'Restore the usual keys'
+ui.controls.restored: 'The usual keys are back.'
 ui.talks.closedNow: 'Talks open in Agenda and Negotiation. It is {phase} now.'
 axis.economic: 'Economy'
 axis.social: 'Society'
@@ -1322,7 +1341,7 @@ howto.brief.title: 'In short'
 howto.turn.title: 'The turn'
 howto.turn.body: >-
   The game moves in cycles. Each cycle has five phases, shown on the track at the top of the
-  screen. Press End Phase (or Space) when you are ready to move on.
+  screen. Press Next phase (or {key}) when you are ready to move on.
 howto.map.title: 'The map'
 howto.map.body: >-
   The Power Map is home. Everyone who matters is on it: parties, factions, institutions, the
@@ -1363,8 +1382,9 @@ howto.saves.body: >-
   itself every phase, with no manual saves. Day 50 keeps a single autosave, and a lost run is
   gone.
 howto.keys.title: 'Keys'
-howto.keys.space: 'End Phase'
+howto.keys.space: 'Next phase'
 howto.keys.rooms: 'Open a room'
+howto.keys.inbox: 'Open the inbox'
 howto.keys.esc: 'Close, go back, or open the menu'
 howto.keys.click: 'Action wheel on anyone'
 howto.keys.right: 'Their file'

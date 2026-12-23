@@ -6,7 +6,8 @@
 import { useState } from 'preact/hooks';
 import type { Command, FoggedView, NegotiationId, PartyId } from '@mandate/core';
 import { t, type SessionSnapshot } from './session';
-import { humanize, officeName, PartyDot, partyColours, tf } from './ui';
+import { humanize, officeName, tf } from './ui';
+import { PartyDot, PartyTag, partyProps, partyStyles } from './party';
 
 function partyShort(v: FoggedView, id: string): string {
   return v.parties.find((p) => p.id === id)?.short ?? id;
@@ -27,7 +28,7 @@ function PartyPicker({
   value: string;
   onPick: (id: string) => void;
 }) {
-  const colours = partyColours(v);
+  const looks = partyStyles(v);
   const mine = v.parties.find((p) => p.leader === v.player.actorId)?.id;
   const others = v.parties.filter((p) => p.id !== mine && p.seats > 0);
   return (
@@ -42,7 +43,7 @@ function PartyPicker({
             onClick={() => onPick(p.id)}
           >
             <span class="pick-title">
-              <PartyDot colour={colours[p.id] ?? '#999'} /> {p.name}
+              <PartyDot party={looks[p.id]} /> {p.name}
             </span>
             <span class="pick-sub">
               {p.seats} {t('ui.desk.seats')} · {p.inGovernment ? t('ui.gov') : t('ui.opp')}
@@ -57,7 +58,7 @@ function PartyPicker({
 
 export function TalksPanel({ snap, send }: { snap: SessionSnapshot; send: (c: Command) => void }) {
   const v = snap.view;
-  const colours = partyColours(v);
+  const looks = partyStyles(v);
   const open = v.negotiations.find((n) => n.status === 'open');
   const mine = v.parties.find((p) => p.leader === v.player.actorId)?.id;
   const first = v.parties.find((p) => p.id !== mine && p.seats > 0)?.id ?? '';
@@ -91,7 +92,7 @@ export function TalksPanel({ snap, send }: { snap: SessionSnapshot; send: (c: Co
                     <span class="grow">
                       {set.map((id) => (
                         <span key={id} class="inline-party">
-                          <PartyDot colour={colours[id] ?? '#999'} />
+                          <PartyDot party={looks[id]} />
                           {partyShort(v, id)}
                         </span>
                       ))}
@@ -206,13 +207,9 @@ export function TalksPanel({ snap, send }: { snap: SessionSnapshot; send: (c: Co
             const w = open.lastWord[p];
             const agreed = open.accepted.includes(p);
             return (
-              <article
-                key={p}
-                class="side"
-                style={{ '--party': colours[p] ?? '#999' } as Record<string, string>}
-              >
+              <article key={p} class="side" style={partyProps(looks[p]).style}>
                 <header>
-                  <span class="party-tag">{partyShort(v, p)}</span>
+                  <PartyTag party={looks[p]}>{partyShort(v, p)}</PartyTag>
                   <strong>{partyName(v, p)}</strong>
                   {agreed && <span class="tag strong">{t('move.Accept')}</span>}
                 </header>

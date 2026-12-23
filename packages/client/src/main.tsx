@@ -33,7 +33,8 @@ import { IntelScene } from './intel';
 import { NotebookScene } from './notebook';
 import { PressRoom } from './press';
 import { content, GameSession, t, type LoadedRun, type SessionSnapshot } from './session';
-import { SettingsDialog, useSettings, type Settings } from './settings';
+import { SettingsCtx, SettingsDialog, useKeys, useSettings, type Settings } from './settings';
+import { actionFor, keyLabel, type Action } from './keys';
 import { DecisionsPanel, NewsPanel, PlanBoard } from './slice';
 import { InspectorPanel } from './inspector';
 import { NewGameScreen, type RunChoice } from './newgame';
@@ -87,6 +88,7 @@ import './style.css';
 // After style.css: the front-of-game screens override a few shared rules (D-119).
 import './menu.css';
 import './crash.css';
+import './patterns.css';
 
 const PHASES = ['Briefing', 'Agenda', 'Negotiation', 'Resolution', 'Aftermath'] as const;
 const SCENES = [
@@ -121,9 +123,12 @@ const ROOMS: { id: string; icon: Scene; scenes: Scene[] }[] = [
 const HOME = { id: 'map', icon: 'desk', scenes: ['desk'] } as (typeof ROOMS)[number];
 const roomOf = (s: Scene) => ROOMS.find((r) => r.scenes.includes(s)) ?? HOME;
 const firstScene = (r: (typeof ROOMS)[number]): Scene => r.scenes[0] ?? 'desk';
-const hotkey = (i: number): string => String(i + 1);
+/** The action that opens a room (keys.ts). */
+const roomAction = (i: number): Action => `room${i + 1}` as Action;
 /** Phases in which talks can open (a public rule of the chamber, shown so clicks never bounce). */
 const TALK_PHASES = ['Agenda', 'Negotiation'];
+/** What Space and Enter press when it has the focus. */
+const PRESSABLE = 'button, summary, a, [role="button"], [role="menuitem"]';
 /** How long an error note stays up, in milliseconds. */
 const TOAST_MS = 6000;
 /** How long the "queued" note floats up from the wheel, in milliseconds. */
@@ -310,6 +315,8 @@ function Dock({
   const at = PHASES.indexOf(v.phase as (typeof PHASES)[number]);
   const next = at >= 0 ? PHASES[(at + 1) % PHASES.length] : undefined;
   const here = roomOf(scene);
+  const keys = useKeys();
+  const hotkey = (i: number): string => keyLabel(keys[roomAction(i)]);
   return (
     <footer class="dock-bar">
       <nav class="rooms" aria-label={t('ui.desk.where')}>
@@ -336,11 +343,11 @@ function Dock({
         class="end-phase"
         onClick={onAdvance}
         disabled={v.phase === 'GameOver'}
-        title={`${t('ui.advance')} (${t('ui.advance.hint')})`}
+        title={`${t('ui.advance')} (${fill(t('ui.advance.hint'), { key: keyLabel(keys.endPhase) })})`}
       >
         <span class="ep-main">{t('ui.advance')}</span>
         {next && <span class="ep-next">{`→ ${t(`phase.${next}`)}`}</span>}
-        <kbd>{t('ui.key.space')}</kbd>
+        <kbd>{keyLabel(keys.endPhase)}</kbd>
       </button>
     </footer>
   );
@@ -662,6 +669,9 @@ function Game({
   };
   const send = (c: Command): void => take(c, session.send(c));
   const advance = (): void => take({ t: 'AdvancePhase' }, session.advance(settings.skipQuiet));
+  // The key handler is made once; through this it sees the settings as they are now.
+  const latest = useRef({ settings, advance });
+  latest.current = { settings, advance };
 
   useEffect(() => {
     if (fresh) autosave(snap);
@@ -753,21 +763,26 @@ function Game({
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
-      const at = ROOMS.findIndex((_, i) => hotkey(i) === e.key);
-      if (at >= 0) {
-        const r = ROOMS[at];
-        if (r) {
-          e.preventDefault();
-          setScene((cur) => (roomOf(cur).id === r.id && r.id !== 'map' ? 'desk' : firstScene(r)));
-          setTarget(null);
-          setArmed(null);
-        }
+      const action = actionFor(e, latest.current.settings.keys);
+      const r = ROOMS.find((_, i) => roomAction(i) === action);
+      if (r) {
+        e.preventDefault();
+        setScene((cur) => (roomOf(cur).id === r.id && r.id !== 'map' ? 'desk' : firstScene(r)));
+        setTarget(null);
+        setArmed(null);
         return;
       }
-      if (e.key !== ' ' && e.key !== 'Enter') return;
-      if (tag === 'BUTTON' || tag === 'SUMMARY') return;
+      if (action === 'inbox') {
+        e.preventDefault();
+        setFeedOpen((o) => !o);
+        return;
+      }
+      if (action !== 'endPhase' && e.key !== 'Enter') return;
+      // Space and Enter press the button that has the focus; any other key ends the phase.
+      const onButton = (e.target as Element | null)?.closest?.(PRESSABLE);
+      if ((e.key === ' ' || e.key === 'Enter') && onButton) return;
       e.preventDefault();
-      advance();
+      latest.current.advance();
     };
     window.addEventListener('keydown', onKey);
     // Close the wheel only when the window really changes size (WebView2 can fire spurious
@@ -1180,7 +1195,7 @@ function App({
     );
   }
   return (
-    <>
+    <SettingsCtx.Provider value={settings}>
       {CRASHTEST && <CrashKeys />}
       {body}
       {alert && (
@@ -1191,7 +1206,7 @@ function App({
           </button>
         </div>
       )}
-    </>
+    </SettingsCtx.Provider>
   );
 }
 

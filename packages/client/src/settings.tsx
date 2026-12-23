@@ -1,20 +1,38 @@
 /**
- * Display settings (section 18 accessibility): UI scale (100 to 200%), high contrast, reduced
- * motion, and the CRT overlay. These are viewer preferences, not saves; they are part of the
+ * Settings (section 18 accessibility): interface and text size (100 to 200%), high contrast,
+ * reduced motion, party patterns, the CRT overlay, and the keys. These are viewer preferences, not saves; they are part of the
  * profile record (storage.ts).
  */
-import { useEffect, useState } from 'preact/hooks';
+import { createContext } from 'preact';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import {
+  ACTIONS,
+  DEFAULT_KEYS,
+  keyLabel,
+  keyOf,
+  readKeys,
+  refuseKey,
+  type Action,
+  type Keymap,
+} from './keys';
 import { t } from './session';
 import { BUILD_ID } from './build-id';
 import { device, type Device } from './storage';
 
 export interface Settings {
+  /** Version 2 (D-146) added `text`, `colorblind` and `keys`; a version 1 record has no `v`. */
+  v: 2;
   scale: number;
+  /** Text size in percent, on top of `scale`. */
+  text: number;
   contrast: boolean;
   calm: boolean;
   crt: boolean;
   /** Skip quiet phases on End Phase (D-109). On by default. */
   skipQuiet: boolean;
+  /** Parties have patterns as well as colours. */
+  colorblind: boolean;
+  keys: Keymap;
 }
 
 export const SCALE_MIN = 100;
@@ -28,30 +46,40 @@ function systemCalm(): boolean {
 /** The stored settings; anything missing, unreadable or out of range takes its default. */
 export function loadSettings(dev: Device = device()): Settings {
   const base: Settings = {
+    v: 2,
     scale: SCALE_MIN,
+    text: SCALE_MIN,
     contrast: false,
     calm: systemCalm(),
     crt: false,
     skipQuiet: true,
+    colorblind: false,
+    keys: { ...DEFAULT_KEYS },
   };
   const raw = dev.profile.settings;
   const kept = (raw && typeof raw === 'object' ? raw : {}) as Partial<
     Record<keyof Settings, unknown>
   >;
-  const flag = (k: 'contrast' | 'calm' | 'crt' | 'skipQuiet'): boolean => {
+  const flag = (k: 'contrast' | 'calm' | 'crt' | 'skipQuiet' | 'colorblind'): boolean => {
     const v = kept[k];
     return typeof v === 'boolean' ? v : base[k];
   };
-  const { scale } = kept;
+  const size = (k: 'scale' | 'text'): number => {
+    const v = kept[k];
+    return typeof v === 'number' && Number.isFinite(v)
+      ? Math.min(SCALE_MAX, Math.max(SCALE_MIN, v))
+      : base[k];
+  };
   return {
-    scale:
-      typeof scale === 'number' && Number.isFinite(scale)
-        ? Math.min(SCALE_MAX, Math.max(SCALE_MIN, scale))
-        : base.scale,
+    v: 2,
+    scale: size('scale'),
+    text: size('text'),
     contrast: flag('contrast'),
     calm: flag('calm'),
     crt: flag('crt'),
     skipQuiet: flag('skipQuiet'),
+    colorblind: flag('colorblind'),
+    keys: readKeys(kept.keys),
   };
 }
 
@@ -60,6 +88,49 @@ export function saveSettings(s: Settings, dev: Device = device()): Promise<void>
   return dev.saveProfile();
 }
 
+/** The settings in use, for whatever shows a key. */
+export const SettingsCtx = createContext<Settings | null>(null);
+export const useKeys = (): Keymap => useContext(SettingsCtx)?.keys ?? DEFAULT_KEYS;
+
+/** The two sizes together stop here: past it a window holds a few words a line. */
+const SIZES_MAX = 3;
+/** The header, gauges and dock are magnified by the text size, but leave room for the game. */
+const BAR_MAX = 1.4;
+/** The least room the game's layout needs, in its own pixels (`pnpm test:pseudo` checks it). */
+const ROOM = { width: 960, height: 540 };
+
+export interface Factors {
+  zoom: number;
+  text: number;
+  /** Magnification of the fixed bars, on top of `zoom`. */
+  bar: number;
+}
+
+/**
+ * What the two sizes come to in this window. A small window gives less than was asked for, so no
+ * button is ever pushed off its edge.
+ */
+export function sizeFactors(
+  s: Pick<Settings, 'scale' | 'text'>,
+  window: { width: number; height: number },
+): Factors {
+  const room = Math.max(1, Math.min(window.width / ROOM.width, window.height / ROOM.height));
+  const zoom = Math.min(s.scale / 100, room);
+  const text = Math.min(s.text / 100, SIZES_MAX / zoom);
+  return { zoom, text, bar: Math.max(1, Math.min(text, BAR_MAX, room / zoom)) };
+}
+
+/** The window (or the other size) gives less than the player asked for. */
+const isCapped = (s: Settings): boolean => {
+  const { zoom, text } = sizeFactors(s, windowSize());
+  return zoom < s.scale / 100 || text < s.text / 100;
+};
+
+const windowSize = (): { width: number; height: number } => ({
+  width: window.innerWidth,
+  height: window.innerHeight,
+});
+
 export function useSettings(): [Settings, (s: Settings) => void] {
   const [s, set] = useState<Settings>(() => loadSettings());
   useEffect(() => {
@@ -67,7 +138,16 @@ export function useSettings(): [Settings, (s: Settings) => void] {
     root.classList.toggle('crt', s.crt);
     root.classList.toggle('contrast', s.contrast);
     root.classList.toggle('calm', s.calm);
-    root.style.setProperty('zoom', String(s.scale / 100));
+    root.classList.toggle('colorblind', s.colorblind);
+    const fit = (): void => {
+      const { zoom, text, bar } = sizeFactors(s, windowSize());
+      root.style.setProperty('zoom', String(zoom));
+      root.style.setProperty('--text', String(text));
+      root.style.setProperty('--bar', String(bar));
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
   }, [s]);
   return [
     s,
@@ -102,6 +182,103 @@ function Toggle({
   );
 }
 
+function Size({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <label class="setting">
+      <span>
+        {label} <strong class="mono">{value}%</strong>
+      </span>
+      <input
+        type="range"
+        min={SCALE_MIN}
+        max={SCALE_MAX}
+        step={SCALE_STEP}
+        value={value}
+        onInput={(e) => onChange(Number((e.target as HTMLInputElement).value))}
+      />
+    </label>
+  );
+}
+
+/** One row for each action: press the button, then the key it should have. */
+function Controls({ keys, onChange }: { keys: Keymap; onChange: (keys: Keymap) => void }) {
+  const [waiting, setWaiting] = useState<Action | null>(null);
+  const [note, setNote] = useState('');
+  const name = (a: Action): string => t(`ui.controls.${a}`);
+  // Before the next key can arrive, not after the next paint.
+  useLayoutEffect(() => {
+    if (!waiting) return;
+    const onKey = (e: KeyboardEvent): void => {
+      if (['Shift', 'Control', 'Alt', 'Meta', 'AltGraph'].includes(e.key)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setWaiting(null);
+      if (e.key === 'Escape') return setNote('');
+      const no = refuseKey(e, waiting, keys);
+      if (no?.why === 'reserved') return setNote(t('ui.controls.reserved'));
+      const key = keyOf(e);
+      if (no)
+        return setNote(
+          t('ui.controls.taken').replace('{key}', keyLabel(key)).replace('{action}', name(no.by)),
+        );
+      setNote(
+        t('ui.controls.set').replace('{key}', keyLabel(key)).replace('{action}', name(waiting)),
+      );
+      onChange({ ...keys, [waiting]: key });
+    };
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () => window.removeEventListener('keydown', onKey, { capture: true });
+  }, [waiting, keys]);
+  return (
+    <>
+      <p class="note">{t('ui.controls.hint')}</p>
+      {ACTIONS.map((a) => (
+        <div class="setting" key={a}>
+          <span>{name(a)}</span>
+          <button
+            class={`key-btn${waiting === a ? ' waiting' : ''}`}
+            aria-label={`${name(a)}: ${keyLabel(keys[a])}`}
+            onClick={() => {
+              setNote('');
+              setWaiting(a);
+            }}
+            onBlur={() => setWaiting((w) => (w === a ? null : w))}
+          >
+            {waiting === a ? t('ui.controls.press') : <kbd>{keyLabel(keys[a])}</kbd>}
+          </button>
+        </div>
+      ))}
+      <div class="setting">
+        <span>{t('ui.controls.fixed')}</span>
+        <span>
+          <kbd>{t('ui.key.esc')}</kbd> <kbd>{t('ui.key.enter')}</kbd>
+        </span>
+      </div>
+      <p class="note" role="status">
+        {note}
+      </p>
+      <button
+        onClick={() => {
+          onChange({ ...DEFAULT_KEYS });
+          setNote(t('ui.controls.restored'));
+        }}
+      >
+        {t('ui.controls.reset')}
+      </button>
+    </>
+  );
+}
+
+const TABS = ['display', 'controls'] as const;
+
 export function SettingsDialog({
   settings,
   onChange,
@@ -111,6 +288,26 @@ export function SettingsDialog({
   onChange: (s: Settings) => void;
   onClose: () => void;
 }) {
+  const [tab, setTab] = useState<(typeof TABS)[number]>('display');
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      close.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const toggle = (k: 'contrast' | 'calm' | 'crt' | 'skipQuiet' | 'colorblind', label: string) => (
+    <Toggle
+      label={t(label)}
+      on={settings[k]}
+      onChange={(on) => onChange({ ...settings, [k]: on })}
+    />
+  );
   return (
     <div
       class="overlay"
@@ -121,53 +318,35 @@ export function SettingsDialog({
     >
       <div class="overlay-card" onClick={(e) => e.stopPropagation()}>
         <h2 id="settings-title">{t('ui.settings')}</h2>
-        <label class="setting">
-          <span>
-            {t('ui.settings.scale')} <strong class="mono">{settings.scale}%</strong>
-          </span>
-          <input
-            type="range"
-            min={SCALE_MIN}
-            max={SCALE_MAX}
-            step={SCALE_STEP}
-            value={settings.scale}
-            onInput={(e) =>
-              onChange({ ...settings, scale: Number((e.target as HTMLInputElement).value) })
-            }
-          />
-        </label>
-        <Toggle
-          label={t('ui.settings.contrast')}
-          on={settings.contrast}
-          onChange={(contrast) => onChange({ ...settings, contrast })}
-        />
-        <Toggle
-          label={t('ui.settings.calm')}
-          on={settings.calm}
-          onChange={(calm) => onChange({ ...settings, calm })}
-        />
-        <Toggle
-          label={t('ui.crt')}
-          on={settings.crt}
-          onChange={(crt) => onChange({ ...settings, crt })}
-        />
-        <Toggle
-          label={t('ui.settings.skipQuiet')}
-          on={settings.skipQuiet}
-          onChange={(skipQuiet) => onChange({ ...settings, skipQuiet })}
-        />
-        <h4 class="sub">{t('ui.keys')}</h4>
-        <ul class="keys">
-          <li>
-            <kbd>{t('ui.key.space')}</kbd> / <kbd>{t('ui.key.enter')}</kbd> {t('ui.advance')}
-          </li>
-          <li>
-            <kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd> {t('ui.keys.scenes')}
-          </li>
-          <li>
-            <kbd>{t('ui.key.esc')}</kbd> {t('ui.keys.close')}
-          </li>
-        </ul>
+        <div class="room-tabs settings-tabs" role="tablist">
+          {TABS.map((x) => (
+            <button key={x} role="tab" aria-selected={x === tab} onClick={() => setTab(x)}>
+              {t(`ui.settings.tab.${x}`)}
+            </button>
+          ))}
+        </div>
+        {tab === 'display' ? (
+          <>
+            <Size
+              label={t('ui.settings.scale')}
+              value={settings.scale}
+              onChange={(scale) => onChange({ ...settings, scale })}
+            />
+            <Size
+              label={t('ui.settings.text')}
+              value={settings.text}
+              onChange={(text) => onChange({ ...settings, text })}
+            />
+            {isCapped(settings) && <p class="note">{t('ui.settings.capped')}</p>}
+            {toggle('contrast', 'ui.settings.contrast')}
+            {toggle('colorblind', 'ui.settings.colorblind')}
+            {toggle('calm', 'ui.settings.calm')}
+            {toggle('crt', 'ui.crt')}
+            {toggle('skipQuiet', 'ui.settings.skipQuiet')}
+          </>
+        ) : (
+          <Controls keys={settings.keys} onChange={(keys) => onChange({ ...settings, keys })} />
+        )}
         <p class="build-id">{t('ui.build').replace('{id}', BUILD_ID)}</p>
         <div class="actions-row">
           <button class="primary" onClick={onClose} autoFocus>

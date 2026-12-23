@@ -96,7 +96,7 @@ function WorldBoard({ v, onHover }: { v: FoggedView; onHover: (id: string | null
             />
             <g
               class={`wb-node status-${n.status}`}
-              tabIndex={0}
+              tabindex={0}
               role="button"
               aria-label={t('ui.war.node')
                 .replace('{name}', n.name)
@@ -107,7 +107,10 @@ function WorldBoard({ v, onHover }: { v: FoggedView; onHover: (id: string | null
               onFocus={() => onHover(n.id)}
               onClick={() => ui.select(refFor(v, 'nation', n.id))}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') ui.select(refFor(v, 'nation', n.id));
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                e.preventDefault();
+                e.stopPropagation(); // or the same press also ends the phase
+                ui.select(refFor(v, 'nation', n.id));
               }}
             >
               <circle cx={x} cy={y} r={18} class={`rel-${relation(n.trust)}`} />

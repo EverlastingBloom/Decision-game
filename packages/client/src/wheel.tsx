@@ -176,7 +176,7 @@ export function ActionWheel({
                 aria-haspopup="true"
                 aria-expanded={active === c}
                 aria-label={catLabel(c)}
-                tabIndex={-1}
+                tabindex={-1}
                 onPointerEnter={() => {
                   setActive(c);
                   setHover(c);
@@ -210,7 +210,9 @@ export function ActionWheel({
           onClick={onDossier}
           title={t('ui.wheel.file')}
         >
-          <span class="wc-name">{name}</span>
+          <span class="wc-name" title={name}>
+            {name}
+          </span>
           <span class="wc-sub">{shown ? catLabel(shown) : targetKind(v, target)}</span>
           <span class="wc-file">{t('ui.wheel.file')}</span>
         </button>

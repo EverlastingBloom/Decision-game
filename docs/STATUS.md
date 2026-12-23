@@ -31,7 +31,8 @@
 - **Slice 7e done:** a Run Report for every finished run, and a check that nothing happens without a nameable cause (D-143). 1,000 random soak runs of 40 cycles first showed 18 events without one, in 18 runs; with the two missing reasons added, those 18 runs show none. In the release .exe, a run that was ended by force, loaded and then resigned wrote a complete report.
 - **Slice 6f measured, waiting for your sign-off:** the full tables, an unseen-seed check and a clean 2,000-run soak are done (D-144). Competent and Random still win too often, force and dirty too seldom.
 - **Slice 7f, part 1 done:** a strict content security policy, checked in the release .exe on every screen (D-145).
-- **Next:** the developer tools of 7f (after your answer to Q5), then slice 8.
+- **Slice 8a done:** text size, party patterns for colourblind players, and keys you can change (D-146). In the release .exe, text at 160%, patterns and a changed key were set, used in every room, and still there after a restart, with no page or policy errors.
+- **Next:** 8b (string keys for content labels, plural rules). The developer tools of 7f wait for your answer to Q5.
 
 ## M10: Military and Foreign Policy (plan: D-104)
 
@@ -161,7 +162,7 @@ A release .exe and installer were built on 2026-12-20.
 
 1. Your alpha playtest: a full term in the release .exe (rebuilt 2026-12-23), on Valdoria.
 2. Your decision on the balance bands (Q2, D-144).
-3. Slice 8a of `docs/M11-PLAN.md` (settings, key remapping, colourblind mode).
+3. Slice 8b of `docs/M11-PLAN.md` (string keys for content labels, plural rules).
 
 ## Questions for David
 

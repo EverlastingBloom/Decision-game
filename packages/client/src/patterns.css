@@ -1,0 +1,76 @@
+/* Party patterns (party.tsx), shown in colourblind mode only (D-146). */
+.pdot,
+.seat-strip > span {
+  background: var(--party);
+}
+.party-marks {
+  fill: none;
+  stroke: #140f1c;
+  stroke-width: 2;
+}
+.party-marks .dot {
+  fill: #140f1c;
+  stroke: none;
+}
+.colorblind {
+  --mark: rgba(20, 15, 28, 0.95);
+}
+.colorblind .pat-0 {
+  --marks: none;
+}
+.colorblind .pat-1 {
+  --marks: repeating-linear-gradient(135deg, var(--mark) 0 2px, transparent 2px 5px);
+}
+.colorblind .pat-2 {
+  --marks: repeating-linear-gradient(45deg, var(--mark) 0 2px, transparent 2px 5px);
+}
+.colorblind .pat-3 {
+  --marks: radial-gradient(var(--mark) 1.3px, transparent 1.6px) 0 0 / 5px 5px;
+}
+.colorblind .pat-4 {
+  --marks: repeating-linear-gradient(45deg, var(--mark) 0 1.5px, transparent 1.5px 5px),
+    repeating-linear-gradient(135deg, var(--mark) 0 1.5px, transparent 1.5px 5px);
+}
+.colorblind .pat-5 {
+  --marks: repeating-conic-gradient(var(--mark) 0 25%, transparent 0 50%) 0 0 / 8px 8px;
+}
+.colorblind .pat-6 {
+  --marks: repeating-linear-gradient(0deg, var(--mark) 0 2px, transparent 2px 5px);
+}
+.colorblind .pat-7 {
+  --marks: repeating-linear-gradient(90deg, var(--mark) 0 2px, transparent 2px 5px);
+}
+.colorblind .pdot {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  vertical-align: -3px;
+  background: var(--marks), var(--party);
+}
+.colorblind .seat-strip > span {
+  background: var(--marks), var(--party);
+}
+.colorblind .party-tag::before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 5px;
+  border-radius: 2px;
+  vertical-align: -3px;
+  outline: 1px solid var(--void);
+  background: var(--marks), var(--party);
+}
+.colorblind .patterned {
+  fill: var(--pattern);
+}
+.colorblind .patterned-ring {
+  stroke: var(--pattern);
+  stroke-width: 7;
+}
+.colorblind .party-short,
+.colorblind .party-seats {
+  paint-order: stroke;
+  stroke: #fbf6ea;
+  stroke-width: 4px;
+}

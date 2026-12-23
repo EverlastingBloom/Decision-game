@@ -29,21 +29,15 @@ import { OddsBar } from './odds';
 import { FACE_FLOOR, KnownPips, sheetUrl } from './people';
 import { SIZE } from './portrait';
 import { t, type SessionSnapshot } from './session';
-import {
-  humanize,
-  officeName,
-  PartyDot,
-  partyColours,
-  refFor,
-  targetKind,
-  targetName,
-  tf,
-} from './ui';
+import { humanize, officeName, refFor, targetKind, targetName, tf } from './ui';
+import { NO_PARTY, PartyDot, PartyPatterns, partyStyles, patternVar } from './party';
 import { keyOf, targetsFor } from './verbs';
 
 export type Lens = 'ties' | 'pressure' | 'moves';
 export const LENSES: Lens[] = ['ties', 'pressure', 'moves'];
 
+/** One tile of a party pattern, in map units. */
+const TILE = 9;
 const W = 1000;
 const H = 640;
 const CX = 500;
@@ -188,7 +182,7 @@ export function PowerMap({
 }) {
   const ui = useContext(UiCtx);
   const v = snap.view;
-  const colours = useMemo(() => partyColours(v), [v]);
+  const looks = useMemo(() => partyStyles(v), [v]);
   const { you, cabinet, parties, factions, toks } = useMemo(() => layout(v), [v]);
   /** The hovered token's body, in the map's own layout pixels (UI scale undone). */
   const [hover, setHover] = useState<{
@@ -239,7 +233,8 @@ export function PowerMap({
   };
 
   const tokEvents = (tok: Tok) => ({
-    tabIndex: 0,
+    // Lower case: SVG elements ignore `tabIndex`, and then no key can reach them (D-146).
+    tabindex: 0,
     role: 'button' as const,
     'aria-label': tok.kind === 'you' ? t('ui.you') : targetName(v, tok.ref),
     onMouseEnter: (e: MouseEvent) => {
@@ -352,7 +347,7 @@ export function PowerMap({
           <span class="hc-row">
             {party && (
               <span>
-                <PartyDot colour={colours[party.id] ?? '#999'} /> {party.name}
+                <PartyDot party={looks[party.id]} /> {party.name}
               </span>
             )}
           </span>
@@ -369,7 +364,7 @@ export function PowerMap({
       body = p && (
         <>
           <strong class="hc-name">
-            <PartyDot colour={colours[p.id] ?? '#999'} /> {p.name}
+            <PartyDot party={looks[p.id]} /> {p.name}
           </strong>
           <span class="hc-sub">
             {p.inGovernment ? t('ui.map.gov') : t('ui.map.opp')} · {p.seats} {t('ui.map.seats')}
@@ -451,11 +446,11 @@ export function PowerMap({
       let col: string | undefined;
       if (x.kind === 'actor') {
         const a = v.actors.find((y) => y.id === String(x.ref.id));
-        col = a?.partyId ? colours[a.partyId] : undefined;
+        col = a?.partyId ? looks[a.partyId]?.colour : undefined;
         cls += ' link-cab';
       } else if (x.kind === 'party') {
         const p = v.parties.find((y) => y.id === String(x.ref.id));
-        col = p ? colours[p.id] : undefined;
+        col = p ? looks[p.id]?.colour : undefined;
         w = lens === 'pressure' ? 1.5 : 1 + (p?.seats ?? 0) / 18;
         cls += p?.inGovernment ? ' link-gov' : ' link-opp';
       } else {
@@ -592,6 +587,7 @@ export function PowerMap({
             <stop offset="1" stop-color="var(--mood)" stop-opacity="0" />
           </radialGradient>
         </defs>
+        <PartyPatterns styles={looks} size={TILE} />
         {/* the table */}
         <ellipse class="map-table" cx={CX} cy={CY} rx={455} ry={292} />
         <ellipse class="map-ring" cx={CX} cy={CY} rx={205} ry={128} />
@@ -609,12 +605,19 @@ export function PowerMap({
         {parties.map((p) => {
           const tok = tokOf(`party|${p.id}`);
           if (!tok) return null;
-          const col = colours[p.id] ?? '#999';
+          const look = looks[p.id] ?? NO_PARTY;
           const coh = p.cohesion.shown;
           return (
             <g key={tok.key} class={state(tok)} {...tokEvents(tok)}>
               <circle class="tok-halo" cx={tok.x} cy={tok.y} r={tok.r + 7} />
-              <circle class="party-disc" cx={tok.x} cy={tok.y} r={tok.r} fill={col} />
+              <circle
+                class="party-disc patterned"
+                cx={tok.x}
+                cy={tok.y}
+                r={tok.r}
+                fill={look.colour}
+                style={patternVar(look, TILE)}
+              />
               {lens === 'pressure' && coh !== null && (
                 <Ring x={tok.x} y={tok.y} r={tok.r + 4} f={coh / 100} cls="ring-val" />
               )}
@@ -681,12 +684,19 @@ export function PowerMap({
         {cabinet.map((a) => {
           const tok = tokOf(`actor|${a.id}`);
           if (!tok) return null;
-          const col = a.partyId ? colours[a.partyId] : undefined;
+          const look = a.partyId ? looks[a.partyId] : undefined;
           return (
             <g key={tok.key} class={state(tok)} {...tokEvents(tok)}>
               <circle class="tok-halo" cx={tok.x} cy={tok.y} r={tok.r + 7} />
               <Face a={a} x={tok.x} y={tok.y} r={tok.r} />
-              <circle class="face-ring" cx={tok.x} cy={tok.y} r={tok.r - 1} stroke={col} />
+              <circle
+                class={`face-ring${look ? ' patterned-ring' : ''}`}
+                cx={tok.x}
+                cy={tok.y}
+                r={tok.r - 1}
+                stroke={look?.colour}
+                style={look ? patternVar(look, TILE) : undefined}
+              />
               <text class="tok-label small" x={tok.x} y={tok.y + tok.r + 13} text-anchor="middle">
                 {a.office
                   ? officeName(a.office).replace(/^Minister (of|for) (the )?/i, '')

@@ -18,8 +18,10 @@ import {
 } from './saves';
 import { BUILD_ID } from './build-id';
 import { live } from './crash';
+import { keyLabel } from './keys';
 import { log } from './log';
 import { t } from './session';
+import { useKeys } from './settings';
 import { device } from './storage';
 import { closeWindow, isDesktop } from './tauri';
 import { tf } from './ui';
@@ -291,16 +293,18 @@ const HOWTO_PAGES = [
   'saves',
   'keys',
 ];
+const ROOM_KEYS = ['room1', 'room2', 'room3', 'room4', 'room5', 'room6'] as const;
 const PHASES = ['Briefing', 'Agenda', 'Negotiation', 'Resolution', 'Aftermath'];
 
 function HowToBody({ page }: { page: string }) {
+  const keys = useKeys();
   switch (page) {
     case 'brief':
       return <p class="howto-lede">{t('guide.brief')}</p>;
     case 'turn':
       return (
         <>
-          <p>{t('howto.turn.body')}</p>
+          <p>{fill(t('howto.turn.body'), { key: keyLabel(keys.endPhase) })}</p>
           <ol class="howto-phases">
             {PHASES.map((ph) => (
               <li key={ph}>
@@ -316,9 +320,10 @@ function HowToBody({ page }: { page: string }) {
         <dl class="howto-keys">
           {(
             [
-              [t('ui.key.space'), 'howto.keys.space'],
-              ['1 – 5', 'howto.keys.rooms'],
-              ['Esc', 'howto.keys.esc'],
+              [keyLabel(keys.endPhase), 'howto.keys.space'],
+              [ROOM_KEYS.map((a) => keyLabel(keys[a])).join(' '), 'howto.keys.rooms'],
+              [keyLabel(keys.inbox), 'howto.keys.inbox'],
+              [t('ui.key.esc'), 'howto.keys.esc'],
               [t('howto.keys.leftClick'), 'howto.keys.click'],
               [t('howto.keys.rightClick'), 'howto.keys.right'],
             ] as const

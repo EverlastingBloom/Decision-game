@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { KnowledgeBase } from '@mandate/core';
 import { hydrate, type OldPlaces } from '../src/hydrate';
 import { deleteSave, listSaves, readSave, writeSave, type Codec } from '../src/saves';
+import { DEFAULT_KEYS } from '../src/keys';
 import { t } from '../src/session';
 import { loadSettings, saveSettings, type Settings } from '../src/settings';
 import {
@@ -37,11 +38,15 @@ const kb: KnowledgeBase = {
   legendProfile: null,
 };
 const settings: Settings = {
+  v: 2,
   scale: 140,
+  text: 120,
   contrast: true,
   calm: false,
   crt: false,
   skipQuiet: false,
+  colorblind: false,
+  keys: { ...DEFAULT_KEYS, endPhase: 'e' },
 };
 const plain: Codec = { pack: async (s) => s, unpack: async (s) => s };
 

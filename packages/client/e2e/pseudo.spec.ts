@@ -129,11 +129,23 @@ async function scanInto(page: Page, where: string, all: Clip[]): Promise<void> {
   for (const p of r.plain) (plain.get(p) ?? plain.set(p, new Set()).get(p))?.add(where);
 }
 
-for (const scale of [100, 200]) {
-  test(`no text is cut off in the pseudo-locale at ${scale}% interface size`, async ({ page }) => {
+/** Interface size, text size, and the window: the usual one, and the smallest the shell allows. */
+const HD = { width: 1920, height: 1080 };
+const SMALLEST = { width: 960, height: 600 };
+for (const [scale, text, viewport] of [
+  [100, 100, HD],
+  [200, 100, HD],
+  [100, 200, HD],
+  [200, 200, HD],
+  [200, 200, SMALLEST],
+] as const) {
+  test(`no text is cut off in the pseudo-locale at ${scale}% interface size, ${text}% text, ${viewport.width} px wide`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await presetSettings(page, { scale, calm: true, skipQuiet: false });
+    await presetSettings(page, { scale, text, calm: true, skipQuiet: false });
     await page.goto('/');
     const all: Clip[] = [];
 
@@ -143,6 +155,12 @@ for (const scale of [100, 200]) {
     await expect(begin.or(menuNew)).toBeVisible();
     if (await menuNew.isVisible()) {
       await scanInto(page, 'menu', all);
+      await page.getByRole('button', { name: L('ui.settings') }).click();
+      for (const tab of ['display', 'controls']) {
+        await page.getByRole('tab', { name: L(`ui.settings.tab.${tab}`) }).click();
+        await scanInto(page, `settings / ${tab}`, all);
+      }
+      await page.keyboard.press('Escape');
       await menuNew.click();
     }
     await scanInto(page, 'new game', all);
@@ -165,6 +183,15 @@ for (const scale of [100, 200]) {
       await expect(guide).toBeHidden();
     }
     await scanInto(page, 'desk', all);
+    // The action wheel on a party, one category open, then the party's file.
+    const party = page.locator('.tok-party').first();
+    await party.click();
+    await page.locator('.wheel-sector').first().hover();
+    await scanInto(page, 'wheel', all);
+    await page.keyboard.press('Escape');
+    await party.press('Enter');
+    await scanInto(page, 'file', all);
+    await page.keyboard.press('Escape');
 
     // Twice round the rooms: at the first Briefing, and two cycles in once the run has a past.
     for (const pass of ['start', 'cycle 3']) {
@@ -200,11 +227,11 @@ for (const scale of [100, 200]) {
     const out = process.env['PSEUDO_PLAIN'];
     if (out) {
       const rows = [...plain].map(([text, at]) => `${text}\t${[...at][0] ?? ''}`).sort();
-      writeFileSync(`${out}.${scale}.tsv`, rows.join('\n'));
+      writeFileSync(`${out}.${scale}-${text}-${viewport.width}.tsv`, rows.join('\n'));
       const missing = await page.evaluate(() =>
         [...((globalThis as { __missingStrings?: Set<string> }).__missingStrings ?? [])].sort(),
       );
-      writeFileSync(`${out}.${scale}.missing.txt`, missing.join('\n'));
+      writeFileSync(`${out}.${scale}-${text}-${viewport.width}.missing.txt`, missing.join('\n'));
     }
     expect(errors, 'page errors').toEqual([]);
     expect(report.map((c) => `${c.where}: "${c.text}" ${c.why}`)).toEqual([]);

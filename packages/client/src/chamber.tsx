@@ -7,7 +7,8 @@ import { useContext, useState } from 'preact/hooks';
 import type { FoggedView } from '@mandate/core';
 import { UiCtx } from './context';
 import { t, type SessionSnapshot } from './session';
-import { Empty, Hemicycle, humanize, PartyDot, partyColours, refFor, seatGroups } from './ui';
+import { Empty, Hemicycle, humanize, refFor, seatGroups } from './ui';
+import { PartyDot, PartyTag, partyProps, partyStyles } from './party';
 
 const WHIP = ['yes', 'leanYes', 'undecided', 'leanNo', 'no', 'unknown'] as const;
 
@@ -20,8 +21,8 @@ export function Chamber({ snap, compact }: { snap: SessionSnapshot; compact?: bo
   const ui = useContext(UiCtx);
   const v = snap.view;
   const L = v.legislature;
-  const colours = partyColours(v);
-  const groups = seatGroups(v, colours);
+  const looks = partyStyles(v);
+  const groups = seatGroups(v, looks);
   const [focus, setFocus] = useState<string | null>(null);
   const gov = groups.filter((g) => g.government).reduce((n, g) => n + g.seats, 0);
   const margin = gov - L.majority;
@@ -67,7 +68,7 @@ export function Chamber({ snap, compact }: { snap: SessionSnapshot; compact?: bo
                 onFocus={() => setFocus(g.id)}
                 onBlur={() => setFocus(null)}
               >
-                <PartyDot colour={g.colour} />
+                <PartyDot party={g.style} />
                 <span class="lg-name">{compact ? g.label : (p?.name ?? g.label)}</span>
               </button>
               {g.government && <span class="tag gov">{t('ui.gov')}</span>}
@@ -84,7 +85,7 @@ export function Chamber({ snap, compact }: { snap: SessionSnapshot; compact?: bo
 export function PartyRoster({ snap }: { snap: SessionSnapshot }) {
   const ui = useContext(UiCtx);
   const v = snap.view;
-  const colours = partyColours(v);
+  const looks = partyStyles(v);
   const c = v.coalitionDetail;
   const parties = [...v.parties].sort(
     (a, b) => Number(b.inGovernment) - Number(a.inGovernment) || b.seats - a.seats,
@@ -99,12 +100,12 @@ export function PartyRoster({ snap }: { snap: SessionSnapshot }) {
           const power = Math.round((c.power[p.id] ?? 0) * 100);
           return (
             <article
-              class="party-card"
+              class={`party-card ${partyProps(looks[p.id]).class}`}
               key={p.id}
-              style={{ '--party': colours[p.id] ?? '#999' } as Record<string, string>}
+              style={partyProps(looks[p.id]).style}
             >
               <header>
-                <span class="party-tag">{p.short}</span>
+                <PartyTag party={looks[p.id]}>{p.short}</PartyTag>
                 <div>
                   <h4>
                     <button class="link" onClick={() => ui.select(refFor(v, 'party', p.id))}>
@@ -279,7 +280,7 @@ export function LastVote({ snap }: { snap: SessionSnapshot }) {
 export function CoalitionStanding({ snap }: { snap: SessionSnapshot }) {
   const v = snap.view;
   const c = v.coalitionDetail;
-  const colours = partyColours(v);
+  const looks = partyStyles(v);
   return (
     <section class="block" aria-label={t('coalition.panel')}>
       <h3>{t('coalition.panel')}</h3>
@@ -289,7 +290,7 @@ export function CoalitionStanding({ snap }: { snap: SessionSnapshot }) {
         <ul class="plain">
           {c.partners.map((p) => (
             <li key={p.party} class="row">
-              <PartyDot colour={colours[p.party] ?? '#999'} />
+              <PartyDot party={looks[p.party]} />
               <strong>{partyShort(v, p.party)}</strong>
               <span>
                 {t(`trust.band.${p.trustBand}`)} · {t(`ladder.${p.ladder}`)}
@@ -304,7 +305,7 @@ export function CoalitionStanding({ snap }: { snap: SessionSnapshot }) {
           <ul class="plain">
             {c.clauses.map((cl) => (
               <li key={cl.id} class="row">
-                <PartyDot colour={colours[cl.owner] ?? '#999'} />
+                <PartyDot party={looks[cl.owner]} />
                 <span class="grow">{t(cl.text)}</span>
                 <span class="tag">{t(`clause.status.${cl.status}`)}</span>
                 {!cl.visible && <span class="tag">{t('talks.secret')}</span>}
@@ -328,7 +329,7 @@ export function UpperHouse({ snap }: { snap: SessionSnapshot }) {
   const up = L.upper;
   const pres = L.presidency;
   if (!up && !pres) return null;
-  const colours = partyColours(v);
+  const looks = partyStyles(v);
   const seats = up
     ? Object.entries(up.seats)
         .filter(([, n]) => n > 0)
@@ -347,7 +348,8 @@ export function UpperHouse({ snap }: { snap: SessionSnapshot }) {
             {seats.map(([p, n]) => (
               <span
                 key={p}
-                style={{ flexGrow: n, background: colours[p] ?? 'var(--faint)' }}
+                class={partyProps(looks[p]).class}
+                style={{ ...partyProps(looks[p]).style, flexGrow: n }}
                 title={`${partyShort(v, p)} · ${n}`}
               />
             ))}
@@ -355,8 +357,7 @@ export function UpperHouse({ snap }: { snap: SessionSnapshot }) {
           <ul class="legend-list">
             {seats.map(([p, n]) => (
               <li key={p}>
-                <PartyDot colour={colours[p] ?? 'var(--faint)'} /> {partyShort(v, p)}{' '}
-                <strong class="mono">{n}</strong>
+                <PartyDot party={looks[p]} /> {partyShort(v, p)} <strong class="mono">{n}</strong>
               </li>
             ))}
           </ul>
@@ -384,7 +385,7 @@ export function UpperHouse({ snap }: { snap: SessionSnapshot }) {
           <p>
             {pres.party ? (
               <>
-                <PartyDot colour={colours[pres.party] ?? 'var(--faint)'} />{' '}
+                <PartyDot party={looks[pres.party]} />{' '}
                 {v.parties.find((p) => p.id === pres.party)?.name ?? humanize(pres.party)}
               </>
             ) : (

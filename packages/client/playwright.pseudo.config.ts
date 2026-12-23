@@ -9,6 +9,9 @@ export default defineConfig({
   testDir: './e2e',
   testMatch: 'pseudo.spec.ts',
   timeout: 180_000,
+  // Four sizes, side by side.
+  fullyParallel: true,
+  workers: process.env['CI'] ? 2 : 4,
   use: {
     baseURL: 'http://localhost:4174',
     viewport: { width: 1920, height: 1080 },

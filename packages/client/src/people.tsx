@@ -9,7 +9,8 @@ import type { FoggedActor, FoggedMetric, FoggedView } from '@mandate/core';
 import { UiCtx } from './context';
 import { hexOf, portraitFrames, SIZE, TELL_PEAK, tellOf } from './portrait';
 import { t, type SessionSnapshot } from './session';
-import { Empty, humanize, officeName, PartyDot, partyColours, refFor, tf } from './ui';
+import { Empty, humanize, officeName, refFor, tf } from './ui';
+import { PartyDot, partyStyles } from './party';
 import { FavorLedger } from './ledger';
 
 /** The sharpness every portrait is drawn at, at the least (D-106: no hidden faces). */
@@ -155,7 +156,7 @@ export function FactionMoods({ snap }: { snap: SessionSnapshot }) {
 
 function PersonCard({ v, a }: { v: FoggedView; a: FoggedActor }) {
   const ui = useContext(UiCtx);
-  const colours = partyColours(v);
+  const looks = partyStyles(v);
   const party = v.parties.find((p) => p.id === a.partyId);
   return (
     <button class="person" onClick={() => ui.select(refFor(v, 'actor', a.id))}>
@@ -163,7 +164,7 @@ function PersonCard({ v, a }: { v: FoggedView; a: FoggedActor }) {
         name={a.name}
         level={a.observation}
         archetype={a.archetype}
-        colour={a.partyId ? colours[a.partyId] : undefined}
+        colour={a.partyId ? looks[a.partyId]?.colour : undefined}
       />
       <span class="person-text">
         <strong>{a.name}</strong>
@@ -173,7 +174,7 @@ function PersonCard({ v, a }: { v: FoggedView; a: FoggedActor }) {
         <span class="person-meta">
           {party && (
             <span class="inline-party">
-              <PartyDot colour={colours[party.id] ?? '#999'} /> {party.short}
+              <PartyDot party={looks[party.id]} /> {party.short}
             </span>
           )}
           {a.status !== 'active' && (

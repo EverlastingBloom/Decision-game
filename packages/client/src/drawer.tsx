@@ -10,17 +10,8 @@ import type { Command, FoggedView, OddsPreview, TargetRef, VerbId } from '@manda
 import { UiCtx } from './context';
 import { t, type SessionSnapshot } from './session';
 import { Avatar, KnownPips, Mood } from './people';
-import {
-  Empty,
-  humanize,
-  officeName,
-  PartyDot,
-  partyColours,
-  refFor,
-  targetKind,
-  targetName,
-  tf,
-} from './ui';
+import { Empty, humanize, officeName, refFor, targetKind, targetName, tf } from './ui';
+import { PartyDot, PartyTag, partyStyles } from './party';
 import { costText } from './verbs';
 import { verbsForKind } from './wheel-geom';
 import { AgendaToggle, ExpelButton } from './ledger';
@@ -33,7 +24,7 @@ function ActorFacts({ v, id }: { v: FoggedView; id: string }) {
   const ui = useContext(UiCtx);
   const a = v.actors.find((x) => x.id === id);
   if (!a) return null;
-  const colours = partyColours(v);
+  const looks = partyStyles(v);
   const party = v.parties.find((p) => p.id === a.partyId);
   const faction = v.factions.find((f) => f.id === a.factionId);
   const traits = a.traits
@@ -51,7 +42,7 @@ function ActorFacts({ v, id }: { v: FoggedView; id: string }) {
             <dt>{t('coalition.party')}</dt>
             <dd>
               <button class="link" onClick={() => ui.select(refFor(v, 'party', party.id))}>
-                <PartyDot colour={colours[party.id] ?? '#999'} /> {party.name}
+                <PartyDot party={looks[party.id]} /> {party.name}
               </button>
             </dd>
           </>
@@ -204,7 +195,7 @@ export function TargetDrawer({
   const queued = v.verbs.queued.filter((q) => sameTarget(q.target, target));
   const name = targetName(v, target);
   const id = String(target.id);
-  const colours = partyColours(v);
+  const looks = partyStyles(v);
   const actor = target.kind === 'actor' ? v.actors.find((a) => a.id === id) : undefined;
   return (
     <aside class="drawer" role="dialog" aria-label={name} ref={ref}>
@@ -214,12 +205,12 @@ export function TargetDrawer({
             name={actor.name}
             level={actor.observation}
             archetype={actor.archetype}
-            colour={actor.partyId ? colours[actor.partyId] : undefined}
+            colour={actor.partyId ? looks[actor.partyId]?.colour : undefined}
           />
         ) : target.kind === 'party' ? (
-          <span class="party-tag big" style={{ background: colours[id] ?? '#999' }}>
+          <PartyTag big party={looks[id]}>
             {v.parties.find((p) => p.id === id)?.short ?? '?'}
-          </span>
+          </PartyTag>
         ) : null}
         <div class="grow">
           <h3 class="plain-h">{name}</h3>
@@ -279,6 +270,7 @@ export function TargetDrawer({
                     </div>
                     <button
                       disabled={v.phase === 'GameOver'}
+                      aria-label={t('ui.drawer.queueThis').replace('{verb}', c.label)}
                       onClick={() =>
                         send({
                           t: 'ApplyVerb',

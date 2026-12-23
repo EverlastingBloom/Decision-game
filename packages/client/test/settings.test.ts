@@ -3,7 +3,15 @@
  * by field instead of reaching the page.
  */
 import { describe, expect, it } from 'vitest';
-import { loadSettings, saveSettings, SCALE_MAX, SCALE_MIN, type Settings } from '../src/settings';
+import { DEFAULT_KEYS } from '../src/keys';
+import {
+  loadSettings,
+  saveSettings,
+  SCALE_MAX,
+  SCALE_MIN,
+  sizeFactors,
+  type Settings,
+} from '../src/settings';
 import { hydrate } from '../src/hydrate';
 import { Device, memoryBackend } from '../src/storage';
 
@@ -14,17 +22,31 @@ function stored(settings: unknown): Device {
 }
 
 const defaults: Settings = {
+  v: 2,
   scale: SCALE_MIN,
+  text: SCALE_MIN,
   contrast: false,
   calm: false,
   crt: false,
   skipQuiet: true,
+  colorblind: false,
+  keys: DEFAULT_KEYS,
 };
 
 describe('settings in the profile', () => {
   it('round-trip through the device', async () => {
     const dev = new Device(memoryBackend());
-    const s: Settings = { scale: 150, contrast: true, calm: true, crt: true, skipQuiet: false };
+    const s: Settings = {
+      v: 2,
+      scale: 150,
+      text: 130,
+      contrast: true,
+      calm: true,
+      crt: true,
+      skipQuiet: false,
+      colorblind: true,
+      keys: { ...DEFAULT_KEYS, inbox: 'q' },
+    };
     await saveSettings(s, dev);
     expect(loadSettings(dev)).toEqual(s);
     expect(loadSettings(await hydrate(dev.backend))).toEqual(s);
@@ -41,5 +63,37 @@ describe('settings in the profile', () => {
     expect(loadSettings(stored({ scale: 9000 })).scale).toBe(SCALE_MAX);
     expect(loadSettings(stored({ scale: 0 })).scale).toBe(SCALE_MIN);
     expect(loadSettings(stored({ scale: 130 })).scale).toBe(130);
+  });
+
+  it('read a version 1 record with nothing lost', () => {
+    const v1 = { scale: 140, contrast: true, calm: true, crt: true, skipQuiet: false };
+    expect(loadSettings(stored(v1))).toEqual({ ...defaults, ...v1 });
+  });
+});
+
+describe('sizes', () => {
+  const HD = { width: 1920, height: 1080 };
+  const at = (scale: number, text: number, window = HD): ReturnType<typeof sizeFactors> =>
+    sizeFactors({ scale, text }, window);
+
+  it('give what was asked for where there is room', () => {
+    expect(at(100, 100)).toEqual({ zoom: 1, text: 1, bar: 1 });
+    expect(at(200, 100)).toEqual({ zoom: 2, text: 1, bar: 1 });
+    expect(at(100, 200)).toMatchObject({ zoom: 1, text: 2 });
+  });
+
+  it('never magnify the bars past the room the layout needs', () => {
+    for (const window of [HD, { width: 960, height: 600 }, { width: 1280, height: 800 }])
+      for (let scale = SCALE_MIN; scale <= SCALE_MAX; scale += 10)
+        for (let text = SCALE_MIN; text <= SCALE_MAX; text += 10) {
+          const f = at(scale, text, window);
+          expect(f.zoom * f.bar * 960).toBeLessThanOrEqual(window.width + 1e-6);
+          expect(f.zoom * f.text).toBeLessThanOrEqual(3 + 1e-6);
+          for (const x of Object.values(f)) expect(x).toBeGreaterThanOrEqual(1);
+        }
+  });
+
+  it('do not shrink the game in a window smaller than the shell allows', () => {
+    expect(at(200, 200, { width: 500, height: 300 })).toMatchObject({ zoom: 1, bar: 1 });
   });
 });

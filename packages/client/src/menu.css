@@ -53,7 +53,7 @@
 .menu-brand h1 {
   font-family: var(--pixel);
   font-weight: 400;
-  font-size: 52px;
+  font-size: calc(52px * var(--text));
   line-height: 1;
   margin: 0;
   color: var(--amber);
@@ -65,7 +65,7 @@
   color: var(--ink-2);
   font-family: var(--serif);
   font-style: italic;
-  font-size: 16px;
+  font-size: calc(16px * var(--text));
 }
 .menu-list {
   display: grid;
@@ -112,11 +112,11 @@
 }
 .mi-main {
   font-family: var(--pixel);
-  font-size: 16px;
+  font-size: calc(16px * var(--text));
   letter-spacing: 1px;
 }
 .mi-sub {
-  font-size: 13px;
+  font-size: calc(13px * var(--text));
   color: var(--dim);
   font-weight: 400;
 }
@@ -153,7 +153,7 @@
   margin: 0;
   font-family: var(--pixel);
   color: var(--amber);
-  font-size: 14px;
+  font-size: calc(14px * var(--text));
   letter-spacing: 2px;
   text-transform: uppercase;
 }
@@ -161,7 +161,7 @@
   margin: 0;
   min-height: 7.5em;
   font-family: var(--serif);
-  font-size: 22px;
+  font-size: calc(22px * var(--text));
   line-height: 1.65;
   color: var(--ink);
   animation: prologue-in 0.9s ease-out both;
@@ -271,7 +271,7 @@ button.ghost:hover:not(:disabled) {
 .howto-page h3 {
   margin: 0 0 10px;
   color: var(--amber);
-  font-size: 18px;
+  font-size: calc(18px * var(--text));
 }
 .howto-page p {
   margin: 0 0 12px;
@@ -279,7 +279,7 @@ button.ghost:hover:not(:disabled) {
 }
 .howto-lede {
   font-family: var(--serif);
-  font-size: 18px;
+  font-size: calc(18px * var(--text));
   line-height: 1.7;
   color: var(--ink) !important;
 }
@@ -308,7 +308,7 @@ button.ghost:hover:not(:disabled) {
 }
 .howto-phases span {
   color: var(--dim);
-  font-size: 14px;
+  font-size: calc(14px * var(--text));
 }
 .howto-keys {
   margin: 0;
@@ -328,7 +328,7 @@ button.ghost:hover:not(:disabled) {
 .howto-keys kbd,
 .pause-card kbd {
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: calc(13px * var(--text));
   padding: 2px 8px;
   border: 1px solid var(--line-2);
   border-bottom-width: 3px;
@@ -355,7 +355,7 @@ button.ghost:hover:not(:disabled) {
 }
 .saves-sub {
   margin: 14px 0 8px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text));
   text-transform: uppercase;
   letter-spacing: 1px;
   color: var(--dim);
@@ -388,7 +388,7 @@ button.ghost:hover:not(:disabled) {
 }
 .save-title {
   font-family: var(--pixel);
-  font-size: 13px;
+  font-size: calc(13px * var(--text));
   color: var(--amber);
 }
 .save-where {
@@ -398,7 +398,7 @@ button.ghost:hover:not(:disabled) {
   color: var(--faint);
 }
 .save-when {
-  font-size: 13px;
+  font-size: calc(13px * var(--text));
   color: var(--dim);
 }
 .save-actions,
@@ -410,7 +410,7 @@ button.ghost:hover:not(:disabled) {
 }
 .save-confirm span {
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: calc(14px * var(--text));
 }
 
 /* ---------- pause ---------- */
@@ -423,7 +423,7 @@ button.ghost:hover:not(:disabled) {
 }
 .pause-policy {
   margin: 14px 0 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text));
   color: var(--dim);
 }
 .pause-confirm p {
@@ -435,7 +435,7 @@ button.ghost:hover:not(:disabled) {
 }
 .menu-btn {
   font-family: var(--pixel);
-  font-size: 12px;
+  font-size: calc(12px * var(--text));
   letter-spacing: 1px;
 }
 .save-chip {
@@ -444,7 +444,7 @@ button.ghost:hover:not(:disabled) {
   bottom: 96px;
   z-index: 35;
   padding: 6px 12px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text));
   color: var(--ink);
   background: var(--panel-2);
   border: 1px solid var(--line-2);
@@ -502,4 +502,15 @@ button.ghost:hover:not(:disabled) {
 }
 .menu-btn {
   white-space: nowrap;
+}
+/* Settings: tabs, and the buttons that take a key (D-146). */
+.settings-tabs {
+  margin-bottom: 8px;
+}
+.key-btn {
+  min-width: 120px;
+}
+.key-btn.waiting {
+  border-color: var(--amber);
+  outline: 2px solid var(--amber);
 }

@@ -2232,3 +2232,14 @@ The plan puts 6e after 6c and 6d. Its causes turned out to be shared faults, not
 - **Checked in the release .exe:** all 12 screens, fonts, portraits and a save, with no violation. Code made from text and a call to a web address, both tried on purpose, were blocked and logged.
 - `devCsp` allows what Vite needs. `pnpm desktop:dev` was not run with it.
 - **Open:** the developer tools of 7f wait for Q5 (all seven, or the first three).
+
+## D-146 · M11 slice 8a: text size, your own keys, and party patterns
+
+- **Settings version 2** adds text size, party patterns and keys. A version 1 record loads with nothing lost. Settings now has two tabs, Display and Controls, and Escape closes it everywhere.
+- **Text size** (100 to 200%) is apart from interface size. Every text size in the style sheets is multiplied by it, so windows, files, dialogs and the inbox reflow. Three places have fixed room. The header, gauges and dock are magnified as a whole, up to 140%. Labels inside drawings grow up to 130%. The centre of the action wheel stays as it is.
+- **Both sizes stop at what the window has room for.** The layout needs 960 by 540 of its own pixels. In the smallest window (960 by 600) 200% interface size used to push the Menu button off the edge; now it gives less, and Settings says so. The two together stop at 300%.
+- **Keys** (`keys.ts`): next phase, the six rooms, and the inbox (new: I). Escape and Enter are fixed, so nobody can lock themselves out. A key in use is refused, with the name of what has it. A digit means the key in the digit row, so rooms open on a French keyboard too. The keys of the wheel, menus and prologue (arrows, Enter, Escape) are the fixed kind and are not in the table, which departs from the plan.
+- **Party patterns** (`party.tsx`): eight patterns over the eight colours. The ninth party has the first colour with the next pattern, and no pair repeats for 64 parties. They show on the map, faces, seats, bars, dots and tags. The plan expected whip marks on the seats; the whip has its own bar, so a seat only carries its party.
+- **Faults found by playing without a mouse.** The faces on the map, the nations in the War room and the sectors of the wheel could not take the focus at all: SVG ignores `tabIndex` and needs `tabindex`. Enter on a face ended the phase instead. A setting changed during a run did not count for the keys until the next run. Every action button in a file was called "Queue" for a screen reader; each is named after its action now.
+- **Tests:** a run without a mouse (every room, an action, a save, a changed key, a restart), and the clipped-text scan at five sizes, the smallest window included, which now also opens Settings, the wheel and a file.
+- **Not done here:** the plan editor, bill sliders and summit moves use ordinary buttons and inputs, and were not each played by keyboard.

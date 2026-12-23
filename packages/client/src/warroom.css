@@ -72,7 +72,7 @@
 }
 .wb-trust {
   fill: var(--ink);
-  font: bold 11px var(--mono);
+  font: bold calc(11px * var(--text-fig)) var(--mono);
   pointer-events: none;
 }
 .wb-pin path {
@@ -81,22 +81,22 @@
 }
 .wb-pin text {
   fill: var(--void);
-  font: bold 9px var(--mono);
+  font: bold calc(9px * var(--text-fig)) var(--mono);
 }
 .wb-name {
   fill: var(--ink);
-  font: 12px var(--read);
+  font: calc(12px * var(--text-fig)) var(--read);
 }
 .wb-rung {
   fill: var(--dim);
-  font: 10px var(--read);
+  font: calc(10px * var(--text-fig)) var(--read);
 }
 .wb-you circle {
   fill: var(--mood);
 }
 .wb-you text {
   fill: var(--void);
-  font: bold 11px var(--read);
+  font: bold calc(11px * var(--text-fig)) var(--read);
 }
 
 .kv {

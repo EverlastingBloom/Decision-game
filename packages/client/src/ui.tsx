@@ -1,31 +1,13 @@
 /**
- * Shared presentation pieces for the game screen: party identity colours, the hemicycle (one
+ * Shared presentation pieces for the game screen: the hemicycle (one
  * dot per member), sparklines, change markers, and readable names for targets and metrics.
  * Pure display: reads the FoggedView, never game rules. Colours mark identity only, never
  * whether something is good or bad (section 1A).
  */
 import type { ComponentChildren } from 'preact';
 import { parseTargetKey, type FoggedView, type TargetRef } from '@mandate/core';
+import { NO_PARTY, PartyPatterns, patternVar, type PartyStyle, type PartyStyles } from './party';
 import { t } from './session';
-
-/** Identity colours for parties, assigned by party id so they never shuffle mid-run. */
-const PARTY_PALETTE = [
-  '#e8a54b',
-  '#5fa8d3',
-  '#8fbf6a',
-  '#c77dba',
-  '#e0735e',
-  '#4fbfae',
-  '#c9b27f',
-  '#8a8fe0',
-] as const;
-
-export function partyColours(v: FoggedView): Record<string, string> {
-  const ids = v.parties.map((p) => p.id as string).sort();
-  const out: Record<string, string> = {};
-  ids.forEach((id, i) => (out[id] = PARTY_PALETTE[i % PARTY_PALETTE.length] ?? '#999'));
-  return out;
-}
 
 /** A string with a fallback when the key is missing (keeps raw ids off the screen). */
 export function tf(key: string, fallback: string): string {
@@ -124,11 +106,13 @@ export interface SeatGroup {
   id: string;
   label: string;
   seats: number;
-  colour: string;
+  style: PartyStyle;
   government: boolean;
 }
 
 const INNER = 0.36;
+/** One tile of a party pattern, in the hemicycle's units: a seat shows about one. */
+const SEAT_TILE = 3;
 
 function seatPositions(n: number): { x: number; y: number; r: number }[] {
   if (n <= 0) return [];
@@ -162,14 +146,14 @@ function seatPositions(n: number): { x: number; y: number; r: number }[] {
 }
 
 /** Opposition from the left, the government bloc ending on the right. */
-export function seatGroups(v: FoggedView, colours: Record<string, string>): SeatGroup[] {
+export function seatGroups(v: FoggedView, looks: PartyStyles): SeatGroup[] {
   const groups = v.parties
     .filter((p) => p.seats > 0)
     .map((p) => ({
       id: p.id as string,
       label: p.short,
       seats: p.seats,
-      colour: colours[p.id] ?? '#999',
+      style: looks[p.id] ?? NO_PARTY,
       government: p.inGovernment,
     }));
   const opp = groups.filter((g) => !g.government).sort((a, b) => b.seats - a.seats);
@@ -215,6 +199,10 @@ export function Hemicycle({
         aria-label={caption ?? `${govSeats} / ${size}`}
         onMouseLeave={() => onFocus?.(null)}
       >
+        <PartyPatterns
+          styles={Object.fromEntries(groups.map((g) => [g.id, g.style]))}
+          size={SEAT_TILE}
+        />
         <line class="majority-line" x1="0" y1={-INNER * 100 + 6} x2="0" y2="-105" />
         {seats.map((s, k) => (
           <circle
@@ -222,13 +210,18 @@ export function Hemicycle({
             cx={s.x * 100}
             cy={s.y * 100}
             r={s.r * 100}
-            fill={s.g ? s.g.colour : 'transparent'}
+            class={s.g ? 'patterned' : undefined}
+            fill={s.g ? s.g.style.colour : 'transparent'}
             stroke={s.g ? 'none' : 'var(--line-2)'}
             stroke-width={s.g ? 0 : 0.6}
             opacity={focus && s.g?.id !== focus ? 0.22 : 1}
             onMouseEnter={() => s.g && onFocus?.(s.g.id)}
             onClick={() => s.g && onPick?.(s.g.id)}
-            style={s.g && onPick ? { cursor: 'pointer' } : undefined}
+            style={
+              s.g
+                ? { ...patternVar(s.g.style, SEAT_TILE), ...(onPick ? { cursor: 'pointer' } : {}) }
+                : undefined
+            }
           />
         ))}
         <text class="hemi-big" x="0" y="-6" text-anchor="middle">
@@ -289,8 +282,4 @@ export function Delta({ series, digits = 1 }: { series: readonly number[]; digit
 
 export function Empty({ children }: { children: ComponentChildren }) {
   return <p class="empty">{children}</p>;
-}
-
-export function PartyDot({ colour }: { colour: string }) {
-  return <span class="pdot" style={{ background: colour }} aria-hidden="true" />;
 }
